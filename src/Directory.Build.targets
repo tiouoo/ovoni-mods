@@ -29,7 +29,7 @@
     </Reference>
   </ItemGroup>
 
-  <Target Name="VerifyGameAssemblies" BeforeTargets="ResolveReferences" Condition="'$(OvoniMod)' == 'true'">
+  <Target Name="VerifyGameAssemblies" BeforeTargets="ResolveReferences" Condition="'$(OvoniMod)' == 'true' and '$(SkipGameDirectoryCheck)' != 'true'">
     <Error Condition="'$(ONIGameDir)' == ''" Text="Set ONI_GAME_DIR or pass -GameDir to build.ps1 before building a mod." />
     <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')" Text="Could not find $(ManagedDir)\Assembly-CSharp.dll. Check ONI_GAME_DIR." />
     <Error Condition="!Exists('$(ManagedDir)\0Harmony.dll')" Text="Could not find $(ManagedDir)\0Harmony.dll. Check ONI_GAME_DIR." />

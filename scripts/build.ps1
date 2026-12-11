@@ -61,7 +61,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 }
 
 foreach ($project in $projects) {
-    & dotnet build $project.FullName '--configuration' 'Release' '--nologo' "-p:ONIGameDir=$resolvedGameDir"
+    & dotnet build $project.FullName '--configuration' 'Release' '--nologo' "-p:ONIGameDir=$resolvedGameDir" '-p:SkipGameDirectoryCheck=false'
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

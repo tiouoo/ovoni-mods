@@ -12,6 +12,8 @@
 
 从仓库根目录运行 `scripts/build.ps1 -List` 查看可用模组，使用 `scripts/build.ps1 -GameDir <游戏安装目录>` 构建全部模组，使用 `scripts/build.ps1 -Mod <模组目录>` 构建单个模组。`ONI_GAME_DIR` 环境变量可以代替 `-GameDir`。`scripts/clean.ps1` 用于清理生成输出。
 
+项目默认跳过游戏目录检查，适合 IDE 加载和不需要立即解析游戏程序集的场景。实际构建模组时应通过 `-GameDir` 或 `ONI_GAME_DIR` 提供游戏目录，构建脚本会重新启用检查。
+
 构建输出位于 `dist/mods/<模组目录>/`，其中应包含模组程序集和清单文件。游戏程序集、Unity 程序集和 Harmony 必须从本机游戏目录引用，不复制到模组包中。
 
 ## 修改约定

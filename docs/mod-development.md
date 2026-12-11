@@ -24,5 +24,7 @@ Harmony 是运行时 patch .NET 方法的库。当前本机《缺氧》安装的
 
 从仓库根目录运行 `scripts/build.ps1 -List` 可以查看模组，运行 `scripts/build.ps1 -GameDir <游戏目录>` 构建全部模组。使用 `-Mod <目录名>` 选择单个模组，`-Clean` 清理对应输出，`scripts/clean.ps1` 提供只清理的快捷入口。`Ovoni.slnx` 可直接由支持 `.slnx` 的 Visual Studio 打开。
 
+项目默认跳过游戏目录检查。实际构建时通过 `-GameDir` 或 `ONI_GAME_DIR` 提供游戏目录，构建脚本会启用程序集检查。
+
 ONI 更新可能改变类型和方法签名，涉及 Harmony patch 的模组应在游戏更新后重新构建并做实际游戏验证。
 

@@ -5,6 +5,7 @@
     <LangVersion Condition="'$(LangVersion)' == ''">latest</LangVersion>
     <Nullable Condition="'$(Nullable)' == ''">disable</Nullable>
     <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">disable</ImplicitUsings>
+    <SkipGameDirectoryCheck Condition="'$(SkipGameDirectoryCheck)' == ''">true</SkipGameDirectoryCheck>
 
     <!-- ONI_GAME_DIR can be supplied by the shell or by build.ps1 -GameDir. -->
     <ONIGameDir Condition="'$(ONIGameDir)' == '' and '$(ONI_GAME_DIR)' != ''">$(ONI_GAME_DIR)</ONIGameDir>
