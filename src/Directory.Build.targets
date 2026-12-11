@@ -1,0 +1,38 @@
+<Project>
+  <PropertyGroup Condition="'$(OvoniMod)' == 'true'">
+    <ModOutputDir Condition="'$(ModOutputDir)' == ''">$(RepositoryRoot)dist\mods\$(ModDirectory)\</ModOutputDir>
+    <OutputPath>$(ModOutputDir)</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(OvoniMod)' == 'true'">
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>$(ManagedDir)\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="netstandard">
+      <HintPath>$(ManagedDir)\netstandard.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(ManagedDir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="VerifyGameAssemblies" BeforeTargets="ResolveReferences" Condition="'$(OvoniMod)' == 'true'">
+    <Error Condition="'$(ONIGameDir)' == ''" Text="Set ONI_GAME_DIR or pass -GameDir to build.ps1 before building a mod." />
+    <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')" Text="Could not find $(ManagedDir)\Assembly-CSharp.dll. Check ONI_GAME_DIR." />
+    <Error Condition="!Exists('$(ManagedDir)\0Harmony.dll')" Text="Could not find $(ManagedDir)\0Harmony.dll. Check ONI_GAME_DIR." />
+  </Target>
+</Project>
+

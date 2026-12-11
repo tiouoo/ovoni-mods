@@ -1,42 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <OvoniMod>true</OvoniMod>
+    <ModDirectory>directional-transfer-arm</ModDirectory>
     <AssemblyName>DirectionalTransferArm</AssemblyName>
-    <RootNamespace>OniMods.DirectionalTransferArm</RootNamespace>
-    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
-    <ONIGameDir Condition="'$(ONIGameDir)' == ''">$(ONI_GAME_DIR)</ONIGameDir>
-    <ONIGameDir Condition="'$(ONIGameDir)' == ''">D:\SteamLibrary\steamapps\common\OxygenNotIncluded</ONIGameDir>
-    <ManagedDir>$(ONIGameDir)\OxygenNotIncluded_Data\Managed</ManagedDir>
-    <ModOutputDir>$(MSBuildThisFileDirectory)..\..\dist\mods\directional-transfer-arm</ModOutputDir>
-    <OutputPath>$(ModOutputDir)\</OutputPath>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <RootNamespace>Ovoni.Mods.DirectionalTransferArm</RootNamespace>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Assembly-CSharp-firstpass">
-      <HintPath>$(ManagedDir)\Assembly-CSharp-firstpass.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="netstandard">
-      <HintPath>$(ManagedDir)\netstandard.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>$(ManagedDir)\0Harmony.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
 
   <ItemGroup>
     <None Update="mod.yaml" CopyToOutputDirectory="PreserveNewest" />
@@ -44,9 +12,7 @@
     <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <Target Name="VerifyGameAssemblies" BeforeTargets="ResolveReferences">
-    <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')" Text="Set ONI_GAME_DIR to the Oxygen Not Included install directory. Could not find $(ManagedDir)\Assembly-CSharp.dll." />
-    <Error Condition="!Exists('$(ManagedDir)\0Harmony.dll')" Text="Could not find the game's 0Harmony.dll in $(ManagedDir)." />
-  </Target>
+  <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
 </Project>
+
 

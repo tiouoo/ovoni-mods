@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src\Ovoni.Common\Ovoni.Common.shproj" />
+  <Folder Name="/Mods/">
+    <Project Path="src\Mods\directional-transfer-arm\DirectionalTransferArm.csproj" />
+  </Folder>
+</Solution>
+

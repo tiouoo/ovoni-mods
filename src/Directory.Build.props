@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</RepositoryRoot>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net472</TargetFramework>
+    <LangVersion Condition="'$(LangVersion)' == ''">latest</LangVersion>
+    <Nullable Condition="'$(Nullable)' == ''">disable</Nullable>
+    <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">disable</ImplicitUsings>
+
+    <!-- ONI_GAME_DIR can be supplied by the shell or by build.ps1 -GameDir. -->
+    <ONIGameDir Condition="'$(ONIGameDir)' == '' and '$(ONI_GAME_DIR)' != ''">$(ONI_GAME_DIR)</ONIGameDir>
+    <ManagedDir>$(ONIGameDir)\OxygenNotIncluded_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+  </ItemGroup>
+</Project>

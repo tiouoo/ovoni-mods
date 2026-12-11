@@ -1,17 +1,13 @@
-using HarmonyLib;
-using KMod;
+using System;
+using Ovoni.Common;
 
-namespace OniMods.DirectionalTransferArm
+namespace Ovoni.DirectionalTransferArm
 {
-    public sealed class DirectionalTransferArmMod : UserMod2
+    public sealed class DirectionalTransferArmMod : OvoniModBase
     {
-        public override void OnLoad(Harmony harmony)
-        {
-            base.OnLoad(harmony);
-            LocString.CreateLocStringKeys(
-                typeof(DirectionalTransferArmStrings.UI),
-                "STRINGS.");
-            harmony.PatchAll();
-        }
+        protected override Type LocalizationType => typeof(DirectionalTransferArmStrings.UI);
+
+        protected override string ModId => "DirectionalTransferArm";
     }
 }
+
