@@ -1,6 +1,8 @@
-**/bin/
+﻿**/bin/
 **/obj/
 dist/
 *.user
 *.suo
 *.cache
+.idea/
+.vs/
