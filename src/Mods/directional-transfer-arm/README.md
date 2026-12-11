@@ -11,12 +11,12 @@
 安装 .NET SDK 和 .NET Framework 4.7.2 Targeting Pack，从仓库根目录运行：
 
 ```powershell
-.\build.ps1 -Mod directional-transfer-arm -GameDir 'D:\SteamLibrary\steamapps\common\OxygenNotIncluded'
+.\scripts\build.ps1 -Mod directional-transfer-arm -GameDir 'D:\SteamLibrary\steamapps\common\OxygenNotIncluded'
 ```
 
 也可以先设置 `ONI_GAME_DIR`，然后省略 `-GameDir`。直接使用 `dotnet build` 仍然可用。
 
-构建包会生成到仓库根目录的 `dist/src/Mods/directional-transfer-arm/`。把该目录复制到 `Documents/Klei/OxygenNotIncluded/src/Mods/Local/` 后，在游戏内启用模组。
+构建包会生成到仓库根目录的 `dist/mods/directional-transfer-arm/`。把该目录复制到 `Documents/Klei/OxygenNotIncluded/src/Mods/Local/` 后，在游戏内启用模组。
 
 ## 实现与兼容性
 

@@ -22,7 +22,7 @@ Harmony 是运行时 patch .NET 方法的库。当前本机《缺氧》安装的
 
 `shared/Ovoni.Common/Ovoni.Common.shproj` 是共享项目。模组项目通过导入 `Ovoni.Common.projitems` 复用 `OvoniModBase` 和 `ModLog`，不生成额外的运行时依赖 DLL。模组入口类继承 `OvoniModBase`，提供本地化字符串类型，基类会统一注册本地化键、执行 Harmony patch 并输出带模组标识的加载日志。
 
-从仓库根目录运行 `build.ps1 -List` 可以查看模组，运行 `build.ps1 -GameDir <游戏目录>` 构建全部模组。使用 `-Mod <目录名>` 选择单个模组，`-Clean` 清理对应输出，`clean.ps1` 提供只清理的快捷入口。`Ovoni.slnx` 可直接由支持 `.slnx` 的 Visual Studio 打开。
+从仓库根目录运行 `scripts/build.ps1 -List` 可以查看模组，运行 `scripts/build.ps1 -GameDir <游戏目录>` 构建全部模组。使用 `-Mod <目录名>` 选择单个模组，`-Clean` 清理对应输出，`scripts/clean.ps1` 提供只清理的快捷入口。`Ovoni.slnx` 可直接由支持 `.slnx` 的 Visual Studio 打开。
 
 ONI 更新可能改变类型和方法签名，涉及 Harmony patch 的模组应在游戏更新后重新构建并做实际游戏验证。
 
