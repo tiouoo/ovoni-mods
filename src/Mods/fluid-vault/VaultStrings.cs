@@ -5,7 +5,11 @@
         public static class BUILDINGS
         {
             public static LocString VAULT_TITLE = "异空间库存";
-            public static LocString VAULT_NEXT = "下一页";
+            public static LocString VAULT_ALL = "全部";
+            public static LocString VAULT_GAS = "气体";
+            public static LocString VAULT_LIQUID = "液体";
+            public static LocString VAULT_HINT = "点击折叠或展开异空间库存。可在列表内滚动查看。";
+            public static LocString VAULT_FILTER = "点击切换显示全部、气体或液体。";
 
             public static class PREFABS
             {

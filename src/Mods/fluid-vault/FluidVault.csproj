@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="UnityEngine.UI;Unity.TextMeshPro" HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
+    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro" HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
     <None Update="mod.yaml;mod_info.yaml;README.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
