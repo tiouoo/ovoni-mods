@@ -11,6 +11,16 @@
             public static LocString VAULT_HINT = "点击折叠或展开异空间库存。可在列表内滚动查看。";
             public static LocString VAULT_FILTER = "点击切换显示全部、气体或液体。";
 
+            public static LocString VAULT_SELECT_LIQUID = "选择输出液体";
+            public static LocString VAULT_SELECT_GAS = "选择输出气体";
+            public static LocString VAULT_EMPTY = "暂无入库记录";
+            public static LocString VAULT_CLEAR = "停止输出";
+            public static LocString VAULT_IDLE = "未选择";
+            public static LocString VAULT_CURRENT = "当前输出  {0}";
+            public static LocString VAULT_WAIT = "库存已空，等待补充";
+            public static LocString VAULT_DETAILS = "{0}\n库存  {1}\n平均温度  {2}\n病菌总数  {3:N0}";
+            public static LocString VAULT_STATS = "均温 {0}     病菌 {1:N0}";
+
             public static class PREFABS
             {
                 private const string Shared = "所有小行星共享同一片异空间，无需供电。";

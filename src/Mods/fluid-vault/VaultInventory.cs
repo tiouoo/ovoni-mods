@@ -6,14 +6,12 @@ namespace Ovoni.Mods.FluidVault
 {
     // These types and serialized field names are part of the save format. Keep them stable across releases.
     [SerializationConfig(MemberSerialization.OptIn)]
-    public sealed class VaultInventory : KMonoBehaviour
+    public sealed partial class VaultInventory : KMonoBehaviour
     {
         [Serialize] private Dictionary<int, FluidStock> stocks = new Dictionary<int, FluidStock>();
 
         private readonly InletGroup gasInputs = new InletGroup();
         private readonly InletGroup liquidInputs = new InletGroup();
-
-        internal Dictionary<int, FluidStock> Stocks => stocks;
 
         internal InletGroup Inputs(ConduitType type) => type == ConduitType.Gas ? gasInputs : liquidInputs;
 
@@ -34,6 +32,7 @@ namespace Ovoni.Mods.FluidVault
     {
         // One conduit packet can carry only one disease. Reuse batches even after draining them.
         [Serialize] private List<FluidBatch> batches = new List<FluidBatch>();
+        internal IReadOnlyList<FluidBatch> Batches => batches;
         private int nextBatch;
         internal readonly OutletGroup Outlets;
 

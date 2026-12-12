@@ -154,14 +154,9 @@ namespace Ovoni.Mods.FluidVault
                 return;
 
             int count = 0;
-            foreach (KeyValuePair<int, FluidStock> pair in inventory.Stocks)
+            foreach (VaultEntry entry in inventory.GetEntries())
             {
-                double mass = pair.Value.Mass;
-                if (mass <= 0)
-                    continue;
-                Element element = ElementLoader.FindElementByHash((SimHashes)pair.Key);
-                if (element == null || (filter == Filterable.ElementState.Gas && !element.IsGas) ||
-                    (filter == Filterable.ElementState.Liquid && !element.IsLiquid))
+                if (!entry.Matches(filter))
                     continue;
                 if (expanded)
                 {
@@ -170,7 +165,7 @@ namespace Ovoni.Mods.FluidVault
                         viewport.gameObject.SetActive(true);
                     if (count == rows.Count)
                         rows.Add(new Row(rowPrefab, content, count));
-                    rows[count].Show(element, (float)mass);
+                    rows[count].Show(entry);
                 }
                 count++;
             }
@@ -195,7 +190,7 @@ namespace Ovoni.Mods.FluidVault
             private readonly LocText name;
             private readonly LocText value;
             private readonly Image icon;
-            private Element lastElement;
+            private VaultEntry current;
             private float lastMass = -1f;
 
             internal Row(GameObject prefab, RectTransform parent, int index)
@@ -215,24 +210,26 @@ namespace Ovoni.Mods.FluidVault
                 refs.GetReference<MultiToggle>("NotifyToggle").gameObject.SetActive(false);
                 refs.GetReference<MultiToggle>("NewLabel").gameObject.SetActive(false);
                 GameObject.GetComponent<MultiToggle>().enabled = false;
-                GameObject.GetComponent<ToolTip>().enabled = false;
+                GameObject.AddOrGet<Image>().color = Color.clear;
+                VaultEntry.AttachTooltip(GameObject, () => current.Tooltip());
             }
 
-            internal void Show(Element element, float mass)
+            internal void Show(VaultEntry entry)
             {
                 if (!GameObject.activeSelf)
                     GameObject.SetActive(true);
-                if (lastElement != element)
+                if (current != entry)
                 {
-                    var sprite = Def.GetUISprite(element.tag);
+                    var sprite = Def.GetUISprite(entry.Element.tag);
                     icon.sprite = sprite.first;
                     icon.color = sprite.second;
-                    name.SetText(element.tag.ProperNameStripLink());
-                    lastElement = element;
+                    name.SetText(entry.Name);
+                    current = entry;
                 }
+                float mass = (float)entry.Mass;
                 if (lastMass != mass)
                 {
-                    value.SetText(GameUtil.GetFormattedMass(mass));
+                    value.SetText(entry.Amount);
                     name.color = value.color = mass < 1f ? new Color32(168, 168, 168, 255) : new Color32(255, 176, 59, 255);
                     lastMass = mass;
                 }

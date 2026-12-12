@@ -1,7 +1,6 @@
 ﻿using System;
 using HarmonyLib;
 using Ovoni.Mods.FluidVault;
-using UnityEngine;
 
 namespace Ovoni.Common
 {
@@ -39,16 +38,6 @@ namespace Ovoni.Mods.FluidVault
         private static void Postfix(SaveGame __instance)
         {
             __instance.gameObject.AddOrGet<VaultInventory>();
-        }
-    }
-
-    [HarmonyPatch(typeof(FilterSideScreen), nameof(FilterSideScreen.IsValidForTarget))]
-    internal static class VaultFilterPatch
-    {
-        private static void Postfix(FilterSideScreen __instance, GameObject target, ref bool __result)
-        {
-            if (!__result && !__instance.isLogicFilter && target.GetComponent<VaultPort>() != null)
-                __result = target.GetComponent<Filterable>() != null;
         }
     }
 }

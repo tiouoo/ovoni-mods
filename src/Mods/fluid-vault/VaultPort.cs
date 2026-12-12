@@ -80,10 +80,9 @@ namespace Ovoni.Mods.FluidVault
                     return;
                 disease = Db.Get().Diseases.resources[packet.diseaseIdx].Id;
             }
-            FluidBatch batch = inventory.GetStock(packet.element).GetBatch(disease);
             packet = flow.RemoveElement(Cell, packet.mass);
             if (packet.mass > 0f)
-                batch.Deposit(packet.mass, packet.temperature, packet.diseaseCount);
+                inventory.GetStock(packet.element).GetBatch(disease).Deposit(packet.mass, packet.temperature, packet.diseaseCount);
         }
     }
 
