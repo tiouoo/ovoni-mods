@@ -1,8 +1,8 @@
-using KSerialization;
 using HarmonyLib;
+using KSerialization;
 using UnityEngine;
 
-namespace Ovoni.DirectionalTransferArm
+namespace Ovoni.Mods.DirectionalTransferArm
 {
     public sealed class DirectionalTransferArmControl : KMonoBehaviour, IMultiSliderControl, ICheckboxControl
     {

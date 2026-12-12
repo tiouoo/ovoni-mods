@@ -1,6 +1,4 @@
-using UnityEngine;
-
-namespace Ovoni.Common
+namespace Ovoni.Mods.DirectionalTransferArm
 {
     /// <summary>
     /// Consistent log prefixes make messages from several mods easy to filter.

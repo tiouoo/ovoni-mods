@@ -1,7 +1,6 @@
 using System;
-using Ovoni.Common;
 
-namespace Ovoni.DirectionalTransferArm
+namespace Ovoni.Mods.DirectionalTransferArm
 {
     public sealed class DirectionalTransferArmMod : OvoniModBase
     {

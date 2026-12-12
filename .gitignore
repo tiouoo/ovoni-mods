@@ -6,3 +6,4 @@ dist/
 *.cache
 .idea/
 .vs/
+src/Directory.Build.user.props

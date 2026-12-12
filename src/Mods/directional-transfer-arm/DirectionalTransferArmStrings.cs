@@ -1,4 +1,4 @@
-namespace Ovoni.DirectionalTransferArm
+namespace Ovoni.Mods.DirectionalTransferArm
 {
     internal static class DirectionalTransferArmStrings
     {

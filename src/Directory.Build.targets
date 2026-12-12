@@ -2,6 +2,7 @@
   <PropertyGroup Condition="'$(OvoniMod)' == 'true'">
     <ModOutputDir Condition="'$(ModOutputDir)' == ''">$(RepositoryRoot)dist\mods\$(ModDirectory)\</ModOutputDir>
     <OutputPath>$(ModOutputDir)</OutputPath>
+    <OutDir>$(ModOutputDir)</OutDir>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>

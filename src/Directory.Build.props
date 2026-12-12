@@ -1,7 +1,10 @@
 <Project>
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.user.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.user.props')" />
+
   <PropertyGroup>
     <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</RepositoryRoot>
-    <TargetFramework Condition="'$(TargetFramework)' == ''">net472</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net48</TargetFramework>
     <LangVersion Condition="'$(LangVersion)' == ''">latest</LangVersion>
     <Nullable Condition="'$(Nullable)' == ''">disable</Nullable>
     <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">disable</ImplicitUsings>

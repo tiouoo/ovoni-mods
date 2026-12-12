@@ -2,7 +2,7 @@ using System;
 using HarmonyLib;
 using KMod;
 
-namespace Ovoni.Common
+namespace Ovoni.Mods.DirectionalTransferArm
 {
     /// <summary>
     /// Shared entry point for mods in this repository.

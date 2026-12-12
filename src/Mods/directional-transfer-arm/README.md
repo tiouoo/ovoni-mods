@@ -8,7 +8,7 @@
 
 ## 构建
 
-安装 .NET SDK 和 .NET Framework 4.7.2 Targeting Pack，从仓库根目录运行：
+安装 .NET SDK，从仓库根目录运行：
 
 ```powershell
 .\scripts\build.ps1 -Mod directional-transfer-arm -GameDir 'D:\SteamLibrary\steamapps\common\OxygenNotIncluded'

@@ -1,7 +1,7 @@
 using HarmonyLib;
 using UnityEngine;
 
-namespace Ovoni.DirectionalTransferArm
+namespace Ovoni.Mods.DirectionalTransferArm
 {
     [HarmonyPatch(typeof(SolidTransferArmConfig), nameof(SolidTransferArmConfig.DoPostConfigureComplete))]
     internal static class SolidTransferArmConfigPatch
