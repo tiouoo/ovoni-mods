@@ -26,8 +26,6 @@ namespace Ovoni.Mods.FluidVault
             type = output ? building.Def.OutputConduitType : building.Def.InputConduitType;
             flow = Conduit.GetFlowManager(type);
             Cell = output ? building.GetUtilityOutputCell() : building.GetUtilityInputCell();
-            GetComponent<KBatchedAnimController>().TintColour = output
-                ? new UnityEngine.Color32(133, 255, 171, 255) : new UnityEngine.Color32(174, 182, 255, 255);
             if (output)
             {
                 filter.onFilterChanged += SelectElement;

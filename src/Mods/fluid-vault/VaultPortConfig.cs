@@ -44,9 +44,13 @@ namespace Ovoni.Mods.FluidVault
         {
             bool gas = type == ConduitType.Gas;
             BuildingDef def = BuildingTemplates.CreateBuildingDef(id, 1, 1,
-                gas ? "ventgas_kanim" : "ventliquid_kanim", 30, 10f,
+                id.ToLowerInvariant() + "_kanim", 30, 10f,
                 BUILDINGS.CONSTRUCTION_MASS_KG.TIER1, MATERIALS.ALL_METALS, 1600f,
-                BuildLocationRule.Anywhere, BUILDINGS.DECOR.NONE, NOISE_POLLUTION.NONE);
+                BuildLocationRule.Conduit, BUILDINGS.DECOR.NONE, NOISE_POLLUTION.NONE);
+            // Reserve just the pipe endpoint, like a bridge, leaving the building layer free.
+            def.ObjectLayer = gas ? ObjectLayer.GasConduitConnection : ObjectLayer.LiquidConduitConnection;
+            def.SceneLayer = gas ? Grid.SceneLayer.GasConduitBridges : Grid.SceneLayer.LiquidConduitBridges;
+            def.Entombable = false;
             def.Floodable = false;
             def.Overheatable = false;
             def.AudioCategory = "Metal";
@@ -58,6 +62,11 @@ namespace Ovoni.Mods.FluidVault
                 def.InputConduitType = type;
             GeneratedBuildings.RegisterWithOverlay(gas ? OverlayScreen.GasVentIDs : OverlayScreen.LiquidVentIDs, id);
             return def;
+        }
+
+        public override void ConfigureBuildingTemplate(GameObject go, Tag prefab_tag)
+        {
+            BuildingConfigManager.Instance.IgnoreDefaultKComponent(typeof(RequiresFoundation), prefab_tag);
         }
 
         public override void DoPostConfigureComplete(GameObject go)
