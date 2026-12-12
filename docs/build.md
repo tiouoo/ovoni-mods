@@ -36,11 +36,18 @@
 
 # 指定最多同时构建及打包的模组数
 ./scripts/publish.ps1 -MaxParallel 4
+
+# 试打包与正式发布共用一个版本号 (已设置 ONI_GAME_DIR)
+$buildTime = [DateTimeOffset]::UtcNow
+./scripts/publish.ps1 -PackageOnly -BuildTime $buildTime
+./scripts/publish.ps1 -BuildTime $buildTime
 ```
 
 脚本默认从 `origin` 推导 GitHub 仓库, 可用 `-Repository owner/repo` 指定目标. 发布前将当前分支推送到目标仓库, 确保 Release 标签能关联该提交. 首次创建 Release 时, GitHub CLI 的 `--target` 使用当前分支名, 之后再将 `publish` 标签移动到本地 `HEAD`. 有本地未提交改动时, 发布说明会标记这一情况.
 
 并行度默认取逻辑处理器数与 4 的较小值, 每个模组完成构建后即在其并行任务内打包. 使用 MSBuild Rebuild 全量重编译, 每次清理 `dist/release/`, 全部模组成功后才开始上传. 构建日志在 `dist/release/logs/`, ZIP 在 `dist/release/assets/`, changelog 在 `dist/release/RELEASE_CHANGELOG.md`.
+
+脚本默认在启动时取一次时间, 同一批模组即使串行构建或跨分钟完成, 也共用一个版本号. 打包前会核对每个 DLL 的程序集版本, 不一致时停止发布. 分多次运行时, 可用 `-BuildTime` 传入同一时间, 也可复用日志中带时区的时间值.
 
 时间版本沿用 Tiller 的 `0.天.时.分` 规则, 基准为北京时间 `2026-12-12 00:00:00`. Release 名称例如 `v0.1.2.3`, 程序集和 ZIP 内的 `mod_info.yaml` 使用 `0.1.2.3`. ZIP 包含模组目录, DLL, 清单和 README. 发布说明根据远程上一个 `publish` 标签的实际提交计算提交数与 changelog, 首次包含完整历史. 每次覆盖同名 ZIP, 清除已删除模组的旧 ZIP, 更新 Release 说明并移动 `publish` 标签到当前 HEAD. `-PackageOnly` 使用本地同名标签计算预览日志.
 

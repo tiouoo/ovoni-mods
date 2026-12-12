@@ -6,7 +6,8 @@ param(
     [string]$Repository,
     [ValidateRange(1, 64)]
     [int]$MaxParallel = [Math]::Min(4, [Environment]::ProcessorCount),
-    [switch]$PackageOnly
+    [switch]$PackageOnly,
+    [DateTimeOffset]$BuildTime = [DateTimeOffset]::UtcNow
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,6 +15,17 @@ $PSNativeCommandUseErrorActionPreference = $false
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $releaseRoot = Join-Path $repositoryRoot 'dist/release'
 $releaseTag = 'publish'
+
+# Freeze one version for all builds, manifests and the GitHub release.
+$epoch = [DateTimeOffset]::ParseExact('2026-12-12T00:00:00+08:00', 'yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture)
+$elapsed = $BuildTime - $epoch
+if ($elapsed.Ticks -lt 0) {
+    throw 'BuildTime must be on or after 2026-12-12T00:00:00+08:00.'
+}
+if ($elapsed.Days -gt 65534) {
+    throw 'The rolling version exceeds the .NET assembly version limit.'
+}
+$releaseVersion = '0.{0}.{1}.{2}' -f $elapsed.Days, $elapsed.Hours, $elapsed.Minutes
 
 function Invoke-Tool {
     param([string]$Command, [string[]]$Arguments)
@@ -107,16 +119,6 @@ try {
         Write-Warning 'This is a shallow checkout. The preview changelog only includes locally available history.'
     }
 
-    $epoch = [DateTimeOffset]::ParseExact('2026-12-12T00:00:00+08:00', 'yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture)
-    $elapsed = [DateTimeOffset]::UtcNow - $epoch
-    if ($elapsed.Ticks -lt 0) {
-        throw 'The rolling version epoch is still in the future.'
-    }
-    $version = '0.{0}.{1}.{2}' -f [Math]::Floor($elapsed.TotalDays), $elapsed.Hours, $elapsed.Minutes
-    if ([Math]::Floor($elapsed.TotalDays) -gt 65534) {
-        throw 'The rolling version exceeds the .NET assembly version limit.'
-    }
-
     $projects = @(
         Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'src/Mods') -Directory |
             ForEach-Object {
@@ -142,14 +144,15 @@ try {
     New-Item -ItemType Directory -Path $outputRoot, $assetRoot, $logRoot -Force | Out-Null
     $buildScript = Join-Path $PSScriptRoot 'build.ps1'
 
-    Write-Host "Rebuilding $($projects.Count) mod(s), version $version, parallel limit $MaxParallel."
+    Write-Host "Build time $($BuildTime.ToOffset($epoch.Offset).ToString('o')), version $releaseVersion."
+    Write-Host "Rebuilding $($projects.Count) mod(s), parallel limit $MaxParallel."
     $results = @($projects | ForEach-Object -Parallel {
         $ErrorActionPreference = 'Stop'
         $project = $_
         $name = $project.Directory.Name
         $logFile = Join-Path $using:logRoot "$name.log"
         try {
-            & $using:buildScript -GameDir $using:GameDir -Mod $name -Rebuild -OutputRoot $using:outputRoot -Version $using:version *> $logFile
+            & $using:buildScript -GameDir $using:GameDir -Mod $name -Rebuild -OutputRoot $using:outputRoot -Version $using:releaseVersion *> $logFile
             if ($LASTEXITCODE -ne 0) {
                 throw "Build exited with code $LASTEXITCODE."
             }
@@ -162,13 +165,18 @@ try {
                     throw "Missing package file '$file'."
                 }
             }
+            $assemblyPath = Join-Path $modOutput "$assemblyName.dll"
+            $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($assemblyPath).Version.ToString()
+            if ($assemblyVersion -ne $using:releaseVersion) {
+                throw "Expected $assemblyName.dll version $using:releaseVersion, got $assemblyVersion."
+            }
             $manifestPath = Join-Path $modOutput 'mod_info.yaml'
             $manifest = Get-Content -LiteralPath $manifestPath -Raw
             $versionField = [regex]::new('(?m)^version:[^\r\n]*')
             if ($versionField.Matches($manifest).Count -ne 1) {
                 throw 'Expected exactly one version field in mod_info.yaml.'
             }
-            $manifest = $versionField.Replace($manifest, ('version: "{0}"' -f $using:version))
+            $manifest = $versionField.Replace($manifest, ('version: "{0}"' -f $using:releaseVersion))
             [System.IO.File]::WriteAllText($manifestPath, $manifest, [System.Text.UTF8Encoding]::new($false))
 
             $zipPath = Join-Path $using:assetRoot "$name.zip"
@@ -243,10 +251,10 @@ try {
                 Invoke-Tool gh (@('release', 'delete-asset', $releaseTag, $asset, '--yes') + $releaseArguments) | Out-Host
             }
         }
-        Invoke-Tool gh (@('release', 'edit', $releaseTag, '--title', "v$version", '--notes-file', $notesFile, '--latest') + $releaseArguments) | Out-Host
+        Invoke-Tool gh (@('release', 'edit', $releaseTag, '--title', "v$releaseVersion", '--notes-file', $notesFile, '--latest') + $releaseArguments) | Out-Host
     }
     else {
-        Invoke-Tool gh (@('release', 'create', $releaseTag, '--target', $targetBranch, '--title', "v$version", '--notes-file', $notesFile, '--latest') + $assets.FullName + $releaseArguments) | Out-Host
+        Invoke-Tool gh (@('release', 'create', $releaseTag, '--target', $targetBranch, '--title', "v$releaseVersion", '--notes-file', $notesFile, '--latest') + $assets.FullName + $releaseArguments) | Out-Host
     }
 
     # GitHub CLI uses its own login to move the tag, including on HTTPS checkouts.
