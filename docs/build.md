@@ -38,7 +38,7 @@
 ./scripts/publish.ps1 -MaxParallel 4
 ```
 
-脚本默认从 `origin` 推导 GitHub 仓库, 可用 `-Repository owner/repo` 指定目标. 发布前将提交推送到目标仓库, 确保 Release 标签能关联该提交. 有本地未提交改动时, 发布说明会标记这一情况.
+脚本默认从 `origin` 推导 GitHub 仓库, 可用 `-Repository owner/repo` 指定目标. 发布前将当前分支推送到目标仓库, 确保 Release 标签能关联该提交. 首次创建 Release 时, GitHub CLI 的 `--target` 使用当前分支名, 之后再将 `publish` 标签移动到本地 `HEAD`. 有本地未提交改动时, 发布说明会标记这一情况.
 
 并行度默认取逻辑处理器数与 4 的较小值, 每个模组完成构建后即在其并行任务内打包. 使用 MSBuild Rebuild 全量重编译, 每次清理 `dist/release/`, 全部模组成功后才开始上传. 构建日志在 `dist/release/logs/`, ZIP 在 `dist/release/assets/`, changelog 在 `dist/release/RELEASE_CHANGELOG.md`.
 

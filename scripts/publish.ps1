@@ -60,6 +60,10 @@ try {
     )
 
     $commit = Invoke-Tool git @('rev-parse', 'HEAD')
+    $targetBranch = Invoke-Tool git @('branch', '--show-current')
+    if (-not $targetBranch) {
+        throw 'Check out a named branch before publishing so GitHub can create the release from that branch.'
+    }
     if (-not $Repository) {
         $remoteUrl = Invoke-Tool git @('remote', 'get-url', 'origin')
         if ($remoteUrl -notmatch '^https://github\.com/(?<repo>[^/]+/[^/]+?)(?:\.git)?/?$|^git@github\.com:(?<repo>[^/]+/[^/]+?)(?:\.git)?$') {
@@ -242,7 +246,7 @@ try {
         Invoke-Tool gh (@('release', 'edit', $releaseTag, '--title', "v$version", '--notes-file', $notesFile, '--latest') + $releaseArguments) | Out-Host
     }
     else {
-        Invoke-Tool gh (@('release', 'create', $releaseTag, '--target', $commit, '--title', "v$version", '--notes-file', $notesFile, '--latest') + $assets.FullName + $releaseArguments) | Out-Host
+        Invoke-Tool gh (@('release', 'create', $releaseTag, '--target', $targetBranch, '--title', "v$version", '--notes-file', $notesFile, '--latest') + $assets.FullName + $releaseArguments) | Out-Host
     }
 
     # GitHub CLI uses its own login to move the tag, including on HTTPS checkouts.

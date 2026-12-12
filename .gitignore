@@ -7,3 +7,4 @@ dist/
 .idea/
 .vs/
 src/Directory.Build.user.props
+.memo
