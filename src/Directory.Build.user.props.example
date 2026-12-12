@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Replace this with the folder containing OxygenNotIncluded.exe. -->
+    <ONIGameDir>C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded</ONIGameDir>
+  </PropertyGroup>
+</Project>
