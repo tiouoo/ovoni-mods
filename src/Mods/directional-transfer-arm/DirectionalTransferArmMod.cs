@@ -1,12 +1,11 @@
-using System;
+﻿using System;
+using Ovoni.Mods.DirectionalTransferArm;
 
-namespace Ovoni.Mods.DirectionalTransferArm
+namespace Ovoni.Common
 {
-    public sealed class DirectionalTransferArmMod : OvoniModBase
+    public sealed partial class OvoniMod
     {
-        protected override Type LocalizationType => typeof(DirectionalTransferArmStrings.UI);
-
-        protected override string ModId => "DirectionalTransferArm";
+        private const string ModId = "DirectionalTransferArm";
+        private static Type LocalizationType => typeof(DirectionalTransferArmStrings.UI);
     }
 }
-

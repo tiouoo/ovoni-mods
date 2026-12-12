@@ -9,7 +9,7 @@
 
 ## 接入游戏
 
-游戏通过 `KMod.UserMod2.OnLoad(Harmony)` 加载模组. 仓库的入口基类注册本地化键并调用 `PatchAll()`
+游戏通过 `KMod.UserMod2.OnLoad(Harmony)` 加载模组. 共享入口注册本地化键并通过 `base.OnLoad(harmony)` 应用补丁. 当前加载器会枚举所有继承 `UserMod2` 的类, 包括抽象类, 每个程序集只能有一个入口
 
 - 以目标游戏版本的 `Assembly-CSharp.dll` 为准, 核对补丁目标签名, 调用时机和反射成员
 - 按需使用 Prefix 或 Postfix, 修改方法体指令时使用 Transpiler

@@ -9,7 +9,7 @@
 
 ## 代码与文档
 
-- 入口类继承 `OvoniModBase`, 用 `LocalizationType` 提供本地化类型, 通过 `ModLog` 记录日志
+- 在 `Ovoni.Common` 命名空间补全 `OvoniMod` 分部类, 提供 `ModId` 和 `LocalizationType`, 按需实现 `Configure()`, 通过 `ModLog` 记录日志
 - 保持现有模组的 `staticID` 稳定, 保留与改动无关的清单字段和行为
 - 遵循 [`.editorconfig`](../.editorconfig). 本机路径, 游戏 DLL, 构建产物和个人 IDE 设置留在本机
 - 模组 README 记录玩家用法, 默认行为和兼容性, 跨模组的开发说明放在 `docs/`

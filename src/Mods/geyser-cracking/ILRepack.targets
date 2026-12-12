@@ -1,0 +1,7 @@
+﻿<Project>
+  <!-- Merge only PLib, never the game assemblies or a previous merged output. -->
+  <Target Name="MergePLib" AfterTargets="Build">
+    <ILRepack InputAssemblies="@(IntermediateAssembly);$(PkgPLib)\lib\net48\PLib.dll"
+              LibraryPath="$(ManagedDir)" OutputFile="$(ModOutputDir)$(TargetFileName)" DebugInfo="false" />
+  </Target>
+</Project>

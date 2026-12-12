@@ -1,7 +1,7 @@
-<Solution>
+﻿<Solution>
   <Project Path="src\Ovoni.Common\Ovoni.Common.shproj" />
   <Folder Name="/Mods/">
     <Project Path="src\Mods\directional-transfer-arm\DirectionalTransferArm.csproj" />
+    <Project Path="src\Mods\geyser-cracking\GeyserCracking.csproj" />
   </Folder>
 </Solution>
-

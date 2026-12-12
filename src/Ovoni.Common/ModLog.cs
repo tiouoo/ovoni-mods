@@ -1,4 +1,4 @@
-namespace Ovoni.Mods.DirectionalTransferArm
+﻿namespace Ovoni.Common
 {
     /// <summary>
     /// Consistent log prefixes make messages from several mods easy to filter.
@@ -26,4 +26,3 @@ namespace Ovoni.Mods.DirectionalTransferArm
         }
     }
 }
-
