@@ -1,1 +1,14 @@
 ﻿# ovoni-mods
+
+ovoni-mods 是缺氧 (Oxygen Not Included) 的 C# 模组集合, 各模组可单独构建和安装
+
+## 模组列表
+
+- [方向可调自动清扫器](src/Mods/directional-transfer-arm/README.md)
+
+## 开发与贡献
+
+- [模组开发方法](docs/mod-development.md)
+- [模组开发规范](docs/mod-conventions.md)
+- [构建与本地安装](docs/build.md)
+- [贡献指南](CONTRIBUTING.md)
