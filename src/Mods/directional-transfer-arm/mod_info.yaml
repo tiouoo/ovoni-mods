@@ -2,6 +2,3 @@ supportedContent: ALL
 minimumSupportedBuild: 644960
 version: 20261209
 APIVersion: 2
-title: "Directional Transfer Arm"
-description: "Directional reach controls and optional wall crossing for Solid Transfer Arms."
-staticID: "DirectionalTransferArm"
