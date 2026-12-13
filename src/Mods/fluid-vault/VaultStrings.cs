@@ -11,6 +11,16 @@
             public static LocString VAULT_HINT = "点击折叠或展开异空间库存。可在列表内滚动查看。";
             public static LocString VAULT_FILTER = "点击切换显示全部、气体或液体。";
 
+            public static LocString VAULT_DISPLAY = "库存显示设置";
+            public static LocString VAULT_ROWS = "显示行数";
+            public static LocString VAULT_AUTO = "自动";
+            public static LocString VAULT_VAULT_BG = "库存背景";
+            public static LocString VAULT_RESOURCES_BG = "资源背景";
+            public static LocString VAULT_OPACITY = "不透明度";
+            public static LocString VAULT_ON = "开";
+            public static LocString VAULT_OFF = "关";
+            public static LocString VAULT_FIT = "根据屏幕剩余空间自动调整行数。";
+
             public static LocString VAULT_SELECT_LIQUID = "选择输出液体";
             public static LocString VAULT_SELECT_GAS = "选择输出气体";
             public static LocString VAULT_EMPTY = "暂无入库记录";

@@ -24,14 +24,18 @@ namespace Ovoni.Mods.FluidVault
         }
     }
 
-    public sealed class VaultPanel : KMonoBehaviour, IRender1000ms
+    public sealed partial class VaultPanel : KScreen, IRender1000ms
     {
         private const float Width = 290f;
         private const float HeaderHeight = 24f;
         private const float TopMargin = 8f;
         private const float RowGap = 15f;
-        private const float RowHeight = 22f;
-        private const int MaxRows = 8;
+        internal const float RowHeight = 22f;
+        private const float BottomClearance = 96f;
+        private VaultScrollRect scroll;
+        private RectTransform thumb;
+        private Image vaultShade;
+        private int visibleRows = -1;
         private readonly List<Row> rows = new List<Row>();
         private GameObject rowPrefab;
         private LayoutElement layout;
@@ -46,6 +50,7 @@ namespace Ovoni.Mods.FluidVault
 
         internal void Initialize(PinnedResourcesPanel resources)
         {
+            activateOnSpawn = true;
             rowPrefab = resources.linePrefab;
             RectTransform root = (RectTransform)transform;
             root.pivot = Vector2.one;
@@ -54,7 +59,7 @@ namespace Ovoni.Mods.FluidVault
             layout.preferredWidth = Width;
 
             LocText label = resources.headerButton.GetComponentInChildren<LocText>(true);
-            title = CreateButton("Header", label, 0, Width - 50f, Toggle);
+            title = CreateButton("Header", label, 0, Width - 78f, Toggle);
             title.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
             title.transform.parent.gameObject.AddOrGet<ToolTip>().toolTip = VaultStrings.BUILDINGS.VAULT_HINT;
             title.rectTransform.offsetMin = new Vector2(24f, 0f);
@@ -62,19 +67,26 @@ namespace Ovoni.Mods.FluidVault
             arrow.pivot = new Vector2(0.5f, 0.5f);
             arrow.anchoredPosition = new Vector2(12f, -12f);
             arrow.gameObject.AddComponent<Image>().sprite = Assets.GetSprite("dash_arrow_down");
-            filterLabel = CreateButton("Filter", label, Width - 48f, 48f, ChangeFilter);
+            filterLabel = CreateButton("Filter", label, Width - 76f, 48f, ChangeFilter);
             filterLabel.SetText(VaultStrings.BUILDINGS.VAULT_ALL);
             filterLabel.transform.parent.gameObject.AddOrGet<ToolTip>().toolTip = VaultStrings.BUILDINGS.VAULT_FILTER;
 
             viewport = CreateRect("Viewport", root, 0, HeaderHeight + TopMargin + RowGap, Width, 0);
             viewport.gameObject.AddComponent<RectMask2D>();
-            viewport.gameObject.AddComponent<Image>().color = Color.clear;
+            vaultShade = viewport.gameObject.AddComponent<Image>();
             content = CreateRect("Entries", viewport, 0, 0, Width, 0);
-            KScrollRect scroll = viewport.gameObject.AddComponent<KScrollRect>();
+            scroll = viewport.gameObject.AddComponent<VaultScrollRect>();
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.content = content;
             scroll.viewport = viewport;
+            scroll.inertia = false;
+            thumb = CreateRect("ScrollPosition", viewport, Width - 5f, 0, 3f, 0);
+            var bar = thumb.gameObject.AddComponent<Image>();
+            bar.color = new Color32(211, 221, 242, 200);
+            bar.raycastTarget = false;
+            scroll.onValueChanged.AddListener(_ => PositionThumb());
+            InitializeSettings(resources, label);
         }
 
         protected override void OnSpawn()
@@ -96,6 +108,12 @@ namespace Ovoni.Mods.FluidVault
         private LocText CreateButton(string name, LocText template, float x, float width, UnityEngine.Events.UnityAction onClick)
         {
             RectTransform rect = CreateRect(name, transform, x, TopMargin, width, HeaderHeight);
+            StyleButton(rect, onClick);
+            return AddText(rect, template);
+        }
+
+        private static void StyleButton(RectTransform rect, UnityEngine.Events.UnityAction onClick)
+        {
             Image background = rect.gameObject.AddComponent<Image>();
             background.sprite = Assets.GetSprite("web_rounded");
             background.type = Image.Type.Sliced;
@@ -107,8 +125,13 @@ namespace Ovoni.Mods.FluidVault
             colors.pressedColor = new Color32(48, 52, 67, 255);
             button.colors = colors;
             button.onClick.AddListener(onClick);
+        }
+
+        private static LocText AddText(RectTransform rect, LocText template)
+        {
             LocText text = Util.KInstantiateUI<LocText>(template.gameObject, rect.gameObject, true);
             text.key = string.Empty;
+            text.raycastTarget = false;
             text.rectTransform.anchorMin = Vector2.zero;
             text.rectTransform.anchorMax = Vector2.one;
             text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
@@ -141,7 +164,6 @@ namespace Ovoni.Mods.FluidVault
         {
             expanded = !expanded;
             arrow.localRotation = Quaternion.Euler(0, 0, expanded ? 0 : 90);
-            previousCount = -1;
             Refresh();
         }
 
@@ -169,19 +191,65 @@ namespace Ovoni.Mods.FluidVault
                 }
                 count++;
             }
-            if (count == previousCount)
+            if (count != previousCount)
+            {
+                previousCount = count;
+                title.SetText($"{VaultStrings.BUILDINGS.VAULT_TITLE} ({count})");
+                for (int i = count; i < rows.Count; i++)
+                    rows[i].GameObject.SetActive(false);
+                content.sizeDelta = new Vector2(Width, count * RowHeight);
+                visibleRows = -1;
+            }
+            ResizeList();
+        }
+
+        private void LateUpdate()
+        {
+            // The panels above us can move without a resolution or inventory change.
+            if (previousCount >= 0)
+                ResizeList();
+            if (settings != null && settings.gameObject.activeSelf)
+                PositionSettings();
+        }
+
+        private void ResizeList()
+        {
+            if (previousCount < 0)
                 return;
-            previousCount = count;
-            title.SetText($"{VaultStrings.BUILDINGS.VAULT_TITLE} ({count})");
-            for (int i = count; i < rows.Count; i++)
-                rows[i].GameObject.SetActive(false);
-            float height = expanded ? Mathf.Min(MaxRows, count) * RowHeight : 0f;
-            if (height == 0f)
-                viewport.gameObject.SetActive(false);
+            float scale = Mathf.Max(0.001f, viewport.lossyScale.y);
+            float space = viewport.position.y / scale - BottomClearance;
+            int capacity = Mathf.Max(1, Mathf.FloorToInt(space / RowHeight));
+            int limit = rowLimit == 0 ? capacity : Mathf.Min(rowLimit, capacity);
+            int count = expanded ? Mathf.Min(previousCount, limit) : 0;
+            if (count == visibleRows)
+                return;
+            visibleRows = count;
+            if (rowLimit == 0 && settings.gameObject.activeSelf)
+                rowsLabel.SetText(count.ToString());
+            float height = count * RowHeight;
+            viewport.gameObject.SetActive(count > 0);
             viewport.sizeDelta = new Vector2(Width, height);
-            content.sizeDelta = new Vector2(Width, count * RowHeight);
             layout.preferredHeight = HeaderHeight + TopMargin + (height > 0 ? height + RowGap : 0f);
             ((RectTransform)transform).sizeDelta = new Vector2(Width, layout.preferredHeight);
+            ConsumeMouseScroll = count > 0 && previousCount > count;
+            thumb.gameObject.SetActive(ConsumeMouseScroll);
+            if (count > 0)
+            {
+                float offset = Mathf.Clamp(content.anchoredPosition.y, 0, content.sizeDelta.y - height);
+                content.anchoredPosition = new Vector2(0, offset);
+                PositionThumb();
+            }
+        }
+
+        private void PositionThumb()
+        {
+            if (!ConsumeMouseScroll)
+                return;
+            float height = viewport.sizeDelta.y;
+            float length = Mathf.Max(8f, height * visibleRows / previousCount);
+            float fraction = Mathf.Clamp01(content.anchoredPosition.y / (content.sizeDelta.y - height));
+            thumb.sizeDelta = new Vector2(3, length);
+            thumb.anchoredPosition = new Vector2(Width - 5f, -fraction * (height - length));
         }
 
         private sealed class Row
