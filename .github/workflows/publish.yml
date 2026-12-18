@@ -2,6 +2,12 @@
 
 on:
     workflow_dispatch:
+        inputs:
+            steam_guard_code:
+                description: "Steam 邮箱验证码（可留空，仅填本次的 5 位验证码，普通输入可能可见）"
+                type: string
+                required: false
+                default: ""
 
 permissions:
     contents: write
@@ -81,7 +87,6 @@ jobs:
               env:
                   STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
                   STEAM_PASSWORD: ${{ secrets.STEAM_PASSWORD }}
-                  STEAM_GUARD_CODE: ${{ secrets.STEAM_GUARD_CODE }}
               run: |
                   Set-Location (Join-Path $env:RUNNER_TEMP 'steamcmd')
                   foreach ($value in @($env:STEAM_USERNAME, $env:STEAM_PASSWORD)) {
@@ -90,11 +95,15 @@ jobs:
                       }
                   }
                   $login = 'login "{0}" "{1}"' -f $env:STEAM_USERNAME, $env:STEAM_PASSWORD
-                  $code = ([string]$env:STEAM_GUARD_CODE).Trim()
+                  # Read the event directly to keep the input out of the logged script and environment.
+                  $eventData = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+                  $code = ([string]$eventData.inputs.steam_guard_code).Trim()
                   if ($code) {
                       if ($code -notmatch '^[A-Za-z0-9]{5}$') {
-                          throw 'STEAM_GUARD_CODE 应为邮件中的 5 位验证码，未使用时请删除此 Secret。'
+                          throw '请填写 Steam 邮件中的 5 位验证码，或留空。'
                       }
+                      Write-Host "::add-mask::$code"
+                      Write-Host "::add-mask::$($code.ToUpperInvariant())"
                       $login += ' ' + $code.ToUpperInvariant()
                   }
                   $file = Join-Path $PWD 'install.txt'
@@ -117,7 +126,7 @@ jobs:
                               throw 'Steam 账号没有缺氧的下载许可。'
                           }
                           if ($status -eq 5 -or $output -match 'Steam Guard|AccountLogonDenied|InvalidLoginAuthCode') {
-                              throw "Steam 登录失败 ($status)。若收到本次验证邮件，请更新仓库 Secret STEAM_GUARD_CODE，然后重新点击 Run workflow。请勿在日志或评论中粘贴验证码。"
+                              throw "Steam 登录失败 ($status)。若收到本次验证邮件，请重新点击 Run workflow，填写最新的 Steam 邮箱验证码。"
                           }
                           throw "SteamCMD 下载失败 ($status)，请检查网络和游戏授权。"
                       }

@@ -38,6 +38,42 @@ function Invoke-Tool {
     return $result
 }
 
+function Publish-ModRelease {
+    param([IO.FileInfo[]]$Assets, [string]$NotesFile, [string]$PreviousId)
+
+    # Editing an existing release preserves published_at. Stage all ZIPs before replacing it.
+    $draftTag = "$releaseTag-draft-$([guid]::NewGuid().ToString('N'))"
+    $releases = "repos/$Repository/releases"
+    Invoke-Tool gh (@('release', 'create', $draftTag, '--draft', '--target', $targetBranch,
+        '--repo', $Repository, '--title', "v$releaseVersion", '--notes-file', $NotesFile) + $Assets.FullName) | Out-Host
+    $draft = Invoke-Tool gh @('release', 'view', $draftTag, '--repo', $Repository,
+        '--json', 'databaseId,isDraft,assets') | ConvertFrom-Json
+    if (!$draft.isDraft -or !$draft.databaseId -or $draft.assets.Count -ne $Assets.Count) {
+        throw "无法确认草稿 $draftTag 的附件列表，已停止发布。"
+    }
+    foreach ($asset in $Assets) {
+        $uploaded = $draft.assets | Where-Object name -EQ $asset.Name
+        if ($uploaded.state -ne 'uploaded' -or $uploaded.digest -ne "sha256:$((Get-FileHash -LiteralPath $asset.FullName).Hash)") {
+            throw "草稿 $draftTag 的 $($asset.Name) 校验失败，已停止发布。"
+        }
+    }
+
+    if ($PreviousId) {
+        $current = Invoke-Tool gh @('api', "$releases/tags/$releaseTag",
+            '--jq', '{id, immutable, extra: [.assets[].name | select(endswith(".zip") | not)]}') | ConvertFrom-Json
+        if ($current.id -ne $PreviousId -or $current.immutable -or $current.extra.Count) {
+            throw '现有 Release 已变化、禁止修改或包含非 ZIP 附件，已保留原发布和新草稿。'
+        }
+        # Delete only the release object. Keep the tag as the comparison base until publication succeeds.
+        Invoke-Tool gh @('api', '--method', 'DELETE', "$releases/$PreviousId") | Out-Null
+    }
+    $publishedAt = Invoke-Tool gh @('api', '--method', 'PATCH', "$releases/$($draft.databaseId)",
+        '-f', "tag_name=$releaseTag", '-F', 'draft=false', '-f', 'make_latest=true', '--jq', '.published_at')
+    Invoke-Tool gh @('api', '--method', 'PATCH', "repos/$Repository/git/refs/tags/$releaseTag",
+        '-f', "sha=$commit", '-F', 'force=true') | Out-Null
+    Write-Host "Published $repoUrl/releases/tag/$releaseTag at $publishedAt"
+}
+
 foreach ($command in @('git', 'dotnet')) {
     if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
         throw "Install '$command' before running this script."
@@ -87,6 +123,10 @@ try {
     if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
         throw 'Repository must have the form owner/repo.'
     }
+    if (!$PackageOnly) {
+        # Resolve renamed repositories before sending write requests.
+        $Repository = Invoke-Tool gh @('api', "repos/$Repository", '--jq', '.full_name')
+    }
     $repoUrl = "https://github.com/$Repository"
     $dirty = @(Invoke-Tool git @('status', '--porcelain', '--untracked-files=normal')).Count -gt 0
     if ($dirty) {
@@ -104,7 +144,7 @@ try {
     else {
         $existingRelease = Invoke-Tool gh @(
             'api', "repos/$Repository/releases?per_page=100", '--paginate',
-            '--jq', '.[] | select(.tag_name == "publish") | .id'
+            '--jq', '.[] | select(.tag_name == "publish" and .draft == false) | .id'
         )
         if ((Invoke-Tool git @('rev-parse', '--is-shallow-repository')) -eq 'true') {
             Invoke-Tool git @('fetch', '--unshallow', 'origin') | Out-Host
@@ -228,24 +268,7 @@ try {
 
     $archive = New-ChangelogArchive -Repository $Repository -Version $releaseVersion -Notes @(New-ReleaseNotes @noteParams -Archive)
     $assets = @(Get-ChildItem -LiteralPath $assetRoot -Filter '*.zip' -File)
-    $releaseArguments = @('--repo', $Repository)
-    if ($existingRelease) {
-        $previousAssets = @(Invoke-Tool gh (@('release', 'view', $releaseTag, '--json', 'assets', '--jq', '.assets[].name') + $releaseArguments))
-        Invoke-Tool gh (@('release', 'upload', $releaseTag, '--clobber') + $assets.FullName + $releaseArguments) | Out-Host
-        foreach ($asset in $previousAssets) {
-            if ($asset.EndsWith('.zip') -and $asset -notin $assets.Name) {
-                Invoke-Tool gh (@('release', 'delete-asset', $releaseTag, $asset, '--yes') + $releaseArguments) | Out-Host
-            }
-        }
-        Invoke-Tool gh (@('release', 'edit', $releaseTag, '--title', "v$releaseVersion", '--notes-file', $notesFile, '--latest') + $releaseArguments) | Out-Host
-    }
-    else {
-        Invoke-Tool gh (@('release', 'create', $releaseTag, '--target', $targetBranch, '--title', "v$releaseVersion", '--notes-file', $notesFile, '--latest') + $assets.FullName + $releaseArguments) | Out-Host
-    }
-
-    # GitHub CLI uses its own login to move the tag, including on HTTPS checkouts.
-    Invoke-Tool gh @('api', '--method', 'PATCH', "repos/$Repository/git/refs/tags/$releaseTag", '-f', "sha=$commit", '-F', 'force=true') | Out-Null
-    Write-Host "Published $repoUrl/releases/tag/$releaseTag"
+    Publish-ModRelease -Assets $assets -NotesFile $notesFile -PreviousId $existingRelease
     if ($archive) {
         Publish-ChangelogArchive -Archive $archive -Version $releaseVersion -OutputDirectory $releaseRoot
     }

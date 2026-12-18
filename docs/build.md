@@ -33,7 +33,7 @@
 2. 确认已配置仓库 Secret `ONI_CACHE_KEY` 用于加密缓存. 新仓库首次配置可用 PowerShell 7 运行 `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) | gh secret set ONI_CACHE_KEY`. 不要覆盖现有密钥. 工作流使用 GitHub 自动提供的令牌, 需要 `contents: write` 发布 Release、移动标签和回写日志, 以及 `actions: write` 删除旧缓存.
 3. 打开 **Actions → 发布 → Run workflow**, 选择默认分支并运行. 如果使用 Steam 手机验证器, 仅批准自己发起的请求.
 
-使用邮箱验证时, 首次运行先不设置 `STEAM_GUARD_CODE`. 如果登录失败并收到本次请求的 Steam 邮件, 在 **Settings → Secrets and variables → Actions** 新增或更新 Repository secret `STEAM_GUARD_CODE`, 填入邮件中的 5 位验证码. 立即通过 **Run workflow** 发起新运行, 让 SteamCMD 在登录时提交验证码. 使用后删除此 Secret. 不要将验证码写入工作流文件、运行参数或评论.
+**Steam 邮箱验证码** 为可选输入, 首次运行或命中缓存时可留空. 若登录失败并收到本次请求的 Steam 邮件, 再次点击 **Run workflow**, 填入最新的 5 位验证码后立即运行. 工作流不再读取验证码 Secret. 普通输入可能在运行信息中可见, 即使脚本已遮蔽日志, 也请仅填写一次性验证码, 切勿填写密码.
 
 每次运行会分配新机器, Steam 可能拒绝过期或与新登录不匹配的验证码. 如果每次都要求重新验证, 可使用下方的本机发布脚本, 保留 Steam Guard 保护.
 
@@ -75,9 +75,11 @@ $buildTime = [DateTimeOffset]::UtcNow
 
 脚本默认在启动时取一次时间, 同一批模组即使串行构建或跨分钟完成, 也共用一个版本号. 打包前会核对每个 DLL 的程序集版本, 不一致时停止发布. 分多次运行时, 可用 `-BuildTime` 传入同一时间, 也可复用日志中带时区的时间值.
 
-时间版本沿用 Tiller 的 `0.天.时.分` 规则, 基准为北京时间 `2026-12-12 00:00:00`. Release 名称例如 `v0.1.2.3`, 程序集和 ZIP 内的 `mod_info.yaml` 使用 `0.1.2.3`. ZIP 包含模组目录, DLL, 清单和 README. 发布说明根据远程上一个 `publish` 标签的实际提交计算提交数与 changelog, 首次包含完整历史. 每次覆盖同名 ZIP, 清除已删除模组的旧 ZIP, 更新 Release 说明并移动 `publish` 标签到当前 HEAD. `-PackageOnly` 使用本地同名标签计算预览日志.
+时间版本沿用 Tiller 的 `0.天.时.分` 规则, 基准为北京时间 `2026-12-12 00:00:00`. Release 名称例如 `v0.1.2.3`, 程序集和 ZIP 内的 `mod_info.yaml` 使用 `0.1.2.3`. ZIP 包含模组目录, DLL, 清单和 README. 发布说明根据远程上一个 `publish` 标签的实际提交计算提交数与 changelog, 首次包含完整历史. `-PackageOnly` 使用本地同名标签计算预览日志.
 
-上传通过 GitHub CLI 登录完成, 网络中断后可重新运行脚本重试. 发布更新涉及多个 GitHub API 请求, 中途失败可能已替换部分附件, 需重新运行完成更新.
+本机和 Actions 共用同一发布流程. 每次先创建草稿并上传全部 ZIP, 逐一核对 SHA-256, 再删除旧 Release、用 `publish` 标签公开新草稿并更新标签指向. GitHub 以本次公开时间记录 `published_at`, `-BuildTime` 只影响版本号. 发布页链接保持不变, Release 和附件 ID 随发布更新, 下载计数重新开始.
+
+替换涉及多次 API 请求, 发布页可能短暂不可用. 若上传或校验失败, 旧 Release 保留. 若删除后发布失败, 可重新运行, 确认成功后再清理未发布的 `publish-draft-*` 草稿.
 
 ## 清理
 
