@@ -1,5 +1,4 @@
 ﻿using Ovoni.Options;
-using PeterHan.PLib.Options;
 
 namespace Ovoni.Mods.BetterWires
 {
@@ -29,70 +28,70 @@ namespace Ovoni.Mods.BetterWires
             }
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int WireWatts
         {
             get => wireWatts;
             set => wireWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int ConductiveWatts
         {
             get => conductiveWatts;
             set => conductiveWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int InsulatedWatts
         {
             get => insulatedWatts;
             set => insulatedWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int HeavyWatts
         {
             get => heavyWatts;
             set => heavyWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int HeavyConductiveWatts
         {
             get => heavyConductiveWatts;
             set => heavyConductiveWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int WireBridgeWatts
         {
             get => wireBridgeWatts;
             set => wireBridgeWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int ConductiveBridgeWatts
         {
             get => conductiveBridgeWatts;
             set => conductiveBridgeWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int InsulatedBridgeWatts
         {
             get => insulatedBridgeWatts;
             set => insulatedBridgeWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int HeavyPlateWatts
         {
             get => heavyPlateWatts;
             set => heavyPlateWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        [Option, Limit(MinWatts, MaxAllowedWatts)]
+        [Option(MinWatts, MaxAllowedWatts)]
         public int HeavyConductivePlateWatts
         {
             get => heavyConductivePlateWatts;

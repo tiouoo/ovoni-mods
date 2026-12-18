@@ -1,5 +1,4 @@
 ﻿using Ovoni.Options;
-using PeterHan.PLib.Options;
 using Text = Ovoni.Mods.GeyserCracking.CrackingStrings.UI.OVONIGEYSERCRACKING;
 
 namespace Ovoni.Mods.GeyserCracking
@@ -15,28 +14,28 @@ namespace Ovoni.Mods.GeyserCracking
         private int maxBoost = 30;
         private int sulfurKg = 100;
 
-        [Option, Limit(PercentRangeMin, PercentRangeMax)]
+        [Option(PercentRangeMin, PercentRangeMax)]
         public int MaxPercent
         {
             get => maxPercent;
             set => maxPercent = Clamp(value, PercentRangeMin, PercentRangeMax);
         }
 
-        [Option, Limit(BoostRangeMin, BoostRangeMax)]
+        [Option(BoostRangeMin, BoostRangeMax)]
         public int MinBoost
         {
             get => minBoost;
             set => minBoost = Clamp(value, BoostRangeMin, BoostRangeMax);
         }
 
-        [Option, Limit(BoostRangeMin, BoostRangeMax)]
+        [Option(BoostRangeMin, BoostRangeMax)]
         public int MaxBoost
         {
             get => maxBoost;
             set => maxBoost = Clamp(value, BoostRangeMin, BoostRangeMax);
         }
 
-        [Option, Limit(SulfurRangeMin, SulfurRangeMax)]
+        [Option(SulfurRangeMin, SulfurRangeMax)]
         public int SulfurKg
         {
             get => sulfurKg;

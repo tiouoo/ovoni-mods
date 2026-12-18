@@ -5,8 +5,8 @@
 ## 使用与设置
 
 1. 停用创意工坊版, 启用 **电线增容** 并完整重启游戏
-2. 在主菜单的 **模组 → 电线增容 → 选项** 中按类型设置额定功率, 每项可输入 500 到 1000000 之间的整数, 单位为 W
-3. 保存后重启游戏, 已建和新建线路都使用新值. 设置适用于所有存档, 界面跟随游戏语言, 中文以外使用英文
+2. 在主菜单的 **模组 → 电线增容 → 选项** 中按类型设置额定功率, 拖动滑块或直接输入 500 到 1000000 之间的整数, 单位为 W. 在滑块上滚动鼠标滚轮, 或选中滑块后按方向键, 每次调整约当前值的 1%, 例如 100000 W 时每次调整 1000 W
+3. 恢复默认值后也需点击保存. 数值变更并保存后, 点击 **重启** 让已建和新建线路使用新值. 点击 **取消** 会保留设置, 可稍后重启. 设置适用于所有存档, 界面跟随游戏语言, 中文以外使用英文
 
 | 导线类 | 线桥和接合板 |
 | --- | --- |
@@ -26,32 +26,6 @@
 - 不添加存档字段. 降低上限或停用前请检查电路负载, 恢复原版额定功率后现有线路可能过载
 - 检测到工坊原版已启用时, 本版让原版控制上限. 避免同时启用其他修改电线额定功率的模组
 
-## 来源与许可
+## 来源
 
 - 参考 HMIMH 的 [Better Wires](https://steamcommunity.com/sharedfiles/filedetails/?id=3505882053) 独立实现, 新增分类型配置
-- 模组选项使用 [PLib](https://github.com/peterhaneve/ONIMods) (MIT), 随模组合并分发
-
-```text
-MIT License
-
-Copyright (c) 2024 Peter Han (PLib)
-Copyright 2025 Peter Han (PLib)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
