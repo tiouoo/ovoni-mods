@@ -15,7 +15,7 @@
 
 ## 产物与安装
 
-产物在 `dist/mods/<模组目录>/`, 包含模组 DLL, 两个 YAML 清单和 README. 游戏, Unity 和 Harmony 程序集由游戏提供
+构建时, [拆分脚本](../scripts/split-manifest.ps1) 按独占一行的 `---` 将源码中的 `mod.yaml` 拆成 `mod.yaml` (标题、介绍和标识) 和 `mod_info.yaml` (版本和兼容性). 两份清单随模组 DLL 和 README 输出到 `dist/mods/<模组目录>/`. 构建会清理该模组旧的 `.pdb`, 发布 ZIP 也会排除所有 `.pdb`. 游戏, Unity 和 Harmony 程序集由游戏提供
 
 1. 退出游戏
 2. 将整个模组目录复制到 Windows 文档目录下的 `Klei/OxygenNotIncluded/mods/Local/`

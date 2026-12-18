@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro" HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
-    <None Update="mod.yaml;mod_info.yaml;README.md;anim\assets\**\*.bytes;anim\assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.md;anim\assets\**\*.bytes;anim\assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />

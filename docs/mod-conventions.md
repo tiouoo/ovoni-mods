@@ -2,11 +2,11 @@
 
 ## 目录与项目
 
-- 每个模组在 `src/Mods/<模组目录>/` 下直接维护项目, 源码, `mod.yaml`, `mod_info.yaml` 和 README
+- 每个模组在 `src/Mods/<模组目录>/` 下直接维护项目, 源码, 一份 `mod.yaml` 和 README
 - 项目设置 `OvoniMod=true`, `ModDirectory`, `AssemblyName` 和 `RootNamespace`. `ModDirectory` 与实际目录名一致, 构建沿用 `src/Directory.Build.props` 和 `src/Directory.Build.targets`
 - 公共源码放在 `src/Ovoni.Common/`, 由模组项目导入 `Ovoni.Common.projitems`
 - 只在使用 PLib 选项时导入 `src/Ovoni.Options/Ovoni.Options.projitems`, 由共享项目管理依赖和程序集合并
-- 将新项目加入 [Ovoni.slnx](../Ovoni.slnx) 的 `/Mods/` 分组, 配置清单和 README 随包输出
+- 将新项目加入 [Ovoni.slnx](../Ovoni.slnx) 的 `/Mods/` 分组, 配置 README 随包输出. 共享构建目标负责拆分清单, 项目无需复制源清单
 
 ## 模组配置
 

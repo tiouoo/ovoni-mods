@@ -3,8 +3,8 @@
 ## 新增模组
 
 1. 参考[现有模组项目](../src/Mods/directional-transfer-arm/DirectionalTransferArm.csproj), 在 `src/Mods/` 下创建 SDK 样式的 C# 项目
-2. 在 `mod.yaml` 中填写标题, 说明和 `staticID`
-3. 在 `mod_info.yaml` 中按实际支持情况填写 `version`, `supportedContent`, `minimumSupportedBuild` 和 `APIVersion`
+2. 在 `mod.yaml` 第一段填写 `title`, `description` 和 `staticID`
+3. 单独写一行 `---` 分隔两段, 在第二段按实际支持情况填写 `version`, `supportedContent`, `minimumSupportedBuild` 和 `APIVersion`
 4. 按开发规范将项目接入解决方案
 
 ## 接入游戏

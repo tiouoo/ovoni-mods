@@ -5,6 +5,10 @@
     <OutDir>$(ModOutputDir)</OutDir>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <ManifestShell Condition="'$(OS)' == 'Windows_NT'">powershell.exe</ManifestShell>
+    <ManifestShell Condition="'$(ManifestShell)' == ''">pwsh</ManifestShell>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(OvoniMod)' == 'true'">
@@ -29,6 +33,14 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="PrepareModOutput" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(OvoniMod)' == 'true'">
+    <Delete Files="$(OutDir)$(TargetName).pdb" />
+    <Exec Command="$(ManifestShell) -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(RepositoryRoot)scripts/split-manifest.ps1&quot; -Source &quot;$(MSBuildProjectDirectory)/mod.yaml&quot; -OutputDir &quot;$(OutDir).&quot;" />
+    <ItemGroup>
+      <FileWrites Include="$(OutDir)mod.yaml;$(OutDir)mod_info.yaml" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="VerifyGameAssemblies" BeforeTargets="ResolveReferences" Condition="'$(OvoniMod)' == 'true' and '$(SkipGameDirectoryCheck)' != 'true'">
     <Error Condition="'$(ONIGameDir)' == ''" Text="Set ONI_GAME_DIR or pass -GameDir to build.ps1 before building a mod." />
