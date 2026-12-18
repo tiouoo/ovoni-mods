@@ -7,10 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="PLib" Version="4.26.0" GeneratePathProperty="true" PrivateAssets="all" />
-    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.40" PrivateAssets="all" />
     <None Update="mod.yaml;mod_info.yaml;README.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.Options\Ovoni.Options.projitems" Label="Shared" />
 </Project>

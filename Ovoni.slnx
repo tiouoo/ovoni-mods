@@ -1,5 +1,6 @@
 ﻿<Solution>
   <Project Path="src\Ovoni.Common\Ovoni.Common.shproj" />
+  <Project Path="src\Ovoni.Options\Ovoni.Options.shproj" />
   <Folder Name="/Mods/">
     <Project Path="src\Mods\directional-transfer-arm\DirectionalTransferArm.csproj" />
     <Project Path="src\Mods\fluid-vault\FluidVault.csproj" />
