@@ -1,4 +1,6 @@
-﻿using HarmonyLib;
+﻿using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
 using KSerialization;
 using UnityEngine;
 using Text = Ovoni.Mods.DirectionalTransferArm.DirectionalTransferArmStrings.UI.UISIDESCREENS.DIRECTIONALTRANSFERARM;
@@ -8,7 +10,7 @@ namespace Ovoni.Mods.DirectionalTransferArm
     public sealed class DirectionalTransferArmControl : KMonoBehaviour, IMultiSliderControl, ICheckboxControl
     {
         private const int MaximumRange = 128;
-        private const int DefaultRange = 7;
+        internal const int DefaultRange = 7;
         private const string TitleKey = "STRINGS.UI.UISIDESCREENS.DIRECTIONALTRANSFERARM.TITLE";
         private const string LeftKey = "STRINGS.UI.UISIDESCREENS.DIRECTIONALTRANSFERARM.LEFT";
         private const string UpKey = "STRINGS.UI.UISIDESCREENS.DIRECTIONALTRANSFERARM.UP";
@@ -23,11 +25,22 @@ namespace Ovoni.Mods.DirectionalTransferArm
 
 #pragma warning disable CS0649, CS0169 // Klei injects these fields through component attributes.
         [MyCmpReq] private SolidTransferArm solidTransferArm;
+        [MyCmpReq] private Rotatable rotatable;
         [MyCmpReq] private RangeVisualizer rangeVisualizer;
         [MyCmpAdd] private CopyBuildingSettings copyBuildingSettings;
 #pragma warning restore CS0649, CS0169
 
         private ISliderControl[] sliderControls;
+
+        // AsyncUpdate runs on worker threads. Resolve the component once per scan without Unity calls.
+        private static readonly ConditionalWeakTable<SolidTransferArm, DirectionalTransferArmControl> Controls =
+            new ConditionalWeakTable<SolidTransferArm, DirectionalTransferArmControl>();
+
+        internal static DirectionalTransferArmControl Find(SolidTransferArm arm)
+        {
+            Controls.TryGetValue(arm, out var control);
+            return control;
+        }
 
         public int Left => left;
         public int Up => up;
@@ -58,6 +71,7 @@ namespace Ovoni.Mods.DirectionalTransferArm
         protected override void OnSpawn()
         {
             base.OnSpawn();
+            Controls.Add(solidTransferArm, this);
             UpdateRange();
         }
 
@@ -145,15 +159,44 @@ namespace Ovoni.Mods.DirectionalTransferArm
         private void UpdateRange()
         {
             int scanRange = Mathf.Max(Mathf.Max(left, right), Mathf.Max(up, down));
+            // The next scan cannot see stale cells outside a smaller scan square.
+            if (scanRange < solidTransferArm.pickupRange)
+            {
+                var cells = Traverse.Create(solidTransferArm).Field("reachableCells").GetValue<HashSet<int>>();
+                foreach (int cell in cells)
+                {
+                    MinionGroupProber.Get().Vacate(cell);
+                }
+                cells.Clear();
+            }
             solidTransferArm.pickupRange = scanRange;
             Traverse.Create(solidTransferArm)
                 .Field("choreConsumer")
                 .GetValue<ChoreConsumer>()
-                .SetReach(scanRange);
+                .SetReach(Mathf.Max(1, scanRange));
 
-            rangeVisualizer.RangeMin = new Vector2I(-left, -down);
-            rangeVisualizer.RangeMax = new Vector2I(right, up);
+            // RangeVisualizerEffect rotates local offsets back into world space.
+            Orientation orientation = rotatable.Orientation;
+            Orientation inverse = orientation == Orientation.R90 ? Orientation.R270 :
+                orientation == Orientation.R270 ? Orientation.R90 : orientation;
+            CellOffset a = Rotatable.GetRotatedCellOffset(-left, -down, inverse);
+            CellOffset b = Rotatable.GetRotatedCellOffset(right, up, inverse);
+            rangeVisualizer.RangeMin = new Vector2I(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y));
+            rangeVisualizer.RangeMax = new Vector2I(Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            rangeVisualizer.TexSize = new Vector2I(Mathf.Max(64, left + right + 1), Mathf.Max(64, up + down + 1));
             rangeVisualizer.BlockingCb = crossWalls ? NeverBlocks : Grid.IsSolidCell;
+        }
+
+        internal bool CanReach(int x, int y, int targetX, int targetY)
+        {
+            if (targetX < x - left || targetX > x + right || targetY < y - down || targetY > y + up ||
+                targetX < 0 || targetX >= Grid.WidthInCells ||
+                !Grid.IsValidCellInWorld(Grid.XYToCell(targetX, targetY), Grid.WorldIdx[Grid.XYToCell(x, y)]))
+            {
+                return false;
+            }
+
+            return crossWalls || Grid.TestLineOfSight(x, y, targetX, targetY, Grid.IsSolidCell, true);
         }
 
         private static bool NeverBlocks(int cell)

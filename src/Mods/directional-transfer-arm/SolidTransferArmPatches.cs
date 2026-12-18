@@ -1,3 +1,5 @@
+﻿using System.Collections.Generic;
+using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
 
@@ -15,79 +17,49 @@ namespace Ovoni.Mods.DirectionalTransferArm
         }
     }
 
-    [HarmonyPatch(typeof(SolidTransferArm), nameof(SolidTransferArm.IsCellReachable))]
+    [HarmonyPatch(typeof(SolidTransferArmConfig), "AddVisualizer")]
+    internal static class SolidTransferArmPreviewPatch
+    {
+        private static void Postfix(GameObject prefab)
+        {
+            const int range = DirectionalTransferArmControl.DefaultRange;
+            var visualizer = prefab.GetComponent<RangeVisualizer>();
+            visualizer.RangeMin = new Vector2I(-range, -range);
+            visualizer.RangeMax = new Vector2I(range, range);
+        }
+    }
+
+    [HarmonyPatch(typeof(SolidTransferArm), "AsyncUpdate")]
     internal static class SolidTransferArmReachabilityPatch
     {
-        private static bool Prefix(SolidTransferArm __instance, int cell, ref bool __result)
+        // Both the change check and the cache rebuild must use the same predicate.
+        // Keep the game's occupancy tracking, pickup search and IsCellReachable intact.
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
         {
-            DirectionalTransferArmControl settings =
-                __instance.GetComponent<DirectionalTransferArmControl>();
-            if (settings == null)
+            var settings = generator.DeclareLocal(typeof(DirectionalTransferArmControl));
+            var original = AccessTools.Method(typeof(Grid), nameof(Grid.IsPhysicallyAccessible));
+            yield return new CodeInstruction(OpCodes.Ldarg_0);
+            yield return CodeInstruction.Call(typeof(DirectionalTransferArmControl), nameof(DirectionalTransferArmControl.Find));
+            yield return new CodeInstruction(OpCodes.Stloc, settings);
+            foreach (var instruction in instructions)
             {
-                return true;
+                if (instruction.Calls(original))
+                {
+                    yield return new CodeInstruction(OpCodes.Ldloc, settings).MoveLabelsFrom(instruction);
+                    yield return CodeInstruction.Call(typeof(SolidTransferArmReachabilityPatch), nameof(CanReach));
+                }
+                else
+                {
+                    yield return instruction;
+                }
             }
-
-            int originCell = Traverse.Create(__instance).Field("gameCell").GetValue<int>();
-            if (!Grid.IsValidCell(originCell) || !Grid.IsValidCell(cell))
-            {
-                __result = false;
-                return false;
-            }
-
-            Grid.CellToXY(originCell, out int originX, out int originY);
-            Grid.CellToXY(cell, out int targetX, out int targetY);
-
-            int deltaX = targetX - originX;
-            int deltaY = targetY - originY;
-            if (deltaX < -settings.Left || deltaX > settings.Right ||
-                deltaY < -settings.Down || deltaY > settings.Up)
-            {
-                __result = false;
-                return false;
-            }
-
-            __result = settings.CrossWalls || HasClearPath(originX, originY, targetX, targetY);
-            return false;
         }
 
-        private static bool HasClearPath(int startX, int startY, int endX, int endY)
+        private static bool CanReach(int x, int y, int targetX, int targetY, bool visible, DirectionalTransferArmControl settings)
         {
-            int deltaX = Mathf.Abs(endX - startX);
-            int deltaY = Mathf.Abs(endY - startY);
-            int stepX = startX < endX ? 1 : -1;
-            int stepY = startY < endY ? 1 : -1;
-            int error = deltaX - deltaY;
-            int x = startX;
-            int y = startY;
-
-            while (x != endX || y != endY)
-            {
-                int doubledError = error * 2;
-                if (doubledError > -deltaY)
-                {
-                    error -= deltaY;
-                    x += stepX;
-                }
-                if (doubledError < deltaX)
-                {
-                    error += deltaX;
-                    y += stepY;
-                }
-
-                if (x == endX && y == endY)
-                {
-                    break;
-                }
-
-                int cell = Grid.XYToCell(x, y);
-                if (!Grid.IsValidCell(cell) || Grid.IsSolidCell(cell))
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return settings is null
+                ? Grid.IsPhysicallyAccessible(x, y, targetX, targetY, visible)
+                : settings.CanReach(x, y, targetX, targetY);
         }
     }
 }
-
