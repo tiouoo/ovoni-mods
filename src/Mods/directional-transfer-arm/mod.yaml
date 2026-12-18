@@ -1,4 +1,4 @@
-title: "方向可调自动清扫器 (Directional Transfer Arm)"
+title: "Ovoni 方向可调自动清扫器 (Directional Transfer Arm)"
 description: "分别设置自动清扫器四个方向的范围 (0 到 128 格), 可允许跨墙工作 / Set the Auto-Sweeper range in each direction (0 to 128 tiles) and optionally reach through walls"
 staticID: "OvoniDirectionalTransferArm"
 ---

@@ -1,4 +1,4 @@
-title: "电线增容 (Better Wires)"
+title: "Ovoni 电线增容 (Better Wires)"
 description: "可以支持所有导线, 可分别设置各类导线, 线桥和接合板的额定功率, 每项默认 100 kW / Set individual limits for all wires, bridges and joint plates, each defaulting to 100 kW"
 staticID: "OvoniBetterWires"
 ---
