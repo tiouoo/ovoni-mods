@@ -40,6 +40,7 @@ jobs:
 
             - name: 下载并初始化 SteamCMD
               run: |
+                  . ./scripts/utf8.ps1
                   $dir = Join-Path $env:RUNNER_TEMP 'steamcmd'
                   $zip = "$dir.zip"
                   Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $zip
@@ -52,11 +53,12 @@ jobs:
                   # 首次自更新会以 7 退出并重启客户端。
                   $bootstrap = Start-Process .\steamcmd.exe -ArgumentList '+quit' -Wait -PassThru -WindowStyle Hidden
                   if ($bootstrap.ExitCode -notin 0, 7) { throw "SteamCMD 初始化失败 ($($bootstrap.ExitCode))" }
-                  "ONI_GAME_DIR=$(Join-Path $env:RUNNER_TEMP 'OxygenNotIncluded')" >> $env:GITHUB_ENV
+                  "ONI_GAME_DIR=$(Join-Path $env:RUNNER_TEMP 'OxygenNotIncluded')" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8NoBOM
 
             - name: 匿名查询缺氧正式版构建号
               id: steam
               run: |
+                  . ./scripts/utf8.ps1
                   Set-Location (Join-Path $env:RUNNER_TEMP 'steamcmd')
                   $info = & .\steamcmd.exe +login anonymous +app_info_update 1 +app_info_print 457140 +quit
                   $pattern = '"branches"\s*\{\s*"public"\s*\{[^{}]*?"buildid"\s*"(\d+)"'
@@ -65,8 +67,8 @@ jobs:
                   }
                   $build = $Matches[1]
                   Write-Host "Steam 正式版构建号 $build"
-                  "build=$build" >> $env:GITHUB_OUTPUT
-                  "key=oni-managed-v1-457140-windows-$build" >> $env:GITHUB_OUTPUT
+                  "build=$build" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8NoBOM
+                  "key=oni-managed-v1-457140-windows-$build" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8NoBOM
 
             - name: 查找对应版本的加密程序集缓存
               id: cache
@@ -88,6 +90,7 @@ jobs:
                   STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
                   STEAM_PASSWORD: ${{ secrets.STEAM_PASSWORD }}
               run: |
+                  . ./scripts/utf8.ps1
                   Set-Location (Join-Path $env:RUNNER_TEMP 'steamcmd')
                   foreach ($value in @($env:STEAM_USERNAME, $env:STEAM_PASSWORD)) {
                       if (!$value -or $value -match '["\r\n]') {
@@ -96,7 +99,7 @@ jobs:
                   }
                   $login = 'login "{0}" "{1}"' -f $env:STEAM_USERNAME, $env:STEAM_PASSWORD
                   # Read the event directly to keep the input out of the logged script and environment.
-                  $eventData = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+                  $eventData = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw -Encoding utf8 | ConvertFrom-Json
                   $code = ([string]$eventData.inputs.steam_guard_code).Trim()
                   if ($code) {
                       if ($code -notmatch '^[A-Za-z0-9]{5}$') {
@@ -136,7 +139,7 @@ jobs:
                   }
                   $manifest = @("$env:ONI_GAME_DIR/steamapps/appmanifest_457140.acf", "$PWD/steamapps/appmanifest_457140.acf") |
                       Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-                  if (!$manifest -or (Get-Content -LiteralPath $manifest -Raw) -notmatch '"buildid"\s*"(\d+)"' -or $Matches[1] -ne '${{ steps.steam.outputs.build }}') {
+                  if (!$manifest -or (Get-Content -LiteralPath $manifest -Raw -Encoding utf8) -notmatch '"buildid"\s*"(\d+)"' -or $Matches[1] -ne '${{ steps.steam.outputs.build }}') {
                       throw '下载的游戏版本与查询结果不一致，已停止写入缓存，请重新运行。'
                   }
 
@@ -159,6 +162,7 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   CURRENT_KEY: ${{ steps.steam.outputs.key }}
               run: |
+                  . ./scripts/utf8.ps1
                   $PSNativeCommandUseErrorActionPreference = $true
                   $endpoint = "repos/$env:GITHUB_REPOSITORY/actions/caches"
                   $ref = [Uri]::EscapeDataString($env:GITHUB_REF)
@@ -179,6 +183,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
+                  . ./scripts/utf8.ps1
                   $tip = git ls-remote origin "refs/heads/$env:GITHUB_REF_NAME"
                   if (!$tip -or $tip.Split("`t")[0] -ne $env:GITHUB_SHA) {
                       throw '默认分支已更新，请从最新提交重新手动运行。'
