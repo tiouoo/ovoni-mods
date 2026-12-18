@@ -1,0 +1,8 @@
+title: "Ovoni 清扫预设 (Sweep Presets)"
+description: "按类别或物品筛选清扫目标, 可添加、命名和删除预设 / Filter sweeping by category or item and add, name or delete presets"
+staticID: "OvoniSweepPresets"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261219
+APIVersion: 2

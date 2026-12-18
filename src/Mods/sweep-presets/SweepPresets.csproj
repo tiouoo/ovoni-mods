@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OvoniMod>true</OvoniMod>
+    <ModDirectory>sweep-presets</ModDirectory>
+    <AssemblyName>OvoniSweepPresets</AssemblyName>
+    <RootNamespace>Ovoni.Mods.SweepPresets</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro"
+               HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+</Project>

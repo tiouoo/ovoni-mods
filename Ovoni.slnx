@@ -7,5 +7,6 @@
     <Project Path="src\Mods\fluid-vault\FluidVault.csproj" />
     <Project Path="src\Mods\geyser-cracking\GeyserCracking.csproj" />
     <Project Path="src\Mods\research-queue\ResearchQueue.csproj" />
+    <Project Path="src\Mods\sweep-presets\SweepPresets.csproj" />
   </Folder>
 </Solution>
