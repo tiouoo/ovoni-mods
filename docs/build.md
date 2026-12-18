@@ -21,9 +21,13 @@
 2. 将整个模组目录复制到 Windows 文档目录下的 `Klei/OxygenNotIncluded/mods/Local/`
 3. 启动游戏, 在主菜单的模组列表中启用模组
 
+## 更新日志
+
+正式发布成功后, 脚本将版本号、基准提交和改动明细写入[根目录更新日志](../changelog.md), 最新版本排在前面. 提交数量和完整对比仅在 Release 和发布预览中显示. 普通提交和 `-PackageOnly` 不改写根目录日志. 更新后的日志可随下次改动一起提交和推送.
+
 ## 本机一键发布
 
-[发布脚本](../scripts/publish.ps1) 使用本机游戏程序集, 每次重新编译全部模组并分别打包为 ZIP, 再上传到 GitHub 的 `publish` Release. Release 名称为 `v版本号`, 发布说明标题为 `Change log`. 需要 PowerShell 7, .NET SDK, Git 和 GitHub CLI. 可用 `winget install --id GitHub.cli` 安装 GitHub CLI, 然后执行 `gh auth login` 和 `gh auth setup-git`, 登录具有目标仓库 contents 写入权限的账户.
+[发布脚本](../scripts/publish.ps1) 使用本机游戏程序集, 每次重新编译全部模组并分别打包为 ZIP, 再上传到 GitHub 的 `publish` Release. Release 名称为 `v版本号`, 发布说明标题为 `更新日志`. 需要 PowerShell 7, .NET SDK, Git 和 GitHub CLI. 可用 `winget install --id GitHub.cli` 安装 GitHub CLI, 然后执行 `gh auth login` 和 `gh auth setup-git`, 登录具有目标仓库 contents 写入权限的账户.
 
 在仓库根目录使用 PowerShell 7 运行
 

@@ -15,6 +15,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $releaseRoot = Join-Path $repositoryRoot 'dist/release'
 $releaseTag = 'publish'
+. "$PSScriptRoot/changelog.ps1"
 
 # Freeze one version for all builds, manifests and the GitHub release.
 $epoch = [DateTimeOffset]::ParseExact('2026-12-12T00:00:00+08:00', 'yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture)
@@ -87,7 +88,7 @@ try {
         throw 'Repository must have the form owner/repo.'
     }
     $repoUrl = "https://github.com/$Repository"
-    $dirty = @(Invoke-Tool git @('status', '--porcelain', '--untracked-files=normal')).Count -gt 0
+    $dirty = @(Invoke-Tool git @('status', '--porcelain', '--untracked-files=normal', '--', '.', ':(exclude)changelog.md')).Count -gt 0
     if ($dirty) {
         Write-Warning 'The working tree contains local changes. The release notes will record this alongside the HEAD commit.'
     }
@@ -205,34 +206,18 @@ try {
         throw "Some mods failed. See build logs in '$logRoot'."
     }
 
-    $range = $commit
-    $notes = [System.Collections.Generic.List[string]]::new()
-    $notes.Add('# Change log')
-    $notes.Add('')
-    $notes.Add("Commit [$($commit.Substring(0, 7))]($repoUrl/commit/$commit)")
-    if ($dirty) {
-        $notes.Add('')
-        $notes.Add('Built from a working tree containing local changes beyond this commit.')
+    $range = if ($previousCommit) { "$previousCommit..$commit" } else { $commit }
+    $noteParams = @{
+        Commit = $commit
+        PreviousCommit = $previousCommit
+        RepoUrl = $repoUrl
+        Dirty = $dirty
+        Changes = @(Get-ChangelogCommits $range)
     }
-    $notes.Add('')
+    $body = @(New-ReleaseNotes @noteParams)
+    $notes = @('# 更新日志', '') + $body
     if ($previousCommit) {
-        $range = "$previousCommit..$commit"
-        $notes.Add("Commits since the previous release — $(Invoke-Tool git @('rev-list', '--count', $range))")
-    }
-    else {
-        $notes.Add("Commits in the first release — $(Invoke-Tool git @('rev-list', '--count', $range))")
-    }
-    $notes.Add('')
-    $changes = @(Invoke-Tool git @('log', '--no-merges', "--format=- %s ([%h]($repoUrl/commit/%H))", $range))
-    if ($changes.Count -gt 0) {
-        $notes.AddRange([string[]]$changes)
-    }
-    else {
-        $notes.Add('No new commits in this release.')
-    }
-    if ($previousCommit) {
-        $notes.Add('')
-        $notes.Add("[Full comparison]($repoUrl/compare/$previousCommit...$commit)")
+        $notes += @('', "[完整对比]($repoUrl/compare/$previousCommit...$commit)")
     }
     $notesFile = Join-Path $releaseRoot 'RELEASE_CHANGELOG.md'
     [System.IO.File]::WriteAllLines($notesFile, $notes, [System.Text.UTF8Encoding]::new($false))
@@ -259,6 +244,7 @@ try {
 
     # GitHub CLI uses its own login to move the tag, including on HTTPS checkouts.
     Invoke-Tool gh @('api', '--method', 'PATCH', "repos/$Repository/git/refs/tags/$releaseTag", '-f', "sha=$commit", '-F', 'force=true') | Out-Null
+    Update-Changelog -Version $releaseVersion -Notes @(New-ReleaseNotes @noteParams -Archive)
     Write-Host "Published $repoUrl/releases/tag/$releaseTag"
 }
 finally {
