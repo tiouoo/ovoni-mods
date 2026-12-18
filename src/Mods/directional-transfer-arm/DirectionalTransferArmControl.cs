@@ -1,6 +1,7 @@
-using HarmonyLib;
+﻿using HarmonyLib;
 using KSerialization;
 using UnityEngine;
+using Text = Ovoni.Mods.DirectionalTransferArm.DirectionalTransferArmStrings.UI.UISIDESCREENS.DIRECTIONALTRANSFERARM;
 
 namespace Ovoni.Mods.DirectionalTransferArm
 {
@@ -45,8 +46,8 @@ namespace Ovoni.Mods.DirectionalTransferArm
         });
 
         public string CheckboxTitleKey => TitleKey;
-        public string CheckboxLabel => "允许范围穿过墙壁";
-        public string CheckboxTooltip => "启用后，墙壁和其他固体格不会阻挡自动清扫器的工作范围。";
+        public string CheckboxLabel => Text.CROSS_WALLS;
+        public string CheckboxTooltip => Text.WALL_TOOLTIP;
 
         protected override void OnPrefabInit()
         {
@@ -93,7 +94,7 @@ namespace Ovoni.Mods.DirectionalTransferArm
             private readonly int direction;
 
             public string SliderTitleKey { get; }
-            public string SliderUnits => "格";
+            public string SliderUnits => Text.UNITS;
 
             public DirectionSlider(DirectionalTransferArmControl owner, int direction, string titleKey)
             {
@@ -108,7 +109,7 @@ namespace Ovoni.Mods.DirectionalTransferArm
             public float GetSliderValue(int sliderIndex) => owner.GetSliderValue(direction);
             public void SetSliderValue(float value, int sliderIndex) => owner.SetSliderValue(value, direction);
             public string GetSliderTooltipKey(int sliderIndex) => SliderTitleKey;
-            public string GetSliderTooltip(int sliderIndex) => "设置该方向的工作范围，范围为 0 到 " + MaximumRange + " 格。";
+            public string GetSliderTooltip(int sliderIndex) => string.Format(Text.RANGE_TOOLTIP, MaximumRange);
         }
 
         public bool GetCheckboxValue() => crossWalls;
@@ -161,5 +162,3 @@ namespace Ovoni.Mods.DirectionalTransferArm
         }
     }
 }
-
-

@@ -1,5 +1,7 @@
 ﻿# 异空间流体仓库 (Fluid Vault)
 
+界面跟随游戏语言, 中文环境显示简体中文, 其他语言显示英文 / The interface follows the game language and defaults to English outside Chinese locales
+
 ## 用法
 
 - 在通风菜单建造 **异空间气体输入口 / 输出口**, 在管道菜单建造 **异空间液体输入口 / 输出口**. 每个接口占 1 格, 不需要中枢或电力

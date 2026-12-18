@@ -68,6 +68,7 @@ namespace Ovoni.Mods.FluidVault
             arrow.anchoredPosition = new Vector2(12f, -12f);
             arrow.gameObject.AddComponent<Image>().sprite = Assets.GetSprite("dash_arrow_down");
             filterLabel = CreateButton("Filter", label, Width - 76f, 48f, ChangeFilter);
+            FitLabel(filterLabel);
             filterLabel.SetText(VaultStrings.BUILDINGS.VAULT_ALL);
             filterLabel.transform.parent.gameObject.AddOrGet<ToolTip>().toolTip = VaultStrings.BUILDINGS.VAULT_FILTER;
 
@@ -137,6 +138,13 @@ namespace Ovoni.Mods.FluidVault
             text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
             text.alignment = TMPro.TextAlignmentOptions.Midline;
             return text;
+        }
+
+        private static void FitLabel(LocText text)
+        {
+            text.fontSizeMax = text.fontSize;
+            text.fontSizeMin = 10;
+            text.enableAutoSizing = true;
         }
 
         private void ChangeFilter()

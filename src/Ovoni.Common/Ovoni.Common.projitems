@@ -1,6 +1,7 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)OvoniLogger.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OvoniLanguage.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OvoniMod.cs" />
   </ItemGroup>
 </Project>

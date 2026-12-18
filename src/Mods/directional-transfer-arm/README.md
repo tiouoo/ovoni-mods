@@ -1,5 +1,7 @@
 ﻿# 方向可调自动清扫器 (Directional Transfer Arm)
 
+界面跟随游戏语言, 中文环境显示简体中文, 其他语言显示英文 / The interface follows the game language and defaults to English outside Chinese locales
+
 ## 用法
 
 选中自动清扫器, 在侧栏分别设置四个方向的工作范围. 每个方向可设为 0 到 128 格, 默认 7 格

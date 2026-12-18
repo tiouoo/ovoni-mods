@@ -1,3 +1,5 @@
+﻿using static Ovoni.Common.OvoniLanguage;
+
 namespace Ovoni.Mods.DirectionalTransferArm
 {
     internal static class DirectionalTransferArmStrings
@@ -8,14 +10,17 @@ namespace Ovoni.Mods.DirectionalTransferArm
             {
                 public static class DIRECTIONALTRANSFERARM
                 {
-                    public static LocString TITLE = "自动清扫器范围设置";
-                    public static LocString LEFT = "向左范围";
-                    public static LocString UP = "向上范围";
-                    public static LocString RIGHT = "向右范围";
-                    public static LocString DOWN = "向下范围";
+                    public static LocString TITLE = Current.Text("Auto-Sweeper Range", "自动清扫器范围设置");
+                    public static LocString LEFT = Current.Text("Left", "向左范围");
+                    public static LocString UP = Current.Text("Up", "向上范围");
+                    public static LocString RIGHT = Current.Text("Right", "向右范围");
+                    public static LocString DOWN = Current.Text("Down", "向下范围");
+                    public static LocString CROSS_WALLS = Current.Text("Reach through walls", "允许范围穿过墙壁");
+                    public static LocString WALL_TOOLTIP = Current.Text("Allow the Auto-Sweeper to reach through walls and other solid tiles", "启用后, 墙壁和其他固体格不会阻挡自动清扫器的工作范围");
+                    public static LocString UNITS = Current.Text("tiles", "格");
+                    public static LocString RANGE_TOOLTIP = Current.Text("Set the range in this direction from 0 to {0} tiles", "设置该方向的工作范围, 可选 0 到 {0} 格");
                 }
             }
         }
     }
 }
-

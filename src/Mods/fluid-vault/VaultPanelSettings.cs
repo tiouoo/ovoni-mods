@@ -65,6 +65,7 @@ namespace Ovoni.Mods.FluidVault
                 if (click != null)
                     StyleButton(rect, click);
                 LocText text = AddText(rect, template);
+                FitLabel(text);
                 text.SetText(label);
                 return text;
             }

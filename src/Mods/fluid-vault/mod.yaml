@@ -1,3 +1,3 @@
 title: "异空间流体仓库 (Fluid Vault)"
-description: "用管道接口跨星球存取气体和液体，容量不限，无需中枢或供电。可在独立的异空间库存面板查看存量。"
+description: "跨星球存取气体和液体, 容量不限, 无需供电, 可在库存面板查看存量 / Store unlimited gas and liquid across asteroids without power and track supplies in the vault panel"
 staticID: "OvoniFluidVault"
