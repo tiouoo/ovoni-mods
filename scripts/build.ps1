@@ -95,9 +95,7 @@ function Write-BuildLog($Lines) {
     if ($Detailed) {
         return $Lines
     }
-    # ILRepack writes its own banner even when MSBuild runs in quiet mode.
-    $Lines | Where-Object { $_ -and $_ -notmatch '^(INFO: -+ IL Repack Arguments -+|INFO: Wrote .*\.dll|-{10,})$' } |
-        Select-Object -Unique
+    $Lines | Where-Object { $_ } | Select-Object -Unique
 }
 
 # publish.ps1 already runs one build per worker. Keep single builds synchronous.
