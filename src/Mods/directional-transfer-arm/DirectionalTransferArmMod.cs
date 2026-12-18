@@ -5,7 +5,7 @@ namespace Ovoni.Common
 {
     public sealed partial class OvoniMod
     {
-        private const string ModId = "DirectionalTransferArm";
+        private const string ModId = "OvoniDirectionalTransferArm";
         private static Type LocalizationType => typeof(DirectionalTransferArmStrings.UI);
     }
 }

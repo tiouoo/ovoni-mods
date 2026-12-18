@@ -27,7 +27,7 @@ namespace Ovoni.Common
                     other.IsEnabledForActiveDlc())
                 {
                     GeyserPatch.Disabled = true;
-                    ModLog.Warning(ModId, "Cracking disabled. Disable the Workshop version and restart.");
+                    Log.Warning("Cracking disabled, disable the Workshop version and restart");
                     break;
                 }
             }
