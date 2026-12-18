@@ -1,11 +1,10 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <PropertyGroup>
-    <ILRepackTargetsFile>$(MSBuildThisFileDirectory)ILRepack.targets</ILRepackTargetsFile>
-  </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)OvoniOptions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OvoniOptionsBuilder.cs" />
-    <PackageReference Include="PLib" Version="4.26.0" GeneratePathProperty="true" PrivateAssets="all" />
-    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.40" PrivateAssets="all" />
+    <Compile Include="$(MSBuildThisFileDirectory)OptionsScreen.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OptionSlider.cs" />
+    <Reference Include="Newtonsoft.Json;UnityEngine.InputLegacyModule;UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro"
+               HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
   </ItemGroup>
 </Project>

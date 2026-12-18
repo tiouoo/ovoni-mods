@@ -1,32 +1,81 @@
 ﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using KMod;
-using PeterHan.PLib.Core;
-using PeterHan.PLib.Options;
+using UnityEngine;
 
 namespace Ovoni.Options
 {
+    [AttributeUsage(AttributeTargets.Property)]
+    public sealed class OptionAttribute : Attribute
+    {
+        internal readonly int Min, Max;
+
+        public OptionAttribute(int min, int max)
+        {
+            Min = min;
+            Max = max;
+        }
+    }
+
     public sealed class OvoniOptionsBuilder<T> where T : OvoniOptions<T>, new()
     {
-        // PLib resolves parameterless [Option] attributes by namespace and property name.
+        private readonly List<OptionsScreen.Entry> entries = new();
+
         public OvoniOptionsBuilder<T> Add(string property, string title, string tooltip, string category = null)
         {
-            var member = typeof(T).GetProperty(property);
-            if (member == null || !member.CanRead || !member.CanWrite ||
-                !Attribute.IsDefined(member, typeof(OptionAttribute)))
-                throw new ArgumentException("Expected a writable [Option] property", nameof(property));
+            PropertyInfo member = typeof(T).GetProperty(property);
+            var range = member?.GetCustomAttribute<OptionAttribute>();
+            if (range == null || member.PropertyType != typeof(int) || !member.CanRead || !member.CanWrite)
+                throw new ArgumentException("Expected a writable integer [Option] property", nameof(property));
 
-            string key = $"STRINGS.{member.DeclaringType.Namespace}.OPTIONS.{property}.".ToUpperInvariant();
-            Strings.Add(key + "NAME", title);
-            Strings.Add(key + "TOOLTIP", tooltip);
-            if (!string.IsNullOrEmpty(category))
-                Strings.Add(key + "CATEGORY", category);
+            entries.Add(new OptionsScreen.Entry
+            {
+                Property = member, Title = title, Tooltip = tooltip, Category = category, Range = range
+            });
             return this;
         }
 
-        public void Register(UserMod2 mod)
+        public void Register(UserMod2 mod, bool requiresRestart = false)
         {
-            PUtil.InitLibrary();
-            new POptions().RegisterOptions(mod, typeof(T));
+            // Each mod compiles its own copy of this shared project.
+            OptionsMenu.OwnerId = mod.mod.staticID;
+            OptionsMenu.Open = (screen, font) => OptionsScreen.ShowOptions<T>(screen, font, mod.mod.title, entries, requiresRestart);
+        }
+    }
+
+    [HarmonyPatch(typeof(ModsScreen), "BuildDisplay")]
+    internal static class OptionsMenu
+    {
+        internal static string OwnerId;
+        internal static Action<ModsScreen, LocText> Open;
+
+        // DisplayedMod is private. Its index refers to the full list, including hidden mods.
+        private static readonly Type Row = AccessTools.Inner(typeof(ModsScreen), "DisplayedMod");
+        private static readonly FieldInfo Index = AccessTools.Field(Row, "mod_index");
+        private static readonly FieldInfo Rect = AccessTools.Field(Row, "rect_transform");
+
+        private static void Postfix(ModsScreen __instance, IEnumerable ___displayedMods)
+        {
+            if (Open == null || Index == null || Rect == null)
+                return;
+
+            var mods = Global.Instance.modManager.mods;
+            foreach (object row in ___displayedMods)
+            {
+                int index = (int)Index.GetValue(row);
+                if (index < 0 || index >= mods.Count || mods[index].staticID != OwnerId)
+                    continue;
+
+                var rect = (RectTransform)Rect.GetValue(row);
+                var refs = rect.GetComponent<HierarchyReferences>();
+                var manage = refs.GetReference<KButton>("ManageButton");
+                var title = refs.GetReference<LocText>("Title");
+                OptionsScreen.AddButton(manage, title, () => Open(__instance, title));
+                break;
+            }
         }
     }
 }

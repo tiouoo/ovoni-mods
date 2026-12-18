@@ -1,16 +1,53 @@
 ﻿using System;
-using System.Collections.Generic;
-using PeterHan.PLib.Options;
+using System.IO;
+using Newtonsoft.Json;
+using Ovoni.Common;
 
 namespace Ovoni.Options
 {
-    [ConfigFile(FileName: "config.json", IndentOutput: true, SharedConfigLocation: true)]
-    public abstract class OvoniOptions<T> : SingletonOptions<T>, IOptions where T : OvoniOptions<T>, new()
+    public abstract class OvoniOptions<T> where T : OvoniOptions<T>, new()
     {
-        // PLib discovers [Option] properties separately from dynamic entries.
-        public virtual IEnumerable<IOptionsEntry> CreateOptions() => Array.Empty<IOptionsEntry>();
+        private static string ConfigPath => Path.Combine(KMod.Manager.GetDirectory(), "config",
+            typeof(T).Assembly.GetName().Name, "config.json");
 
-        public void OnOptionsChanged() => Instance = (T)this;
+        private static T instance;
+        public static T Instance => instance ??= Load();
+
+        private static T Load()
+        {
+            try
+            {
+                if (File.Exists(ConfigPath))
+                    return JsonConvert.DeserializeObject<T>(File.ReadAllText(ConfigPath)) ?? new T();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+            {
+                OvoniMod.Log.Warning($"Cannot read {ConfigPath}, using defaults: {ex.Message}");
+            }
+            return new T();
+        }
+
+        internal static bool Save(T settings)
+        {
+            string path = ConfigPath;
+            string temp = path + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(temp, JsonConvert.SerializeObject(settings, Formatting.Indented));
+                if (File.Exists(path))
+                    File.Replace(temp, path, null);
+                else
+                    File.Move(temp, path);
+                instance = settings;
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+            {
+                OvoniMod.Log.Warning($"Cannot save {path}: {ex.Message}");
+                return false;
+            }
+        }
 
         protected static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));
     }
