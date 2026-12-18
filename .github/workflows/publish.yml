@@ -1,0 +1,95 @@
+name: 手动构建并发布全部模组
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oni-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: 检出完整历史和发布标签
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 下载并初始化 SteamCMD
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'steamcmd'
+          $zip = "$dir.zip"
+          Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          Set-Location $dir
+          $signature = Get-AuthenticodeSignature .\steamcmd.exe
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Valve( Corporation)?,') {
+              throw 'SteamCMD 的 Valve 数字签名验证失败。'
+          }
+          # 首次自更新会以 7 退出并重启客户端。
+          $bootstrap = Start-Process .\steamcmd.exe -ArgumentList '+quit' -Wait -PassThru -WindowStyle Hidden
+          if ($bootstrap.ExitCode -notin 0, 7) { throw "SteamCMD 初始化失败 ($($bootstrap.ExitCode))" }
+          "ONI_GAME_DIR=$(Join-Path $env:RUNNER_TEMP 'OxygenNotIncluded')" >> $env:GITHUB_ENV
+
+      - name: 使用 SteamCMD 下载缺氧（如有提示请在手机上确认登录）
+        timeout-minutes: 20
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+          STEAM_PASSWORD: ${{ secrets.STEAM_PASSWORD }}
+        run: |
+          Set-Location (Join-Path $env:RUNNER_TEMP 'steamcmd')
+          foreach ($value in @($env:STEAM_USERNAME, $env:STEAM_PASSWORD)) {
+              if (!$value -or $value -match '["\r\n]') {
+                  throw '请检查 STEAM_USERNAME 和 STEAM_PASSWORD，SteamCMD 登录脚本不支持双引号或换行。'
+              }
+          }
+          $file = Join-Path $PWD 'install.txt'
+          try {
+              @(
+                  '@ShutdownOnFailedCommand 1'
+                  ('force_install_dir "{0}"' -f $env:ONI_GAME_DIR)
+                  ('login "{0}" "{1}"' -f $env:STEAM_USERNAME, $env:STEAM_PASSWORD)
+                  'app_update 457140 validate'
+                  'quit'
+              ) | Set-Content -LiteralPath $file -Encoding utf8NoBOM
+              & .\steamcmd.exe +runscript $file *> $null
+              if ($LASTEXITCODE -ne 0 -or !(Test-Path "$env:ONI_GAME_DIR/OxygenNotIncluded_Data/Managed/Assembly-CSharp.dll")) {
+                  throw "SteamCMD 下载失败 ($LASTEXITCODE)，请检查账号、游戏授权及 Steam Guard 验证。"
+              }
+          }
+          finally {
+              Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: 重建全部模组、打包并更新 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tip = git ls-remote origin "refs/heads/$env:GITHUB_REF_NAME"
+          if (!$tip -or $tip.Split("`t")[0] -ne $env:GITHUB_SHA) {
+              throw '默认分支已更新，请从最新提交重新手动运行。'
+          }
+          ./scripts/publish.ps1 -Repository $env:GITHUB_REPOSITORY
+
+      - name: 回写失败时保留更新日志
+        if: failure() && hashFiles('dist/release/changelog.md') != ''
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: changelog
+          path: dist/release/changelog.md

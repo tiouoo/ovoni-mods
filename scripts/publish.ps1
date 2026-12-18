@@ -88,7 +88,7 @@ try {
         throw 'Repository must have the form owner/repo.'
     }
     $repoUrl = "https://github.com/$Repository"
-    $dirty = @(Invoke-Tool git @('status', '--porcelain', '--untracked-files=normal', '--', '.', ':(exclude)changelog.md')).Count -gt 0
+    $dirty = @(Invoke-Tool git @('status', '--porcelain', '--untracked-files=normal')).Count -gt 0
     if ($dirty) {
         Write-Warning 'The working tree contains local changes. The release notes will record this alongside the HEAD commit.'
     }
@@ -226,6 +226,7 @@ try {
         return
     }
 
+    $archive = New-ChangelogArchive -Repository $Repository -Version $releaseVersion -Notes @(New-ReleaseNotes @noteParams -Archive)
     $assets = @(Get-ChildItem -LiteralPath $assetRoot -Filter '*.zip' -File)
     $releaseArguments = @('--repo', $Repository)
     if ($existingRelease) {
@@ -244,8 +245,10 @@ try {
 
     # GitHub CLI uses its own login to move the tag, including on HTTPS checkouts.
     Invoke-Tool gh @('api', '--method', 'PATCH', "repos/$Repository/git/refs/tags/$releaseTag", '-f', "sha=$commit", '-F', 'force=true') | Out-Null
-    Update-Changelog -Version $releaseVersion -Notes @(New-ReleaseNotes @noteParams -Archive)
     Write-Host "Published $repoUrl/releases/tag/$releaseTag"
+    if ($archive) {
+        Publish-ChangelogArchive -Archive $archive -Version $releaseVersion -OutputDirectory $releaseRoot
+    }
 }
 finally {
     if ($publishLock) {

@@ -23,7 +23,19 @@
 
 ## 更新日志
 
-正式发布成功后, 脚本将版本号、基准提交和改动明细写入[根目录更新日志](../changelog.md), 最新版本排在前面. 提交数量和完整对比仅在 Release 和发布预览中显示. 普通提交和 `-PackageOnly` 不改写根目录日志. 更新后的日志可随下次改动一起提交和推送.
+本机和 Actions 正式发布成功后, 脚本通过 GitHub API 将版本号、基准提交和改动明细写入独立的 [changelog 分支](https://github.com/tiouoo/ovoni-mods/blob/changelog/changelog.md), 最新版本排在前面. 主分支不会产生归档提交. 提交数量和完整对比仅在 Release 和发布预览中显示. 普通提交和 `-PackageOnly` 不改写发布记录. 指定其他仓库时, 需先在其 `changelog` 分支准备包含 `## 发布记录` 标题的 `changelog.md`.
+
+## GitHub Actions 手动发布
+
+[发布工作流](../.github/workflows/publish.yml) 只接受手动触发 (`workflow_dispatch`), 仅从默认分支发布. 推送、标签、Pull Request 和定时任务都不会启动它.
+
+1. 将工作流合入默认分支. 在仓库 **Settings → Secrets and variables → Actions** 中新增两个 Repository secrets, `STEAM_USERNAME` 填 Steam 登录名, `STEAM_PASSWORD` 填密码. 建议使用拥有《缺氧》的专用账号. 登录脚本不支持双引号或换行.
+2. 确认仓库允许 Actions 使用 `contents: write` 发布 Release、移动 `publish` 标签和向 `changelog` 分支写入日志. 发布使用 GitHub 自动提供的令牌.
+3. 打开 **Actions → 手动构建并发布全部模组 → Run workflow**, 选择默认分支并运行. 到下载步骤时留意 Steam 手机应用的登录确认, 仅批准自己发起的请求. 如果 Steam 要求交互输入邮箱或动态验证码, 托管运行器无法代填, 下载会失败或超时.
+
+每次运行使用全新的 Windows 环境, 验证 Valve 数字签名后初始化 SteamCMD, 下载并校验《缺氧》正式版 (App ID `457140`). 游戏文件和 Steam 登录数据只在临时运行器上使用, 不上传或缓存. 随后运行下方的发布脚本, 自动构建并发布全部模组.
+
+脚本在上传前读取现有日志, 发布后校验原文件的 SHA 并提交更新. 如果发布已成功但分支保护或并发修改导致回写失败, 可从本次运行的 **Artifacts → changelog** 下载日志 (本机为 `dist/release/changelog.md`), 将缺失的版本合入 `changelog` 分支, 无需重新发布.
 
 ## 本机一键发布
 
