@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
   <PropertyGroup Condition="'$(OvoniMod)' == 'true'">
     <ModOutputDir Condition="'$(ModOutputDir)' == ''">$(RepositoryRoot)dist\mods\$(ModDirectory)\</ModOutputDir>
     <OutputPath>$(ModOutputDir)</OutputPath>
@@ -36,7 +36,8 @@
 
   <Target Name="PrepareModOutput" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(OvoniMod)' == 'true'">
     <Delete Files="$(OutDir)$(TargetName).pdb" />
-    <Exec Command="$(ManifestShell) -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(RepositoryRoot)scripts/split-manifest.ps1&quot; -Source &quot;$(MSBuildProjectDirectory)/mod.yaml&quot; -OutputDir &quot;$(OutDir).&quot;" />
+    <Exec UseUtf8Encoding="Always" StdOutEncoding="UTF-8" StdErrEncoding="UTF-8"
+          Command="$(ManifestShell) -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(RepositoryRoot)scripts/split-manifest.ps1&quot; -Source &quot;$(MSBuildProjectDirectory)/mod.yaml&quot; -OutputDir &quot;$(OutDir).&quot;" />
     <ItemGroup>
       <FileWrites Include="$(OutDir)mod.yaml;$(OutDir)mod_info.yaml" />
     </ItemGroup>
@@ -48,4 +49,3 @@
     <Error Condition="!Exists('$(ManagedDir)\0Harmony.dll')" Text="Could not find $(ManagedDir)\0Harmony.dll. Check ONI_GAME_DIR." />
   </Target>
 </Project>
-
