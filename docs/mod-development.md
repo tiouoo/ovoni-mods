@@ -15,8 +15,28 @@
 - 按需使用 Prefix 或 Postfix, 修改方法体指令时使用 Transpiler
 - 新增存档字段时为旧存档保留合理的默认值
 
+## 日志与多语言
+
+- 在入口分部类中将 `ModId` 设为清单的 `staticID`. 共享入口只执行一次 `new OvoniLogger(ModId)`, 之后用 `OvoniMod.Log.Info("Loaded")`, `Warning` 或 `Error` 记录消息
+- 把玩家看到的标题, 按钮, 单位, 提示和选项放在模组的字符串类中. 例如 `public static LocString TITLE = OvoniLanguage.Current.Text("Auto-Sweeper Range", "自动清扫器范围设置");`
+- 第一个参数写英文, 第二个写简体中文. 游戏语言为 `zh`, `zh_klei` 等中文代码时显示简体中文, 其他语言回退到英文. 两种文案保留相同的格式占位符, 数值从实际设置传入
+- 中文除非必要, 句尾不使用句号, 标点符号一律使用半角
+- 英文句尾不使用句号
+- `mod.yaml` 在模组加载前读取, 标题和说明直接并列中英文
+
+## 可调选项
+
+需要赋值的内容尽可能提供给用户调整, 尤其是范围, 用量和倍率. 说明默认值, 可选范围和生效时机, 读取配置时也要检查边界
+
+单个建筑的设置可放在侧栏, 跨存档的模组选项可参考[喷泉压裂设置](../src/Mods/geyser-cracking/CrackingOptions.cs)
+
+1. 导入 [Ovoni.Options.projitems](../src/Ovoni.Options/Ovoni.Options.projitems), 随模组分发 PLib 时保留许可声明
+2. 声明 `public sealed class MyOptions : OvoniOptions<MyOptions>`, 按[配置规范](mod-conventions.md#模组配置)沿用基类的文件设置. 给可读写属性添加无参 `[Option]`, 整数范围用 `[Limit(Min, Max)]` 指定, 赋值时调用 `Clamp(value, Min, Max)`
+3. 在入口的 `Configure()` 中用 `new OvoniOptionsBuilder<MyOptions>().Add(nameof(MyOptions.Enabled), Text.TITLE, Text.TOOLTIP).Register(this);` 注册. 多个选项可连续调用 `Add`, 第四个参数可指定分组名
+
 ## 游戏内验证
 
+- 分别用中文和英文启动游戏, 检查文本, 占位符和面板宽度, 验证选项保存和恢复默认值
 - 启用模组并进入存档, 检查加载日志, 默认行为和改动涉及的边界条件
 - 涉及持久化或复制设置时, 验证读档和复制后的行为
 - 游戏更新后重新核对补丁目标
