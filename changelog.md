@@ -2,6 +2,14 @@
 
 ## 发布记录
 
+### v0.6.20.9
+
+基准提交 [743b24e](https://github.com/tiouoo/ovoni-mods/commit/743b24edf10c7ecedcaaa952a9c1cd2961195e34)
+
+本次构建包含尚未提交的本地改动。
+
+- fix(publish): 重新发布以刷新 Release 时间并支持手动填写邮箱验证码 ([743b24e](https://github.com/tiouoo/ovoni-mods/commit/743b24edf10c7ecedcaaa952a9c1cd2961195e34))
+
 ### v0.6.19.49
 
 基准提交 [8e4a9b4](https://github.com/tiouoo/ovoni-mods/commit/8e4a9b4ded6c0f9756f22d96de7b8cdd8e719a18)
