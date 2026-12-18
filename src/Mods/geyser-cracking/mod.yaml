@@ -1,3 +1,3 @@
 title: "喷泉压裂增强版 (Geyser Cracking)"
-description: "研究喷泉后可单次压裂或一键连续压裂，每轮均需硫磺和研究员。产量上限默认 400%，在模组选项中最高可调至 1000%。"
+description: "研究喷泉后可单次或连续压裂, 每轮需要硫磺和研究员, 默认上限 400%, 最高可调至 1000% / Crack studied geysers once or repeatedly using sulfur and a researcher, with a default cap of 400% adjustable up to 1000%"
 staticID: "OvoniGeyserCracking"

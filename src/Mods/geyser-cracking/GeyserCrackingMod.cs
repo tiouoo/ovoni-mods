@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using HarmonyLib;
 using KMod;
 using Ovoni.Mods.GeyserCracking;
-using PeterHan.PLib.Core;
-using PeterHan.PLib.Options;
 
 namespace Ovoni.Common
 {
@@ -15,8 +13,7 @@ namespace Ovoni.Common
 
         partial void Configure()
         {
-            PUtil.InitLibrary();
-            new POptions().RegisterOptions(this, typeof(CrackingOptions));
+            CrackingOptions.BuildOptions().Register(this);
         }
 
         public override void OnAllModsLoaded(Harmony harmony, IReadOnlyList<Mod> mods)

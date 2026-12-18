@@ -1,5 +1,7 @@
 ﻿# 喷泉压裂增强版 (Geyser Cracking)
 
+界面跟随游戏语言, 中文环境显示简体中文, 其他语言显示英文 / The interface follows the game language and defaults to English outside Chinese locales
+
 研究完喷泉后选中它, 在操作菜单里选择 **单次压裂** 或 **一键加满至 400%**. 两者使用同一种工作任务, 一键加满只负责自动安排下一轮, 不会立即增产
 
 - 每轮默认运送 **100 kg 硫磺**, 由具备研究世界物体技能的复制人完成研究工作, 产量随机增加 **15 到 30 个百分点**. 缺料或没有合适的研究员时等待
