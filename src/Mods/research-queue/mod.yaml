@@ -1,0 +1,8 @@
+title: "Ovoni 研究队列 (Research Queue)"
+description: "按住 Shift 点击科技来追加研究, 在侧栏拖动排序并查看进度 / Shift-click to queue research, drag to reorder and hover to view progress"
+staticID: "OvoniResearchQueue"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261218
+APIVersion: 2

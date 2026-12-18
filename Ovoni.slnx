@@ -6,5 +6,6 @@
     <Project Path="src\Mods\directional-transfer-arm\DirectionalTransferArm.csproj" />
     <Project Path="src\Mods\fluid-vault\FluidVault.csproj" />
     <Project Path="src\Mods\geyser-cracking\GeyserCracking.csproj" />
+    <Project Path="src\Mods\research-queue\ResearchQueue.csproj" />
   </Folder>
 </Solution>

@@ -8,6 +8,7 @@
 - [方向可调自动清扫器](src/Mods/directional-transfer-arm/README.md)
 - [异空间流体仓库](src/Mods/fluid-vault/README.md)
 - [喷泉压裂增强版](src/Mods/geyser-cracking/README.md)
+- [研究队列](src/Mods/research-queue/README.md)
 
 ## 开发与贡献
 
