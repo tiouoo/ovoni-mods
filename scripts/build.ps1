@@ -6,10 +6,14 @@ param(
     [string]$Version,
     [switch]$Rebuild,
     [switch]$List,
-    [switch]$Clean
+    [switch]$Clean,
+    [switch]$Detailed,
+    [ValidateRange(1, 64)]
+    [int]$MaxParallel = [Math]::Min(4, [Environment]::ProcessorCount)
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/utf8.ps1"
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $modsRoot = Join-Path $repositoryRoot 'src\Mods'
 $defaultOutputRoot = Join-Path $repositoryRoot 'dist\mods'
@@ -63,11 +67,17 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'The dotnet command is required to build a mod.'
 }
 
-foreach ($project in $projects) {
+$builds = foreach ($project in $projects) {
     $buildArguments = @(
-        'build', $project.FullName, '--configuration', 'Release', '--nologo',
+        'msbuild', $project.FullName, '-restore', '-p:Configuration=Release', '-nologo',
         "-p:ONIGameDir=$resolvedGameDir", '-p:SkipGameDirectoryCheck=false'
     )
+    if ($Detailed) {
+        $buildArguments += @('-verbosity:minimal', '-clp:Summary')
+    }
+    else {
+        $buildArguments += @('-verbosity:quiet', '-clp:NoSummary')
+    }
     if ($Rebuild) {
         $buildArguments += '-t:Rebuild'
     }
@@ -78,8 +88,56 @@ foreach ($project in $projects) {
     if ($Version) {
         $buildArguments += "-p:Version=$Version"
     }
-    & dotnet @buildArguments
-    if ($LASTEXITCODE -ne 0) {
-        exit $LASTEXITCODE
+    [pscustomobject]@{ Mod = $project.Directory.Name; Arguments = $buildArguments }
+}
+
+function Write-BuildLog($Lines) {
+    if ($Detailed) {
+        return $Lines
     }
+    # ILRepack writes its own banner even when MSBuild runs in quiet mode.
+    $Lines | Where-Object { $_ -and $_ -notmatch '^(INFO: -+ IL Repack Arguments -+|INFO: Wrote .*\.dll|-{10,})$' } |
+        Select-Object -Unique
+}
+
+# publish.ps1 already runs one build per worker. Keep single builds synchronous.
+if ($projects.Count -le 1 -or $MaxParallel -eq 1 -or $PSVersionTable.PSVersion.Major -lt 7) {
+    foreach ($build in $builds) {
+        $arguments = $build.Arguments
+        $log = & dotnet @arguments 2>&1
+        $code = $LASTEXITCODE
+        Write-BuildLog $log
+        if ($code -ne 0) {
+            exit $code
+        }
+        Write-Output "[完成] $($build.Mod)"
+    }
+    return
+}
+
+Write-Output "正在构建 $($projects.Count) 个模组, 最多同时构建 $MaxParallel 个"
+$failed = [System.Collections.Generic.List[string]]::new()
+$builds | ForEach-Object -Parallel {
+    $ErrorActionPreference = 'Stop'
+    $build = $_
+    try {
+        $arguments = $build.Arguments
+        $log = & dotnet @arguments 2>&1
+        [pscustomobject]@{ Mod = $build.Mod; ExitCode = $LASTEXITCODE; Log = $log }
+    }
+    catch {
+        [pscustomobject]@{ Mod = $build.Mod; ExitCode = 1; Log = $_.Exception.Message }
+    }
+} -ThrottleLimit $MaxParallel | ForEach-Object {
+    if ($_.ExitCode -ne 0) {
+        $failed.Add($_.Mod)
+        Write-Output "[失败] $($_.Mod)"
+    }
+    else {
+        Write-Output "[完成] $($_.Mod)"
+    }
+    Write-BuildLog $_.Log
+}
+if ($failed.Count -gt 0) {
+    throw "构建失败: $($failed -join ', ')"
 }

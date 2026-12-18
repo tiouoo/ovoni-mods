@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/utf8.ps1"
 $managed = Join-Path $GameDir 'OxygenNotIncluded_Data/Managed'
 $key = [Convert]::FromBase64String($env:ONI_CACHE_KEY)
 if ($key.Length -ne 32) { throw 'ONI_CACHE_KEY 必须是 32 字节随机密钥的 Base64 编码。' }

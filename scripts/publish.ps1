@@ -11,6 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/utf8.ps1"
 $PSNativeCommandUseErrorActionPreference = $false
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $releaseRoot = Join-Path $repositoryRoot 'dist/release'
@@ -193,13 +194,14 @@ try {
         $name = $project.Directory.Name
         $logFile = Join-Path $using:logRoot "$name.log"
         try {
-            & $using:buildScript -GameDir $using:GameDir -Mod $name -Rebuild -OutputRoot $using:outputRoot -Version $using:releaseVersion *> $logFile
+            & $using:buildScript -GameDir $using:GameDir -Mod $name -Rebuild -OutputRoot $using:outputRoot -Version $using:releaseVersion -Detailed *>&1 |
+                Out-File -LiteralPath $logFile -Encoding utf8BOM -Width 4096
             if ($LASTEXITCODE -ne 0) {
                 throw "Build exited with code $LASTEXITCODE."
             }
 
             $modOutput = Join-Path $using:outputRoot $name
-            [xml]$projectXml = Get-Content -LiteralPath $project.FullName -Raw
+            [xml]$projectXml = [IO.File]::ReadAllText($project.FullName, [Text.UTF8Encoding]::new($false, $true))
             $assemblyName = [string]$projectXml.Project.PropertyGroup.AssemblyName
             foreach ($file in @("$assemblyName.dll", 'mod.yaml', 'mod_info.yaml', 'README.md')) {
                 if (-not (Test-Path -LiteralPath (Join-Path $modOutput $file) -PathType Leaf)) {
@@ -212,7 +214,7 @@ try {
                 throw "Expected $assemblyName.dll version $using:releaseVersion, got $assemblyVersion."
             }
             $manifestPath = Join-Path $modOutput 'mod_info.yaml'
-            $manifest = Get-Content -LiteralPath $manifestPath -Raw
+            $manifest = [IO.File]::ReadAllText($manifestPath, [Text.UTF8Encoding]::new($false, $true))
             $versionField = [regex]::new('(?m)^version:[^\r\n]*')
             if ($versionField.Matches($manifest).Count -ne 1) {
                 throw 'Expected exactly one version field in mod_info.yaml.'

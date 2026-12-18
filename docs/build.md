@@ -13,6 +13,16 @@
 
 `-List` 无需游戏目录. 构建使用 Release 配置, 可用 `-GameDir` 指定游戏目录, `-Mod` 接受目录名或不带扩展名的项目名
 
+PowerShell 7 构建多个模组时默认并行, 并发上限取逻辑处理器数和 4 的较小值. 可用 `./scripts/build.ps1 -MaxParallel 2` 调整并发数 (1 到 64). 指定 `-MaxParallel 1`, 只构建一个模组或使用旧版 PowerShell 时串行执行
+
+默认按模组显示构建结果, 保留警告和错误. 使用 `./scripts/build.ps1 -Detailed` 查看还原, 编译和合并日志. 脚本将当前控制台输出切换到 UTF-8, 发布构建日志使用带 BOM 的 UTF-8, 游戏清单和 GitHub Release 说明使用无 BOM 的 UTF-8
+
+退出游戏后, 可在 PowerShell 7 中直接构建到本地模组目录, 无需发布 (已设置 `ONI_GAME_DIR`)
+
+```powershell
+./scripts/build.ps1 -MaxParallel 4 -OutputRoot (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/OxygenNotIncluded/mods/Local')
+```
+
 ## 产物与安装
 
 构建时, [拆分脚本](../scripts/split-manifest.ps1) 按独占一行的 `---` 将源码中的 `mod.yaml` 拆成 `mod.yaml` (标题、介绍和标识) 和 `mod_info.yaml` (版本和兼容性). 两份清单随模组 DLL 和 README 输出到 `dist/mods/<模组目录>/`. 构建会清理该模组旧的 `.pdb`, 发布 ZIP 也会排除所有 `.pdb`. 游戏, Unity 和 Harmony 程序集由游戏提供
