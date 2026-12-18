@@ -5,6 +5,7 @@ on:
 
 permissions:
     contents: write
+    actions: write
 
 concurrency:
     group: oni-publish
@@ -47,11 +48,40 @@ jobs:
                   if ($bootstrap.ExitCode -notin 0, 7) { throw "SteamCMD 初始化失败 ($($bootstrap.ExitCode))" }
                   "ONI_GAME_DIR=$(Join-Path $env:RUNNER_TEMP 'OxygenNotIncluded')" >> $env:GITHUB_ENV
 
-            - name: 使用 SteamCMD 下载缺氧（如有提示请在手机上确认登录）
+            - name: 匿名查询缺氧正式版构建号
+              id: steam
+              run: |
+                  Set-Location (Join-Path $env:RUNNER_TEMP 'steamcmd')
+                  $info = & .\steamcmd.exe +login anonymous +app_info_update 1 +app_info_print 457140 +quit
+                  $pattern = '"branches"\s*\{\s*"public"\s*\{[^{}]*?"buildid"\s*"(\d+)"'
+                  if ($LASTEXITCODE -ne 0 -or ($info -join "`n") -notmatch $pattern) {
+                      throw '无法确认 Steam 正式版构建号，停止发布以免使用过期缓存。'
+                  }
+                  $build = $Matches[1]
+                  Write-Host "Steam 正式版构建号 $build"
+                  "build=$build" >> $env:GITHUB_OUTPUT
+                  "key=oni-managed-v1-457140-windows-$build" >> $env:GITHUB_OUTPUT
+
+            - name: 查找对应版本的加密程序集缓存
+              id: cache
+              uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+              with:
+                  path: ${{ runner.temp }}/oni-managed.bin
+                  key: ${{ steps.steam.outputs.key }}
+
+            - name: 验证并解密缓存
+              if: steps.cache.outputs.cache-hit == 'true'
+              env:
+                  ONI_CACHE_KEY: ${{ secrets.ONI_CACHE_KEY }}
+              run: ./scripts/steam-cache.ps1 -Mode Restore -BuildId ${{ steps.steam.outputs.build }}
+
+            - name: 使用 SteamCMD 登录并下载缺氧
+              if: steps.cache.outputs.cache-hit != 'true'
               timeout-minutes: 20
               env:
                   STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
                   STEAM_PASSWORD: ${{ secrets.STEAM_PASSWORD }}
+                  STEAM_GUARD_CODE: ${{ secrets.STEAM_GUARD_CODE }}
               run: |
                   Set-Location (Join-Path $env:RUNNER_TEMP 'steamcmd')
                   foreach ($value in @($env:STEAM_USERNAME, $env:STEAM_PASSWORD)) {
@@ -59,23 +89,82 @@ jobs:
                           throw '请检查 STEAM_USERNAME 和 STEAM_PASSWORD，SteamCMD 登录脚本不支持双引号或换行。'
                       }
                   }
+                  $login = 'login "{0}" "{1}"' -f $env:STEAM_USERNAME, $env:STEAM_PASSWORD
+                  $code = ([string]$env:STEAM_GUARD_CODE).Trim()
+                  if ($code) {
+                      if ($code -notmatch '^[A-Za-z0-9]{5}$') {
+                          throw 'STEAM_GUARD_CODE 应为邮件中的 5 位验证码，未使用时请删除此 Secret。'
+                      }
+                      $login += ' ' + $code.ToUpperInvariant()
+                  }
                   $file = Join-Path $PWD 'install.txt'
                   try {
                       @(
                           '@ShutdownOnFailedCommand 1'
                           ('force_install_dir "{0}"' -f $env:ONI_GAME_DIR)
-                          ('login "{0}" "{1}"' -f $env:STEAM_USERNAME, $env:STEAM_PASSWORD)
+                          $login
                           'app_update 457140 validate'
                           'quit'
                       ) | Set-Content -LiteralPath $file -Encoding utf8NoBOM
-                      & .\steamcmd.exe +runscript $file *> $null
-                      if ($LASTEXITCODE -ne 0 -or !(Test-Path "$env:ONI_GAME_DIR/OxygenNotIncluded_Data/Managed/Assembly-CSharp.dll")) {
-                          throw "SteamCMD 下载失败 ($LASTEXITCODE)，请检查账号、游戏授权及 Steam Guard 验证。"
+                      # 原始输出可能含登录信息，只显示预先定义的错误提示。
+                      $output = & .\steamcmd.exe +runscript $file 2>&1
+                      $status = $LASTEXITCODE
+                      if ($status -ne 0 -or !(Test-Path "$env:ONI_GAME_DIR/OxygenNotIncluded_Data/Managed/Assembly-CSharp.dll")) {
+                          if ($output -match 'Invalid Password|InvalidPassword') {
+                              throw 'Steam 拒绝了登录凭据，请检查 STEAM_USERNAME 和 STEAM_PASSWORD。'
+                          }
+                          if ($output -match 'No License|No subscription') {
+                              throw 'Steam 账号没有缺氧的下载许可。'
+                          }
+                          if ($status -eq 5 -or $output -match 'Steam Guard|AccountLogonDenied|InvalidLoginAuthCode') {
+                              throw "Steam 登录失败 ($status)。若收到本次验证邮件，请更新仓库 Secret STEAM_GUARD_CODE，然后重新点击 Run workflow。请勿在日志或评论中粘贴验证码。"
+                          }
+                          throw "SteamCMD 下载失败 ($status)，请检查网络和游戏授权。"
                       }
                   }
                   finally {
                       Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
                   }
+                  $manifest = @("$env:ONI_GAME_DIR/steamapps/appmanifest_457140.acf", "$PWD/steamapps/appmanifest_457140.acf") |
+                      Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+                  if (!$manifest -or (Get-Content -LiteralPath $manifest -Raw) -notmatch '"buildid"\s*"(\d+)"' -or $Matches[1] -ne '${{ steps.steam.outputs.build }}') {
+                      throw '下载的游戏版本与查询结果不一致，已停止写入缓存，请重新运行。'
+                  }
+
+            - name: 加密游戏程序集
+              if: steps.cache.outputs.cache-hit != 'true'
+              env:
+                  ONI_CACHE_KEY: ${{ secrets.ONI_CACHE_KEY }}
+              run: ./scripts/steam-cache.ps1 -Mode Save -BuildId ${{ steps.steam.outputs.build }}
+
+            - name: 保存新版本缓存
+              if: steps.cache.outputs.cache-hit != 'true'
+              uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+              with:
+                  path: ${{ runner.temp }}/oni-managed.bin
+                  key: ${{ steps.steam.outputs.key }}
+
+            - name: 确认新缓存可用后清理旧版本
+              continue-on-error: true
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  CURRENT_KEY: ${{ steps.steam.outputs.key }}
+              run: |
+                  $PSNativeCommandUseErrorActionPreference = $true
+                  $endpoint = "repos/$env:GITHUB_REPOSITORY/actions/caches"
+                  $ref = [Uri]::EscapeDataString($env:GITHUB_REF)
+                  $pages = gh api "${endpoint}?ref=$ref&key=oni-managed-v1-457140-windows-&per_page=100" --paginate --slurp | ConvertFrom-Json
+                  $items = @($pages.actions_caches | Where-Object {
+                      $_.ref -eq $env:GITHUB_REF -and $_.key -match '^oni-managed-v1-457140-windows-\d+$'
+                  })
+                  if ($env:CURRENT_KEY -in $items.key) {
+                      foreach ($item in $items) {
+                          if ($item.key -ne $env:CURRENT_KEY) {
+                              gh api --method DELETE "$endpoint/$($item.id)"
+                          }
+                      }
+                  }
+                  else { Write-Warning '尚未确认新缓存，保留旧缓存。' }
 
             - name: 重建全部模组、打包并更新 GitHub Release
               env:

@@ -30,10 +30,20 @@
 [发布工作流](../.github/workflows/publish.yml) 只接受手动触发 (`workflow_dispatch`), 仅从默认分支发布. 推送、标签、Pull Request 和定时任务都不会启动它.
 
 1. 将工作流合入默认分支. 在仓库 **Settings → Secrets and variables → Actions** 中新增两个 Repository secrets, `STEAM_USERNAME` 填 Steam 登录名, `STEAM_PASSWORD` 填密码. 建议使用拥有《缺氧》的专用账号. 登录脚本不支持双引号或换行.
-2. 确认仓库允许 Actions 使用 `contents: write` 发布 Release、移动 `publish` 标签和向 `changelog` 分支写入日志. 发布使用 GitHub 自动提供的令牌.
-3. 打开 **Actions → 手动构建并发布全部模组 → Run workflow**, 选择默认分支并运行. 到下载步骤时留意 Steam 手机应用的登录确认, 仅批准自己发起的请求. 如果 Steam 要求交互输入邮箱或动态验证码, 托管运行器无法代填, 下载会失败或超时.
+2. 确认已配置仓库 Secret `ONI_CACHE_KEY` 用于加密缓存. 新仓库首次配置可用 PowerShell 7 运行 `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) | gh secret set ONI_CACHE_KEY`. 不要覆盖现有密钥. 工作流使用 GitHub 自动提供的令牌, 需要 `contents: write` 发布 Release、移动标签和回写日志, 以及 `actions: write` 删除旧缓存.
+3. 打开 **Actions → 发布 → Run workflow**, 选择默认分支并运行. 如果使用 Steam 手机验证器, 仅批准自己发起的请求.
 
-每次运行使用全新的 Windows 环境, 验证 Valve 数字签名后初始化 SteamCMD, 下载并校验《缺氧》正式版 (App ID `457140`). 游戏文件和 Steam 登录数据只在临时运行器上使用, 不上传或缓存. 随后运行下方的发布脚本, 自动构建并发布全部模组.
+使用邮箱验证时, 首次运行先不设置 `STEAM_GUARD_CODE`. 如果登录失败并收到本次请求的 Steam 邮件, 在 **Settings → Secrets and variables → Actions** 新增或更新 Repository secret `STEAM_GUARD_CODE`, 填入邮件中的 5 位验证码. 立即通过 **Run workflow** 发起新运行, 让 SteamCMD 在登录时提交验证码. 使用后删除此 Secret. 不要将验证码写入工作流文件、运行参数或评论.
+
+每次运行会分配新机器, Steam 可能拒绝过期或与新登录不匹配的验证码. 如果每次都要求重新验证, 可使用下方的本机发布脚本, 保留 Steam Guard 保护.
+
+### 游戏程序集缓存
+
+每次手动运行先在 Windows 上验证 Valve 数字签名并初始化 SteamCMD, 匿名查询《缺氧》正式版 (App ID `457140`) 的构建号. 查询失败时停止发布. 命中同版本缓存时直接解密构建, 跳过 Steam 账号登录和游戏下载.
+
+首次运行、游戏更新或缓存被 GitHub 回收后, 工作流需要登录并下载游戏. 校验安装清单的构建号后, [缓存脚本](../scripts/steam-cache.ps1) 只打包 `OxygenNotIncluded_Data/Managed` 下的 DLL, 使用 AES-256-GCM 加密后保存. 不缓存 Steam 登录状态、密码或验证码. 确认新缓存存在后, 仅删除默认分支上同类的旧版本缓存.
+
+GitHub 可能回收长期未使用的缓存. 如果更换密钥或缓存无法解密, 请在 **Actions → Caches** 删除对应的 `oni-managed-v1-457140-windows-` 缓存, 再手动运行.
 
 脚本在上传前读取现有日志, 发布后校验原文件的 SHA 并提交更新. 如果发布已成功但分支保护或并发修改导致回写失败, 可从本次运行的 **Artifacts → changelog** 下载日志 (本机为 `dist/release/changelog.md`), 将缺失的版本合入 `changelog` 分支, 无需重新发布.
 
