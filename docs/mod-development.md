@@ -31,9 +31,9 @@
 
 单个建筑的设置可放在侧栏, 跨存档的模组选项可参考[喷泉压裂设置](../src/Mods/geyser-cracking/CrackingOptions.cs)
 
-1. 导入 [Ovoni.Options.projitems](../src/Ovoni.Options/Ovoni.Options.projitems), 随模组分发 PLib 时保留许可声明
-2. 声明 `public sealed class MyOptions : OvoniOptions<MyOptions>`, 按[配置规范](mod-conventions.md#模组配置)沿用基类的文件设置. 给可读写属性添加无参 `[Option]`, 整数范围用 `[Limit(Min, Max)]` 指定, 赋值时调用 `Clamp(value, Min, Max)`
-3. 在入口的 `Configure()` 中用 `new OvoniOptionsBuilder<MyOptions>().Add(nameof(MyOptions.Enabled), Text.TITLE, Text.TOOLTIP).Register(this);` 注册. 多个选项可连续调用 `Add`, 第四个参数可指定分组名
+1. 导入 [Ovoni.Options.projitems](../src/Ovoni.Options/Ovoni.Options.projitems), 由共享源码提供主菜单选项按钮、分组、工具提示、整数滑块、精确输入和配置读写
+2. 声明 `public sealed class MyOptions : OvoniOptions<MyOptions>`, 按[配置规范](mod-conventions.md#模组配置)沿用基类的文件设置. 给可读写的整数属性添加 `[Option(Min, Max)]`, 赋值时调用 `Clamp(value, Min, Max)`
+3. 在入口的 `Configure()` 中用 `new OvoniOptionsBuilder<MyOptions>().Add(nameof(MyOptions.MaxPercent), Text.TITLE, Text.TOOLTIP).Register(this);` 注册. 多个选项可连续调用 `Add`, 第四个参数可指定分组名. 需要重启才能生效时用 `.Register(this, requiresRestart: true)`, 只有数值变化且保存成功才提示重启
 
 ## 游戏内验证
 
