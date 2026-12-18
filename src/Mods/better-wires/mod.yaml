@@ -1,0 +1,8 @@
+title: "电线增容 (Better Wires)"
+description: "所有电线和电线桥共用可调的额定功率, 默认 100 kW / Set a shared power limit for all wires and wire bridges, defaulting to 100 kW"
+staticID: "OvoniBetterWires"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261218
+APIVersion: 2
