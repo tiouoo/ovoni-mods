@@ -1,28 +1,59 @@
 ﻿# 游戏内自动化测试
 
-使用独立的临时测试 DLL, 通过游戏的 KMod 加载器和 Harmony 自动读档、运行断言、写日志并退出. 不使用 Computer Use、鼠标或键盘. 游戏仍会打开窗口. 测试项目放在 tests 下, 不加入模组发布目录, 不改写游戏 DLL, 不把自动读档或退出逻辑编入正式模组.
+用独立的测试 DLL 在游戏进程中加载存档副本、运行断言、写入日志并退出. 游戏会打开窗口, 全程通过游戏 API 和 Harmony 操作, 不使用 Computer Use、鼠标或键盘
 
-## 运行机械臂测试
+**沿用玩家当前的游戏语言, 无需测试多语言.** 测试脚本不修改语言设置, 不为切换语言重复启动游戏
 
-在 Windows PowerShell 7 中运行. 先退出游戏, 保持 Steam 登录, 按[构建说明](build.md)设置 ONI_GAME_DIR. 确认当前 DLC 已启用本地方向可调自动清扫器. 选用专门的测试存档, 需要已探索区域内有四处可放置机械臂的位置, 每处右边一格有地面可放铜. 测试时避免启动第二个游戏实例或修改配置.
+## 运行前准备
+
+1. 在 Windows 上使用 PowerShell 7, 保持 Steam 登录. 按[构建说明](build.md#准备环境)设置 `ONI_GAME_DIR`, 测试项目也通过此变量引用游戏程序集
+2. [构建并安装](build.md#本地安装)本次要测试的版本, 确认当前 DLC 已启用该本地模组. 记录游戏构建号、DLC 和相关模组组合
+3. 从 [tests](../tests/) 找到对应测试项目, 阅读运行脚本和断言, 选择满足条件的专用测试存档. 有多个账号时使用单个存档的绝对路径
+4. 退出游戏后运行脚本. 测试期间不要启动第二个实例或修改游戏配置
+
+## 运行已有测试
+
+在仓库根目录执行以下命令, 按提示输入测试目录名和存档路径. 测试脚本会编译测试 DLL, 正式模组使用本地已安装的版本
 
 ```powershell
-$root = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/OxygenNotIncluded'
-./scripts/build.ps1 -Mod directional-transfer-arm -OutputRoot "$root/mods/Local"
-$save = Get-Item "$root/cloud_save_files/*/测试/测试.sav"
-./tests/DirectionalTransferArm/run.ps1 -Save $save.FullName
+Get-ChildItem ./tests -Directory
+$project = Read-Host '测试目录名'
+$save = Get-Item -LiteralPath (Read-Host '测试存档的绝对路径')
+& "./tests/$project/run.ps1" -Save $save.FullName
 ```
 
-若有多个账号, 将 -Save 指向单个测试存档的绝对路径. [运行脚本](../tests/DirectionalTransferArm/run.ps1)测试本地已安装的版本, 默认保留当前模组组合. 要复测 Show Building Ranges, 分别在禁用和启用它时运行, 从 Player.log 核对 Loading MOD dll: ShowRange.dll, 仅有订阅记录不能证明加载成功.
+记下脚本输出的临时目录, 其中保留 `input.sav`、配置备份和 `result.log`. 每次运行使用独立目录
 
-## 工作流程与判定
+## 判断结果
 
-1. 脚本创建独立临时目录, 复制存档为 input.sav, 备份 mods/mods.json 和 kplayerprefs.yaml. 编译 net48 的 [ArmProbe](../tests/DirectionalTransferArm/ArmProbe.cs), 将 ArmProbe.dll 和一次性 ArmProbe.run 放到已启用的本地模组目录. 同一目录可包含多个程序集, 每个程序集只有一个 UserMod2 入口.
-2. 通过 Steam 的 -applaunch 457140 启动, 沿用玩家的启动选项. 测试入口读取并移除标记. MainMenu.OnSpawn 后调用 LoadScreen.DoLoad 加载副本. Game.OnSpawnComplete 后用协程建造四种朝向, 等待组件完成 OnSpawn 再扫描, 避免读取尚未初始化的 gameCell.
-3. 在右侧一格生成铜, 临时设置运行条件并让模拟推进, 等待物品可达状态更新. 暂停后调用滑条、穿墙开关和 AsyncUpdate, 对照 RenderRangeVisualizer 生成的遮挡纹理、可见格数与 IsCellReachable. 默认 7 格、不对称范围、穿墙开关、缩到 0、超过 64 格宽及跨朝向复制都要通过. 左 1、上 4、右 6、下 2 穿墙时应有 8 × 7 = 56 格.
-4. 右侧范围从 0 调到 1, 确认铜从取物候选列表外变为列表内. 测试覆盖取物筛选, 未模拟完整送货任务. 游戏 API 直接指定 O 键对应的四个朝向, 不检查键位绑定.
-5. 查看临时目录的 result.log, 末行必须为 PASS. 检查 Player.log 中的加载记录与异常. 游戏退出后脚本核对原档和副本的 SHA-256, 清理测试 DLL, 恢复两份配置. 临时目录保留日志、备份和存档副本, 不提交.
+- 查看临时目录的 `result.log`, 末行应为 `PASS`. 若断言失败, 先查看失败步骤和异常堆栈
+- 检查 `%USERPROFILE%/AppData/LocalLow/Klei/Oxygen Not Included/Player.log`. 通过 `Loading MOD dll` 记录确认正式模组、测试 DLL 和相关兼容模组实际加载, 同时检查补丁错误和运行时异常. 订阅记录不能证明已加载
+- 确认脚本成功退出, 原档和输入副本的 SHA-256 一致, 临时 DLL 和启动标记已清理, 配置已恢复. 即使断言通过, 仍需检查退出和清理结果
+- 报告实际覆盖的行为和未覆盖的环节. 直接调用游戏 API 只验证本次调用经过的路径
 
-## 故障恢复
+## 编写测试
 
-若 5 分钟超时, 检查 Player.log 是否进入模组安全模式、Steam 初始化失败或缺少测试 DLL. 若游戏仍运行, 脚本不会强制关闭. 退出后移除本次添加的 ArmProbe.dll 和残留的 ArmProbe.run, 从脚本打印的临时目录将 mods.json 还原到 mods 目录, kplayerprefs.yaml 还原到游戏文档根目录. 如果物品移动或不可取, 检查地形、物品可达状态和模拟是否推进. 游戏更新后重新核对私有方法、字段和 Harmony 补丁目标.
+测试项目放在 `tests/<项目名>/`, 包含独立的 `net48` 项目、测试入口和 `run.ps1`. 不改写游戏程序集, 不将测试 DLL、自动读档或退出逻辑加入正式模组和发布包
+
+### 启动与清理
+
+1. 运行脚本先检查游戏进程和上次残留文件. 将存档复制为 `input.sav`, 备份游戏文档目录下的 `mods/mods.json` 和 `kplayerprefs.yaml`
+2. 将测试 DLL 和同名一次性 `.run` 标记临时放入已启用的本地模组目录. 每个程序集只提供一个 `UserMod2` 入口, 入口读取并移除标记, 缺少标记时跳过自动化逻辑
+3. 通过 Steam 的 `-applaunch 457140` 启动, 沿用玩家启动选项. 在 `MainMenu.OnSpawn` 后调用 `LoadScreen.DoLoad` 加载副本, 在 `Game.OnSpawnComplete` 后启动测试协程
+4. 等待相关组件、布局或模拟更新完成再断言. 记录每一步和异常, 所有断言通过后写入 `PASS`. 新存档写到独立文件, 保留输入副本用于校验
+5. 测试入口请求退出游戏. 运行脚本等待游戏退出, 核对存档哈希, 在 `finally` 中清理本次添加的文件并恢复配置
+
+### 按改动选择断言
+
+| 改动 | 关注点 |
+| --- | --- |
+| 玩法逻辑 | 默认行为、边界值、状态变化和异常输入 |
+| 界面与选项 | 当前语言下的文本、占位符、布局、交互、保存和恢复默认值 |
+| 存档与复制 | 旧档默认值、保存后重读、复制后的行为 |
+| 兼容性 | 相关模组启用与停用时的行为差异, 日志中的实际加载状态 |
+
+## 超时与恢复
+
+现有脚本的超时时间为 5 分钟. 超时后先查看 `Player.log`, 排查 Steam 初始化失败、模组安全模式、测试 DLL 未加载或补丁目标变更. 游戏升级后重新核对[补丁目标](mod-development.md#补丁与存档)
+
+游戏仍在运行时脚本不会强制关闭. 等待游戏退出后, 如清理未完成, 移除本次添加的测试 DLL 和残留的 `.run` 标记. 从本次临时目录将 `mods.json` 还原到游戏文档目录的 `mods/` 下, 将 `kplayerprefs.yaml` 还原到游戏文档根目录. 确认配置和存档无误后再重试

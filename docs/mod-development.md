@@ -1,45 +1,53 @@
 ﻿# 模组开发方法
 
-## 新增模组
-
-1. 参考[现有模组项目](../src/Mods/directional-transfer-arm/DirectionalTransferArm.csproj), 在 `src/Mods/` 下创建 SDK 样式的 C# 项目
-2. 在 `mod.yaml` 第一段填写 `title`, `description` 和 `staticID`
-3. 单独写一行 `---` 分隔两段, 在第二段按实际支持情况填写 `version`, `supportedContent`, `minimumSupportedBuild` 和 `APIVersion`
-4. 按开发规范将项目接入解决方案
+新增模组时先按[项目规范](mod-conventions.md#新增模组)创建项目和清单. 修改已有模组时先核对其玩家说明、源码和当前游戏版本
 
 ## 接入游戏
 
-游戏通过 `KMod.UserMod2.OnLoad(Harmony)` 加载模组. 共享入口注册本地化键并通过 `base.OnLoad(harmony)` 应用补丁. 当前加载器会枚举所有继承 `UserMod2` 的类, 包括抽象类, 每个程序集只能有一个入口
+游戏通过 `KMod.UserMod2.OnLoad(Harmony)` 加载模组. 加载器会枚举所有继承 `UserMod2` 的类, 包括抽象类. 每个程序集只保留一个入口
 
-- 以目标游戏版本的 `Assembly-CSharp.dll` 为准, 核对补丁目标签名, 调用时机和反射成员
-- 按需使用 Prefix 或 Postfix, 修改方法体指令时使用 Transpiler
-- 新增存档字段时为旧存档保留合理的默认值
+在 `Ovoni.Common` 命名空间补全 [OvoniMod](../src/Ovoni.Common/OvoniMod.cs) 分部类
 
-## 日志与多语言
+- `ModId` 与源清单的 `staticID` 一致
+- `LocalizationType` 指向模组的字符串类型
+- 按需实现 `partial void Configure()`, 例如注册主菜单选项
 
-- 在入口分部类中将 `ModId` 设为清单的 `staticID`. 共享入口只执行一次 `new OvoniLogger(ModId)`, 之后用 `OvoniMod.Log.Info("Loaded")`, `Warning` 或 `Error` 记录消息
-- 把玩家看到的标题, 按钮, 单位, 提示和选项放在模组的字符串类中. 例如 `public static LocString TITLE = OvoniLanguage.Current.Text("Auto-Sweeper Range", ("zh", "自动清扫器范围设置"));`
-- 第一项为必填的英文原文, 之后可按需追加任意数量的 `(语言代码, 译文)`. 每条文案独立提供翻译, 例如 `Current.Text("Save", ("zh", "保存"), ("fr", "Enregistrer"))`. 所有译文保留相同的格式占位符, 数值从实际设置传入
-- 语言代码忽略大小写, `_` 和 `-` 等价. 优先匹配完整代码, 再逐级尝试上级语言 (如 `zh_klei` 匹配 `zh`). 跳过空白译文, 没有匹配时使用英文原文
-- 中文除非必要, 句尾不使用句号, 标点符号一律使用半角
-- 英文句尾不使用句号
-- `mod.yaml` 在模组加载前读取, 标题和说明直接并列中英文
+共享入口先注册本地化键, 再调用 `base.OnLoad(harmony)` 应用补丁, 随后执行 `Configure()` 并记录加载结果. 入口已创建日志实例, 其他代码直接使用 `OvoniMod.Log.Info(...)`、`Warning(...)` 或 `Error(...)`
+
+## 补丁与存档
+
+1. 以目标游戏版本的 `Assembly-CSharp.dll` 为准, 核对补丁目标的签名、调用时机和反射访问的字段或方法. 游戏更新后重新核对
+2. 调用前修改参数或决定是否执行原方法时使用 `Prefix`. 调用后处理结果时使用 `Postfix`. 需要修改方法体指令时使用 `Transpiler`
+3. 新增存档字段时为旧存档保留合理的默认值. 涉及读档、复制设置或模组兼容性时, 按[改动类型选择断言](game-testing.md#按改动选择断言)
+
+## 界面文案
+
+把标题、按钮、单位、提示和选项集中到模组的字符串类中. [OvoniLanguage](../src/Ovoni.Common/OvoniLanguage.cs) 要求第一个参数为英文原文, 之后可按需追加语言代码和译文
+
+```csharp
+public static LocString SAVE = OvoniLanguage.Current.Text(
+    "Save", ("zh", "保存"), ("fr", "Enregistrer"));
+```
+
+- 语言代码忽略大小写, `_` 与 `-` 等价. 先匹配完整代码再逐级尝试上级语言, 例如 `zh_klei` 可匹配 `zh`. 跳过空白译文, 没有匹配时使用英文
+- 每条文案独立提供翻译, 各译文保留相同的格式占位符. 从实际设置传入数值
+- 中文使用半角标点, 除非必要, 句尾不加句号. 英文句尾不加句号
+- 模组列表中的标题和说明遵循[源清单规范](mod-conventions.md#源清单)
 
 ## 可调选项
 
-需要赋值的内容尽可能提供给用户调整, 尤其是范围, 用量和倍率. 说明默认值, 可选范围和生效时机, 读取配置时也要检查边界
+范围、用量和倍率等数值尽量允许玩家调整. 在玩家说明中写清默认值、可选范围和生效时机. 单个建筑的设置可放在侧栏, 跨存档的选项使用主菜单
 
-单个建筑的设置可放在侧栏, 跨存档的模组选项可参考[喷泉压裂设置](../src/Mods/geyser-cracking/CrackingOptions.cs)
+1. 按[共享源码与引用](mod-conventions.md#共享源码与引用)导入选项项目, 沿用[配置文件约定](mod-conventions.md#模组配置)
+2. 配置类继承 `OvoniOptions<T>`, 以自身类型作为 `T`. 为可读写的整数属性添加 `[Option(Min, Max)]`, 在 setter 中调用 `Clamp(value, Min, Max)`. 界面和读入配置共用同一组边界常量, 可参考[配置类示例](../src/Mods/geyser-cracking/CrackingOptions.cs)
+3. 在 `Configure()` 中使用 [OvoniOptionsBuilder](../src/Ovoni.Options/OvoniOptionsBuilder.cs) 注册. 以下示例中的 `Text` 指向模组的字符串类
 
-1. 导入 [Ovoni.Options.projitems](../src/Ovoni.Options/Ovoni.Options.projitems), 由共享源码提供主菜单选项按钮、分组、工具提示、整数滑块、精确输入和配置读写
-2. 声明 `public sealed class MyOptions : OvoniOptions<MyOptions>`, 按[配置规范](mod-conventions.md#模组配置)沿用基类的文件设置. 给可读写的整数属性添加 `[Option(Min, Max)]`, 赋值时调用 `Clamp(value, Min, Max)`
-3. 在入口的 `Configure()` 中用 `new OvoniOptionsBuilder<MyOptions>().Add(nameof(MyOptions.MaxPercent), Text.TITLE, Text.TOOLTIP).Register(this);` 注册. 多个选项可连续调用 `Add`, 第四个参数可指定分组名. 需要重启才能生效时用 `.Register(this, requiresRestart: true)`, 只有数值变化且保存成功才提示重启
+```csharp
+new OvoniOptionsBuilder<MyOptions>()
+    .Add(nameof(MyOptions.MaxPercent), Text.TITLE, Text.TOOLTIP)
+    .Register(this);
+```
 
-## 游戏内验证
+可连续调用 `Add`, 第四个参数为可选的分组名. 共享界面提供工具提示、整数滑块和精确输入. 需要重启时使用 `.Register(this, requiresRestart: true)`, 只有数值变化且保存成功才提示重启
 
-优先参照[游戏内自动化测试](game-testing.md), 用独立测试 DLL 加载测试存档副本并执行断言, 不使用 Computer Use.
-
-- 分别用中文, 英文和未提供翻译的语言启动游戏, 检查文本, 占位符和面板宽度, 验证选项保存和恢复默认值
-- 启用模组并进入存档, 检查加载日志, 默认行为和改动涉及的边界条件
-- 涉及持久化或复制设置时, 验证读档和复制后的行为
-- 游戏更新后重新核对补丁目标
+完成后[构建并检查产物](build.md#构建模组), 涉及游戏行为时按[游戏内自动化测试](game-testing.md)验证

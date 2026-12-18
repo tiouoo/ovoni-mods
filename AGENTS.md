@@ -1,21 +1,22 @@
 ﻿# AGENTS.md
 
-## 定位模组
+## 开始工作
 
-从 [README 的模组列表](README.md#模组列表)定位目标模组. 阅读模组 README, 核对项目, 清单和源码
+修改已有模组时, 从 [README 的模组列表](README.md#模组列表)进入对应的玩家说明, 核对同目录下的 `.csproj`、`mod.yaml` 和源码. 新增模组时从项目规范开始
 
-## 开发模组
+## 按任务查阅
 
-新增模组, 修改游戏 API 调用或 Harmony 补丁前, 阅读[模组开发方法](docs/mod-development.md)
+| 任务 | 开始前阅读 |
+| --- | --- |
+| 新增模组 | [项目与清单](docs/mod-conventions.md) 和 [接入游戏](docs/mod-development.md#接入游戏) |
+| 新增或修改模组名称、说明、标识及兼容性字段 | [清单命名规范](docs/mod-conventions.md#命名规范) 和 [版本与兼容性](docs/mod-conventions.md#版本与兼容性) |
+| 调整项目、程序集引用或共享源码 | [模组开发规范](docs/mod-conventions.md) |
+| 修改游戏 API、Harmony 补丁、界面文案或选项 | [模组开发方法](docs/mod-development.md) |
+| 构建、检查产物或本地安装 | [构建与本地安装](docs/build.md) |
+| 修改游戏行为、编写或运行测试 | [游戏内自动化测试](docs/game-testing.md) |
+| 打包、发布或维护更新日志 | [打包与发布](docs/publishing.md) |
+| 配置 IDE、维护文档或提交改动 | [贡献指南](CONTRIBUTING.md) |
 
-## 项目配置与代码规范
+## 交付
 
-调整目录, 项目配置, 程序集引用或共享源码前, 阅读[模组开发规范](docs/mod-conventions.md)
-
-## 构建与安装
-
-构建模组, 检查产物或本地安装时, 阅读[构建与本地安装](docs/build.md)
-
-## 贡献与交付
-
-IDE 配置和提交要求见[贡献指南](CONTRIBUTING.md). 交付前按[提交前验证](CONTRIBUTING.md#提交前验证)检查改动, 列出已执行的命令, 以及未执行的检查和原因
+按[提交前验证](CONTRIBUTING.md#提交前验证)检查改动. 列出已执行的命令和结果, 说明未执行的检查及原因
