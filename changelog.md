@@ -2,6 +2,20 @@
 
 ## 发布记录
 
+### v0.7.13.27
+
+基准提交 [5e53feb](https://github.com/tiouoo/ovoni-mods/commit/5e53feb22542a1e3e9efd8d14ffb4eb98a0b014c)
+
+- feat(recipe-stock-control): 添加库存控制功能，支持按库存组合启停配方和生产建筑 ([5e53feb](https://github.com/tiouoo/ovoni-mods/commit/5e53feb22542a1e3e9efd8d14ffb4eb98a0b014c))
+- feat(tests): 添加大力擦拭模组的测试脚本和配置文件 ([05387a2](https://github.com/tiouoo/ovoni-mods/commit/05387a2c89d2c5dc486a976aa2048f25e84052d4))
+- feat(unlimited-mop): 添加大力擦拭模组 ([976387f](https://github.com/tiouoo/ovoni-mods/commit/976387fb98a15186db49f41e642fb5dea060edc8))
+- test(better-wires): 覆盖即时生效、过载判断和传感器量程 ([33e5ee3](https://github.com/tiouoo/ovoni-mods/commit/33e5ee3cd85f16fa68c56e982605a8c1896896d9))
+- feat(better-wires): 保存后立即应用额定功率并刷新电线说明 ([42e6a2c](https://github.com/tiouoo/ovoni-mods/commit/42e6a2c8c0233386437d699d5863a584d20b51d1))
+- feat(options): 配置保存成功后调用 OnSaved 回调 ([2ad00e4](https://github.com/tiouoo/ovoni-mods/commit/2ad00e4bdf549b58ee5614c126a0e24527fd0521))
+- test(fluid-vault): 验证资源列表避让、滚动和遮罩设置 ([63e1bf8](https://github.com/tiouoo/ovoni-mods/commit/63e1bf88a547a9464380eb800e6ede77be07c496))
+- fix(fluid-vault): 兼容原版与 Favorite Resources 列表布局并支持调节遮罩 ([38064da](https://github.com/tiouoo/ovoni-mods/commit/38064da37dce3da9ee58f7b2dcb1cd3169b17d4e))
+- fix(nuget): 使用受信任发布策略创建者的个人账号登录 ([21330e9](https://github.com/tiouoo/ovoni-mods/commit/21330e94dc9848fe8253384b40f1f47be1e241f5))
+
 ### v0.7.10.43
 
 基准提交 [95da962](https://github.com/tiouoo/ovoni-mods/commit/95da962f5c3f6eac353b345f3a3b5ba1979d8c2c)
