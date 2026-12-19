@@ -174,9 +174,7 @@ public sealed class NotificationProbe : KMod.UserMod2
         Click(panel, "Save");
         Require(NotificationOptions.Instance.ShowAll && !NotificationOptions.Instance.LowOxygen, "Default settings");
         var builder = new OvoniOptionsBuilder<NumericProbe>().Add(nameof(NumericProbe.Limit), "Limit", "Limit");
-        AccessTools.Method(typeof(OptionsScreen), "ShowOptions").MakeGenericMethod(typeof(NumericProbe))
-            .Invoke(null, new object[] { mods, open.GetComponentInParent<HierarchyReferences>().GetReference<LocText>("Title"),
-                "Number", Traverse.Create(builder).Field("entries").GetValue(), false, false });
+        builder.Show(mods.transform.parent, open.GetComponentInParent<HierarchyReferences>().GetReference<LocText>("Title"), "Number");
         var numeric = mods.transform.parent.GetComponentsInChildren<OptionsScreen>().Last();
         var input = numeric.GetComponentInChildren<TMP_InputField>();
         Require(input.text == "4" && numeric.GetComponentInChildren<Slider>() != null, "Existing numeric option layout");
@@ -195,12 +193,12 @@ public sealed class NotificationProbe : KMod.UserMod2
     private static List<Notification> Visible =>
         Traverse.Create(NotificationScreen.Instance).Field("notifications").GetValue<List<Notification>>();
 
-    private static List<KIconButtonMenu.ButtonInfo> Buttons(BuildingComplete b)
+    private static List<KIconButtonMenu.ButtonInfo> Buttons(KMonoBehaviour target)
     {
         var buttons = Traverse.Create(Game.Instance.userMenu).Field("buttons")
             .GetValue<List<KeyValuePair<KIconButtonMenu.ButtonInfo, float>>>();
         buttons.Clear();
-        b.Trigger((int)GameHashes.RefreshUserMenu);
+        target.Trigger((int)GameHashes.RefreshUserMenu);
         return buttons.Where(p => p.Value >= 12 && p.Value <= 14).OrderBy(p => p.Value).Select(p => p.Key).ToList();
     }
 
@@ -210,6 +208,38 @@ public sealed class NotificationProbe : KMod.UserMod2
         var handles = renderer.Field("handleTable").GetValue<Dictionary<int, int>>();
         return handles.TryGetValue(owner.GetInstanceID(), out int index) &&
             renderer.Field("entries").GetValue<StatusItemRenderer.Entry[]>()[index].statusItems.Contains(item);
+    }
+
+    private static IEnumerator CheckGeyser()
+    {
+        const string saltWater = "GeyserGeneric_salt_water";
+        Require(Assets.GetPrefab(saltWater).GetComponent<AlertRules>() != null, "Salt water geyser prefab");
+        var geyser = UnityEngine.Object.FindObjectsByType<Geyser>(FindObjectsSortMode.None)
+            .OrderByDescending(g => g.GetComponent<KPrefabID>().PrefabTag == new Tag(saltWater))
+            .First();
+        var selectable = geyser.GetComponent<KSelectable>();
+        var actions = Buttons(geyser);
+        Require(actions.Count == 3, selectable.GetName() + " buttons: " + string.Join(", ", actions.Select(b => b.text)));
+
+        var shortage = Db.Get().BuildingStatusItems.MaterialsUnavailable;
+        var handle = Guid.Empty;
+        if (!selectable.HasStatusItem(shortage))
+            handle = selectable.AddStatusItem(shortage, new Dictionary<Tag, float> { [SimHashes.Sulfur.CreateTag()] = 1000f });
+        yield return null;
+        yield return null;
+        var entry = StatusItemGroup.Entry.EmptyEntry;
+        foreach (var status in selectable.GetStatusItemGroup())
+            if (status.item == shortage) entry = status;
+        Require(Visible.Contains(entry.notification) && Icon(geyser.transform, shortage), entry.GetName());
+        actions[1].onClick();
+        Require(!Visible.Contains(entry.notification) && !Icon(geyser.transform, shortage) && selectable.HasStatusItem(shortage),
+            "Geyser shortage muted, details preserved");
+        actions[0].onClick();
+        var panel = UnityEngine.Object.FindFirstObjectByType<OptionsScreen>().transform.Find("Panel");
+        Click(panel, "Clear");
+        Click(panel, "Close");
+        Require(Visible.Contains(entry.notification) && Icon(geyser.transform, shortage), "Geyser shortage restored");
+        if (handle != Guid.Empty) selectable.RemoveStatusItem(handle);
     }
 
     private static IEnumerator CheckRules()
@@ -237,8 +267,13 @@ public sealed class NotificationProbe : KMod.UserMod2
         }
         Require(saved == null, "Old save defaults");
         Require(Components.LiveMinionIdentities.Items.All(m => m.GetComponent<AlertRules>() != null), "Duplicant controls");
+        var missing = Assets.Prefabs.Where(p => p.GetComponent<KSelectable>() != null && p.GetComponent<AlertRules>() == null)
+            .Select(p => p.PrefabTag.ToString()).ToList();
+        Require(missing.Count == 0, "Selectable prefabs missing controls: " + missing.Count + " " + string.Join(", ", missing.Take(8)));
         foreach (string id in new[] { "Hatch", "HatchEgg", "BasicSingleHarvestPlant" })
             Require(Assets.GetPrefab(id).GetComponent<AlertRules>() != null, "Prefab " + id);
+        var geyserChecks = CheckGeyser();
+        while (geyserChecks.MoveNext()) yield return geyserChecks.Current;
         var pair = buildings.GroupBy(b => b.Def.PrefabID).First(g => g.Count() > 1);
         var first = pair.First();
         var other = pair.Skip(1).First();

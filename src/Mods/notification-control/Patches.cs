@@ -11,14 +11,9 @@ namespace Ovoni.Mods.NotificationControl
         private static void Postfix(KPrefabID prefab)
         {
             if (prefab == null || prefab.GetComponent<KSelectable>() == null) return;
-            bool building = prefab.GetComponent<BuildingComplete>() != null;
-            if (building || prefab.GetComponent<MinionIdentity>() != null || prefab.GetComponent<CreatureBrain>() != null ||
-                prefab.HasTag(GameTags.Plant) || prefab.HasTag(GameTags.Egg))
-            {
-                prefab.gameObject.AddOrGet<AlertRules>();
-                if (building)
-                    prefab.gameObject.AddOrGet<CopyBuildingSettings>();
-            }
+            prefab.gameObject.AddOrGet<AlertRules>();
+            if (prefab.GetComponent<BuildingComplete>() != null)
+                prefab.gameObject.AddOrGet<CopyBuildingSettings>();
         }
     }
 
