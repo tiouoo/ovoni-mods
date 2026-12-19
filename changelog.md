@@ -2,6 +2,21 @@
 
 ## 发布记录
 
+### v0.8.1.38
+
+基准提交 [8dcdfae](https://github.com/tiouoo/ovoni-mods/commit/8dcdfae04bac0cd5e2ac585cf3020db4f91ecb6b)
+
+- feat(docs): 更新模组列表链接以指向 Steam 页面 ([8dcdfae](https://github.com/tiouoo/ovoni-mods/commit/8dcdfae04bac0cd5e2ac585cf3020db4f91ecb6b))
+- feat(img): 添加多个新图像文件以支持各个模块 ([4d98484](https://github.com/tiouoo/ovoni-mods/commit/4d984840d15fbe64f8c4a08a7ac7e925e224b066))
+- feat(steam): 更新 Steam 发布脚本以支持私密和公开选项 ([0e30eda](https://github.com/tiouoo/ovoni-mods/commit/0e30eda3b6dee629a912d933c3f9c6df8469a393))
+- feat(icon): 添加新的集合图标 SVG 文件 ([e603037](https://github.com/tiouoo/ovoni-mods/commit/e6030379c00a896752e89d9825607a34c105d51e))
+- feat(steam): 添加 Steam 哈希文件以支持新功能 ([30a9ec0](https://github.com/tiouoo/ovoni-mods/commit/30a9ec024355c95787b3f792a3344223f8853ee0))
+- feat(steam): 添加 Steam 发布相关脚本和功能 ([b5e9c36](https://github.com/tiouoo/ovoni-mods/commit/b5e9c3640182e3b0ffbc2529a43835234c7dd7e8))
+- docs(build): 更新本地安装和发布说明，添加备份提示 ([29b7438](https://github.com/tiouoo/ovoni-mods/commit/29b7438e4ea76147fc4732c8afa9d8c2165cfe86))
+- docs(readme): 添加打包与发布章节链接 ([5afe1f0](https://github.com/tiouoo/ovoni-mods/commit/5afe1f049cf65c4f5761a9def32cfd1010e3437e))
+- feat(command): 添加并行构建和发布脚本 ([3d8e263](https://github.com/tiouoo/ovoni-mods/commit/3d8e263d728713f42842033f6ca199f1750e814e))
+- feat(assets): 添加多个新图标和渲染脚本 ([01877ec](https://github.com/tiouoo/ovoni-mods/commit/01877ec29fdce75e15a0336750dcd6e61d213c9f))
+
 ### v0.8.0.41
 
 基准提交 [f6286c0](https://github.com/tiouoo/ovoni-mods/commit/f6286c0e1b33eb002b7225c660353dfdefbf4740)
