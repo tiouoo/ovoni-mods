@@ -1,0 +1,36 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#8cbde5" stroke-linecap="round" stroke-linejoin="round">
+    <title>研究队列</title>
+    <g transform="rotate(13 128 129) translate(33 0)">
+        <path d="M56 57L158 43L183 67L187 194L58 205L49 66Z" fill="#ea8046" stroke="#292236" stroke-width="7"/>
+        <path d="M157 45L181 65L157 69Z" fill="#9fa4b5" stroke="#292236" stroke-width="4"/>
+        <path d="M62 71L87 68M65 84L99 80" fill="none" stroke="#58546f" stroke-width="4"/>
+    </g>
+    <g transform="rotate(2 128 129) translate(17 0)">
+        <path d="M56 57L158 43L183 67L187 194L58 205L49 66Z" fill="#ffca52" stroke="#292236" stroke-width="7"/>
+        <path d="M157 45L181 65L157 69Z" fill="#9fa4b5" stroke="#292236" stroke-width="4"/>
+        <path d="M62 71L87 68M65 84L99 80" fill="none" stroke="#58546f" stroke-width="4"/>
+    </g>
+    <g transform="rotate(-10 128 129) translate(0 0)">
+        <path d="M56 57L158 43L183 67L187 194L58 205L49 66Z" fill="#fff4d4" stroke="#292236" stroke-width="7"/>
+        <path d="M157 45L181 65L157 69Z" fill="#9fa4b5" stroke="#292236" stroke-width="4"/>
+        <path d="M62 71L87 68M65 84L99 80" fill="none" stroke="#58546f" stroke-width="4"/>
+    </g>
+    <g transform="rotate(-8 103 143)">
+        <path d="M74 77L118 78L119 121L165 186Q179 215 155 218L45 216Q21 215 37 186L77 121Z" fill="#76e1ec" stroke="#292236" stroke-width="7"/>
+        <path d="M82 83H103L110 127L150 190L44 192L85 122Z" fill="#fff4d4"/>
+        <path d="M58 157C84 136 97 180 137 150L163 194Q170 212 149 211L47 210Q31 209 43 186Z" fill="#37b898" stroke="#292236" stroke-width="5"/>
+        <path d="M59 161Q79 148 94 164L113 198L42 196Z" fill="#a1efbc"/>
+        <path d="M65 70L128 68L127 90L65 91Z" fill="#76e1ec" stroke="#292236" stroke-width="6"/>
+        <path d="M75 78L104 77M79 135L66 155M61 166L58 172" fill="none" stroke="#fffdf0" stroke-width="5"/>
+        <circle cx="83" cy="181" r="7" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+        <circle cx="108" cy="141" r="5" fill="#76e1ec" stroke="#292236" stroke-width="3"/>
+        <path d="M122 171L139 170M134 184L149 183M144 197L156 197" fill="none" stroke="#292236" stroke-width="3"/>
+    </g>
+    <circle cx="85" cy="42" r="9" fill="#a1efbc" stroke="#292236" stroke-width="5"/>
+    <circle cx="112" cy="32" r="6" fill="#76e1ec" stroke="#292236" stroke-width="4"/>
+    <g transform="translate(48 94) scale(0.95)">
+        <path d="M0 -18 Q2 -2 15 0 Q2 2 0 18 Q-2 2 -15 0 Q-2 -2 0 -18Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    </g>
+    <path d="M153 112L173 110L198 133L176 159L156 159L175 133Z M188 110L208 109L232 132L210 158L190 159L210 132Z" fill="#ff6562" stroke="#292236" stroke-width="5"/>
+</svg>

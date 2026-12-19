@@ -1,0 +1,35 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#7cd7e5" stroke-linecap="round" stroke-linejoin="round">
+    <title>大力擦拭</title>
+    <path d="M42 189C-10 124 62 144 60 165Q91 132 121 163Q178 201 195 148C213 119 244 155 208 178C267 218 156 225 141 215C69 239 11 208 42 189Z" fill="#338ca5" stroke="#292236" stroke-width="6"/>
+    <path d="M48 189C12 145 56 146 58 177L104 175L153 197C207 192 196 127 218 147Q231 155 200 179C248 205 182 207 163 205L69 213Q26 201 48 189Z" fill="#76e1ec"/>
+    <g transform="rotate(32 130 131)">
+        <path d="M116 18Q121 3 144 13L146 147L117 148Z" fill="#ea8046" stroke="#292236" stroke-width="7"/>
+        <path d="M120 20L131 13V145L118 145Z" fill="#ffca52"/>
+        <path d="M124 24L124 50" fill="none" stroke="#fff4d4" stroke-width="5"/>
+        <path d="M115 62L145 53L145 95L116 103Z" fill="#ff6562" stroke="#292236" stroke-width="5"/>
+        <path d="M117 77L145 68M118 89L145 80" fill="none" stroke="#292236" stroke-width="3"/>
+    </g>
+    <path d="M80 144Q47 160 54 194Q63 201 76 195Q84 218 102 207Q118 221 133 205Q154 212 162 196Q183 199 187 186Q189 159 147 139Z" fill="#fff4d4" stroke="#292236" stroke-width="7"/>
+    <path d="M63 193Q79 196 87 163L91 195L110 164L111 200L134 194L143 164L154 184L177 176L154 145L132 148L129 162L92 155Z" fill="#9fa4b5"/>
+    <path d="M76 195Q75 183 88 168M102 207L108 178M133 205L131 174M162 196Q163 178 149 166" fill="none" stroke="#292236" stroke-width="5"/>
+    <path d="M65 144L83 120L143 113L168 139L159 156L74 161Z" fill="#58546f" stroke="#292236" stroke-width="6"/>
+    <path d="M69 143L85 122L142 116L162 137L135 143Z" fill="#ff6562" stroke="#292236" stroke-width="4"/>
+    <g transform="translate(88 141) scale(1)">
+        <circle cx="0" cy="0" r="6" fill="#9fa4b5" stroke="#292236" stroke-width="3"/>
+        <path d="M-2 2L2 -2" fill="none" stroke="#292236" stroke-width="2"/>
+    </g>
+    <g transform="translate(143 135) scale(1)">
+        <circle cx="0" cy="0" r="6" fill="#9fa4b5" stroke="#292236" stroke-width="3"/>
+        <path d="M-2 2L2 -2" fill="none" stroke="#292236" stroke-width="2"/>
+    </g>
+    <path d="M95 130L119 127" fill="none" stroke="#fff4d4" stroke-width="5"/>
+    <path d="M59 116Q29 108 39 87Q56 75 59 116Z M80 96Q60 64 81 63Q99 69 80 96Z M200 115Q200 81 221 90Q237 107 200 115Z" fill="#76e1ec" stroke="#292236" stroke-width="5"/>
+    <g transform="translate(120 58) scale(0.86)">
+        <path d="M0 -18 Q2 -2 15 0 Q2 2 0 18 Q-2 2 -15 0 Q-2 -2 0 -18Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    </g>
+    <g transform="translate(195 189) scale(0.84)">
+        <path d="M0 -18 Q2 -2 15 0 Q2 2 0 18 Q-2 2 -15 0 Q-2 -2 0 -18Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    </g>
+    <path d="M29 216H56M182 223L212 218" fill="none" stroke="#fff4d4" stroke-width="4"/>
+</svg>

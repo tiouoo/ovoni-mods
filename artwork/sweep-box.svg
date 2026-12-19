@@ -1,0 +1,27 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#ffbc78" stroke-linecap="round" stroke-linejoin="round">
+    <title>清扫纸箱</title>
+    <path d="M44 112L30 81L107 62L126 88L193 64L223 95L208 118L113 164Z" fill="#ffca52" stroke="#292236" stroke-width="6"/>
+    <path d="M42 111L124 86L209 107L131 180Z" fill="#914756" stroke="#292236" stroke-width="6"/>
+    <path d="M63 118L58 97L78 86L94 93L107 124L91 138Z" fill="#9fa4b5" stroke="#292236" stroke-width="5"/>
+    <path d="M67 111L62 98L77 89L87 95Z" fill="#fff4d4"/>
+    <path d="M138 119L166 86L190 91L196 115L176 139Z" fill="#76e1ec" stroke="#292236" stroke-width="5"/>
+    <path d="M155 119L169 91L188 96L176 118Z" fill="#338ca5"/>
+    <path d="M102 29L149 31L146 72L171 71L126 120L81 70L105 71Z" fill="#a1efbc" stroke="#292236" stroke-width="7"/>
+    <path d="M109 64L108 36L127 37L120 63Z" fill="#fffdf0"/>
+    <path d="M110 95L132 90L143 76L163 75L126 114Z" fill="#37b898"/>
+    <path d="M41 111L136 134L210 105L206 192L132 226L46 198Z" fill="#e3975e" stroke="#292236" stroke-width="7"/>
+    <path d="M136 134L210 105L206 192L132 226Z" fill="#bf6647" stroke="#292236" stroke-width="5"/>
+    <path d="M46 125L133 143L129 178L47 159Z" fill="#bc6847"/>
+    <path d="M42 109L135 133L114 169L23 142Z M135 133L211 104L234 131L163 168Z" fill="#ffcf80" stroke="#292236" stroke-width="6"/>
+    <path d="M46 119L87 130M98 133L109 136M155 135L203 116" fill="none" stroke="#fff4d4" stroke-width="4"/>
+    <path d="M75 206L73 180L96 186L97 212Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    <path d="M57 176L65 178M154 192L171 184M155 199L165 194" fill="none" stroke="#292236" stroke-width="3"/>
+    <path d="M54 54L70 64M68 38L78 53M171 50L182 36M182 59L200 50" fill="none" stroke="#292236" stroke-width="6"/>
+    <g transform="translate(35 173) scale(0.82)">
+        <path d="M0 -18 Q2 -2 15 0 Q2 2 0 18 Q-2 2 -15 0 Q-2 -2 0 -18Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    </g>
+    <g transform="translate(210 182) scale(0.78)">
+        <path d="M0 -18 Q2 -2 15 0 Q2 2 0 18 Q-2 2 -15 0 Q-2 -2 0 -18Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    </g>
+</svg>

@@ -1,0 +1,26 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <defs>
+        <linearGradient id="night" x2=".3" y2="1">
+            <stop stop-color="#514761"/>
+            <stop offset="1" stop-color="#2e2b44"/>
+        </linearGradient>
+        <pattern id="ink" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+            <circle cx="3" cy="3" r="1.15" fill="#211e37"/>
+        </pattern>
+        <path id="star" d="M0 -9 Q1 -1 7 0 Q1 1 0 9 Q-1 1 -7 0 Q-1 -1 0 -9Z"/>
+    </defs>
+    <rect width="256" height="256" fill="url(#night)"/>
+    <g fill="#00ffff">
+        <path opacity=".15" d="M-4 131L211 -3H260V45L-4 212L54 166L-4 198Z M78 259L260 142V165Z"/>
+        <path opacity=".3" d="M-5 220L191 98L77 174L261 65V81L-6 243Z M-3 94L93 38L-3 103Z"/>
+        <path d="M16 162L53 128L20 103L56 98L33 43L91 61L111 19L136 49L183 20L179 63L233 53L209 101L246 122L212 145L242 179L188 177L202 224L153 204L130 241L101 210L50 235L61 188L11 202L46 164Z"/>
+    </g>
+    <path fill="url(#ink)" opacity=".38" d="M0 169L256 23V256H0Z"/>
+    <g fill="#fff4d9">
+        <use href="#star" transform="translate(23 38) scale(1.25)"/>
+        <use href="#star" transform="translate(226 28) scale(.8)"/>
+        <use href="#star" transform="translate(231 211) scale(1.15)"/>
+        <use href="#star" transform="translate(25 228) scale(.7)"/>
+        <path d="M39 22l3 -4 2 4 -3 2ZM14 60l2 -2 2 3 -2 1ZM240 39l2 -3 2 3 -2 2ZM215 232l3 -4 3 4 -4 3ZM42 215l2 -3 3 4 -3 2Z"/>
+    </g>
+</svg>

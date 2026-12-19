@@ -1,0 +1,45 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#bb9ae6" stroke-linecap="round" stroke-linejoin="round">
+    <title>清扫预设</title>
+    <g transform="rotate(-10 120 116)">
+        <path d="M56 40L178 43L190 54L184 202L45 200L42 51Z" fill="#ea8046" stroke="#292236" stroke-width="7"/>
+        <path d="M54 52L177 57L172 189L58 187Z" fill="#fff4d4" stroke="#292236" stroke-width="5"/>
+        <path d="M79 61L80 34L97 34C95 10 133 10 131 35L148 34L148 63Z" fill="#9fa4b5" stroke="#292236" stroke-width="6"/>
+        <circle cx="114" cy="33" r="5" fill="#292236"/>
+        <path d="M89 43V51H120" fill="none" stroke="#fffdf0" stroke-width="4"/>
+        <g transform="translate(71 80)">
+            <path d="M0 0H22L20 20L1 21Z" fill="#fffdf0" stroke="#292236" stroke-width="4"/>
+            <path d="M-4 5L9 17L33 -6" fill="none" stroke="#292236" stroke-width="11"/>
+            <path d="M-4 5L9 17L33 -6" fill="none" stroke="#a1efbc" stroke-width="6"/>
+            <path d="M40 7H89M41 17H74" fill="none" stroke="#58546f" stroke-width="4"/>
+        </g>
+        <g transform="translate(71 119)">
+            <path d="M0 0H22L20 20L1 21Z" fill="#fffdf0" stroke="#292236" stroke-width="4"/>
+            <path d="M40 7H89M41 17H74" fill="none" stroke="#58546f" stroke-width="4"/>
+        </g>
+        <g transform="translate(71 158)">
+            <path d="M0 0H22L20 20L1 21Z" fill="#fffdf0" stroke="#292236" stroke-width="4"/>
+            <path d="M-4 5L9 17L33 -6" fill="none" stroke="#292236" stroke-width="11"/>
+            <path d="M-4 5L9 17L33 -6" fill="none" stroke="#a1efbc" stroke-width="6"/>
+            <path d="M40 7H89M41 17H74" fill="none" stroke="#58546f" stroke-width="4"/>
+        </g>
+    </g>
+    <g transform="rotate(27 169 143)">
+        <path d="M155 34L160 19H178L184 32L179 146L157 145Z" fill="#ea8046" stroke="#292236" stroke-width="6"/>
+        <path d="M160 36L163 23H174L169 141L159 141Z" fill="#ffca52"/>
+        <path d="M164 36V59" fill="none" stroke="#fff4d4" stroke-width="4"/>
+        <path d="M157 72L180 67M157 85L180 78" fill="none" stroke="#292236" stroke-width="4"/>
+        <path d="M143 138Q137 177 113 204L131 213L142 202L141 217Q180 226 223 208Q197 181 194 139Z" fill="#ffca52" stroke="#292236" stroke-width="7"/>
+        <path d="M145 148L194 150L208 192L198 181L203 211L182 215L177 169L144 162Z" fill="#ea8046"/>
+        <path d="M157 182L151 215M165 200L164 218M183 179L190 216M194 193L202 213" fill="none" stroke="#292236" stroke-width="4"/>
+        <path d="M148 172L136 194" fill="none" stroke="#fff4d4" stroke-width="5"/>
+        <path d="M140 132Q166 124 195 133L203 154L136 153Z" fill="#ff6562" stroke="#292236" stroke-width="6"/>
+        <path d="M148 138L171 137" fill="none" stroke="#fff4d4" stroke-width="4"/>
+    </g>
+    <g transform="translate(209 121) scale(0.76)">
+        <path d="M0 -18 Q2 -2 15 0 Q2 2 0 18 Q-2 2 -15 0 Q-2 -2 0 -18Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    </g>
+    <g transform="translate(50 207) scale(0.76)">
+        <path d="M0 -18 Q2 -2 15 0 Q2 2 0 18 Q-2 2 -15 0 Q-2 -2 0 -18Z" fill="#fff4d4" stroke="#292236" stroke-width="3"/>
+    </g>
+</svg>

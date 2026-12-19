@@ -1,0 +1,27 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#f191a9" stroke-linecap="round" stroke-linejoin="round">
+    <title>通知管理</title>
+    <g transform="rotate(-12 128 128)">
+        <circle cx="128" cy="48" r="20" fill="#9fa4b5" stroke="#292236" stroke-width="7"/>
+        <circle cx="128" cy="48" r="9" fill="#58546f" stroke="#292236" stroke-width="4"/>
+        <circle cx="129" cy="190" r="32" fill="#58546f" stroke="#292236" stroke-width="7"/>
+        <circle cx="124" cy="190" r="22" fill="#ff6562" stroke="#292236" stroke-width="4"/>
+        <path d="M114 200L118 204" fill="none" stroke="#fff4d4" stroke-width="4"/>
+        <path d="M50 169C83 132 46 56 122 53C207 49 174 126 208 165L187 182L63 185Z" fill="#ffca52" stroke="#292236" stroke-width="7"/>
+        <path d="M140 58C191 68 170 132 201 165L155 170Q174 117 146 97Z" fill="#ea8046"/>
+        <path d="M105 67Q80 76 80 130L94 120Q94 88 114 67Z" fill="#fff4d4"/>
+        <path d="M124 66H131" fill="none" stroke="#fffdf0" stroke-width="5"/>
+        <path d="M39 177L51 158Q133 145 205 157L218 176L212 188Q127 180 45 192Z" fill="#ea8046" stroke="#292236" stroke-width="7"/>
+        <path d="M43 177L54 161Q110 152 175 158L169 171Z" fill="#ffca52"/>
+        <path d="M58 170L86 166" fill="none" stroke="#fff4d4" stroke-width="5"/>
+        <g transform="translate(193 171) scale(1)">
+            <circle cx="0" cy="0" r="6" fill="#9fa4b5" stroke="#292236" stroke-width="3"/>
+            <path d="M-2 2L2 -2" fill="none" stroke="#292236" stroke-width="2"/>
+        </g>
+    </g>
+    <path d="M36 57Q25 75 29 94M50 70L46 85M198 49L208 62M206 31Q222 41 228 64" fill="none" stroke="#292236" stroke-width="7"/>
+    <path d="M36 57Q25 75 29 94M50 70L46 85M198 49L208 62M206 31Q222 41 228 64" fill="none" stroke="#fff4d4" stroke-width="3"/>
+    <path d="M44 204L189 32Q197 25 210 40L218 51L67 225Q50 228 44 204Z" fill="#ff6562" stroke="#292236" stroke-width="7"/>
+    <path d="M56 214L211 45L214 51L65 222Z" fill="#a44858"/>
+    <path d="M61 197L103 148M112 138L118 131M172 69L193 43" fill="none" stroke="#fff4d4" stroke-width="5"/>
+</svg>

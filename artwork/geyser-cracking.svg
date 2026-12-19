@@ -1,0 +1,22 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#ff9d77" stroke-linecap="round" stroke-linejoin="round">
+    <title>喷泉压裂增强版</title>
+    <path d="M98 148Q100 108 54 99C26 91 48 59 70 77L91 94Q55 23 106 44Q128 9 150 43Q189 26 163 88Q210 34 218 82Q217 103 192 96Q161 91 155 151Z" fill="#76e1ec" stroke="#292236" stroke-width="7"/>
+    <path d="M109 151L96 99L116 120Q86 42 109 55L123 81C111 30 154 30 138 72L134 109Q182 68 143 141Z" fill="#fffdf0"/>
+    <path d="M54 84L62 86M199 76L191 78M89 56L93 55" fill="none" stroke="#fffdf0" stroke-width="6"/>
+    <circle cx="56" cy="51" r="9" fill="#76e1ec" stroke="#292236" stroke-width="5"/>
+    <circle cx="188" cy="45" r="7" fill="#76e1ec" stroke="#292236" stroke-width="5"/>
+    <circle cx="33" cy="116" r="5" fill="#76e1ec" stroke="#292236" stroke-width="4"/>
+    <circle cx="211" cy="118" r="6" fill="#76e1ec" stroke="#292236" stroke-width="4"/>
+    <path d="M27 196L59 170L75 136L101 126L159 127L178 136L188 166L217 182L231 210L175 220L104 214L57 218L26 210Z" fill="#58546f" stroke="#292236" stroke-width="7"/>
+    <path d="M31 197L63 172L77 138L101 130L130 154L110 171L76 176L55 201Z" fill="#9fa4b5"/>
+    <path d="M177 141L183 164L172 181L144 144Z" fill="#9fa4b5"/>
+    <path d="M75 134L105 121L155 121L178 136L153 150L100 150Z" fill="#9fa4b5" stroke="#292236" stroke-width="5"/>
+    <path d="M93 134L110 127L150 127L160 134L145 141L111 141Z" fill="#292236"/>
+    <path d="M107 128L115 94L125 127L139 89L145 125L156 110L148 136L118 138Z" fill="#76e1ec"/>
+    <path d="M119 147L142 145L126 169L147 172L105 212L115 182L94 181Z" fill="#ffca52" stroke="#292236" stroke-width="5"/>
+    <path d="M86 158L74 182L54 190M153 157L166 183L164 200M189 185L207 195" fill="none" stroke="#292236" stroke-width="4"/>
+    <path d="M33 211L41 179L61 169L71 207L59 222Z M158 216L175 185L194 191L205 215L181 226Z" fill="#ffca52" stroke="#292236" stroke-width="5"/>
+    <path d="M36 208L43 181L59 173L49 202Z M167 210L177 190L188 193Z" fill="#fff4d4"/>
+    <path d="M52 212L62 206M183 215L196 210" fill="none" stroke="#ea8046" stroke-width="4"/>
+</svg>
