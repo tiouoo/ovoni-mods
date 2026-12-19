@@ -19,15 +19,7 @@ $releaseTag = 'publish'
 . "$PSScriptRoot/changelog.ps1"
 
 # Freeze one version for all builds, manifests and the GitHub release.
-$epoch = [DateTimeOffset]::ParseExact('2026-12-12T00:00:00+08:00', 'yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture)
-$elapsed = $BuildTime - $epoch
-if ($elapsed.Ticks -lt 0) {
-    throw 'BuildTime must be on or after 2026-12-12T00:00:00+08:00.'
-}
-if ($elapsed.Days -gt 65534) {
-    throw 'The rolling version exceeds the .NET assembly version limit.'
-}
-$releaseVersion = '0.{0}.{1}.{2}' -f $elapsed.Days, $elapsed.Hours, $elapsed.Minutes
+$releaseVersion = & "$PSScriptRoot/release-version.ps1" -BuildTime $BuildTime
 
 function Invoke-Tool {
     param([string]$Command, [string[]]$Arguments)
@@ -200,7 +192,7 @@ try {
     New-Item -ItemType Directory -Path $outputRoot, $assetRoot, $logRoot -Force | Out-Null
     $buildScript = Join-Path $PSScriptRoot 'build.ps1'
 
-    Write-Host "Build time $($BuildTime.ToOffset($epoch.Offset).ToString('o')), version $releaseVersion."
+    Write-Host "Build time $($BuildTime.ToOffset([TimeSpan]::FromHours(8)).ToString('o')), version $releaseVersion."
     Write-Host "Rebuilding $($projects.Count) mod(s), parallel limit $MaxParallel."
     $results = @($projects | ForEach-Object -Parallel {
         $ErrorActionPreference = 'Stop'

@@ -4,6 +4,7 @@ param(
     [string]$Mod,
     [string]$OutputRoot,
     [string]$Version,
+    [switch]$NoSourceRevision,
     [switch]$Rebuild,
     [switch]$List,
     [switch]$Clean,
@@ -87,6 +88,9 @@ $builds = foreach ($project in $projects) {
     }
     if ($Version) {
         $buildArguments += "-p:Version=$Version"
+    }
+    if ($NoSourceRevision) {
+        $buildArguments += '-p:IncludeSourceRevisionInInformationalVersion=false'
     }
     [pscustomobject]@{ Mod = $project.Directory.Name; Arguments = $buildArguments }
 }
