@@ -2,6 +2,57 @@
 
 ## 发布记录
 
+### v0.7.10.43
+
+基准提交 [95da962](https://github.com/tiouoo/ovoni-mods/commit/95da962f5c3f6eac353b345f3a3b5ba1979d8c2c)
+
+- ci(nuget): 支持手动递增版本并通过 OIDC 发布两个共享包 ([95da962](https://github.com/tiouoo/ovoni-mods/commit/95da962f5c3f6eac353b345f3a3b5ba1979d8c2c))
+- build(nuget): 打包 Ovoni 共享源码并锁定同版本依赖 ([87b994b](https://github.com/tiouoo/ovoni-mods/commit/87b994bbdbc7c97eb4ca0dc3f3343a3ccd3a3f2d))
+- chore(docs): 更新文档路径 ([a26bd1c](https://github.com/tiouoo/ovoni-mods/commit/a26bd1c43bf030840c58389c19d4419b2fa96b86))
+- feat(sweep-presets): 添加 ILRepack 支持和更新 README 及许可证文件 ([a506006](https://github.com/tiouoo/ovoni-mods/commit/a506006d39684125122811b9f0595c87c7aede10))
+- feat(sweep-presets): 支持按物品筛选清扫目标并随存档保存自定义预设 ([e83f156](https://github.com/tiouoo/ovoni-mods/commit/e83f156c1efd865dd6588004a7e28810d60f38cd))
+- docs(development): 规范清单命名，整理通用测试流程和任务导航 ([072c26d](https://github.com/tiouoo/ovoni-mods/commit/072c26d33c06e96cfed319037d68e60d189398f8))
+- docs(build): 分离本地构建与发布指南，补充发布故障恢复步骤 ([9213ee5](https://github.com/tiouoo/ovoni-mods/commit/9213ee5735fff0250e1f7e12a04fbab212d2276f))
+- chore(mods): 统一 Ovoni 模组标题并整理玩家说明 ([a4bf373](https://github.com/tiouoo/ovoni-mods/commit/a4bf37346b40a30a73d08d3a6de8354293a159cc))
+- test(research-queue): 添加队列交互和存档顺序的游戏内回归测试 ([9f0e36c](https://github.com/tiouoo/ovoni-mods/commit/9f0e36c1d35acb9e8eac77fd5aa305485cdb85d8))
+- feat(research-queue): 支持跨分支研究、依赖联动排序和队列存档 ([c438858](https://github.com/tiouoo/ovoni-mods/commit/c4388583724d048fb61a1649afa9931bb48b91a1))
+- docs(options): 更新共享选项的接入规范和示例
+
+  说明整数范围、滑块、配置读写和选项注册方式，补充按需启用保存后重启提示的示例。 ([78acbb8](https://github.com/tiouoo/ovoni-mods/commit/78acbb8aad69befe0f6624ec4f8c0f22d6b7d7bc))
+- build: 移除 ILRepack 专用日志过滤
+
+  构建已无需合并 PLib，精简默认日志过滤规则，并在构建手册中注明 Newtonsoft.Json 由游戏提供。 ([635eb32](https://github.com/tiouoo/ovoni-mods/commit/635eb32a5f2e7e8b6a9c155399ec96e931041899))
+- refactor(options): 将电线增容和喷泉压裂增强版迁移到 Ovoni.Options
+
+  用共享整数选项替换 PLib 标注，沿用已有配置字段和取值范围。电线功率变更并保存后提示重启，喷泉设置在进入存档时生效。同步更新两份模组使用说明。 ([07a6a52](https://github.com/tiouoo/ovoni-mods/commit/07a6a52f0bb8ae7a4c151c414e493c531156ca5f))
+- feat(options): 添加选项界面和滑块组件以增强用户设置体验 ([9e07c07](https://github.com/tiouoo/ovoni-mods/commit/9e07c07eead4f756f1ad3566235650357c969aef))
+- refactor(direction-transfer-arm): 优化方向可调自动清扫器的组件管理和范围计算逻辑 ([12351e1](https://github.com/tiouoo/ovoni-mods/commit/12351e12023d6be6d935239fe41d4770457a7362))
+- docs(mod-development): 添加游戏内自动化测试的参考说明 ([be74370](https://github.com/tiouoo/ovoni-mods/commit/be74370cd7da31d815c1dc8e0d6bfed04552100c))
+- test(direction-transfer-arm): 添加 ArmProbe 测试脚本和项目文件 ([6f08894](https://github.com/tiouoo/ovoni-mods/commit/6f088949d2f3209695d8d60b6ea0b83c1b846852))
+- docs(README): 移除对模组集合的描述 ([eb0d0d5](https://github.com/tiouoo/ovoni-mods/commit/eb0d0d50f3ff79145df5b0d3da29c022432a2c93))
+- feat(better-wires): 增加电线和线桥的独立额定功率设置 ([4ce3100](https://github.com/tiouoo/ovoni-mods/commit/4ce3100bfedbd27351caa0c95d5bdbff2d772100))
+- feat(build): 添加并行构建支持，优化构建日志输出 ([224a4c6](https://github.com/tiouoo/ovoni-mods/commit/224a4c6b03e0240db716654d04680272b7dc660d))
+- fix(build): 修复输出路径编码，确保脚本兼容性 ([d7a8a32](https://github.com/tiouoo/ovoni-mods/commit/d7a8a32f8d5e9e0e07e55c43feca02efb59a33c3))
+- ci(publish): 添加 UTF-8 支持，确保脚本兼容性 ([7db866c](https://github.com/tiouoo/ovoni-mods/commit/7db866c0e6865a4dfbae4183ef894633415ea0b2))
+- feat(better-wires): 添加电线增容模组，支持可调额定功率 ([8be16f5](https://github.com/tiouoo/ovoni-mods/commit/8be16f54e84d3a2fc135740b3f9216fe751d4e3f))
+- feat(mods): 更新模组构建和开发文档，整合清单处理逻辑 ([2f76700](https://github.com/tiouoo/ovoni-mods/commit/2f76700264e1cd0f9c1c589abf49f9383ab43d8c))
+- feat(i18n): 支持多语言翻译功能，优化文本处理逻辑 ([e071d01](https://github.com/tiouoo/ovoni-mods/commit/e071d01149fcc263c34f9a3487ca5349e9ef6cce))
+- docs(mods): 规范日志、多语言文案和可调选项的写法
+
+  记录双语标点、配置继承、兼容性和游戏内验证要求 ([2cedbdd](https://github.com/tiouoo/ovoni-mods/commit/2cedbdd4edd7ed8271b403e62adfa0b9585c11ee))
+- feat(geyser-cracking): 接入共享配置并支持中英文操作和选项
+
+  迁移压裂菜单、进度提示和四项设置, 保留原有 JSON 字段、默认值和取值范围 ([68b4dba](https://github.com/tiouoo/ovoni-mods/commit/68b4dba7f5620bbae90084493e1927f7c176c357))
+- feat(i18n): 为自动清扫器和流体仓库接入中英文界面
+
+  共享语言类按游戏语言选择简体中文或回退到英文, 同步更新建筑说明、侧栏提示和仓库面板标签 ([bc9f738](https://github.com/tiouoo/ovoni-mods/commit/bc9f738c0ef39b2b236838b8ab680bf7f92d30ba))
+- feat(options): 提取 PLib 配置基类和选项构建器
+
+  统一配置文件位置、缩进、实例刷新和本地化键注册, 将 PLib 依赖和打包规则移入可选共享项目 ([1d42455](https://github.com/tiouoo/ovoni-mods/commit/1d42455b2d675ad2f29822f0a5816eb0aadb6c51))
+- refactor(common): 用 OvoniLogger 为每个模组绑定日志前缀
+
+  共享入口按清单 ID 创建日志实例, 加载和冲突提示复用同一实例 ([1df28ed](https://github.com/tiouoo/ovoni-mods/commit/1df28ededd6a70ecdb1a2f51230d0a8ddec7426a))
+
 ### v0.6.20.9
 
 基准提交 [743b24e](https://github.com/tiouoo/ovoni-mods/commit/743b24edf10c7ecedcaaa952a9c1cd2961195e34)
