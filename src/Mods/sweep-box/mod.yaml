@@ -1,0 +1,8 @@
+title: "Ovoni 清扫纸箱 (Sweep Box)"
+description: "免费秒建秒拆, 默认全选且仅限清扫, 每箱可调 1 至 10000 吨, 跨星球定位提醒默认开启, 可单独关闭 / Free instant storage with all items and Sweep Only selected by default, 1 to 10000 tonnes per box and cross-world reminders enabled by default, toggleable per box"
+staticID: "OvoniSweepBox"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261219
+APIVersion: 2

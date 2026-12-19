@@ -10,6 +10,7 @@
     <Project Path="src\Mods\notification-control\NotificationControl.csproj" />
     <Project Path="src\Mods\recipe-stock-control\RecipeStockControl.csproj" />
     <Project Path="src\Mods\research-queue\ResearchQueue.csproj" />
+    <Project Path="src\Mods\sweep-box\SweepBox.csproj" />
     <Project Path="src\Mods\sweep-presets\SweepPresets.csproj" />
     <Project Path="src\Mods\unlimited-mop\UnlimitedMop.csproj" />
   </Folder>

@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OvoniMod>true</OvoniMod>
+    <ModDirectory>sweep-box</ModDirectory>
+    <AssemblyName>OvoniSweepBox</AssemblyName>
+    <RootNamespace>Ovoni.Mods.SweepBox</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="README.md;LICENSE-MoveThisHere.txt;anim\assets\**\*.bytes;anim\assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+</Project>
