@@ -2,6 +2,23 @@
 
 ## 发布记录
 
+### v0.8.0.41
+
+基准提交 [f6286c0](https://github.com/tiouoo/ovoni-mods/commit/f6286c0e1b33eb002b7225c660353dfdefbf4740)
+
+- docs(steam-suffix): 添加问题报告和建议提交说明 ([f6286c0](https://github.com/tiouoo/ovoni-mods/commit/f6286c0e1b33eb002b7225c660353dfdefbf4740))
+- docs(mod-conventions): 修正 Ovoni.slnx 路径引用 ([62ec0b0](https://github.com/tiouoo/ovoni-mods/commit/62ec0b057e574624464616d6801f1d5060eac50a))
+- style(camera-zoom): 调整相机缩放图标的变换属性 ([056580a](https://github.com/tiouoo/ovoni-mods/commit/056580aa681a7f20cfe72a06ed00129a8408d4b8))
+- docs(mod-icons): 添加模组图标制作规范文档 ([084ead3](https://github.com/tiouoo/ovoni-mods/commit/084ead30d75ccedb631e7d65fec72b65110b2c87))
+- docs(tests): 更新相机缩放和配方库存控制测试文档以提高清晰度 ([6288ce1](https://github.com/tiouoo/ovoni-mods/commit/6288ce197727038587b5adc16483b9edc400edb1))
+- docs(contributing): 更新贡献指南以明确文档维护位置和内容 ([04d95f0](https://github.com/tiouoo/ovoni-mods/commit/04d95f0d01abbe3dddad49eed2ad996c53c113bf))
+- fix(targets): 修复图标和预览图文件的输出目录设置 ([d09c75b](https://github.com/tiouoo/ovoni-mods/commit/d09c75b33d89b0caeb7a852a028575ef352a5d06))
+- feat(mods): 添加多个模组的图标和预览图，更新相关文档 ([e726e27](https://github.com/tiouoo/ovoni-mods/commit/e726e27f87e62d4b2496d3151b3a6fbf1085be1e))
+- docs(mod-conventions): 更新链接以确保文档一致性 ([b1a1e06](https://github.com/tiouoo/ovoni-mods/commit/b1a1e06d4b7ca9973181ebb701461f5fac9f2305))
+- feat(artwork): 添加多个新的 SVG 图标文件 ([76186ee](https://github.com/tiouoo/ovoni-mods/commit/76186eed8cdbc88938a636c28a04e25a6e311150))
+- docs(README): 更新 README 以更清晰地说明 NuGet 包的使用和安装步骤 ([75e1637](https://github.com/tiouoo/ovoni-mods/commit/75e1637236e6935c4d46646a61a88d322eebce6d))
+- feat(suit-restock): 添加太空服自动补给模组，支持逐柜设置人力搬运权限 ([1ec9577](https://github.com/tiouoo/ovoni-mods/commit/1ec95774786501bbb0c796d670e1359ef8f9abb2))
+
 ### v0.7.17.48
 
 基准提交 [15f5bab](https://github.com/tiouoo/ovoni-mods/commit/15f5bab60c9bdf3af3f6b870fb347a7a092d580d)
