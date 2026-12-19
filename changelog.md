@@ -2,6 +2,14 @@
 
 ## 发布记录
 
+### v0.7.15.10
+
+基准提交 [ef7b804](https://github.com/tiouoo/ovoni-mods/commit/ef7b804711f871eeed79a27a592cdd486dc4586f)
+
+- docs(AGENTS): 更新 README 下载链接说明，确保新增模组时添加下载链接 ([ef7b804](https://github.com/tiouoo/ovoni-mods/commit/ef7b804711f871eeed79a27a592cdd486dc4586f))
+- feat(sweep-box): 添加清扫纸箱模组，支持免费秒建秒拆，容量可调 ([6c73fb5](https://github.com/tiouoo/ovoni-mods/commit/6c73fb5f738556a6a23ac0ac01051a649a421699))
+- docs(README): 添加下载链接到相机缩放和通知管理模组 ([a10157a](https://github.com/tiouoo/ovoni-mods/commit/a10157a6690594ae2e1838a79840e8ae36b92654))
+
 ### v0.7.14.41
 
 基准提交 [29d90a9](https://github.com/tiouoo/ovoni-mods/commit/29d90a917353e9d08e659e68f3854e1cb3fa0210)
