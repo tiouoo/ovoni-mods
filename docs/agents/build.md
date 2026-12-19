@@ -43,7 +43,8 @@ ONI_GAME_DIR="D:\SteamLibrary\steamapps\common\OxygenNotIncluded"
 | 参数 | 用途 |
 | --- | --- |
 | `-Mod` | 指定模组目录名或不带扩展名的项目名 |
-| `-OutputRoot` | 更改输出根目录, 每个模组仍有独立子目录 |
+| `-InsToGame` | 直接构建到当前用户文档目录下的 `Klei/OxygenNotIncluded/mods/Local/` |
+| `-OutputRoot` | 自定义输出根目录, 与 `-InsToGame` 互斥 |
 | `-Rebuild` | 全量重新编译 |
 | `-Detailed` | 显示还原和编译日志 |
 | `-MaxParallel` | 并发上限为 1 到 64, 默认取逻辑处理器数与 4 的较小值 |
@@ -66,11 +67,14 @@ PowerShell 7 构建多个模组时默认并行. 单个模组、`-MaxParallel 1` 
 2. 确认目录结构为 `Local/<模组目录>/mod.yaml`, 同级有模组 DLL 和 `mod_info.yaml`. 避免解压后多套一层目录
 3. 查看[模组列表](../../README.md#模组列表)中对应的兼容性说明. 启动游戏, 在主菜单的模组列表中启用模组并重启
 
-开发时也可以在退出游戏后直接构建到本地目录, 跳过手动复制
+普通构建输出到工作区的 `dist/mods/`。退出游戏后, 加上 `-InsToGame` 可直接安装或更新本地模组
 
 ```powershell
-$local = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/OxygenNotIncluded/mods/Local'
-./scripts/build.ps1 -Mod better-wires -OutputRoot $local
+# 安装一个模组
+./scripts/build.ps1 -Mod better-wires -InsToGame
+
+# 并行安装全部模组
+./scripts/build.ps1 -MaxParallel 8 -InsToGame
 ```
 
 ## 清理与后续操作

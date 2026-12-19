@@ -3,6 +3,7 @@ param(
     [string]$GameDir,
     [string]$Mod,
     [string]$OutputRoot,
+    [switch]$InsToGame,
     [string]$Version,
     [switch]$NoSourceRevision,
     [switch]$Rebuild,
@@ -35,6 +36,15 @@ if ($Mod) {
         throw "Unknown mod '$Mod'. Run .\scripts\build.ps1 -List to see available mods."
     }
     $projects = @($project)
+}
+
+if ($InsToGame) {
+    if ($Clean -or $PSBoundParameters.ContainsKey('OutputRoot')) {
+        throw '-InsToGame 不能与 -OutputRoot 或 -Clean 同时使用'
+    }
+    $documents = [Environment]::GetFolderPath('MyDocuments')
+    if (!$documents) { throw '找不到当前用户的文档目录' }
+    $OutputRoot = Join-Path $documents 'Klei/OxygenNotIncluded/mods/Local'
 }
 
 if ($Clean) {
