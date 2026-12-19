@@ -6,16 +6,16 @@
 
 ## 按任务查阅
 
-| 任务 | 开始前阅读 |
-| --- | --- |
-| 新增模组 | [项目与清单](docs/mod-conventions.md) 和 [接入游戏](docs/mod-development.md#接入游戏) |
-| 新增或修改模组名称、说明、标识及兼容性字段 | [清单命名规范](docs/mod-conventions.md#命名规范) 和 [版本与兼容性](docs/mod-conventions.md#版本与兼容性) |
-| 调整项目、程序集引用或共享源码 | [模组开发规范](docs/mod-conventions.md) |
-| 修改游戏 API、Harmony 补丁、界面文案或选项 | [模组开发方法](docs/mod-development.md) |
-| 构建、检查产物或本地安装 | [构建与本地安装](docs/build.md) |
-| 修改游戏行为、编写或运行测试 | [游戏内自动化测试](docs/game-testing.md) |
-| 打包、发布或维护更新日志 | [打包与发布](docs/publishing.md) |
-| 配置 IDE、维护文档或提交改动 | [贡献指南](CONTRIBUTING.md) |
+| 任务                                       | 开始前阅读                                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 新增模组                                   | [项目与清单](docs/agents/mod-conventions.md) 和 [接入游戏](docs/agents/mod-development.md#接入游戏)                    |
+| 新增或修改模组名称、说明、标识及兼容性字段 | [清单命名规范](docs/agents/mod-conventions.md#命名规范) 和 [版本与兼容性](docs/agents/mod-conventions.md#版本与兼容性) |
+| 调整项目、程序集引用或共享源码             | [模组开发规范](docs/agents/mod-conventions.md)                                                                         |
+| 修改游戏 API、Harmony 补丁、界面文案或选项 | [模组开发方法](docs/agents/mod-development.md)                                                                         |
+| 构建、检查产物或本地安装                   | [构建与本地安装](docs/agents/build.md)                                                                                 |
+| 修改游戏行为、编写或运行测试               | [游戏内自动化测试](docs/agents/game-testing.md)                                                                        |
+| 打包、发布或维护更新日志                   | [打包与发布](docs/agents/publishing.md)                                                                                |
+| 配置 IDE、维护文档或提交改动               | [贡献指南](CONTRIBUTING.md)                                                                                            |
 
 ## 交付
 
