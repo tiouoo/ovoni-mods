@@ -1,6 +1,6 @@
 ﻿# 打包与发布
 
-本机和 GitHub Actions 共用 [publish.ps1](../scripts/publish.ps1). 如果只想在本地使用模组, 直接按[构建与本地安装](build.md)操作即可
+本机和 GitHub Actions 共用 [publish.ps1](../../scripts/publish.ps1). 如果只想在本地使用模组, 直接按[构建与本地安装](build.md)操作即可
 
 | 目标 | 入口 | 结果 |
 | --- | --- | --- |
@@ -37,9 +37,11 @@ $buildTime = [DateTimeOffset]::UtcNow
 | `dist/release/` 下的路径 | 检查内容 |
 | --- | --- |
 | `mods/<模组目录>/` | 模组程序集、游戏清单、玩家说明和随包文件 |
-| `assets/<模组目录>.zip` | ZIP 内保留模组目录, 排除 `.pdb` |
+| `assets/(中文名)<模组目录>.zip` | ZIP 内保留模组目录, 排除 `.pdb` |
 | `logs/` | 各项目的构建和打包日志, 使用带 BOM 的 UTF-8 |
 | `RELEASE_CHANGELOG.md` | 本次发布说明, 使用无 BOM 的 UTF-8 |
+
+中文名取自 `mod.yaml` 的 `title`. 例如本地生成 `(电线增容)better-wires.zip`, 解压后仍是 `better-wires/`. GitHub 会改写附件名中的特殊字符, 因此发布页用完整中文文件名作为显示标签, 下载链接和实际下载文件名沿用 `better-wires.zip`.
 
 ### 版本与提交范围
 
@@ -49,7 +51,7 @@ $buildTime = [DateTimeOffset]::UtcNow
 
 ## 正式发布前
 
-确认目标仓库的 `changelog` 分支存在 `changelog.md`, 其中包含独占一行的 `## 发布记录` 标题. [归档脚本](../scripts/changelog.ps1) 在上传前读取该文件, 在发布后用原文件的 SHA 校验并回写
+确认目标仓库的 `changelog` 分支存在 `changelog.md`, 其中包含独占一行的 `## 发布记录` 标题. [归档脚本](../../scripts/changelog.ps1) 在上传前读取该文件, 在发布后用原文件的 SHA 校验并回写
 
 **正式发布会替换现有的 `publish` Release.** 发布页地址保持不变, Release 和附件 ID 会更新, 下载计数重新开始. 替换期间页面可能短暂不可用
 
@@ -67,7 +69,7 @@ $buildTime = [DateTimeOffset]::UtcNow
 
 ## GitHub Actions
 
-[发布工作流](../.github/workflows/publish.yml) 仅允许手动触发 `workflow_dispatch`, 发布任务只在默认分支执行. 推送、标签、Pull Request 和定时任务都不会触发发布
+[发布工作流](../../.github/workflows/publish.yml) 仅允许手动触发 `workflow_dispatch`, 发布任务只在默认分支执行. 推送、标签、Pull Request 和定时任务都不会触发发布
 
 ### 首次配置
 
@@ -98,7 +100,7 @@ $buildTime = [DateTimeOffset]::UtcNow
 工作流验证 Valve 数字签名、初始化 SteamCMD, 再匿名查询《缺氧》正式版的构建号 (App ID `457140`). 查询失败会停止发布
 
 - 命中同版本缓存时, 工作流解密程序集, 跳过账号登录和游戏下载
-- 缓存缺失时, 工作流登录 Steam、下载游戏并核对安装清单的构建号. [缓存脚本](../scripts/steam-cache.ps1) 只打包 `OxygenNotIncluded_Data/Managed/` 下的 DLL, 使用 AES-256-GCM 加密, 不保存登录状态、密码或验证码
+- 缓存缺失时, 工作流登录 Steam、下载游戏并核对安装清单的构建号. [缓存脚本](../../scripts/steam-cache.ps1) 只打包 `OxygenNotIncluded_Data/Managed/` 下的 DLL, 使用 AES-256-GCM 加密, 不保存登录状态、密码或验证码
 - 确认新缓存存在后, 工作流只删除默认分支上同类的旧版本缓存. GitHub 也可能回收长期未使用的缓存
 
 ## 确认发布结果
