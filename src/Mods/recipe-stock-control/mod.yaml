@@ -1,0 +1,8 @@
+title: "Ovoni 配方库存控制 (Recipe Stock Control)"
+description: "按多种产物的库存组合启停配方和生产建筑, 并为原料保留库存 / Start and stop recipes and production buildings using combined stock thresholds and ingredient reserves"
+staticID: "OvoniRecipeStockControl"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261219
+APIVersion: 2

@@ -6,6 +6,7 @@
     <Project Path="src\Mods\directional-transfer-arm\DirectionalTransferArm.csproj" />
     <Project Path="src\Mods\fluid-vault\FluidVault.csproj" />
     <Project Path="src\Mods\geyser-cracking\GeyserCracking.csproj" />
+    <Project Path="src\Mods\recipe-stock-control\RecipeStockControl.csproj" />
     <Project Path="src\Mods\research-queue\ResearchQueue.csproj" />
     <Project Path="src\Mods\sweep-presets\SweepPresets.csproj" />
     <Project Path="src\Mods\unlimited-mop\UnlimitedMop.csproj" />

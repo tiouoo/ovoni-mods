@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "STRINGS.StockText.TITLE"
+msgid "Stock control"
+msgstr ""
+
+msgctxt "STRINGS.StockText.PICK"
+msgid "Select a recipe"
+msgstr ""
+
+msgctxt "STRINGS.StockText.MANUAL"
+msgid "Manual"
+msgstr ""
+
+msgctxt "STRINGS.StockText.RUN"
+msgid "Auto"
+msgstr ""
+
+msgctxt "STRINGS.StockText.FULL"
+msgid "Full"
+msgstr ""
+
+msgctxt "STRINGS.StockText.WAIT"
+msgid "Waiting"
+msgstr ""
+
+msgctxt "STRINGS.StockText.LOW"
+msgid "Low input"
+msgstr ""
+
+msgctxt "STRINGS.StockText.LOCKED"
+msgid "Locked"
+msgstr ""
+
+msgctxt "STRINGS.StockText.START"
+msgid "Start below"
+msgstr ""
+
+msgctxt "STRINGS.StockText.STOP"
+msgid "Stop at"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ALL"
+msgid "AND"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ANY"
+msgid "OR"
+msgstr ""
+
+msgctxt "STRINGS.StockText.PRODUCTS"
+msgid "Products"
+msgstr ""
+
+msgctxt "STRINGS.StockText.INPUTS"
+msgid "Reserves"
+msgstr ""
+
+msgctxt "STRINGS.StockText.RESERVE"
+msgid "Stock above"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ON"
+msgid "On"
+msgstr ""
+
+msgctxt "STRINGS.StockText.OFF"
+msgid "Off"
+msgstr ""
+
+msgctxt "STRINGS.StockText.SAVE"
+msgid "Apply"
+msgstr ""
+
+msgctxt "STRINGS.StockText.CANCEL"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "STRINGS.StockText.RESET"
+msgid "Defaults"
+msgstr ""
+
+msgctxt "STRINGS.StockText.SCAN"
+msgid "Scan interval"
+msgstr ""
+
+msgctxt "STRINGS.StockText.SEC"
+msgid "s"
+msgstr ""
+
+msgctxt "STRINGS.StockText.KG"
+msgid "kg"
+msgstr ""
+
+msgctxt "STRINGS.StockText.TON"
+msgid "t"
+msgstr ""
+
+msgctxt "STRINGS.StockText.RATIO"
+msgid "%"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ERROR"
+msgid "Select start and stop thresholds or an ingredient reserve"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ADD"
+msgid "Another condition for this product"
+msgstr ""
+
+msgctxt "STRINGS.StockText.WARNING"
+msgid "Stop takes priority if both conditions match"
+msgstr ""
+
+msgctxt "STRINGS.StockText.UNIT"
+msgid "Switch kg / t"
+msgstr ""
+
+msgctxt "STRINGS.StockText.RELATIVE"
+msgid "Restart as a percentage of this row’s stop target"
+msgstr ""
