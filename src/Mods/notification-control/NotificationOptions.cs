@@ -38,39 +38,56 @@ namespace Ovoni.Mods.NotificationControl
         public bool Codex { get; set; }
         public bool Reports { get; set; }
 
-        internal static OvoniOptionsBuilder<NotificationOptions> BuildOptions() =>
-            new OvoniOptionsBuilder<NotificationOptions>()
-                .Add(nameof(ShowManager), Text.SHOW_MANAGER, Text.MANAGE_TIP, Text.DISPLAY)
-                .Add(nameof(ShowCurrent), Text.SHOW_CURRENT, Text.CURRENT_TIP, Text.DISPLAY)
-                .Add(nameof(ShowAll), Text.SHOW_ALL, Text.ALL_TIP, Text.DISPLAY)
-                .Add(nameof(HideResearch), Text.HIDE_RESEARCH, Text.RESEARCH_TIP, Text.DISPLAY)
-                .Add(nameof(FastClear), Text.FAST_CLEAR, Text.FAST_TIP, Text.DISPLAY)
-                .Add(nameof(HideCompletion), Text.HIDE_COMPLETION, Text.COMPLETION_TIP, Text.DISPLAY)
-                .Add(nameof(HideTutorials), Text.HIDE_TUTORIALS, Text.TUTORIAL_TIP, Text.DISPLAY)
-                .Add(nameof(LowOxygen), Text.LOW_OXYGEN, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(NoDocks), Text.NO_DOCKS, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(Commute), Text.COMMUTE, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(NoGenerator), Text.NO_GENERATOR, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(NeedFood), Text.NEED_FOOD, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(FoodStorage), Text.FOOD_STORAGE, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(Rot), Text.ROT, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(Crops), Text.CROPS, Text.FILTER_TIP, Text.COLONY)
-                .Add(nameof(Broken), Text.BROKEN, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(Overheated), Text.OVERHEATED, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(InvalidLocation), Text.INVALID_LOCATION, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(Overload), Text.OVERLOAD, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(LogicOverload), Text.LOGIC_OVERLOAD, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(MissingStation), Text.MISSING_STATION, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(Toilets), Text.TOILETS, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(MedicalBeds), Text.MEDICAL_BEDS, Text.FILTER_TIP, Text.BUILDINGS)
-                .Add(nameof(BedUnreachable), Text.BED_UNREACHABLE, Text.FILTER_TIP, Text.LIFE)
-                .Add(nameof(Skills), Text.SKILLS, Text.FILTER_TIP, Text.LIFE)
-                .Add(nameof(MissingSkill), Text.MISSING_SKILL, Text.FILTER_TIP, Text.LIFE)
-                .Add(nameof(Hygiene), Text.HYGIENE, Text.FILTER_TIP, Text.LIFE)
-                .Add(nameof(Temperature), Text.TEMPERATURE, Text.FILTER_TIP, Text.LIFE)
-                .Add(nameof(Achievements), Text.ACHIEVEMENTS, Text.FILTER_TIP, Text.LIFE)
-                .Add(nameof(Codex), Text.CODEX, Text.FILTER_TIP, Text.LIFE)
-                .Add(nameof(Reports), Text.REPORTS, Text.FILTER_TIP, Text.LIFE);
+        internal static OvoniOptionsBuilder<NotificationOptions> BuildOptions()
+        {
+            var builder = new OvoniOptionsBuilder<NotificationOptions>();
+
+            void Preference(string property, string title, string tip) =>
+                builder.AddToggle(property, title, Text.DISPLAY, (Text.NO, tip), (Text.YES, tip));
+
+            void Filter(string property, string title, string category, string detail = null)
+            {
+                string Tip(string action) => string.Format(action, title) + (detail == null ? "" : "\n" + detail);
+                builder.AddToggle(property, title, category,
+                    (Text.VISIBLE, Tip(Text.DISABLE_TIP)), (Text.DISABLED, Tip(Text.ENABLE_TIP)));
+            }
+
+            Preference(nameof(ShowManager), Text.SHOW_MANAGER, Text.MANAGE_TIP);
+            Preference(nameof(ShowCurrent), Text.SHOW_CURRENT, Text.CURRENT_TIP);
+            Preference(nameof(ShowAll), Text.SHOW_ALL, Text.ALL_TIP);
+            Preference(nameof(HideResearch), Text.HIDE_RESEARCH, Text.RESEARCH_TIP);
+            Preference(nameof(FastClear), Text.FAST_CLEAR, Text.FAST_TIP);
+            Preference(nameof(HideCompletion), Text.HIDE_COMPLETION, Text.COMPLETION_TIP);
+            Filter(nameof(HideTutorials), Text.HIDE_TUTORIALS, Text.DISPLAY, Text.TUTORIAL_TIP);
+
+            Filter(nameof(LowOxygen), Text.LOW_OXYGEN, Text.COLONY);
+            Filter(nameof(NoDocks), Text.NO_DOCKS, Text.COLONY);
+            Filter(nameof(Commute), Text.COMMUTE, Text.COLONY);
+            Filter(nameof(NoGenerator), Text.NO_GENERATOR, Text.COLONY);
+            Filter(nameof(NeedFood), Text.NEED_FOOD, Text.COLONY);
+            Filter(nameof(FoodStorage), Text.FOOD_STORAGE, Text.COLONY);
+            Filter(nameof(Rot), Text.ROT, Text.COLONY);
+            Filter(nameof(Crops), Text.CROPS, Text.COLONY);
+
+            Filter(nameof(Broken), Text.BROKEN, Text.BUILDINGS);
+            Filter(nameof(Overheated), Text.OVERHEATED, Text.BUILDINGS);
+            Filter(nameof(InvalidLocation), Text.INVALID_LOCATION, Text.BUILDINGS);
+            Filter(nameof(Overload), Text.OVERLOAD, Text.BUILDINGS);
+            Filter(nameof(LogicOverload), Text.LOGIC_OVERLOAD, Text.BUILDINGS);
+            Filter(nameof(MissingStation), Text.MISSING_STATION, Text.BUILDINGS);
+            Filter(nameof(Toilets), Text.TOILETS, Text.BUILDINGS);
+            Filter(nameof(MedicalBeds), Text.MEDICAL_BEDS, Text.BUILDINGS);
+
+            Filter(nameof(BedUnreachable), Text.BED_UNREACHABLE, Text.LIFE);
+            Filter(nameof(Skills), Text.SKILLS, Text.LIFE);
+            Filter(nameof(MissingSkill), Text.MISSING_SKILL, Text.LIFE);
+            Filter(nameof(Hygiene), Text.HYGIENE, Text.LIFE);
+            Filter(nameof(Temperature), Text.TEMPERATURE, Text.LIFE);
+            Filter(nameof(Achievements), Text.ACHIEVEMENTS, Text.LIFE);
+            Filter(nameof(Codex), Text.CODEX, Text.LIFE);
+            Filter(nameof(Reports), Text.REPORTS, Text.LIFE);
+            return builder;
+        }
 
         internal bool Hides(Message message) =>
             (HideTutorials && message is TutorialMessage) ||

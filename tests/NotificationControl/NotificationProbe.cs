@@ -143,15 +143,30 @@ public sealed class NotificationProbe : KMod.UserMod2
         Require(panel.GetComponentsInChildren<Button>(true).Count(b => b.name == "Toggle") == 31 &&
             ((RectTransform)panel).rect.height >= 600, "31 switches and panel layout");
         Click(panel, "Reset");
+        string Caption(string path) => panel.Find(path + "/Toggle/Label").GetComponent<TextMeshProUGUI>().text;
+        var language = Ovoni.Common.OvoniLanguage.Current;
+        string shown = language.Text("Shown", ("zh", "正常显示"));
+        string disabled = language.Text("Disabled", ("zh", "已禁用"));
+        const string oxygen = "Page1/LowOxygen";
+        string Tooltip() => panel.Find(oxygen).GetComponent<ToolTip>().GetMultiString(0);
+        Require(Caption("Page0/HideTutorials") == shown && Caption("Page0/ShowAll") == language.Text("Yes", ("zh", "是")),
+            "Tutorial and button visibility labels");
         CheckHit(panel.Find("Page0/ShowAll/Toggle"));
         Click(panel, "Page0/ShowAll/Toggle");
         Click(panel, "Tab1");
         Require(panel.Find("Page1").gameObject.activeSelf && !panel.Find("Page0").gameObject.activeSelf, "Tab switch");
-        Click(panel, "Page1/LowOxygen/Toggle");
+        Require(Caption(oxygen) == shown && Tooltip().Contains(language.Text("Click to disable", ("zh", "点击禁用"))) &&
+            Tooltip().Contains(panel.Find(oxygen + "/Label").GetComponent<TextMeshProUGUI>().text), shown + " / " + Tooltip());
+        Click(panel, oxygen + "/Toggle");
+        Require(Caption(oxygen) == disabled && Tooltip().Contains(language.Text("Click to show", ("zh", "点击恢复显示"))) &&
+            Caption("Page1/NoDocks") == shown, disabled + " / " + Tooltip());
+        Require(Caption("Page2/Broken") == shown && Caption("Page3/Reports") == shown, "Other categories show default state");
         Click(panel, "Save");
         Require(!NotificationOptions.Instance.ShowAll && NotificationOptions.Instance.LowOxygen, "Save across pages");
         panel = Open();
+        Require(Caption(oxygen) == disabled, "Disabled label survives reopening");
         Click(panel, "Reset");
+        Require(Caption(oxygen) == shown, "Defaults restore the shown label");
         Click(panel, "Cancel");
         Require(!NotificationOptions.Instance.ShowAll, "Cancel keeps saved values");
         panel = Open();
