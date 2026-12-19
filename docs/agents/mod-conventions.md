@@ -9,14 +9,15 @@
 | `<项目名>.csproj` | SDK 样式的 C# 项目, 声明模组属性、共享源码和额外引用 |
 | `*.cs` | 模组入口分部类、补丁、字符串和玩法实现 |
 | `mod.yaml` | 一份源清单, 构建时拆分为两份游戏清单 |
-| `README.md` | 随模组分发的玩家说明, 维护范围见[贡献指南](../CONTRIBUTING.md#维护文档) |
+| `README.md` | 随模组分发的玩家说明, 维护范围见[贡献指南](../../CONTRIBUTING.md#维护文档) |
 
 ## 新增模组
 
-1. 参考[现有项目](../src/Mods/directional-transfer-arm/DirectionalTransferArm.csproj)创建项目, 设置下表中的属性, 导入[共享源码](#共享源码与引用)
+1. 参考[现有项目](../../src/Mods/directional-transfer-arm/DirectionalTransferArm.csproj)创建项目, 设置下表中的属性, 导入[共享源码](#共享源码与引用)
 2. 按[命名规范](#命名规范)填写[源清单](#源清单), 按[开发方法](mod-development.md#接入游戏)补全入口
 3. 将项目加入 [Ovoni.slnx](../Ovoni.slnx) 的 `/Mods/` 分组. 在项目中用 `CopyToOutputDirectory="PreserveNewest"` 输出 README 和需要分发的许可文件. 源清单交给共享构建目标处理
-4. 更新[模组列表](../README.md#模组列表), 按[提交前验证](../CONTRIBUTING.md#提交前验证)核对项目与产物
+4. 按[图标制作规范](mod-icons.md)绘制并导出图标。共享构建目标会复制 `icon.png`、`preview.png` 和已有的 `COPYRIGHT.md`。第三方许可原文仍由各项目单独声明。
+5. 更新[模组列表](../../README.md#模组列表), 按[提交前验证](../../CONTRIBUTING.md#提交前验证)核对项目与产物
 
 | 项目属性 | 约定 |
 | --- | --- |
@@ -65,14 +66,14 @@ APIVersion: 2
 
 ## 共享源码与引用
 
-- [Directory.Build.props](../src/Directory.Build.props) 定义目标框架和游戏目录, [Directory.Build.targets](../src/Directory.Build.targets) 提供基础程序集引用、输出路径和清单拆分
-- 每个模组导入 [Ovoni.Common.projitems](../src/Ovoni.Common/Ovoni.Common.projitems), 共享入口、日志和语言匹配逻辑
-- 需要主菜单模组选项时再导入 [Ovoni.Options.projitems](../src/Ovoni.Options/Ovoni.Options.projitems), 其中已引用 Unity UI、TextMeshPro 和 Newtonsoft.Json 等程序集
+- [Directory.Build.props](../../src/Directory.Build.props) 定义目标框架和游戏目录, [Directory.Build.targets](../../src/Directory.Build.targets) 提供基础程序集引用、输出路径和清单拆分
+- 每个模组导入 [Ovoni.Common.projitems](../../src/Ovoni.Common/Ovoni.Common.projitems), 共享入口、日志和语言匹配逻辑
+- 需要主菜单模组选项时再导入 [Ovoni.Options.projitems](../../src/Ovoni.Options/Ovoni.Options.projitems), 其中已引用 Unity UI、TextMeshPro 和 Newtonsoft.Json 等程序集
 - 额外游戏引用从 `$(ManagedDir)` 解析, 设置 `Private="false"`, 避免把游戏提供的 DLL 分发给玩家
 - 共享源码分别编译进导入它的程序集. 修改共享项目时检查所有使用方
 
 ## 模组配置
 
-[OvoniOptions<T>](../src/Ovoni.Options/OvoniOptions.cs) 按程序集名读写 `mods/config/<AssemblyName>/config.json`, 使用缩进格式的 JSON, 保存成功后更新实例. 沿用基类的目录、文件名和格式
+[OvoniOptions<T>](../../src/Ovoni.Options/OvoniOptions.cs) 按程序集名读写 `mods/config/<AssemblyName>/config.json`, 使用缩进格式的 JSON, 保存成功后更新实例. 沿用基类的目录、文件名和格式
 
 保持已发布的程序集名和配置属性名稳定. 必须更名时迁移旧配置. 默认值、范围校验和界面注册见[可调选项](mod-development.md#可调选项)

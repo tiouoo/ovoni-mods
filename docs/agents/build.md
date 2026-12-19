@@ -14,7 +14,7 @@
 $env:ONI_GAME_DIR = 'D:/SteamLibrary/steamapps/common/OxygenNotIncluded'
 ```
 
-也可以用 `-GameDir` 为单次构建指定目录, 优先于环境变量. IDE 配置见[贡献指南](../CONTRIBUTING.md#配置开发环境)
+也可以用 `-GameDir` 为单次构建指定目录, 优先于环境变量. IDE 配置见[贡献指南](../../CONTRIBUTING.md#配置开发环境)
 
 ## 构建模组
 
@@ -26,7 +26,7 @@ $env:ONI_GAME_DIR = 'D:/SteamLibrary/steamapps/common/OxygenNotIncluded'
 ./scripts/build.ps1
 ```
 
-[构建脚本](../scripts/build.ps1) 使用 Release 配置, 默认按模组显示结果并保留警告和错误
+[构建脚本](../../scripts/build.ps1) 使用 Release 配置, 默认按模组显示结果并保留警告和错误
 
 | 参数 | 用途 |
 | --- | --- |
@@ -42,15 +42,15 @@ PowerShell 7 构建多个模组时默认并行. 单个模组、`-MaxParallel 1` 
 
 默认输出为 `dist/mods/<模组目录>/`. 核对以下内容
 
-- 模组 DLL、`README.md` 和需要分发的许可文件齐全
-- [清单拆分脚本](../scripts/split-manifest.ps1) 按[源清单](mod-conventions.md#源清单)生成 `mod.yaml` 和 `mod_info.yaml`, 两份文件都是无 BOM 的 UTF-8
+- 模组 DLL、`README.md`、[两张图标](mod-icons.md)、已有的 `COPYRIGHT.md` 和对应的许可文件齐全
+- [清单拆分脚本](../../scripts/split-manifest.ps1) 按[源清单](mod-conventions.md#源清单)生成 `mod.yaml` 和 `mod_info.yaml`, 两份文件都是无 BOM 的 UTF-8
 - 构建目标会清理本模组旧的 `.pdb`. 游戏、Unity、Harmony 和 Newtonsoft.Json 等运行时程序集由游戏提供, 测试 DLL 也不应进入分发目录
 
 ## 本地安装
 
 1. 退出游戏. 将 ZIP 中的模组目录解压到 Windows 文档目录下的 `Klei/OxygenNotIncluded/mods/Local/`. 从源码构建时可将整个输出子目录复制到同一位置
 2. 确认目录结构为 `Local/<模组目录>/mod.yaml`, 同级有模组 DLL 和 `mod_info.yaml`. 避免解压后多套一层目录
-3. 查看[模组列表](../README.md#模组列表)中对应的兼容性说明. 启动游戏, 在主菜单的模组列表中启用模组并重启
+3. 查看[模组列表](../../README.md#模组列表)中对应的兼容性说明. 启动游戏, 在主菜单的模组列表中启用模组并重启
 
 开发时也可以在退出游戏后直接构建到本地目录, 跳过手动复制
 
@@ -61,7 +61,7 @@ $local = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/OxygenNot
 
 ## 清理与后续操作
 
-[清理脚本](../scripts/clean.ps1) 仅移除 `dist/mods/` 下对应的默认输出. 本地安装目录和自定义输出目录保持不变
+[清理脚本](../../scripts/clean.ps1) 仅移除 `dist/mods/` 下对应的默认输出. 本地安装目录和自定义输出目录保持不变
 
 ```powershell
 ./scripts/clean.ps1 -Mod better-wires
