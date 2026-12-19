@@ -9,7 +9,7 @@ if ($LogicOnly) {
     $dist = Join-Path $PSScriptRoot '../../dist/mods/recipe-stock-control'
     dotnet build "$PSScriptRoot/StockProbe.csproj" -c Release --nologo
     if ($LASTEXITCODE) { throw 'Probe build failed.' }
-    $managed = Join-Path $env:ONI_GAME_DIR 'OxygenNotIncluded_Data/Managed'
+    $managed = Join-Path (& "$PSScriptRoot/../../scripts/game-dir.ps1") 'OxygenNotIncluded_Data/Managed'
     foreach ($lib in '0Harmony','UnityEngine.CoreModule','Assembly-CSharp-firstpass','Assembly-CSharp') {
         [void][Reflection.Assembly]::LoadFrom("$managed/$lib.dll")
     }

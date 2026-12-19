@@ -1,19 +1,21 @@
 ﻿#Requires -Version 7.3
 # Integration test with a real mod build and an offline replacement for the Steam boundary.
-param([string]$GameDir = $env:ONI_GAME_DIR)
+param([string]$GameDir)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
+$GameDir = & "$root/scripts/game-dir.ps1" -GameDir $GameDir
 $testRoot = [IO.Directory]::CreateTempSubdirectory('ovoni-steam-').FullName
 try {
     $scripts = Join-Path $testRoot 'scripts'
     $source = Join-Path $testRoot 'src/Mods/better-wires'
     $docs = Join-Path $testRoot 'docs'
     $null = New-Item -ItemType Directory -Path $scripts, $source, $docs
-    foreach ($file in 'publish-steam', 'update-steam-description', 'steam-package', 'release-version', 'utf8', 'build', 'split-manifest') {
+    foreach ($file in 'publish-steam', 'update-steam-description', 'steam-package', 'release-version', 'utf8', 'build', 'game-dir', 'split-manifest') {
         Copy-Item -LiteralPath "$root/scripts/$file.ps1" -Destination $scripts
     }
     Copy-Item "$root/src/Directory.Build.props", "$root/src/Directory.Build.targets" "$testRoot/src"
+    Set-Content -LiteralPath "$testRoot/.env" -Value ('ONI_GAME_DIR="{0}"' -f $GameDir)
     foreach ($dir in 'Ovoni.Common', 'Ovoni.Options') {
         Copy-Item "$root/src/$dir" "$testRoot/src" -Recurse
     }
@@ -48,7 +50,7 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload, $Public) {
 
     $publish = "$scripts/publish-steam.ps1"
     $describe = "$scripts/update-steam-description.ps1"
-    $options = @{ Mod = 'better-wires'; GameDir = $GameDir; Publish = $true }
+    $options = @{ Mod = 'better-wires'; Publish = $true }
     $calls = "$testRoot/calls"
     & $describe -Mod "$source/"
     $preview = Get-Content "$testRoot/dist/steam/better-wires.bbcode" -Raw
