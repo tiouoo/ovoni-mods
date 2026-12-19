@@ -3,6 +3,7 @@
   <Project Path="src\Ovoni.Options\Ovoni.Options.shproj" />
   <Folder Name="/Mods/">
     <Project Path="src\Mods\better-wires\BetterWires.csproj" />
+    <Project Path="src\Mods\camera-zoom\CameraZoom.csproj" />
     <Project Path="src\Mods\directional-transfer-arm\DirectionalTransferArm.csproj" />
     <Project Path="src\Mods\fluid-vault\FluidVault.csproj" />
     <Project Path="src\Mods\geyser-cracking\GeyserCracking.csproj" />

@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OvoniMod>true</OvoniMod>
+    <ModDirectory>camera-zoom</ModDirectory>
+    <AssemblyName>OvoniCameraZoom</AssemblyName>
+    <RootNamespace>Ovoni.Mods.CameraZoom</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.Options\Ovoni.Options.projitems" Label="Shared" />
+</Project>

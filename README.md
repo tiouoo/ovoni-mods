@@ -5,6 +5,7 @@
 ## 模组列表
 
 - [电线增容](src/Mods/better-wires/README.md)（分别设置电线、线桥和接合板的额定功率）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/better-wires.zip)
+- [相机缩放](src/Mods/camera-zoom/README.md)（自定义最大和最小缩放，拉到最远可看当前星球全貌）
 - [方向可调自动清扫器](src/Mods/directional-transfer-arm/README.md)（分方向调整清扫范围，可穿墙作业）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/directional-transfer-arm.zip)
 - [异空间流体仓库](src/Mods/fluid-vault/README.md)（跨星球存取气体和液体，容量不限）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/fluid-vault.zip)
 - [喷泉压裂增强版](src/Mods/geyser-cracking/README.md)（用硫磺压裂喷泉，提高产量）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/geyser-cracking.zip)

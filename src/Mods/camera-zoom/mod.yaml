@@ -1,0 +1,8 @@
+title: "Ovoni 相机缩放 (Camera Zoom)"
+description: "自定义最大和最小缩放, 默认可拉近到纵向 2 格或拉远查看整个星球 / Customize zoom limits, from a two-cell close-up to a full view of the current world by default"
+staticID: "OvoniCameraZoom"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261219
+APIVersion: 2
