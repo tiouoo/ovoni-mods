@@ -1,13 +1,74 @@
 ﻿# 打包与发布
 
-本机和 GitHub Actions 共用 [publish.ps1](../../scripts/publish.ps1). 如果只想在本地使用模组, 直接按[构建与本地安装](build.md)操作即可
+本机和 GitHub Actions 共用 [publish.ps1](../../scripts/publish.ps1) 发布 GitHub ZIP。Steam 创意工坊使用独立的本机脚本。两个渠道互不触发，可以从同一份源码分别发布。如果只想在本地使用模组，直接按[构建与本地安装](build.md)操作即可。
 
 | 目标 | 入口 | 结果 |
 | --- | --- | --- |
 | 检查 ZIP 和发布说明 | [本机预览](#本机预览) | 只写入本地产物, 不上传、不更新标签和归档 |
 | 使用本机游戏程序集发布 | [本机发布](#本机发布) | 根据当前分支和 `HEAD` 更新 GitHub Release |
 | 从默认分支发布 | [GitHub Actions](#github-actions) | 使用正式版游戏程序集运行发布脚本 |
+| 创建或更新工坊模组 | [Steam 创意工坊](#steam-创意工坊) | 按模组比较发布内容，跳过未变化的条目 |
+| 只改工坊描述 | [更新工坊描述](#更新工坊描述) | 读取模组 README 和公共后缀，无需编译 |
 | 发布共享源码包 | [NuGet](#nuget) | 同一批次发布相同版本的 Ovoni.Common 和 Ovoni.Options |
+
+## Steam 创意工坊
+
+保留各模组的 `staticID`、源码 `ModId` 和程序集名。游戏从两种安装来源的 `mod.yaml` 读取同一标识。Steam 单独分配数字条目 ID（`PublishedFileId`），保存在 [steam-hashes.json](../steam-hashes.json)。不要把 README、版权说明或冲突检测中提到的其他作者的 ID 填进来。
+
+使用 Windows x64、PowerShell 7.3 以上、.NET SDK 和[本机游戏目录](build.md#准备环境)。脚本调用游戏自带的 [Steamworks ISteamUGC](https://partner.steamgames.com/doc/api/ISteamUGC)，实际提交时请登录拥有《缺氧》的 Steam 客户端，确认当前账号就是要使用的作者账号。无需传入密码或安装 SteamCMD。可以用 `-GameDir` 覆盖 `ONI_GAME_DIR`。
+
+### 首次上传
+
+在仓库根目录运行 [publish-steam.ps1](../../scripts/publish-steam.ps1)。`-Mod` 接受目录名或该目录的路径。**省略 `-Publish` 只做本机预览**，不会连接 Steam 或写入发布记录。
+
+```powershell
+./scripts/publish-steam.ps1 -Mod better-wires -Create
+Get-Content -Raw ./dist/steam/better-wires.bbcode
+
+# 确认工坊里还没有自己的同名条目后，创建并上传为私密
+./scripts/publish-steam.ps1 -Mod better-wires -Create -Publish
+```
+
+打开输出的工坊链接，按 Steam 提示接受工坊协议，检查描述和封面，订阅测试后在网页上改为公开。如果首次上传就要公开，在创建命令中加 `-Public`。已有条目的可见性保持不变。脚本不管理工坊分类标签或额外截图。
+
+### 后续发布
+
+```powershell
+# 检查将要更新的字段
+./scripts/publish-steam.ps1 -All
+
+# 更新已绑定的模组，跳过尚未绑定的模组
+./scripts/publish-steam.ps1 -All -Publish
+
+# 仅发布一个模组
+./scripts/publish-steam.ps1 -Mod better-wires -Publish
+```
+
+批量命令加 `-Create` 会为所有未绑定的项目新建条目。先核对记录，避免在旧分支或另一台电脑上重复创建。更新已有条目前，脚本会检查条目是否属于当前账号和《缺氧》（App ID `457140`）。
+
+完整发布会读取 `mod.yaml` 的标题、`preview.png` 封面，以及下述描述。上传目录直接包含 DLL、两份游戏清单、图标、许可和资源。游戏会读取目录内的 `preview.png`，所以更换封面也会更新下载内容。工坊版的 README 仅用作页面描述，GitHub ZIP 仍随包附带原始 README。
+
+### 更新工坊描述
+
+[update-steam-description.ps1](../../scripts/update-steam-description.ps1) 与完整发布共用描述生成逻辑。每个模组的 `README.md` 后追加 [steam-suffix.md](../steam-suffix.md)，再将标题、粗体、链接和单层列表转为 BBCode。预览保存在 `dist/steam/<模组目录>.bbcode`。当前游戏自带的 Steamworks 库要求描述少于 8000 个 UTF-8 字节，超限时脚本停止，不会截断。
+
+```powershell
+./scripts/update-steam-description.ps1 -Mod ./src/Mods/better-wires
+./scripts/update-steam-description.ps1 -Mod better-wires -Publish
+
+# 修改公共后缀后，批量更新已绑定条目的描述
+./scripts/update-steam-description.ps1 -All -Publish
+```
+
+只更新描述时不会构建或上传游戏文件，也不会修改封面、标题和可见性。脚本使用 Steam 的默认语言栏位。Steam 仍可能记录页面更新。
+
+### 发布记录与恢复
+
+- 每个 `staticID` 分别记录条目 ID、版本、标题以及内容、描述和封面的 SHA-256。完整发布先用上次的版本重新构建，排除 Git 提交号，按相对路径排序后比较文件名和文件内容。只有内容变化才采用本次[发布版本](#版本与提交范围)。编译器或依赖变化也可能改变 DLL。
+- Steam 返回新 ID 后立即保存，`pending` 表示首次上传尚未完成。提交成功才写入对应的哈希。批量发布中断时，前面已成功的条目已经保存。解决错误后重新运行完整发布即可。创建请求超时或本地写入失败时，请先到自己的工坊查找已创建的条目。
+- 发布后检查并提交 `docs/steam-hashes.json`，换机器或分支前先同步。若已有自己的条目但丢失记录，优先从 Git 恢复。也可在 JSON 根对象里补上例如 `"OvoniBetterWires": { "itemId": "你的数字条目ID" }`，预览并确认对应关系后再发布。不要删除 ID 来强制更新。
+- 哈希只反映上次脚本提交的内容，不会检测网页手改。需要用 README 覆盖网页描述时，只移除对应记录的 `descriptionSha256`，再运行描述更新命令。
+- 运行 [离线发布测试](../../tests/SteamPublishing/run.ps1) 可验证失败重试、去重和更新范围。测试会在临时目录构建电线增容，用模拟接口代替 Steam。
 
 ## NuGet
 
