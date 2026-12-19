@@ -40,22 +40,36 @@ function Invoke-Tool {
 }
 
 function Publish-ModRelease {
-    param([IO.FileInfo[]]$Assets, [string]$NotesFile, [string]$PreviousId)
+    param([object[]]$Packages, [string]$NotesFile, [string]$PreviousId)
 
     # Editing an existing release preserves published_at. Stage all ZIPs before replacing it.
     $draftTag = "$releaseTag-draft-$([guid]::NewGuid().ToString('N'))"
     $releases = "repos/$Repository/releases"
-    Invoke-Tool gh (@('release', 'create', $draftTag, '--draft', '--target', $targetBranch,
-        '--repo', $Repository, '--title', "v$releaseVersion", '--notes-file', $NotesFile) + $Assets.FullName) | Out-Host
+    # GitHub normalizes special characters in filenames. Use path#label to keep download URLs stable.
+    $uploadRoot = Join-Path $releaseRoot 'upload'
+    New-Item -ItemType Directory -Path $uploadRoot -Force | Out-Null
+    try {
+        $uploads = foreach ($package in $Packages) {
+            $path = Join-Path $uploadRoot "$($package.Mod).zip"
+            Copy-Item -LiteralPath (Join-Path $assetRoot $package.ZipName) -Destination $path
+            "$path#$($package.ZipName)"
+        }
+        Invoke-Tool gh (@('release', 'create', $draftTag, '--draft', '--target', $targetBranch,
+            '--repo', $Repository, '--title', "v$releaseVersion", '--notes-file', $NotesFile) + $uploads) | Out-Host
+    }
+    finally {
+        Get-ChildItem -LiteralPath $uploadRoot -Filter '*.zip' -File | Remove-Item
+    }
     $draft = Invoke-Tool gh @('release', 'view', $draftTag, '--repo', $Repository,
         '--json', 'databaseId,isDraft,assets') | ConvertFrom-Json
-    if (!$draft.isDraft -or !$draft.databaseId -or $draft.assets.Count -ne $Assets.Count) {
+    if (!$draft.isDraft -or !$draft.databaseId -or $draft.assets.Count -ne $Packages.Count) {
         throw "无法确认草稿 $draftTag 的附件列表，已停止发布。"
     }
-    foreach ($asset in $Assets) {
-        $uploaded = $draft.assets | Where-Object name -EQ $asset.Name
-        if ($uploaded.state -ne 'uploaded' -or $uploaded.digest -ne "sha256:$((Get-FileHash -LiteralPath $asset.FullName).Hash)") {
-            throw "草稿 $draftTag 的 $($asset.Name) 校验失败，已停止发布。"
+    foreach ($package in $Packages) {
+        $uploaded = $draft.assets | Where-Object name -CEQ "$($package.Mod).zip"
+        $hash = (Get-FileHash -LiteralPath (Join-Path $assetRoot $package.ZipName)).Hash
+        if ($uploaded.state -ne 'uploaded' -or $uploaded.label -cne $package.ZipName -or $uploaded.digest -ne "sha256:$hash") {
+            throw "草稿 $draftTag 的 $($package.ZipName) 校验失败，已停止发布。"
         }
     }
 
@@ -222,7 +236,15 @@ try {
             $manifest = $versionField.Replace($manifest, ('version: "{0}"' -f $using:releaseVersion))
             [System.IO.File]::WriteAllText($manifestPath, $manifest, [System.Text.UTF8Encoding]::new($false))
 
-            $zipPath = Join-Path $using:assetRoot "$name.zip"
+            $header = Get-Content -LiteralPath (Join-Path $modOutput 'mod.yaml') -Raw -Encoding utf8
+            if ($header -cnotmatch '(?m)^title: "Ovoni (?<title>[^"\r\n]+) \([^)\r\n]+\)"\r?$') {
+                throw 'Expected title: "Ovoni 中文名 (英文名)" in mod.yaml.'
+            }
+            $zipName = "($($Matches.title))$name.zip"
+            if ($zipName.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
+                throw "Invalid ZIP filename '$zipName' from mod.yaml."
+            }
+            $zipPath = Join-Path $using:assetRoot $zipName
             $archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
             try {
                 Get-ChildItem -LiteralPath $modOutput -Recurse -File |
@@ -237,7 +259,7 @@ try {
             finally {
                 $archive.Dispose()
             }
-            [pscustomobject]@{ Mod = $name; Success = $true; Error = ''; Log = $logFile }
+            [pscustomobject]@{ Mod = $name; ZipName = $zipName; Success = $true; Error = ''; Log = $logFile }
         }
         catch {
             [pscustomobject]@{ Mod = $name; Success = $false; Error = $_.Exception.Message; Log = $logFile }
@@ -269,8 +291,7 @@ try {
     }
 
     $archive = New-ChangelogArchive -Repository $Repository -Version $releaseVersion -Notes @(New-ReleaseNotes @noteParams -Archive)
-    $assets = @(Get-ChildItem -LiteralPath $assetRoot -Filter '*.zip' -File)
-    Publish-ModRelease -Assets $assets -NotesFile $notesFile -PreviousId $existingRelease
+    Publish-ModRelease -Packages $results -NotesFile $notesFile -PreviousId $existingRelease
     if ($archive) {
         Publish-ChangelogArchive -Archive $archive -Version $releaseVersion -OutputDirectory $releaseRoot
     }
