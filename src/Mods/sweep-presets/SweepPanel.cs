@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using PeterHan.PLib.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,19 +9,18 @@ namespace Ovoni.Mods.SweepPresets
 {
     internal sealed partial class SweepPanel : KScreen
     {
-        private const int Sidebar = 152;
-        private const int DetailWidth = 276;
+        private const int Sidebar = 134;
+        private const int DetailWidth = 262;
         private const int Step = 30;
-        private const int ListTop = 62;
-        private const int ListBottom = 32;
-        private const int VisibleRows = 7;
+        private const int ListTop = 32;
+        private const int VisibleRows = 9;
         private SweepData data;
         private LayoutElement layout;
         private RectTransform side, detail, edit, confirm;
         private ScrollRect presets;
-        private Image all;
-        private KInputTextField title;
-        private readonly List<Image> rows = new List<Image>();
+        private KImage all;
+        private TMP_InputField title;
+        private readonly List<KImage> rows = new List<KImage>();
 
         internal SweepPreset Active => data.Active;
 
@@ -42,31 +42,30 @@ namespace Ovoni.Mods.SweepPresets
 
         private void Build(RectTransform root)
         {
-            side = Side(root, "Sidebar", Sidebar, true);
-            side.anchorMax = Vector2.right;
-            Fill(side, Dark);
-            var header = Row(side, "Header", 0, 26);
-            Fill(header, Surface);
-            Label(header, Text.TITLE, 16).color = Accent;
-            all = Button(Box(Row(side, "Pinned", 30, 28), "All", 4, 0, 4), Text.ALL, Selected,
-                () => Select(null));
-            presets = List(Box(side, "Presets", 4, ListTop, 4, ListBottom));
-            var footer = Box(side, "Footer", 4, -ListBottom, 4, 4);
-            footer.anchorMax = Vector2.right;
-            Button(footer, Text.ADD, Teal, Add);
+            side = Side(root, "Sidebar", Sidebar);
+            side.anchorMin = side.anchorMax = side.pivot = Vector2.up;
+            side.anchoredPosition = Vector2.zero;
+            var pinned = Row(side, "Pinned", 0, 30);
+            all = Button(Box(pinned, "All", 0, 0, 32), Text.ALL, () => Select(null));
+            Button(Side(pinned, "Add", 30, true), "+", Add);
+            presets = List(Box(side, "Presets", 0, ListTop), Color.clear);
 
-            detail = Side(root, "Details", DetailWidth);
-            Fill(detail, Surface);
-            var content = Box(detail, "Content", 5, 5, 5, 5);
-            var top = Row(content, "Edit", 0, 26);
+            detail = Side(root, "Details", DetailWidth, true);
+            Frame(detail, Paper);
+            var content = Box(detail, "Content", 5, 4, 5, 6);
+            var top = Row(content, "Edit", 0, 27);
             edit = Box(top, "NameBar");
-            Label(Side(edit, "Caption", 42), Text.NAME, 14).color = Muted;
-            title = Field(Box(edit, "Name", 45, 0, 60), Text.NAME);
+            title = Field(Box(edit, "Name", 0, 0, 30), Text.NAME, true);
+            var pencil = Fill(Box(Side((RectTransform)title.transform, "EditIcon", 25, true), "Pencil", 4, 5, 4, 5), Color.white);
+            pencil.sprite = PUITuning.Images.GetSpriteByName("icon_pencil");
+            pencil.preserveAspect = true;
+            pencil.raycastTarget = false;
+            title.textComponent.margin = new Vector4(6, 0, 26, 0);
             title.onEndEdit.AddListener(Rename);
-            Button(Side(edit, "Delete", 56, true), Text.DELETE, Selected, () => Confirm(true));
+            Button(Side(edit, "Delete", 28, true), "−", () => Confirm(true));
             confirm = Box(top, "Confirm");
-            Button(Box(confirm, "Accept", 0, 0, 88), Text.CONFIRM, Selected, Remove);
-            Button(Side(confirm, "Cancel", 84, true), Text.CANCEL, Normal, () => Confirm(false));
+            Button(Box(confirm, "Accept", 0, 0, 88), Text.CONFIRM, Remove, pink: true);
+            Button(Side(confirm, "Cancel", 84, true), Text.CANCEL, () => Confirm(false));
             BuildFilter(content);
             for (int i = 0; i < data.presets.Count; i++)
                 AppendRow(i);
@@ -94,9 +93,9 @@ namespace Ovoni.Mods.SweepPresets
         private void AppendRow(int index)
         {
             var rect = Row(presets.content, "Preset", index * Step, Step - 2);
-            var row = Click(rect, Normal, () => Select(data.presets[index]));
-            Label(Box(rect, "Name", 6, 0, 30), Caption(index), 15, true);
-            Label(Side(rect, "Count", 30, true), "", 13).color = Accent;
+            var row = Button(rect, " ", () => Select(data.presets[index]));
+            Label(Box(row.rectTransform, "Name", 7, 0, 29), Caption(index), 15, true);
+            Label(Side(row.rectTransform, "Count", 30, true), "", 13);
             rows.Add(row);
         }
 
@@ -106,15 +105,15 @@ namespace Ovoni.Mods.SweepPresets
             Confirm(false);
             detail.gameObject.SetActive(preset != null);
             layout.minWidth = layout.preferredWidth = Sidebar + (preset == null ? 0 : DetailWidth + 3);
-            int height = ListTop + ListBottom + Step * Mathf.Min(VisibleRows, rows.Count);
+            int height = ListTop + Step * Mathf.Min(VisibleRows, rows.Count) - 2;
             side.sizeDelta = new Vector2(Sidebar, height);
-            layout.minHeight = layout.preferredHeight = preset == null ? height : ListTop + ListBottom + Step * VisibleRows;
-            presets.gameObject.SetActive(rows.Count > 0);
-            presets.content.sizeDelta = Vector2.up * Mathf.Max(0, rows.Count * Step - 2);
-            all.color = preset == null ? Selected : Normal;
+            layout.minHeight = layout.preferredHeight = preset == null ? height : 300;
+            presets.transform.parent.gameObject.SetActive(rows.Count > 0);
+            Resize(presets, Mathf.Max(0, rows.Count * Step - 2));
+            Highlight(all, preset == null);
             for (int i = 0; i < rows.Count; i++)
             {
-                rows[i].color = preset == data.presets[i] ? Selected : Normal;
+                Highlight(rows[i], preset == data.presets[i]);
                 UpdateCount(i);
             }
             if (preset == null)
@@ -128,8 +127,8 @@ namespace Ovoni.Mods.SweepPresets
 
         private void UpdateCount(int index)
         {
-            rows[index].transform.Find("Count/Label").GetComponent<TextMeshProUGUI>().text =
-                data.presets[index].items.Count.ToString();
+            int n = data.presets[index].items.Count;
+            rows[index].transform.Find("Count/Label").GetComponent<TextMeshProUGUI>().text = n == 0 ? "" : n.ToString();
         }
 
         private void UpdateCaption(int index)
@@ -168,7 +167,7 @@ namespace Ovoni.Mods.SweepPresets
             data.presets.RemoveAt(index);
             int last = rows.Count - 1;
             rows[last].gameObject.SetActive(false);
-            Destroy(rows[last].gameObject);
+            Destroy(rows[last].transform.parent.gameObject);
             rows.RemoveAt(last);
             for (int i = index; i < rows.Count; i++)
                 UpdateCaption(i);

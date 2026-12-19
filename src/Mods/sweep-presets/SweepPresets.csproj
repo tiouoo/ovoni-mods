@@ -7,8 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
-    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro"
+    <PackageReference Include="PLib" Version="4.26.0" GeneratePathProperty="true" PrivateAssets="all" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.40" PrivateAssets="all" />
+    <None Update="README.md;LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;UnityEngine.TextRenderingModule;Unity.TextMeshPro"
                HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
   </ItemGroup>
 

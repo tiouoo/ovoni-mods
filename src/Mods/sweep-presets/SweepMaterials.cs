@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using PeterHan.PLib.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,8 +24,8 @@ namespace Ovoni.Mods.SweepPresets
         private readonly Dictionary<Tag, string> names = new Dictionary<Tag, string>();
         private readonly List<System.Action> checks = new List<System.Action>();
         private ScrollRect materials;
-        private KInputTextField search;
-        private Image icons;
+        private TMP_InputField search;
+        private GameObject icons, selectAll;
         private TextMeshProUGUI count;
 
         private void Discover()
@@ -51,41 +52,73 @@ namespace Ovoni.Mods.SweepPresets
 
         private void BuildFilter(RectTransform parent)
         {
-            var find = Row(parent, "Find", 30, 26);
-            search = Field(Box(find, "Search", 0, 0, 30), Text.SEARCH);
+            var find = Row(parent, "Find", 31, 26);
+            search = Field(Box(find, "Search", 0, 0, 29), Text.SEARCH);
             search.onValueChanged.AddListener(_ =>
             {
                 collapsedResults.Clear();
                 ShowMaterials(true);
             });
-            Button(Side(find, "Reset", 26, true), "×", Normal, () => search.text = "");
+            Button(Side(find, "Reset", 26, true), "×", () => search.text = "", PUITuning.Images.Close);
             var tools = Row(parent, "Tools", 60, 25);
-            var actions = Side(tools, "Actions", 116);
-            Button(Side(actions, "Select", 64), Text.SELECT, Teal, () =>
+            selectAll = Check(Box(tools, "All", 0, 0, 127), Text.SELECT, () =>
             {
-                Active.items.UnionWith(names.Keys);
+                if (PCheckBox.GetCheckState(selectAll) == PCheckBox.STATE_CHECKED)
+                    Active.items.Clear();
+                else
+                    Active.items.UnionWith(names.Keys);
                 Refresh();
             });
-            Button(Side(actions, "Clear", 49, true), Text.CLEAR, Normal, () =>
-            {
-                Active.items.Clear();
-                Refresh();
-            });
-            count = Label(Box(tools, "Count", 116, 0, 47), "", 13);
-            count.color = Accent;
-            icons = Button(Side(tools, "Icons", 47, true), Text.ICONS, Normal, () =>
+            count = Label(Box(tools, "Count", 126, 0, 65), "", 13);
+            count.color = Ink;
+            icons = Check(Side(tools, "Icons", 62, true), Text.ICONS, () =>
             {
                 data.icons = !data.icons;
                 ShowMaterials(false);
             });
-            materials = List(Box(parent, "Materials", 0, 89));
+            materials = List(Box(parent, "Materials", 0, 87), Paper);
         }
+
+        private static GameObject Check(RectTransform slot, string caption, System.Action toggle,
+            Sprite sprite = null, Color? tint = null)
+        {
+            var check = Mount(slot, new PCheckBox("Check")
+            {
+                Text = caption,
+                TextStyle = PUITuning.Fonts.TextDarkStyle,
+                CheckSize = Vector2.one * 17,
+                TextAlignment = TextAnchor.MiddleLeft,
+                ComponentBackColor = Paper,
+                Sprite = sprite,
+                SpriteTint = tint ?? Color.white,
+                SpriteSize = Vector2.one * 21,
+                OnChecked = (_, __) => toggle()
+            });
+            // Bound the game label to its row so long names cannot cover the count.
+            var label = check.GetComponentInChildren<LocText>();
+            var rect = label.rectTransform;
+            rect.SetParent(check.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(sprite == null ? 25 : 49, 0);
+            rect.offsetMax = Vector2.zero;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            return check;
+        }
+
+        private static int State(int selected, int total) => selected == 0 ? PCheckBox.STATE_UNCHECKED :
+            selected == total ? PCheckBox.STATE_CHECKED : PCheckBox.STATE_PARTIAL;
 
         private void Refresh()
         {
             foreach (var check in checks)
                 check();
-            count.text = string.Format(Text.COUNT.text, Active.items.Count);
+            int selected = names.Keys.Count(Active.items.Contains);
+            PCheckBox.SetCheckState(selectAll, State(selected, names.Count));
+            PCheckBox.SetCheckState(icons, data.icons ? 1 : 0);
+            count.text = $"{selected}/{names.Count}";
             UpdateCount(data.presets.IndexOf(Active));
         }
 
@@ -99,7 +132,6 @@ namespace Ovoni.Mods.SweepPresets
                 child.gameObject.SetActive(false);
                 Destroy(child.gameObject);
             }
-            icons.color = data.icons ? Teal : Normal;
             string query = search.text.Trim();
             bool Matches(string name) => name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
             float y = 0;
@@ -124,8 +156,8 @@ namespace Ovoni.Mods.SweepPresets
                 }
             }
             if (y == 0)
-                Label(Row(materials.content, "Empty", 0, 64), Text.EMPTY).color = Muted;
-            materials.content.sizeDelta = Vector2.up * y;
+                Label(Row(materials.content, "Empty", 0, 64), Text.EMPTY).color = Ink;
+            Resize(materials, y);
             materials.StopMovement();
             if (reset)
                 materials.content.anchoredPosition = Vector2.zero;
@@ -135,7 +167,20 @@ namespace Ovoni.Mods.SweepPresets
         private void AddCategory(Group group, float y, bool open)
         {
             var row = Row(materials.content, "Category", y, 24);
-            var toggle = Click(Side(row, "Toggle", 24), Normal, () =>
+            var arrow = Mount(Box(Side(row, "Expand", 21), "Arrow", 3, 5, 4, 5), new PToggle("Toggle")
+            {
+                Size = Vector2.one * 14,
+                Color = PUITuning.Colors.ComponentLightStyle,
+                InitialState = open
+            });
+            arrow.GetComponent<KToggle>().onValueChanged += _ =>
+            {
+                var states = search.text.Trim().Length > 0 ? collapsedResults : expanded;
+                if (!states.Add(group.id))
+                    states.Remove(group.id);
+                ShowMaterials(false);
+            };
+            var toggle = Check(Box(row, "Toggle", 21, 0, 46), group.name, () =>
             {
                 if (group.items.All(Active.items.Contains))
                     Active.items.ExceptWith(group.items);
@@ -143,54 +188,28 @@ namespace Ovoni.Mods.SweepPresets
                     Active.items.UnionWith(group.items);
                 Refresh();
             });
-            var mark = CheckBox(toggle.rectTransform);
-            var heading = Box(row, "Expand", 26);
-            Click(heading, Normal, () =>
-            {
-                var states = search.text.Trim().Length > 0 ? collapsedResults : expanded;
-                if (!states.Add(group.id))
-                    states.Remove(group.id);
-                ShowMaterials(false);
-            });
-            Label(Box(heading, "Title", 6, 0, 68), group.name, 15, true);
-            Label(Side(heading, "Arrow", 24, true), open ? "−" : "+", 18);
-            var total = Label(Box(Side(heading, "Total", 74, true), "Value", 0, 0, 24), "", 14);
-            total.color = Muted;
+            var total = Label(Side(row, "Total", 46, true), "", 13);
+            total.color = Ink;
             checks.Add(() =>
             {
                 int n = group.items.Count(Active.items.Contains);
                 total.text = $"{n}/{group.items.Count}";
-                toggle.color = n == 0 ? Normal : Teal;
-                mark.text = n == 0 ? "" : n == group.items.Count ? "✓" : "−";
+                PCheckBox.SetCheckState(toggle, State(n, group.items.Count));
             });
         }
 
         private void AddItem(Tag tag, float y)
         {
             var row = Row(materials.content, "Item", y, 24);
-            var button = Click(Box(row, "Select", 12), Surface, () =>
+            var prefab = data.icons ? Assets.GetPrefab(tag) : null;
+            var sprite = prefab == null ? null : Def.GetUISprite(prefab);
+            var item = Check(Box(row, "Select", 43), names[tag], () =>
             {
                 if (!Active.items.Add(tag))
                     Active.items.Remove(tag);
                 Refresh();
-            });
-            var mark = CheckBox(button.rectTransform);
-            var prefab = data.icons ? Assets.GetPrefab(tag) : null;
-            var sprite = prefab == null ? null : Def.GetUISprite(prefab);
-            if (sprite?.first != null)
-            {
-                var icon = Fill(Box(Side(button.rectTransform, "Icon", 46), "Sprite", 24, 2, 2, 2), sprite.second);
-                icon.sprite = sprite.first;
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-            }
-            Label(Box(button.rectTransform, "Name", data.icons ? 50 : 26, 0, 5), names[tag], 15, true);
-            checks.Add(() =>
-            {
-                bool selected = Active.items.Contains(tag);
-                button.color = selected ? Teal : Surface;
-                mark.text = selected ? "✓" : "";
-            });
+            }, sprite?.first, sprite?.second);
+            checks.Add(() => PCheckBox.SetCheckState(item, Active.items.Contains(tag) ? 1 : 0));
         }
     }
 }

@@ -114,12 +114,21 @@ public sealed class SweepProbe : KMod.UserMod2
         var root = (RectTransform)ToolMenu.Instance.transform.Find("SweepPresets");
         var side = root.Find("Sidebar");
         var details = root.Find("Details/Content");
-        var list = side.Find("Presets").GetComponent<ScrollRect>();
-        var materials = details.Find("Materials").GetComponent<ScrollRect>();
-        var title = details.Find("Edit/NameBar/Name").GetComponent<KInputTextField>();
-        var query = details.Find("Find/Search").GetComponent<KInputTextField>();
+        var list = side.Find("Presets").GetComponentInChildren<ScrollRect>(true);
+        var materials = details.Find("Materials").GetComponentInChildren<ScrollRect>(true);
+        var title = details.Find("Edit/NameBar/Name").GetComponentInChildren<TMP_InputField>(true);
+        var query = details.Find("Find/Search").GetComponentInChildren<TMP_InputField>(true);
         var pinned = side.Find("Pinned/All");
-        void Click(Transform t) => t.GetComponent<Button>().onClick.Invoke();
+        void Click(Transform t)
+        {
+            if (t.GetComponentInChildren<MultiToggle>() is MultiToggle check)
+                check.onClick.Invoke();
+            else if (t.GetComponentInChildren<KToggle>() is KToggle arrow)
+                arrow.isOn = !arrow.isOn;
+            else
+                t.GetComponentInChildren<KButton>().SignalClick(KKeyCode.Mouse0);
+        }
+        bool HasIcon(Transform row) => row.GetComponentsInChildren<Image>().Any(x => x.name == "Image" && x.sprite != null);
         void CheckHit(Transform target)
         {
             var rect = (RectTransform)target;
@@ -148,20 +157,20 @@ public sealed class SweepProbe : KMod.UserMod2
             Require(list.content.childCount == 9, "Saved preset count");
             Click(list.content.GetChild(8));
             Require(title.text == File.ReadAllText(expected) &&
-                list.content.GetChild(8).Find("Count/Label").GetComponent<TextMeshProUGUI>().text == "1",
+                list.content.GetChild(8).Find("Button/Count/Label").GetComponent<TextMeshProUGUI>().text == "1",
                 "Reloaded name and selected item");
             query.text = SimHashes.SandStone.CreateTag().ProperNameStripLink();
             yield return null;
             var saved = materials.content.Find("Item/Select");
-            Require(saved.Find("Check/Outline/Label").GetComponent<TextMeshProUGUI>().text == "✓" &&
-                saved.Find("Icon") == null, "Reloaded sandstone and hidden icons");
+            Require(saved.GetComponentInChildren<MultiToggle>().CurrentState == 1 &&
+                !HasIcon(saved), "Reloaded sandstone and hidden icons");
             yield break;
         }
-        Require(list.content.childCount == 0 && !list.gameObject.activeSelf &&
+        Require(list.content.childCount == 0 && !list.gameObject.activeInHierarchy &&
             root.rect.height < 100 && root.rect.width < 160, "Compact default with All only");
         CheckHit(pinned);
-        CheckHit(side.Find("Footer"));
-        for (int i = 0; i < 4; i++) Click(side.Find("Footer"));
+        CheckHit(side.Find("Pinned/Add"));
+        for (int i = 0; i < 4; i++) Click(side.Find("Pinned/Add"));
         for (int i = 0; i < 4; i++)
         {
             Click(list.content.GetChild(0));
@@ -171,10 +180,11 @@ public sealed class SweepProbe : KMod.UserMod2
         }
         Require(list.content.childCount == 0 && !details.gameObject.activeInHierarchy &&
             pinned.gameObject.activeInHierarchy, "Delete all four including the last");
-        for (int i = 0; i < 10; i++) Click(side.Find("Footer"));
+        for (int i = 0; i < 10; i++) Click(side.Find("Pinned/Add"));
         for (int i = 0; i < 6; i++) yield return null;
         Shot("added");
         CheckHit(title.transform);
+        CheckHit(details.Find("Find/Search"));
         CheckHit(details.Find("Edit/NameBar/Delete"));
         CheckHit(list.content.GetChild(9));
         yield return null;
@@ -195,7 +205,7 @@ public sealed class SweepProbe : KMod.UserMod2
         Require(title.isFocused, "Name field accepts focus");
         title.text = "基地清理 - 只清扫这一种材料的长名称示例";
         title.DeactivateInputField();
-        var name = list.content.GetChild(8).Find("Name/Label").GetComponent<TextMeshProUGUI>();
+        var name = list.content.GetChild(8).Find("Button/Name/Label").GetComponent<TextMeshProUGUI>();
         Require(name.text == title.text, "Rename");
         yield return null;
         Require(name.isTextTruncated, "Long name ellipsis");
@@ -207,21 +217,27 @@ public sealed class SweepProbe : KMod.UserMod2
         Click(group.Find("Expand"));
         for (int i = 0; i < 6; i++) yield return null;
         Shot("materials");
+        Require(side.position.x < details.position.x, "Preset tabs left of material filter");
+        CheckHit(materials.content.Find("Category/Expand"));
         Require(root.GetComponentsInChildren<ToolTip>(true).Length == 0, "No hover tooltips");
         Require(root.rect.width < 440 && root.rect.height < 310, "Compact expanded size");
         CheckHit(materials.content.Find("Item/Select"));
         CheckHit(materials.content.Find("Category/Toggle"));
-        var check = materials.content.Find("Item/Select/Check/Outline/Label").GetComponent<TextMeshProUGUI>();
-        Require(check.textInfo.characterCount > 0 && check.textInfo.characterInfo[0].isVisible, "Visible checkbox mark");
+        var check = materials.content.Find("Item/Select").GetComponentInChildren<MultiToggle>();
+        Require(check.CurrentState == 1 && check.toggle_image.sprite != null, "Visible checkbox mark");
         yield return null;
-        Require(materials.content.Find("Item/Select/Icon") != null, "Item icon");
+        Require(HasIcon(materials.content.Find("Item/Select")), "Item icon");
         Click(details.Find("Tools/Icons"));
         yield return null;
-        Require(materials.content.Find("Item/Select/Icon") == null, "Hide icons");
+        Require(!HasIcon(materials.content.Find("Item/Select")), "Hide icons");
         title.text = "砂岩";
         title.onEndEdit.Invoke(title.text);
-        Click(details.Find("Tools/Actions/Select"));
-        Click(details.Find("Tools/Actions/Clear"));
+        var all = details.Find("Tools/All").GetComponentInChildren<MultiToggle>();
+        Require(all.CurrentState == 2, "Partial selection");
+        Click(details.Find("Tools/All"));
+        Require(all.CurrentState == 1, "Select all");
+        Click(details.Find("Tools/All"));
+        Require(all.CurrentState == 0, "Clear selection");
         bool Marked(Clearable c) => Traverse.Create(c).Field("isMarkedForClear").GetValue<bool>();
         void Sweep(Clearable c) => Traverse.Create(ClearTool.Instance).Method("OnDragTool", Grid.PosToCell(c), 0).GetValue();
         Require(Grid.PosToCell(target) == Grid.PosToCell(other), "Two materials on the same tile");
@@ -232,8 +248,8 @@ public sealed class SweepProbe : KMod.UserMod2
         query.text = material;
         yield return null;
         Log("Visible " + string.Join(" ", materials.content.GetComponentsInChildren<TextMeshProUGUI>().Select(t => t.text)));
-        var item = materials.content.GetComponentsInChildren<Button>()
-            .First(b => b.name == "Select" && b.transform.Find("Name/Label").GetComponent<TextMeshProUGUI>().text == material);
+        var item = materials.content.GetComponentsInChildren<MultiToggle>()
+            .First(b => b.transform.parent.name == "Select" && b.GetComponentInChildren<LocText>().text == material);
         Click(item.transform);
         Sweep(target);
         Sweep(other);
