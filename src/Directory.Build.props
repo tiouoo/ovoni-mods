@@ -1,7 +1,4 @@
 <Project>
-  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.user.props"
-          Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.user.props')" />
-
   <PropertyGroup>
     <RepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</RepositoryRoot>
     <TargetFramework Condition="'$(TargetFramework)' == ''">net48</TargetFramework>
@@ -10,8 +7,9 @@
     <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">disable</ImplicitUsings>
     <SkipGameDirectoryCheck Condition="'$(SkipGameDirectoryCheck)' == ''">true</SkipGameDirectoryCheck>
 
-    <!-- ONI_GAME_DIR can be supplied by the shell or by build.ps1 -GameDir. -->
-    <ONIGameDir Condition="'$(ONIGameDir)' == '' and '$(ONI_GAME_DIR)' != ''">$(ONI_GAME_DIR)</ONIGameDir>
+    <!-- Match scripts/game-dir.ps1: explicit property, repository .env, process environment. -->
+    <ONIGameDir Condition="'$(ONIGameDir)' == '' and Exists('$(RepositoryRoot).env')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(RepositoryRoot).env')), '(?m)^[ \t]*ONI_GAME_DIR[ \t]*=[ \t]*[\x22\x27]?([^\r\n]*?)[\x22\x27]?[ \t]*\r?$').Groups[1].Value)</ONIGameDir>
+    <ONIGameDir Condition="'$(ONIGameDir)' == ''">$(ONI_GAME_DIR)</ONIGameDir>
     <ManagedDir>$(ONIGameDir)\OxygenNotIncluded_Data\Managed</ManagedDir>
   </PropertyGroup>
 
