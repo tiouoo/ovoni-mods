@@ -2,6 +2,18 @@
 
 ## 发布记录
 
+### v0.7.17.48
+
+基准提交 [15f5bab](https://github.com/tiouoo/ovoni-mods/commit/15f5bab60c9bdf3af3f6b870fb347a7a092d580d)
+
+- test(dimensional-vault): 验证终端布局、存档重读、固体搬运和电路限流 ([15f5bab](https://github.com/tiouoo/ovoni-mods/commit/15f5bab60c9bdf3af3f6b870fb347a7a092d580d))
+- feat(dimensional-vault)!: 将流体仓库扩展为支持固体和电量的异空间仓库
+
+  新增可检索的库存终端、拖动固定列表和显示选项。固体接口支持自动搬运、清扫过滤和精确限额，电力接口按需供电，各类接口支持自动化控制。
+
+  BREAKING CHANGE: 更换模组、程序集及建筑标识，旧版库存和接口不会自动迁移。 ([1ae2a74](https://github.com/tiouoo/ovoni-mods/commit/1ae2a749656a1e852065172289e71b269d1f80af))
+- feat(options): 支持从游戏内打开模组选项面板 ([a92bc41](https://github.com/tiouoo/ovoni-mods/commit/a92bc4158b219010340891ec536bb09db9030de2))
+
 ### v0.7.15.10
 
 基准提交 [ef7b804](https://github.com/tiouoo/ovoni-mods/commit/ef7b804711f871eeed79a27a592cdd486dc4586f)
