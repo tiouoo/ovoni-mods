@@ -5,11 +5,11 @@
 ## 模组列表
 
 - [电线增容](src/Mods/better-wires/README.md)（分别设置电线、线桥和接合板的额定功率）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/better-wires.zip)
-- [相机缩放](src/Mods/camera-zoom/README.md)（自定义最大和最小缩放，拉到最远可看当前星球全貌）
+- [相机缩放](src/Mods/camera-zoom/README.md)（自定义最大和最小缩放，拉到最远可看当前星球全貌）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/camera-zoom.zip)
 - [方向可调自动清扫器](src/Mods/directional-transfer-arm/README.md)（分方向调整清扫范围，可穿墙作业）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/directional-transfer-arm.zip)
 - [异空间流体仓库](src/Mods/fluid-vault/README.md)（跨星球存取气体和液体，容量不限）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/fluid-vault.zip)
 - [喷泉压裂增强版](src/Mods/geyser-cracking/README.md)（用硫磺压裂喷泉，提高产量）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/geyser-cracking.zip)
-- [通知管理](src/Mods/notification-control/README.md)（按对象隐藏提醒，管理研究红点和全局通知）
+- [通知管理](src/Mods/notification-control/README.md)（按对象隐藏提醒，管理研究红点和全局通知）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/notification-control.zip)
 - [配方库存控制](src/Mods/recipe-stock-control/README.md)（按库存自动启停生产，预留原料）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/recipe-stock-control.zip)
 - [研究队列](src/Mods/research-queue/README.md)（按住 Shift 追加研究，拖动调整顺序）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/research-queue.zip)
 - [清扫预设](src/Mods/sweep-presets/README.md)（按类别或物品筛选清扫目标并保存预设）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/sweep-presets.zip)
