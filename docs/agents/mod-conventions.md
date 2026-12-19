@@ -15,7 +15,7 @@
 
 1. 参考[现有项目](../../src/Mods/directional-transfer-arm/DirectionalTransferArm.csproj)创建项目, 设置下表中的属性, 导入[共享源码](#共享源码与引用)
 2. 按[命名规范](#命名规范)填写[源清单](#源清单), 按[开发方法](mod-development.md#接入游戏)补全入口
-3. 将项目加入 [Ovoni.slnx](../Ovoni.slnx) 的 `/Mods/` 分组. 在项目中用 `CopyToOutputDirectory="PreserveNewest"` 输出 README 和需要分发的许可文件. 源清单交给共享构建目标处理
+3. 将项目加入 [Ovoni.slnx](../../Ovoni.slnx) 的 `/Mods/` 分组. 在项目中用 `CopyToOutputDirectory="PreserveNewest"` 输出 README 和需要分发的许可文件. 源清单交给共享构建目标处理
 4. 按[图标制作规范](mod-icons.md)绘制并导出图标。共享构建目标会复制 `icon.png`、`preview.png` 和已有的 `COPYRIGHT.md`。第三方许可原文仍由各项目单独声明。
 5. 更新[模组列表](../../README.md#模组列表), 按[提交前验证](../../CONTRIBUTING.md#提交前验证)核对项目与产物
 
