@@ -11,7 +11,7 @@
 
 ## NuGet
 
-打开 **Actions → 发布 NuGet → Run workflow**, 选择默认分支并运行. [工作流](../../.github/workflows/publish-nuget.yml) 仅支持手动触发, 独立于模组 ZIP 发布. 使用 NuGet 账号 `tiouo` 的受信任发布策略, 对应 `tiouoo/ovoni-mods`、`publish-nuget.yml` 和 `production` 环境. GitHub 通过 OIDC 换取临时密钥
+打开 **Actions → 发布 NuGet → Run workflow**, 选择默认分支并运行. [工作流](../../.github/workflows/publish-nuget.yml) 仅支持手动触发, 独立于模组 ZIP 发布. `NuGet/login` 的 `user` 填写创建策略的个人账号 `Yeppioo`. 包所有者为 `tiouo`. 策略对应 `tiouoo/ovoni-mods`、`publish-nuget.yml` 和 `production` 环境. GitHub 通过 OIDC 换取临时密钥
 
 - 版本取自该工作流的运行序号, 按 Tiller 的规则从 `1.0.0` 开始, `1.0.9` 后进位到 `1.1.0`. 新运行会占用序号, 失败或跳过可能留下空号
 - 两个包全部打包成功后先上传 `Ovoni.Common`, 再上传精确依赖其同版本的 `Ovoni.Options`. 若只成功上传一个包, 在原运行中选择 **Re-run failed jobs**, 沿用原版本并跳过已上传的包
