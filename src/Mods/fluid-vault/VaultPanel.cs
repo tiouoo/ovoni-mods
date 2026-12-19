@@ -8,6 +8,7 @@ namespace Ovoni.Mods.FluidVault
     [HarmonyPatch(typeof(PinnedResourcesPanel), "OnSpawn")]
     internal static class VaultPanelPatch
     {
+        [HarmonyPriority(Priority.Last)]
         private static void Postfix(PinnedResourcesPanel __instance)
         {
             Transform hud = __instance.transform.parent;
@@ -76,18 +77,14 @@ namespace Ovoni.Mods.FluidVault
             viewport.gameObject.AddComponent<RectMask2D>();
             vaultShade = viewport.gameObject.AddComponent<Image>();
             content = CreateRect("Entries", viewport, 0, 0, Width, 0);
-            scroll = viewport.gameObject.AddComponent<VaultScrollRect>();
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.content = content;
-            scroll.viewport = viewport;
-            scroll.inertia = false;
+            scroll = VaultScrollRect.Attach(viewport, content);
             thumb = CreateRect("ScrollPosition", viewport, Width - 5f, 0, 3f, 0);
             var bar = thumb.gameObject.AddComponent<Image>();
             bar.color = new Color32(211, 221, 242, 200);
             bar.raycastTarget = false;
             scroll.onValueChanged.AddListener(_ => PositionThumb());
-            InitializeSettings(resources, label);
+            InitializeResources(resources);
+            InitializeSettings(label);
         }
 
         protected override void OnSpawn()
@@ -213,6 +210,8 @@ namespace Ovoni.Mods.FluidVault
 
         private void LateUpdate()
         {
+            ResizeResources();
+            SaveShadeIfDue();
             // The panels above us can move without a resolution or inventory change.
             if (previousCount >= 0)
                 ResizeList();

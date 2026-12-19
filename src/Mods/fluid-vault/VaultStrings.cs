@@ -16,6 +16,19 @@ namespace Ovoni.Mods.FluidVault
             public static LocString VAULT_DISPLAY = Current.Text("Vault Display Settings", ("zh", "库存显示设置"));
             public static LocString VAULT_ROWS = Current.Text("Rows", ("zh", "显示行数"));
             public static LocString VAULT_AUTO = Current.Text("Auto", ("zh", "自动"));
+            public static LocString VAULT_LAYOUT = Current.Text("Compatibility", ("zh", "布局兼容"));
+            public static LocString VAULT_VANILLA = Current.Text("Auto (vanilla)", ("zh", "自动 (原版)"));
+            public static LocString VAULT_FAVORITE = Current.Text("Auto (Favorite Resources)", ("zh", "自动 (Favorite Resources)"));
+            public static LocString VAULT_MEASURE = Current.Text("Measure rows", ("zh", "按行测量"));
+            public static LocString VAULT_LAYOUT_HINT = Current.Text(
+                "Auto detects the resource layout. Try measuring rows if another mod changes the list height",
+                ("zh", "自动识别资源列表布局. 其他模组改变列表高度时, 可切换到按行测量"));
+            public static LocString VAULT_RED = Current.Text("Red", ("zh", "红色"));
+            public static LocString VAULT_GREEN = Current.Text("Green", ("zh", "绿色"));
+            public static LocString VAULT_BLUE = Current.Text("Blue", ("zh", "蓝色"));
+            public static LocString VAULT_GRAY = Current.Text("Grayscale", ("zh", "灰度"));
+            public static LocString VAULT_GRAY_HINT = Current.Text("Set all three channels together, from black to white", ("zh", "同步调整红绿蓝三色, 从纯黑到纯白"));
+            public static LocString VAULT_RESET = Current.Text("Reset shade", ("zh", "恢复默认遮罩"));
             public static LocString VAULT_VAULT_BG = Current.Text("Vault BG", ("zh", "库存背景"));
             public static LocString VAULT_RESOURCES_BG = Current.Text("Resource BG", ("zh", "资源背景"));
             public static LocString VAULT_OPACITY = Current.Text("Opacity", ("zh", "不透明度"));
