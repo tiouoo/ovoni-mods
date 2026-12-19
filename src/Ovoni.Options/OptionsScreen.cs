@@ -82,11 +82,11 @@ namespace Ovoni.Options
             panel.localScale = Vector3.one * scale;
         }
 
-        internal static void ShowOptions<T>(ModsScreen menu, LocText font, string title, List<Entry> entries,
-            bool requiresRestart, bool categoryTabs)
+        internal static void ShowOptions<T>(Transform parentCanvas, LocText font, string title, List<Entry> entries,
+            bool categoryTabs, ModsScreen restartMenu = null)
             where T : OvoniOptions<T>, new()
         {
-            var screen = CreateDialog(menu.transform.parent, font, title, out var panel);
+            var screen = CreateDialog(parentCanvas, font, title, out var panel);
             var inputs = new Dictionary<Entry, TMP_InputField>();
             var toggles = new Dictionary<Entry, Button>();
             var categories = entries.Select(entry => entry.Category).Distinct().ToList();
@@ -207,8 +207,8 @@ namespace Ovoni.Options
                 }
 
                 screen.Deactivate();
-                if (requiresRestart && changed)
-                    PromptRestart(menu, title);
+                if (restartMenu != null && changed)
+                    PromptRestart(restartMenu, title);
             }
 
             Fill(OvoniOptions<T>.Instance);

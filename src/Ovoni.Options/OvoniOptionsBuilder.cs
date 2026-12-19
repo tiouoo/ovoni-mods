@@ -51,12 +51,18 @@ namespace Ovoni.Options
             return this;
         }
 
+        public void Show(Transform parent, LocText font, string title, bool categoryTabs = false)
+        {
+            OptionsScreen.ShowOptions<T>(parent, font, title, entries, categoryTabs);
+        }
+
         public void Register(UserMod2 mod, bool requiresRestart = false, bool categoryTabs = false)
         {
             // Each mod compiles its own copy of this shared project.
             OptionsMenu.OwnerId = mod.mod.staticID;
             OptionsMenu.Open = (screen, font) =>
-                OptionsScreen.ShowOptions<T>(screen, font, mod.mod.title, entries, requiresRestart, categoryTabs);
+                OptionsScreen.ShowOptions<T>(screen.transform.parent, font, mod.mod.title, entries, categoryTabs,
+                    requiresRestart ? screen : null);
         }
     }
 
