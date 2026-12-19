@@ -17,6 +17,10 @@
 | 打包、发布或维护更新日志                   | [打包与发布](docs/agents/publishing.md)                                                                                |
 | 配置 IDE、维护文档或提交改动               | [贡献指南](CONTRIBUTING.md)                                                                                            |
 
+## README 下载链接
+
+在根 README 的模组列表新增条目时, 即使尚未发布, 也要同时添加 `[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/<模组目录>.zip)`. 按 [发布脚本](scripts/publish.ps1) 核对仓库、标签和附件名, 其中 `<模组目录>` 取自 `src/Mods/` 下的实际目录名. 已发布的附件可对照 GitHub Release 的 `browser_download_url` 验证
+
 ## 交付
 
 按[提交前验证](CONTRIBUTING.md#提交前验证)检查改动. 列出已执行的命令和结果, 说明未执行的检查及原因
