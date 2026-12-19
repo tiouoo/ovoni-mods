@@ -15,7 +15,7 @@
 
 保留各模组的 `staticID`、源码 `ModId` 和程序集名。游戏从两种安装来源的 `mod.yaml` 读取同一标识。Steam 单独分配数字条目 ID（`PublishedFileId`），保存在 [steam-hashes.json](../steam-hashes.json)。不要把 README、版权说明或冲突检测中提到的其他作者的 ID 填进来。
 
-使用 Windows x64、PowerShell 7.3 以上、.NET SDK 和[本机游戏目录](build.md#准备环境)。脚本调用游戏自带的 [Steamworks ISteamUGC](https://partner.steamgames.com/doc/api/ISteamUGC)，实际提交时请登录拥有《缺氧》的 Steam 客户端，确认当前账号就是要使用的作者账号。无需传入密码或安装 SteamCMD。可以用 `-GameDir` 覆盖 `ONI_GAME_DIR`。
+使用 Windows x64、PowerShell 7.3 以上和 .NET SDK。按[构建说明](build.md#准备环境)在仓库根目录的 `.env` 中配置游戏目录，单次运行可用 `-GameDir` 覆盖。脚本调用游戏自带的 [Steamworks ISteamUGC](https://partner.steamgames.com/doc/api/ISteamUGC)，实际提交时请登录拥有《缺氧》的 Steam 客户端，确认当前账号就是要使用的作者账号。无需传入密码或安装 SteamCMD。
 
 ### 首次上传
 
@@ -128,7 +128,7 @@ $buildTime = [DateTimeOffset]::UtcNow
 ./scripts/publish.ps1
 ```
 
-若需沿用预览时的版本号, 将上面的命令替换为 `./scripts/publish.ps1 -BuildTime $buildTime`. 可用 `-GameDir` 替代 `ONI_GAME_DIR`
+若需沿用预览时的版本号, 将上面的命令替换为 `./scripts/publish.ps1 -BuildTime $buildTime`。本机发布与构建共用根目录的 `.env`，可用 `-GameDir` 临时覆盖[游戏目录](build.md#准备环境)。
 
 ## GitHub Actions
 

@@ -10,11 +10,23 @@
 # 列出可构建的模组, 此命令无需设置游戏目录
 ./scripts/build.ps1 -List
 
-# 将示例路径替换为本机安装目录
-$env:ONI_GAME_DIR = 'D:/SteamLibrary/steamapps/common/OxygenNotIncluded'
+# 首次配置时复制模板，已有 .env 时跳过
+if (!(Test-Path -LiteralPath ./.env)) { Copy-Item ./.env.example ./.env }
 ```
 
-也可以用 `-GameDir` 为单次构建指定目录, 优先于环境变量. IDE 配置见[贡献指南](../../CONTRIBUTING.md#配置开发环境)
+在仓库根目录的 `.env` 中填写游戏安装目录的绝对路径。参考 [.env.example](../../.env.example)，路径包含空格时也可以直接用双引号包住。反斜杠无需转义。
+
+```dotenv
+ONI_GAME_DIR="D:\SteamLibrary\steamapps\common\OxygenNotIncluded"
+```
+
+[常用命令](../../.command)、IDE、测试项目、GitHub 和 Steam 本机发布脚本共用这份配置。读取顺序如下。
+
+1. 单次运行传入的 `-GameDir`，直接构建模组项目时可传 `-p:ONIGameDir=...`。
+2. 仓库根目录 `.env` 中的 `ONI_GAME_DIR`。
+3. 当前进程继承的环境变量 `ONI_GAME_DIR`，GitHub Actions 沿用这种方式。
+
+`.env` 由 Git 忽略，只读取 `ONI_GAME_DIR`，不会修改系统环境变量。每个文件只写一条游戏目录配置，注释单独成行。IDE 配置见[贡献指南](../../CONTRIBUTING.md#配置开发环境)。
 
 ## 构建模组
 
