@@ -28,8 +28,9 @@ namespace Ovoni.Options
         {
             PropertyInfo member = typeof(T).GetProperty(property);
             var range = member?.GetCustomAttribute<OptionAttribute>();
-            if (range == null || member.PropertyType != typeof(int) || !member.CanRead || !member.CanWrite)
-                throw new ArgumentException("Expected a writable integer [Option] property", nameof(property));
+            if (member == null || !member.CanRead || !member.CanWrite ||
+                (member.PropertyType != typeof(bool) && (member.PropertyType != typeof(int) || range == null)))
+                throw new ArgumentException("Expected a writable boolean or integer [Option] property", nameof(property));
 
             entries.Add(new OptionsScreen.Entry
             {
@@ -38,11 +39,12 @@ namespace Ovoni.Options
             return this;
         }
 
-        public void Register(UserMod2 mod, bool requiresRestart = false)
+        public void Register(UserMod2 mod, bool requiresRestart = false, bool categoryTabs = false)
         {
             // Each mod compiles its own copy of this shared project.
             OptionsMenu.OwnerId = mod.mod.staticID;
-            OptionsMenu.Open = (screen, font) => OptionsScreen.ShowOptions<T>(screen, font, mod.mod.title, entries, requiresRestart);
+            OptionsMenu.Open = (screen, font) =>
+                OptionsScreen.ShowOptions<T>(screen, font, mod.mod.title, entries, requiresRestart, categoryTabs);
         }
     }
 
