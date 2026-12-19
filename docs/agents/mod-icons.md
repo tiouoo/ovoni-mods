@@ -8,7 +8,7 @@
 
 | 文件 | 用途 | 规格 |
 | --- | --- | --- |
-| [artwork/better-wires.svg](../../artwork/better-wires.svg) | 可编辑的主体原画 | 256 × 256，透明底，自包含路径 |
+| [assets/better-wires.svg](../../assets/better-wires.svg) | 可编辑的主体原画 | 256 × 256，透明底，自包含路径 |
 | [icon.png](../../src/Mods/better-wires/icon.png) | 仓库列表和透明素材 | 128 × 128，RGBA，无背景、无投影 |
 | [preview.png](../../src/Mods/better-wires/preview.png) | 上传 Steam 创意工坊时选择的预览图 | 512 × 512，RGB，背景铺满正方形 |
 
@@ -33,7 +33,7 @@
 | 金属和结构件 | `#9FA4B5` | `#58546F` |
 | 高光和纸张 | `#FFFDF0` | `#FFF4D4` |
 
-每枚优先选一组主色、一组动作色，其余用金属和纸张色。共用背景 [sky.svg](../../artwork/sky.svg) 提供紫灰星空、斜切色带、放射形底纹和印刷网点。脚本把背景中的 `#00ffff` 替换为原画的 `data-accent`，只给封面加向下的硬投影。选强调色时检查它与主体轮廓的对比度。
+每枚优先选一组主色、一组动作色，其余用金属和纸张色。共用背景 [sky.svg](../../assets/sky.svg) 提供紫灰星空、斜切色带、放射形底纹和印刷网点。脚本把背景中的 `#00ffff` 替换为原画的 `data-accent`，只给封面加向下的硬投影。选强调色时检查它与主体轮廓的对比度。
 
 ## 生成下一枚图标
 
@@ -43,22 +43,22 @@
 
 | 模组与源图 | 画面 | 背景强调色 |
 | --- | --- | --- |
-| [电线增容](../../artwork/better-wires.svg) | 弯曲的红色粗电缆和金属接头，中央一枚夸张的黄色闪电 | `#FFAD52` |
-| [相机缩放](../../artwork/camera-zoom.svg) | 圆形放大镜里有一颗分层小行星，镜外用加减符号表示双向缩放 | `#7CD7E5` |
-| [方向可调自动清扫器](../../artwork/directional-transfer-arm.svg) | 带转轴的黄色机械臂，左侧和下方各有一枚双向箭头 | `#91E4BE` |
-| [异空间仓库](../../artwork/dimensional-vault.svg) | 橙色存储终端上方有空间涡旋，蓝色方块正在穿过入口 | `#C09AE7` |
-| [喷泉压裂增强版](../../artwork/geyser-cracking.svg) | 裂开的岩层向上喷出蓝色水柱，底部露出黄色硫磺 | `#FF9D77` |
-| [通知管理](../../artwork/notification-control.svg) | 黄铜警铃还在晃动，前方压一条珊瑚红静音斜杠 | `#F191A9` |
-| [配方库存控制](../../artwork/recipe-stock-control.svg) | 三块金属锭叠在红黄绿分区的指针表前，表现库存阈值 | `#86D6B1` |
-| [研究队列](../../artwork/research-queue.svg) | 冒泡的绿色烧瓶叠在多张研究单上，右侧有连续箭头 | `#8CBDE5` |
-| [太空服自动补给](../../artwork/suit-restock.svg) | 带蓝色面罩的空太空服，薄荷绿回转箭头指向胸前 | `#95DDB6` |
-| [清扫纸箱](../../artwork/sweep-box.svg) | 打开的瓦楞纸箱里露出矿石，粗箭头朝箱内落下 | `#FFBC78` |
-| [清扫预设](../../artwork/sweep-presets.svg) | 勾选过的夹板清单前斜放一把硬毛扫帚 | `#BB9AE6` |
-| [大力擦拭](../../artwork/unlimited-mop.svg) | 红色拖把头压进积水，浅色拖布两侧溅起水滴 | `#7CD7E5` |
+| [电线增容](../../assets/better-wires.svg) | 弯曲的红色粗电缆和金属接头，中央一枚夸张的黄色闪电 | `#FFAD52` |
+| [相机缩放](../../assets/camera-zoom.svg) | 圆形放大镜里有一颗分层小行星，镜外用加减符号表示双向缩放 | `#7CD7E5` |
+| [方向可调自动清扫器](../../assets/directional-transfer-arm.svg) | 带转轴的黄色机械臂，左侧和下方各有一枚双向箭头 | `#91E4BE` |
+| [异空间仓库](../../assets/dimensional-vault.svg) | 橙色存储终端上方有空间涡旋，蓝色方块正在穿过入口 | `#C09AE7` |
+| [喷泉压裂增强版](../../assets/geyser-cracking.svg) | 裂开的岩层向上喷出蓝色水柱，底部露出黄色硫磺 | `#FF9D77` |
+| [通知管理](../../assets/notification-control.svg) | 黄铜警铃还在晃动，前方压一条珊瑚红静音斜杠 | `#F191A9` |
+| [配方库存控制](../../assets/recipe-stock-control.svg) | 三块金属锭叠在红黄绿分区的指针表前，表现库存阈值 | `#86D6B1` |
+| [研究队列](../../assets/research-queue.svg) | 冒泡的绿色烧瓶叠在多张研究单上，右侧有连续箭头 | `#8CBDE5` |
+| [太空服自动补给](../../assets/suit-restock.svg) | 带蓝色面罩的空太空服，薄荷绿回转箭头指向胸前 | `#95DDB6` |
+| [清扫纸箱](../../assets/sweep-box.svg) | 打开的瓦楞纸箱里露出矿石，粗箭头朝箱内落下 | `#FFBC78` |
+| [清扫预设](../../assets/sweep-presets.svg) | 勾选过的夹板清单前斜放一把硬毛扫帚 | `#BB9AE6` |
+| [大力擦拭](../../assets/unlimited-mop.svg) | 红色拖把头压进积水，浅色拖布两侧溅起水滴 | `#7CD7E5` |
 
 ### 源图和导出
 
-在 [artwork](../../artwork/) 中创建 `<模组目录>.svg`。沿用下面的根节点，替换标题、强调色并在标题后绘制路径。宽高和坐标系必须与共用背景一致。
+在 [assets](../../assets/) 中创建 `<模组目录>.svg`。沿用下面的根节点，替换标题、强调色并在标题后绘制路径。宽高和坐标系必须与共用背景一致。
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
@@ -67,14 +67,14 @@
 </svg>
 ```
 
-在仓库根目录使用 Node.js 22 或更新的 LTS 版本和 npm。首次使用先安装图像处理依赖，然后运行[导出脚本](../../artwork/render.cjs)。
+在仓库根目录使用 Node.js 22 或更新的 LTS 版本和 npm。首次使用先安装图像处理依赖，然后运行[导出脚本](../../assets/render.cjs)。
 
 ```powershell
-npm install --prefix artwork --no-save --no-package-lock --ignore-scripts sharp@0.34.5
-node artwork/render.cjs better-wires
+npm install --prefix assets --no-save --no-package-lock --ignore-scripts sharp@0.34.5
+node assets/render.cjs better-wires
 ```
 
-将 `better-wires` 换成目标模组目录名。可同时传入多个目录名。修改共用背景后运行 `node artwork/render.cjs` 重绘全部模组。脚本以四倍尺寸渲染再缩小，会覆盖所选模组的两张 PNG，后续修改请编辑 SVG。
+将 `better-wires` 换成目标模组目录名。可同时传入多个目录名。修改共用背景后运行 `node assets/render.cjs` 重绘全部模组。脚本以四倍尺寸渲染再缩小，会覆盖所选模组的两张 PNG，后续修改请编辑 SVG。
 
 ### 验收
 
