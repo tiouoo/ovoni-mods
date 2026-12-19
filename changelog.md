@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.7.14.18
+
+基准提交 [3e4e339](https://github.com/tiouoo/ovoni-mods/commit/3e4e339dda881240575aa5669960c08d3f77b9f6)
+
+- refactor(notification-control): 优化通知选项构建逻辑，增强可读性和可维护性 ([3e4e339](https://github.com/tiouoo/ovoni-mods/commit/3e4e339dda881240575aa5669960c08d3f77b9f6))
+- feat(options): 添加开关功能支持自定义标签和提示文本 ([a22f5a0](https://github.com/tiouoo/ovoni-mods/commit/a22f5a0876a0ddad7ba88c5603fa640aedf6e239))
+
 ### v0.7.14.3
 
 基准提交 [a408639](https://github.com/tiouoo/ovoni-mods/commit/a4086396348a4dee89f1ff5c974bd536b24f6ef6)
