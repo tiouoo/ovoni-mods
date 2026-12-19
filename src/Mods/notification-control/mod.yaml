@@ -1,0 +1,8 @@
+title: "Ovoni 通知管理 (Notification Control)"
+description: "按对象隐藏当前或后续通知, 管理状态图标、研究提醒和全局通知 / Hide current or future alerts per object and manage status icons, research alerts and global notifications"
+staticID: "OvoniNotificationControl"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261219
+APIVersion: 2
