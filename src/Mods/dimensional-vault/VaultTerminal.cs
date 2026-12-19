@@ -1,0 +1,464 @@
+﻿using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
+using static Ovoni.Mods.DimensionalVault.VaultUI;
+
+namespace Ovoni.Mods.DimensionalVault
+{
+    public sealed class VaultTerminal : KModalScreen
+    {
+        private readonly VaultOptions options = VaultOptions.Instance;
+        private int columns, cellWidth, cellHeight;
+        private bool HasStats => solid == null || solid.Output;
+        private readonly List<VaultEntry> entries = new List<VaultEntry>();
+        private readonly List<VaultEntry> visible = new List<VaultEntry>();
+        private readonly List<Tile> tiles = new List<Tile>();
+        private readonly List<Image> tabs = new List<Image>();
+        private readonly List<Image> sorts = new List<Image>();
+        private RectTransform panel, grid, editor;
+        private TMP_InputField search, amount;
+        private TextMeshProUGUI direction, empty, count, selection, unit, state;
+        private VaultInventory vault;
+        private VaultSolidPort solid;
+        private VaultPort pipe;
+        private VaultGenerator power;
+        private VaultEntry chosen;
+        private VaultSort sort;
+        private int category;
+        private string query = "";
+        private bool descending = true;
+        private bool repeat;
+        private Image mode;
+        private RectTransform stop;
+        private bool Overview => pipe == null && solid == null && power == null;
+
+        internal static void Open(GameObject target = null)
+        {
+            var parent = GameScreenManager.Instance.ssOverlayCanvas.transform;
+            var root = Box(parent, "DimensionalVaultTerminal", 0, 0, 0, 0);
+            root.pivot = Vector2.one * 0.5f;
+            root.anchorMin = Vector2.zero;
+            root.anchorMax = Vector2.one;
+            var screen = root.gameObject.AddComponent<VaultTerminal>();
+            screen.vault = SaveGame.Instance.GetComponent<VaultInventory>();
+            if (target != null)
+            {
+                screen.solid = target.GetComponent<VaultSolidPort>();
+                screen.pipe = target.GetComponent<VaultPort>();
+                screen.power = target.GetComponent<VaultGenerator>();
+            }
+            screen.Build(target == null ? Text.VAULT_TITLE.ToString() : target.GetComponent<KSelectable>().GetName());
+        }
+
+        private void Build(string title)
+        {
+            if (Overview)
+            {
+                sort = vault.Sort;
+                descending = vault.Descending;
+            }
+            var background = transform.Find("background");
+            if (background != null)
+                background.GetComponent<Image>().color = new Color(0, 0, 0, options.Dimmer / 100f);
+            int width = power == null ? options.WindowWidth : 410;
+            int height = power == null ? options.WindowHeight : 176;
+            panel = Box(transform, "Window", 0, 0, width, height);
+            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * 0.5f;
+            Paint(panel, Ink);
+            Fit();
+            Paint(Box(panel, "Bar", 0, 0, width, 52), new Color32(49, 55, 74, 255));
+            Paint(Box(panel, "Accent", 0, 0, 6, 52), Accent);
+            Label(panel, title, 16, 6, power == null ? 226 : width - 90, 40, 21, true);
+            Button(panel, "Close", "×", width - 47, 9, 34, 34, Deactivate, true);
+            if (power != null)
+            {
+                Label(panel, Text.MAX_POWER, 20, 62, 180, 34, 16, true);
+                amount = Field(panel, "Watts", "", 212, 62, 178, true);
+                amount.text = power.Limit.ToString();
+                Button(panel, "Auto", Text.AUTO_POWER, 20, 117, 174, 36, () =>
+                {
+                    power.Limit = VaultGenerator.MaxWatts;
+                    Deactivate();
+                });
+                Button(panel, "Apply", Text.APPLY, 212, 117, 178, 36, () =>
+                {
+                    if (int.TryParse(amount.text, out int watts) && watts >= 0 && watts <= VaultGenerator.MaxWatts)
+                    {
+                        power.Limit = watts;
+                        Deactivate();
+                    }
+                    else
+                        amount.text = power.Limit.ToString();
+                }, true);
+                return;
+            }
+
+            search = Field(panel, "Search", Text.SEARCH, 250, 9, width - 643, false);
+            search.onValueChanged.AddListener(value =>
+            {
+                query = value.Trim().ToLowerInvariant().Replace(" ", "").Replace("ü", "v");
+                Refresh();
+            });
+            Button(panel, "ClearSearch", "×", width - 392, 9, 30, 34, () => search.text = "");
+            var labels = new[] { Text.SORT_QTY, Text.SORT_NAME, Text.SORT_TYPE };
+            for (int i = 0; i < labels.Length; i++)
+            {
+                var key = (VaultSort)i;
+                sorts.Add(Button(panel, "Sort" + key, labels[i], width - 343 + i * 69, 9, 65, 34, () =>
+                {
+                    if (sort == key)
+                        descending = !descending;
+                    else
+                        sort = key;
+                    Refresh();
+                }).GetComponent<Image>());
+            }
+            direction = Button(panel, "Direction", "", width - 134, 9, 72, 34, () =>
+            {
+                descending = !descending;
+                Refresh();
+            }).GetComponentInChildren<TextMeshProUGUI>();
+
+            var filters = Overview ? new[] { Text.VAULT_ALL, Text.POWER, Text.SOLID, Text.VAULT_LIQUID,
+                Text.VAULT_GAS, Text.PINNED, Text.AVAILABLE } :
+                new[] { Text.VAULT_ALL, Text.CONFIGURED, Text.AVAILABLE };
+            for (int i = 0; i < filters.Length; i++)
+            {
+                int index = i;
+                tabs.Add(Button(panel, "Tab" + index, filters[i], 10 + i * 94, 59, 89, 32, () =>
+                {
+                    category = index;
+                    Refresh();
+                }).GetComponent<Image>());
+            }
+            count = Label(panel, "", width - 94, 59, 82, 32);
+            if (solid != null && solid.Output)
+            {
+                Button(panel, "All", Text.ALL_ON, width - 337, 59, 108, 32, () => { solid.SelectAll(true); Refresh(); });
+                Button(panel, "None", Text.ALL_OFF, width - 222, 59, 108, 32, () => { solid.SelectAll(false); Refresh(); });
+            }
+            if (pipe != null)
+                Button(panel, "Reset", pipe.Output ? Text.VAULT_CLEAR : Text.VAULT_ALL, width - 248, 59, 134, 32, () =>
+                {
+                    pipe.Selected = GameTags.Void;
+                    Deactivate();
+                });
+
+            int viewHeight = height - 106 - (solid != null ? 82 : 0);
+            int viewWidth = width - 20;
+            columns = (viewWidth - 6 + options.Gap) / (options.TileWidth + options.Gap);
+            cellWidth = (viewWidth - 6 + options.Gap) / columns;
+            cellHeight = options.IconSize + options.AmountSize + 11 + options.Gap +
+                (options.ShowName ? 19 : 0) + (HasStats && options.ShowTemp ? 17 : 0) +
+                (HasStats && options.ShowGerms ? 17 : 0);
+            var view = Box(panel, "View", 10, 98, viewWidth, viewHeight);
+            Paint(view, Color.clear);
+            view.gameObject.AddComponent<RectMask2D>();
+            grid = Box(view, "Grid", 0, 0, viewWidth, 0);
+            var scroll = VaultScrollRect.Attach(view, grid);
+            var bar = Box(view, "Scroll", viewWidth - 4, 0, 4, 0);
+            Paint(bar, Muted).raycastTarget = false;
+            scroll.onValueChanged.AddListener(pos =>
+                bar.anchoredPosition = Vector2.down * (1 - pos.y) * (viewHeight - bar.sizeDelta.y));
+            empty = Label(view, Text.VAULT_EMPTY, 0, 0, viewWidth, viewHeight, 17);
+            empty.color = Muted;
+            if (solid != null)
+                BuildEditor();
+
+            if (solid != null && solid.Output)
+                solid.Account();
+            foreach (var entry in vault.GetEntries(true))
+                if (Overview || (pipe != null && entry.Kind == pipe.Kind) ||
+                    (solid != null && entry.Kind == VaultKind.Solid))
+                    entries.Add(solid != null && !solid.Output ? new VaultEntry(entry.Tag, entry.Kind) : entry);
+            if (solid != null || (pipe != null && !pipe.Output))
+                AddDiscovered();
+            Refresh();
+        }
+
+        private void AddDiscovered()
+        {
+            var seen = new HashSet<Tag>();
+            foreach (var entry in entries)
+                seen.Add(entry.Tag);
+            foreach (var tag in DiscoveredResources.Instance.GetDiscovered())
+            {
+                if (!seen.Add(tag))
+                    continue;
+                if (pipe != null)
+                {
+                    var element = ElementLoader.GetElement(tag);
+                    if (element == null || element.disabled ||
+                        !(pipe.Kind == VaultKind.Gas ? element.IsGas : element.IsLiquid))
+                        continue;
+                }
+                else
+                {
+                    if (!VaultSolidPort.IsSolidItem(tag))
+                        continue;
+                }
+                var entry = new VaultEntry(tag, pipe == null ? VaultKind.Solid : pipe.Kind);
+                entry.Finish();
+                entries.Add(entry);
+            }
+            if (solid != null && !solid.Output)
+                foreach (var entry in entries)
+                {
+                    entry.Reset();
+                    entry.Add(solid.Available(entry.Tag), 0, 0, 0, "");
+                    entry.Finish();
+                }
+        }
+
+        private void Fit()
+        {
+            var root = (RectTransform)transform;
+            panel.localScale = Vector3.one * Mathf.Min(1f, (root.rect.width - 20) / panel.sizeDelta.x,
+                (root.rect.height - 20) / panel.sizeDelta.y);
+        }
+
+        private void LateUpdate()
+        {
+            if (panel != null)
+                Fit();
+        }
+
+        private bool IsMarked(VaultEntry entry) => Overview ? vault.Pins.Contains(entry.Key) :
+            pipe != null ? pipe.Selected == entry.Tag : solid.Allows(entry.Tag);
+
+        private bool Include(VaultEntry entry)
+        {
+            if (!entry.Matches(query))
+                return false;
+            if (category == 0)
+                return true;
+            if (category == tabs.Count - 1)
+                return entry.Quantity > 0;
+            if (category == tabs.Count - 2)
+                return IsMarked(entry);
+            return (int)entry.Kind == category - 1;
+        }
+
+        private void Refresh(bool reset = true)
+        {
+            for (int i = 0; i < tabs.Count; i++)
+                tabs[i].color = i == category ? Selected : Slate;
+            for (int i = 0; i < sorts.Count; i++)
+                sorts[i].color = i == (int)sort ? Selected : Slate;
+            if (Overview)
+            {
+                vault.Sort = sort;
+                vault.Descending = descending;
+            }
+            direction.text = descending ? Text.DESC : Text.ASC;
+            visible.Clear();
+            foreach (var entry in entries)
+                if (Include(entry))
+                    visible.Add(entry);
+            visible.Sort((a, b) => VaultEntry.Compare(a, b, sort, descending));
+            count.text = visible.Count + " / " + entries.Count;
+            empty.gameObject.SetActive(visible.Count == 0);
+            int lines = (visible.Count + columns - 1) / columns;
+            grid.sizeDelta = new Vector2(grid.sizeDelta.x, Mathf.Max(0, lines * cellHeight - options.Gap));
+            var bar = (RectTransform)grid.parent.Find("Scroll");
+            float height = ((RectTransform)grid.parent).rect.height;
+            bar.sizeDelta = new Vector2(4, grid.sizeDelta.y > height ? height * height / grid.sizeDelta.y : 0);
+            if (reset)
+                grid.anchoredPosition = Vector2.zero;
+            else
+                grid.anchoredPosition = Vector2.up * Mathf.Clamp(grid.anchoredPosition.y, 0, Mathf.Max(0, grid.sizeDelta.y - height));
+            bar.anchoredPosition = Vector2.down * grid.anchoredPosition.y * height / Mathf.Max(height, grid.sizeDelta.y);
+            for (int i = 0; i < visible.Count; i++)
+            {
+                if (tiles.Count <= i)
+                    tiles.Add(new Tile(this, i));
+                tiles[i].Show(visible[i], IsMarked(visible[i]), chosen == visible[i]);
+            }
+            for (int i = visible.Count; i < tiles.Count; i++)
+                tiles[i].Root.gameObject.SetActive(false);
+            if (solid != null && chosen != null)
+                UpdateEditor();
+        }
+
+        private void Pick(VaultEntry entry)
+        {
+            if (pipe != null)
+            {
+                pipe.Selected = entry.Tag;
+                Deactivate();
+                return;
+            }
+            if (solid != null)
+            {
+                chosen = entry;
+                var rule = solid.Rule(entry.Tag);
+                repeat = rule?.Repeat ?? false;
+                amount.text = rule != null && rule.Batch > 0 ? rule.Batch.ToString("0.###") : "";
+                editor.gameObject.SetActive(true);
+            }
+            else
+            {
+                if (!vault.Pins.Remove(entry.Key))
+                    vault.Pins.Add(entry.Key);
+                var hud = PinnedResourcesPanel.Instance.transform.parent.parent;
+                hud.GetComponentInChildren<VaultPanel>(true)?.Render1000ms(0);
+            }
+            Refresh(false);
+        }
+
+        private void BuildEditor()
+        {
+            int offset = (options.WindowWidth - 872) / 2;
+            editor = Box(panel, "Editor", 0, options.WindowHeight - 82, options.WindowWidth, 82);
+            Paint(editor, new Color32(49, 55, 74, 255));
+            selection = Label(editor, "", 18, 8, 202, 32, 17, true);
+            state = Label(editor, "", 18, 40, 206, 28, 14, true);
+            state.color = Gold;
+            amount = Field(editor, "Amount", Text.QTY, 234, 23, 106, true);
+            unit = Label(editor, "", 342, 23, 50, 34);
+            if (solid.Output)
+            {
+                Button(editor, "Unlimited", Text.FREE, 402, 23, 106, 34, () => Save(true, -1));
+                Button(editor, "Limit", Text.LIMIT, 516, 23, 106, 34, () => Submit(false), true);
+                Button(editor, "Add", Text.PLUS, 630, 23, 106, 34, () => Submit(true));
+            }
+            else
+            {
+                mode = Button(editor, "Mode", "", 402, 23, 150, 34, () =>
+                {
+                    repeat = !repeat;
+                    UpdateEditor();
+                }).GetComponent<Image>();
+                Button(editor, "Order", Text.ORDER, 562, 23, 174, 34, () => Submit(false), true);
+            }
+            stop = Button(editor, "Stop", Text.STOP, 744, 23, 110, 34, () =>
+                Save(false, solid.Rule(chosen.Tag)?.Left ?? -1));
+            foreach (RectTransform control in editor)
+                control.anchoredPosition += Vector2.right * offset;
+            editor.gameObject.SetActive(false);
+        }
+
+        private void UpdateEditor()
+        {
+            var rule = solid.Rule(chosen.Tag);
+            selection.text = chosen.Name;
+            unit.text = chosen.Countable ? Text.UNIT : Text.KG;
+            bool on = solid.Allows(chosen.Tag);
+            stop.GetComponent<Button>().interactable = on;
+            state.text = !on ? Text.VAULT_IDLE.ToString() :
+                rule == null || rule.Left < 0 ? Text.FREE.ToString() :
+                string.Format(Text.LEFT, chosen.Format(rule.Left));
+            if (mode != null)
+            {
+                mode.color = repeat ? Selected : Slate;
+                mode.GetComponentInChildren<TextMeshProUGUI>().text = repeat ? Text.REPEAT : Text.ONCE;
+                if (!on)
+                    state.text = string.Format(Text.LOCAL, chosen.Amount);
+                else if (rule.Fetch == null && chosen.Quantity < rule.Left)
+                    state.text += "  " + Text.WAIT;
+            }
+        }
+
+        private void Submit(bool add)
+        {
+            float perUnit = FetchChore.GetMassPerUnit(chosen.Tag);
+            if (!float.TryParse(amount.text, out float n) || !(n > 0) || float.IsInfinity(n) ||
+                ((chosen.Countable || perUnit != 1f) && n != Mathf.Floor(n)) ||
+                n * perUnit < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
+            {
+                state.text = Text.INVALID;
+                return;
+            }
+            if (add)
+            {
+                solid.Account();
+                n += Mathf.Max(0, solid.Rule(chosen.Tag)?.Left ?? 0);
+            }
+            Save(true, n);
+        }
+
+        private void Save(bool enabled, float value)
+        {
+            solid.Configure(chosen.Tag, enabled, value, repeat);
+            Refresh(false);
+        }
+
+        private sealed class Tile
+        {
+            internal readonly RectTransform Root;
+            private readonly Image badge, icon, frame;
+            private readonly TextMeshProUGUI name, value, temperature, germs;
+            private VaultEntry current;
+            private readonly VaultTerminal screen;
+
+            internal Tile(VaultTerminal screen, int i)
+            {
+                this.screen = screen;
+                var prefs = screen.options;
+                int width = screen.cellWidth - prefs.Gap;
+                Root = Button(screen.grid, "Item" + i, null, i % screen.columns * screen.cellWidth,
+                    i / screen.columns * screen.cellHeight, width, screen.cellHeight - prefs.Gap,
+                    () => screen.Pick(current));
+                frame = Root.GetComponent<Image>();
+                badge = Paint(Box(Root, "Marker", 4, 4, 9, 4), Gold);
+                Paint(Box(badge.transform, "Stem", 3, 4, 3, 6), Gold).raycastTarget = false;
+                int size = prefs.IconSize;
+                icon = Paint(Box(Root, "Icon", (width - size) / 2, 4, size, size), Color.white);
+                icon.preserveAspect = true;
+                int y = size + 4;
+                TextMeshProUGUI Line(int height, int font)
+                {
+                    var label = Label(Root, "", 2, y, width - 4, height, font);
+                    y += height;
+                    return label;
+                }
+                if (prefs.ShowName)
+                    name = Line(19, 14);
+                value = Line(prefs.AmountSize + 5, prefs.AmountSize);
+                if (screen.HasStats && prefs.ShowTemp)
+                    temperature = Line(17, 13);
+                if (screen.HasStats && prefs.ShowGerms)
+                    germs = Line(17, 13);
+                VaultEntry.AttachTooltip(Root.gameObject, Tooltip);
+            }
+
+            private string Tooltip()
+            {
+                string text = screen.HasStats ? current.Tooltip() :
+                    current.Name + "\n" + string.Format(Text.LOCAL, current.Amount);
+                if (screen.Overview)
+                    return text + "\n" + (screen.IsMarked(current) ? Text.UNPIN : Text.PIN);
+                if (screen.solid == null || !screen.IsMarked(current))
+                    return text;
+                var rule = screen.solid.Rule(current.Tag);
+                if (rule == null || rule.Left < 0)
+                    return text + "\n" + Text.FREE;
+                if (!screen.solid.Output)
+                    text += "\n" + (rule.Repeat ? Text.REPEAT : Text.ONCE);
+                return text + "\n" + string.Format(Text.LEFT, current.Format(rule.Left));
+            }
+
+            internal void Show(VaultEntry entry, bool marked, bool focused)
+            {
+                Root.gameObject.SetActive(true);
+                current = entry;
+                var sprite = Def.GetUISprite(entry.Tag);
+                icon.sprite = sprite.first;
+                icon.color = sprite.second;
+                if (name != null)
+                    name.text = entry.Name;
+                value.text = entry.Amount;
+                value.color = entry.Quantity > 0 ? Gold : Muted;
+                if (temperature != null)
+                    temperature.text = entry.Stats;
+                if (germs != null)
+                    germs.text = entry.GermCount;
+                badge.gameObject.SetActive(marked);
+                frame.color = focused ? Accent : marked ? Selected : Slate;
+            }
+        }
+    }
+}

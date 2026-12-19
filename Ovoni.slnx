@@ -5,7 +5,7 @@
     <Project Path="src\Mods\better-wires\BetterWires.csproj" />
     <Project Path="src\Mods\camera-zoom\CameraZoom.csproj" />
     <Project Path="src\Mods\directional-transfer-arm\DirectionalTransferArm.csproj" />
-    <Project Path="src\Mods\fluid-vault\FluidVault.csproj" />
+    <Project Path="src\Mods\dimensional-vault\DimensionalVault.csproj" />
     <Project Path="src\Mods\geyser-cracking\GeyserCracking.csproj" />
     <Project Path="src\Mods\notification-control\NotificationControl.csproj" />
     <Project Path="src\Mods\recipe-stock-control\RecipeStockControl.csproj" />

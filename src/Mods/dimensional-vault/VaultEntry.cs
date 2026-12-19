@@ -1,0 +1,288 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using KSerialization;
+using UnityEngine;
+using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
+
+namespace Ovoni.Mods.DimensionalVault
+{
+    internal enum VaultKind { Energy, Solid, Liquid, Gas }
+    internal enum VaultSort { Amount, Name, Type }
+
+    public sealed partial class VaultInventory
+    {
+        [Serialize] internal VaultSort Sort;
+        [Serialize] internal bool Descending = true;
+        [Serialize] internal List<string> Pins = new List<string>();
+        [Serialize] private List<Tag> seenSolids = new List<Tag>();
+        private readonly List<VaultEntry> entries = new List<VaultEntry>();
+        private readonly Dictionary<Tag, VaultEntry> solidEntries = new Dictionary<Tag, VaultEntry>();
+        private readonly Dictionary<int, VaultEntry> fluids = new Dictionary<int, VaultEntry>();
+        private readonly VaultEntry power = new VaultEntry();
+        private float refreshAfter;
+
+        internal List<VaultEntry> GetEntries(bool force = false)
+        {
+            float now = Time.unscaledTime;
+            if (!force && entries.Count != 0 && now < refreshAfter)
+                return entries;
+            refreshAfter = now + 0.8f;
+            if (entries.Count == 0)
+            {
+                entries.Add(power);
+                foreach (var tag in seenSolids)
+                    if (Assets.TryGetPrefab(tag) != null)
+                        SolidEntry(tag);
+            }
+            power.UpdatePower(Joules);
+            foreach (var pair in stocks)
+            {
+                if (pair.Value.Batches.Count == 0)
+                    continue;
+                if (!fluids.TryGetValue(pair.Key, out var entry))
+                {
+                    var element = ElementLoader.FindElementByHash((SimHashes)pair.Key);
+                    if (element == null || element.disabled || (!element.IsLiquid && !element.IsGas))
+                        continue;
+                    entry = new VaultEntry(element.tag, element.IsGas ? VaultKind.Gas : VaultKind.Liquid);
+                    fluids.Add(pair.Key, entry);
+                    entries.Add(entry);
+                }
+                entry.Reset();
+                foreach (var batch in pair.Value.Batches)
+                    if (batch.Mass > 0)
+                        entry.Add(batch.Mass, batch.Mass, batch.Temperature, batch.Germs, batch.Disease);
+                entry.Finish();
+            }
+            foreach (var entry in solidEntries.Values)
+                entry.Reset();
+            Count(Reserve);
+            foreach (var port in Ports)
+                if (port.Output)
+                    Count(port.Store);
+            foreach (var entry in solidEntries.Values)
+                entry.Finish();
+            return entries;
+        }
+
+        internal void NoticeSolid(Tag tag)
+        {
+            if (!seenSolids.Contains(tag))
+                seenSolids.Add(tag);
+        }
+
+        private VaultEntry SolidEntry(Tag tag)
+        {
+            if (!solidEntries.TryGetValue(tag, out var entry))
+            {
+                entry = new VaultEntry(tag, VaultKind.Solid);
+                solidEntries.Add(tag, entry);
+                entries.Add(entry);
+                NoticeSolid(tag);
+            }
+            return entry;
+        }
+
+        private void Count(Storage store)
+        {
+            foreach (var item in store.items)
+            {
+                if (item == null)
+                    continue;
+                var element = item.GetComponent<PrimaryElement>();
+                var entry = SolidEntry(item.PrefabID());
+                byte index = element.DiseaseIdx;
+                string disease = index < Db.Get().Diseases.resources.Count ? Db.Get().Diseases.resources[index].Id : "";
+                entry.Add(element.Units, element.Mass, element.Temperature, element.DiseaseCount, disease);
+                var food = item.GetSMI<Rottable.Instance>();
+                if (food != null)
+                    entry.Freshness(food.RotConstitutionPercentage);
+            }
+        }
+
+        internal IEnumerable<VaultEntry> Pinned()
+        {
+            if (Pins.Count == 0)
+                yield break;
+            GetEntries();
+            foreach (string key in Pins)
+            {
+                var entry = entries.Find(e => e.Key == key);
+                if (entry != null)
+                    yield return entry;
+            }
+        }
+
+        internal void MovePin(string from, string to)
+        {
+            int index = Pins.IndexOf(to);
+            if (index >= 0 && Pins.Remove(from))
+                Pins.Insert(index, from);
+        }
+    }
+
+    internal sealed class VaultEntry
+    {
+        private static readonly Dictionary<char, string> pinyin = LoadPinyin();
+        internal readonly Tag Tag;
+        internal readonly VaultKind Kind;
+        internal readonly string Key, Name;
+        private readonly string search, category;
+        internal double Quantity { get; private set; }
+        internal string Amount { get; private set; }
+        internal string Stats { get; private set; }
+        private double mass, weighted;
+        private float best, worst = 1;
+        private bool food;
+        private long germs;
+        internal string GermCount => mass > 0 ? string.Format(Text.GERMS, germs) : "";
+        private string tooltip;
+        private readonly Dictionary<string, long> diseases = new Dictionary<string, long>();
+        internal bool Countable => Kind == VaultKind.Solid && Assets.IsTagCountable(Tag);
+
+        internal VaultEntry() : this(PowerOutConfig.ID, VaultKind.Energy) { }
+
+        internal VaultEntry(Tag tag, VaultKind kind)
+        {
+            Tag = tag;
+            Kind = kind;
+            Key = kind + "/" + tag.Name;
+            Name = kind == VaultKind.Energy ? Text.POWER.ToString() : tag.ProperNameStripLink();
+            if (kind == VaultKind.Solid)
+            {
+                var prefab = Assets.TryGetPrefab(tag);
+                if (prefab != null)
+                    category = DiscoveredResources.GetCategoryForEntity(prefab.GetComponent<KPrefabID>()).Name;
+            }
+            var full = new StringBuilder();
+            var initials = new StringBuilder();
+            foreach (char c in Name)
+            {
+                if (!pinyin.TryGetValue(c, out var syllable))
+                    syllable = c.ToString();
+                full.Append(syllable);
+                initials.Append(syllable[0]);
+            }
+            search = (Name + "|" + tag.Name + "|" + full + "|" + initials).ToLowerInvariant();
+        }
+
+        private static Dictionary<char, string> LoadPinyin()
+        {
+            var map = new Dictionary<char, string>();
+            using (var file = new StreamReader(typeof(VaultEntry).Assembly.GetManifestResourceStream("Vault.Pinyin")))
+            {
+                string line;
+                while ((line = file.ReadLine()) != null)
+                {
+                    int split = line.IndexOf(' ');
+                    var syllable = line.Substring(0, split);
+                    for (int i = split + 1; i < line.Length; i++)
+                        map[line[i]] = syllable;
+                }
+            }
+            map['纤'] = "xian";
+            map['重'] = "zhong";
+            map['长'] = "chang";
+            map['绿'] = "lv";
+            return map;
+        }
+
+        internal bool Matches(string query) => search.Contains(query);
+
+        internal static int Compare(VaultEntry a, VaultEntry b, VaultSort sort, bool descending)
+        {
+            if (sort == VaultSort.Type && a.Kind != b.Kind &&
+                (a.Kind == VaultKind.Energy || b.Kind == VaultKind.Energy))
+                return a.Kind == VaultKind.Energy ? -1 : 1;
+            int result = sort == VaultSort.Amount ? a.Quantity.CompareTo(b.Quantity) :
+                sort == VaultSort.Type ? a.Kind.CompareTo(b.Kind) : 0;
+            if (result == 0 && sort == VaultSort.Type)
+                result = string.CompareOrdinal(a.category, b.category);
+            if (result == 0)
+                result = string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase);
+            if (result == 0)
+                result = string.CompareOrdinal(a.Key, b.Key);
+            return descending ? -result : result;
+        }
+
+        internal void Reset()
+        {
+            Quantity = mass = weighted = 0;
+            best = 0;
+            worst = 1;
+            food = false;
+            germs = 0;
+            diseases.Clear();
+            tooltip = null;
+        }
+
+        internal void Add(double amount, double weight, double temperature, long count, string disease)
+        {
+            Quantity += amount;
+            mass += weight;
+            weighted += weight * temperature;
+            germs += count;
+            if (count > 0)
+            {
+                diseases.TryGetValue(disease, out long previous);
+                diseases[disease] = previous + count;
+            }
+        }
+
+        internal void Freshness(float value)
+        {
+            food = true;
+            worst = Mathf.Min(worst, value);
+            best = Mathf.Max(best, value);
+        }
+
+        internal void UpdatePower(double joules)
+        {
+            Quantity = joules;
+            Amount = GameUtil.GetFormattedJoules((float)joules);
+            Stats = string.Empty;
+            tooltip = Name + "  " + Amount;
+        }
+
+        internal string Format(float value) => Countable ? GameUtil.GetFormattedUnits(value) :
+            GameUtil.GetFormattedMass(value);
+
+        internal void Finish()
+        {
+            Amount = Format((float)Quantity);
+            Stats = mass > 0 ? GameUtil.GetFormattedTemperature((float)(weighted / mass)) : "–";
+        }
+
+        internal string Tooltip()
+        {
+            if (tooltip != null)
+                return tooltip;
+            if (mass <= 0)
+                return tooltip = Name + "\n" + Text.VAULT_WAIT;
+            var text = new StringBuilder(string.Format(Text.VAULT_DETAILS, Name, Amount, Stats, germs));
+            if (food)
+                text.Append("\n").AppendFormat(Text.FRESH, worst, best);
+            foreach (var pair in diseases)
+            {
+                byte index = Db.Get().Diseases.GetIndex(new HashedString(pair.Key));
+                string disease = index == byte.MaxValue ? pair.Key : GameUtil.GetFormattedDiseaseName(index);
+                text.AppendFormat("\n  {0}  {1:N0}", disease, pair.Value);
+            }
+            return tooltip = text.ToString();
+        }
+
+        internal static void AttachTooltip(GameObject go, Func<string> getText)
+        {
+            ToolTip tip = go.AddOrGet<ToolTip>();
+            tip.enabled = true;
+            tip.OnToolTip = getText;
+            tip.refreshWhileHovering = true;
+            tip.toolTipPosition = ToolTip.TooltipPosition.Custom;
+            tip.tooltipPivot = new Vector2(1, 0.5f);
+            tip.parentPositionAnchor = new Vector2(0, 0.5f);
+            tip.tooltipPositionOffset = new Vector2(-8, 0);
+        }
+    }
+}

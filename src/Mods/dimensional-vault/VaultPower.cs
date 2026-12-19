@@ -1,0 +1,203 @@
+﻿using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using KSerialization;
+using UnityEngine;
+
+namespace Ovoni.Mods.DimensionalVault
+{
+    public sealed partial class VaultInventory
+    {
+        [Serialize] internal double Joules;
+        internal readonly List<VaultGenerator> Generators = new List<VaultGenerator>();
+        internal readonly List<VaultCharger> Chargers = new List<VaultCharger>();
+    }
+
+    // The circuit normally sorts the smallest loads first. Use a real consumer so that
+    // partial generator and battery deliveries follow the game's distribution rules.
+    [SkipSaveFileSerialization]
+    public sealed class VaultCharger : KMonoBehaviour, IEnergyConsumer
+    {
+        internal VaultInventory Inventory;
+        internal Operational Operational;
+        public float WattsUsed { get; internal set; }
+        public float WattsNeededWhenActive => WattsUsed;
+        public int PowerSortOrder => 1000;
+        public string Name => GetComponent<KSelectable>().GetName();
+        public bool IsConnected => Game.Instance.circuitManager.GetCircuitID(this) != CircuitManager.INVALID_ID;
+        public bool IsPowered { get; private set; }
+        public int PowerCell { get; private set; }
+        public bool IsVirtual => false;
+        public object VirtualCircuitKey => null;
+
+        protected override void OnSpawn()
+        {
+            base.OnSpawn();
+            Operational = GetComponent<Operational>();
+            PowerCell = GetComponent<Building>().GetPowerInputCell();
+            Inventory = SaveGame.Instance.GetComponent<VaultInventory>();
+            Inventory.Chargers.Add(this);
+            Game.Instance.circuitManager.Connect(this);
+        }
+
+        public void SetConnectionStatus(CircuitManager.ConnectionStatus status)
+        {
+            IsPowered = status == CircuitManager.ConnectionStatus.Powered;
+        }
+
+        protected override void OnCleanUp()
+        {
+            Inventory?.Chargers.Remove(this);
+            Game.Instance.circuitManager.Disconnect(this, true);
+            base.OnCleanUp();
+        }
+    }
+
+    [SerializationConfig(MemberSerialization.OptIn)]
+    public sealed class VaultGenerator : Generator
+    {
+        internal const int MaxWatts = 1000000;
+        [Serialize] internal int Limit = MaxWatts;
+        private VaultInventory inventory;
+        internal float Offer;
+        internal float Delivered;
+        internal float RatedWatts => CircuitID == CircuitManager.INVALID_ID ? Limit :
+            Mathf.Min(Limit, Game.Instance.circuitManager.GetMaxSafeWattageForCircuit(CircuitID));
+        internal bool Ready => operational.IsOperational;
+        public override float JoulesAvailable => inventory == null || !Ready ? 0 :
+            (float)Math.Min(Offer, inventory.Joules);
+        public override bool IsEmpty => JoulesAvailable <= 0;
+        public override bool IsProducingPower() => Delivered > 0;
+
+        protected override void OnSpawn()
+        {
+            inventory = SaveGame.Instance.GetComponent<VaultInventory>();
+            base.OnSpawn();
+            inventory.Generators.Add(this);
+            Subscribe((int)GameHashes.CopySettings, data =>
+            {
+                var other = ((GameObject)data).GetComponent<VaultGenerator>();
+                if (other != null)
+                    Limit = other.Limit;
+            });
+        }
+
+        protected override void OnCleanUp()
+        {
+            inventory?.Generators.Remove(this);
+            base.OnCleanUp();
+        }
+
+        public override void ApplyDeltaJoules(float delta, bool canOverPower = false)
+        {
+            if (delta < 0)
+                ConsumeEnergy(-delta);
+        }
+
+        public override void ConsumeEnergy(float joules)
+        {
+            float used = Mathf.Clamp(joules, 0, JoulesAvailable);
+            Offer -= used;
+            inventory.Joules = Math.Max(0, inventory.Joules - used);
+            Delivered += used;
+        }
+    }
+
+    // Keep the power overlay from reporting the prefab's maximum as the current supply.
+    [HarmonyPatch(typeof(Generator), nameof(Generator.WattageRating), MethodType.Getter)]
+    internal static class VaultRating
+    {
+        private static void Postfix(Generator __instance, ref float __result)
+        {
+            if (__instance is VaultGenerator outlet && outlet.isActiveAndEnabled && Game.Instance != null)
+                __result = outlet.RatedWatts;
+        }
+    }
+
+    [HarmonyPatch(typeof(CircuitManager), nameof(CircuitManager.GetWattsGeneratedByCircuit))]
+    internal static class VaultGeneration
+    {
+        private static void Postfix(CircuitManager __instance, ushort circuitID, ref float __result)
+        {
+            if (circuitID == CircuitManager.INVALID_ID)
+                return;
+            foreach (var generator in __instance.GetGeneratorsOnCircuit(circuitID))
+                if (generator is VaultGenerator outlet && outlet.IsProducingPower())
+                    __result += outlet.Delivered / VaultPower.Step - outlet.WattageRating;
+        }
+    }
+
+    [HarmonyPatch(typeof(CircuitManager), nameof(CircuitManager.Sim200msLast))]
+    internal static class VaultPower
+    {
+        // CircuitManager settles loads in fixed 200 ms slices, even when the frame dt varies.
+        internal const float Step = 0.2f;
+        private static readonly Dictionary<ushort, float> budgets = new Dictionary<ushort, float>();
+
+        private static void Prefix(CircuitManager __instance, float dt, float ___elapsedTime)
+        {
+            if (___elapsedTime + dt < Step || SaveGame.Instance == null)
+                return;
+            var vault = SaveGame.Instance.GetComponent<VaultInventory>();
+            if (vault == null)
+                return;
+            budgets.Clear();
+            foreach (var charger in vault.Chargers)
+                charger.WattsUsed = 0;
+            foreach (var charger in vault.Chargers)
+            {
+                ushort id = __instance.GetCircuitID(charger);
+                if (id == CircuitManager.INVALID_ID || !charger.Operational.IsOperational || budgets.ContainsKey(id))
+                    continue;
+                float watts = Rating(__instance, id);
+                foreach (var load in __instance.GetConsumersOnCircuit(id))
+                    watts -= load.WattsUsed;
+                charger.WattsUsed = Mathf.Max(0, watts);
+                // No loopback from an outlet to a charger on the same circuit.
+                budgets[id] = 0;
+            }
+            foreach (var source in vault.Generators)
+            {
+                source.Delivered = source.Offer = 0;
+                ushort id = source.CircuitID;
+                if (id == CircuitManager.INVALID_ID || !source.Ready)
+                    continue;
+                if (!budgets.TryGetValue(id, out float budget))
+                {
+                    budget = Rating(__instance, id) * Step;
+                    foreach (var gen in __instance.GetGeneratorsOnCircuit(id))
+                        if (!(gen is VaultGenerator))
+                            budget -= gen.JoulesAvailable;
+                    budget = Mathf.Max(0, budget);
+                }
+                // Offer a ceiling. Only the game's actual withdrawals debit the shared balance.
+                source.Offer = Mathf.Min(budget, source.Limit * Step);
+                budgets[id] = budget - source.Offer;
+            }
+        }
+
+        private static float Rating(CircuitManager manager, ushort id)
+        {
+            float watts = manager.GetMaxSafeWattageForCircuit(id);
+            return float.IsInfinity(watts) ? 0 : watts;
+        }
+    }
+
+    [HarmonyPatch]
+    internal static class VaultChargePatch
+    {
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(CircuitManager), "PowerFromGenerator");
+            yield return AccessTools.Method(typeof(CircuitManager), "PowerFromBatteries");
+        }
+
+        private static void Prefix(float joules_needed, out float __state) => __state = joules_needed;
+
+        private static void Postfix(IEnergyConsumer c, float __state, float __result)
+        {
+            if (c is VaultCharger port && __state > __result)
+                port.Inventory.Joules += __state - __result;
+        }
+    }
+}

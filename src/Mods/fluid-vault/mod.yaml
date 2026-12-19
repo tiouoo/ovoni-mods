@@ -1,8 +1,0 @@
-title: "Ovoni 异空间流体仓库 (Fluid Vault)"
-description: "跨星球存取气体和液体, 容量不限, 无需供电, 可在库存面板查看存量 / Store unlimited gas and liquid across asteroids without power and track supplies in the vault panel"
-staticID: "OvoniFluidVault"
----
-supportedContent: ALL
-minimumSupportedBuild: 766861
-version: 20261212
-APIVersion: 2

@@ -1,0 +1,107 @@
+﻿using System.Collections.Generic;
+using HarmonyLib;
+using TMPro;
+using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ovoni.Mods.DimensionalVault
+{
+    [HarmonyPatch(typeof(DetailsScreen), "OnPrefabInit")]
+    internal static class VaultScreenPatch
+    {
+        private static void Postfix(DetailsScreen __instance, List<DetailsScreen.SideScreenRef> ___sideScreens)
+        {
+            const DetailsScreen.SidescreenTabTypes tab = DetailsScreen.SidescreenTabTypes.Config;
+            var root = new GameObject("OvoniDimensionalVaultOutput", typeof(RectTransform));
+            root.SetActive(false);
+            root.transform.SetParent(__instance.GetTabOfType(tab).bodyInstance.transform, false);
+            var screen = root.AddComponent<VaultOutputScreen>();
+            screen.ContentContainer = root;
+            ___sideScreens.Add(new DetailsScreen.SideScreenRef
+            {
+                name = root.name,
+                tab = tab,
+                screenPrefab = screen,
+                screenInstance = screen
+            });
+        }
+    }
+
+    public sealed partial class VaultOutputScreen : SideScreenContent, IRender1000ms
+    {
+        private GameObject target;
+        private RectTransform body;
+        private TextMeshProUGUI summary;
+        private TextMeshProUGUI action;
+        private VaultPort pipe;
+        private VaultSolidPort solid;
+        private VaultGenerator generator;
+
+        public override bool IsValidForTarget(GameObject go) => go != null &&
+            (go.GetComponent<VaultPort>() != null || go.GetComponent<VaultSolidPort>() != null ||
+             go.GetComponent<VaultGenerator>() != null || go.GetComponent<VaultCharger>() != null);
+
+        public override string GetTitle() => target == null ? Text.VAULT_TITLE.ToString() :
+            target.GetComponent<KSelectable>().GetName();
+
+        public override void SetTarget(GameObject go)
+        {
+            target = go;
+            pipe = go.GetComponent<VaultPort>();
+            solid = go.GetComponent<VaultSolidPort>();
+            generator = go.GetComponent<VaultGenerator>();
+            if (body == null)
+            {
+                var layout = gameObject.AddOrGet<LayoutElement>();
+                layout.minHeight = layout.preferredHeight = 56;
+                layout.preferredWidth = 280;
+                body = VaultUI.Box(transform, "Controls", 0, 0, 256, 56);
+                body.anchorMin = body.anchorMax = body.pivot = new Vector2(0.5f, 1);
+                summary = VaultUI.Label(body, "", 4, 8, 155, 38, 15);
+                var open = VaultUI.Button(body, "Open", "", 165, 10, 86, 36, () =>
+                    VaultTerminal.Open(target.GetComponent<VaultCharger>() == null ? target : null));
+                action = open.GetComponentInChildren<TextMeshProUGUI>();
+                BuildFilter();
+            }
+            action.text = go.GetComponent<VaultCharger>() == null ? Text.EDIT : Text.DETAILS;
+            ShowMode();
+            Render1000ms(0);
+        }
+
+        public override void ClearTarget()
+        {
+            target = null;
+            solid = null;
+        }
+
+        public void Render1000ms(float dt)
+        {
+            if (target == null)
+                return;
+            if (pipe != null)
+            {
+                var element = ElementLoader.GetElement(pipe.Selected);
+                summary.text = element != null ? element.tag.ProperNameStripLink() :
+                    (pipe.Output ? Text.VAULT_IDLE : Text.VAULT_ALL).ToString();
+            }
+            else if (solid != null)
+            {
+                if (solid.FilterMode)
+                {
+                    if (knownCount != DiscoveredResources.Instance.GetDiscovered().Count)
+                        LoadMaterials();
+                    else
+                        RefreshChecks();
+                }
+                else
+                    summary.text = solid.Summary();
+            }
+            else if (generator != null)
+                summary.text = string.Format(Text.WATTS, GameUtil.GetFormattedWattage(generator.Delivered / VaultPower.Step),
+                    generator.Limit == VaultGenerator.MaxWatts ? Text.AUTO_POWER.ToString() : GameUtil.GetFormattedWattage(generator.Limit));
+            else
+                summary.text = GameUtil.GetFormattedJoules((float)SaveGame.Instance.GetComponent<VaultInventory>().Joules);
+        }
+    }
+}
