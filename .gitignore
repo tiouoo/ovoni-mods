@@ -6,5 +6,6 @@ dist/
 *.cache
 .idea/
 .vs/
-src/Directory.Build.user.props
+*.user.props
+/.env
 .memo
