@@ -22,8 +22,8 @@ namespace Ovoni.Mods.BetterWires
                 public static LocString HEAVY_PLATE = Current.Text("Heavi-Watt Joint Plate (W)", ("zh", "高负荷电线接合板 (W)"));
                 public static LocString HEAVY_CONDUCTIVE_PLATE = Current.Text("Heavi-Watt Conductive Joint Plate (W)", ("zh", "高负荷导线接合板 (W)"));
                 public static LocString LIMIT_TOOLTIP = Current.Text(
-                    $"Set the capacity of this type only. The lowest limit on a circuit determines its safe load\nDefault {DefaultWatts} W, range {MinWatts} to {MaxAllowedWatts} W\nRestart the game after saving",
-                    ("zh", $"可以支持所有导线, 包括绝缘导线和高负荷导线\n仅调整当前类型, 电路安全负载取其中最低值\n默认 {DefaultWatts} W, 范围 {MinWatts} 到 {MaxAllowedWatts} W\n保存后重启游戏"));
+                    $"Set the capacity of this type only. The lowest limit on a circuit determines its safe load\nDefault {DefaultWatts} W, range {MinWatts} to {MaxAllowedWatts} W\nChanges take effect as soon as you save",
+                    ("zh", $"可以支持所有导线, 包括绝缘导线和高负荷导线\n仅调整当前类型, 电路安全负载取其中最低值\n默认 {DefaultWatts} W, 范围 {MinWatts} 到 {MaxAllowedWatts} W\n保存后立即生效"));
             }
         }
     }

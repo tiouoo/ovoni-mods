@@ -26,7 +26,7 @@ namespace Ovoni.Common
                 .Add(nameof(WireOptions.InsulatedBridgeWatts), Text.INSULATED_BRIDGE, Text.LIMIT_TOOLTIP, Text.BRIDGES)
                 .Add(nameof(WireOptions.HeavyPlateWatts), Text.HEAVY_PLATE, Text.LIMIT_TOOLTIP, Text.BRIDGES)
                 .Add(nameof(WireOptions.HeavyConductivePlateWatts), Text.HEAVY_CONDUCTIVE_PLATE, Text.LIMIT_TOOLTIP, Text.BRIDGES)
-                .Register(this, requiresRestart: true);
+                .Register(this);
         }
 
         public override void OnAllModsLoaded(Harmony harmony, IReadOnlyList<Mod> mods)

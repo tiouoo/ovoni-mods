@@ -98,6 +98,35 @@ namespace Ovoni.Mods.BetterWires
             set => heavyConductivePlateWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
+        protected override void OnSaved()
+        {
+            if (WirePatch.Disabled)
+                return;
+
+            RefreshDescription(WireConfig.ID, WireWatts);
+            RefreshDescription(WireRefinedConfig.ID, ConductiveWatts);
+            RefreshDescription(WireRubberConfig.ID, InsulatedWatts);
+            RefreshDescription(WireHighWattageConfig.ID, HeavyWatts);
+            RefreshDescription(WireRefinedHighWattageConfig.ID, HeavyConductiveWatts);
+        }
+
+        // BaseWireConfig formats this line once when the building prefabs are created.
+        private static void RefreshDescription(string id, int watts)
+        {
+            var effects = Assets.GetBuildingDef(id)?.EffectDescription;
+            if (effects == null)
+                return;
+
+            string tooltip = STRINGS.UI.BUILDINGEFFECTS.TOOLTIPS.MAX_WATTAGE;
+            int index = effects.FindIndex(effect => effect.tooltipText == tooltip);
+            if (index < 0)
+                return;
+
+            var effect = effects[index];
+            effect.text = string.Format(STRINGS.UI.BUILDINGEFFECTS.MAX_WATTAGE, GameUtil.GetFormattedWattage(watts));
+            effects[index] = effect;
+        }
+
         internal int Capacity(Wire.WattageRating rating, bool bridge) => rating switch
         {
             Wire.WattageRating.Max1000 => bridge ? WireBridgeWatts : WireWatts,
