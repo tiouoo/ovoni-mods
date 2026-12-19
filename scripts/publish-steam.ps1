@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory, ParameterSetName = 'Single')][string]$Mod,
     [Parameter(Mandatory, ParameterSetName = 'Batch')][switch]$All,
-    [string]$GameDir = $env:ONI_GAME_DIR,
+    [string]$GameDir,
     [switch]$Publish,
     [switch]$Create,
     [switch]$Public,
@@ -177,6 +177,9 @@ try {
         @{ Project = $project; StaticId = $staticId; Title = $Matches[1] }
     }
     if (!$items) { throw "未找到模组，请用 ./scripts/build.ps1 -List 查看目录名。" }
+    if (!$DescriptionOnly -or $Publish) {
+        $GameDir = & "$PSScriptRoot/game-dir.ps1" -GameDir $GameDir
+    }
     if (!$Publish) { Write-Host "仅预览，不连接 Steam。描述输出到 $previewRoot" }
     foreach ($item in $items) { Invoke-SteamPublication @item }
 }

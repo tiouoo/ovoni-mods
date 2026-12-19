@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory, ParameterSetName = 'Single')][string]$Mod,
     [Parameter(Mandatory, ParameterSetName = 'Batch')][switch]$All,
-    [string]$GameDir = $env:ONI_GAME_DIR,
+    [string]$GameDir,
     [switch]$Publish
 )
 

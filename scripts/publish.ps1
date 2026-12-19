@@ -2,7 +2,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$GameDir = $env:ONI_GAME_DIR,
+    [string]$GameDir,
     [string]$Repository,
     [ValidateRange(1, 64)]
     [int]$MaxParallel = [Math]::Min(4, [Environment]::ProcessorCount),
@@ -93,9 +93,7 @@ if (-not $PackageOnly) {
     Invoke-Tool gh @('auth', 'status', '--hostname', 'github.com') | Out-Host
 }
 
-if (-not $GameDir) {
-    throw 'Set ONI_GAME_DIR or pass -GameDir with your Oxygen Not Included installation directory.'
-}
+$GameDir = & "$PSScriptRoot/game-dir.ps1" -GameDir $GameDir
 $GameDir = (Resolve-Path -LiteralPath $GameDir).Path
 foreach ($assembly in @('Assembly-CSharp.dll', 'Assembly-CSharp-firstpass.dll', 'UnityEngine.CoreModule.dll', 'netstandard.dll', '0Harmony.dll')) {
     if (-not (Test-Path -LiteralPath (Join-Path $GameDir "OxygenNotIncluded_Data/Managed/$assembly") -PathType Leaf)) {

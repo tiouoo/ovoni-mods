@@ -47,14 +47,7 @@ if ($Clean) {
     exit 0
 }
 
-$candidateGameDir = $GameDir
-if (-not $candidateGameDir) {
-    $candidateGameDir = $env:ONI_GAME_DIR
-}
-if (-not $candidateGameDir) {
-    throw 'Set ONI_GAME_DIR or pass -GameDir before building a mod.'
-}
-
+$candidateGameDir = & "$PSScriptRoot/game-dir.ps1" -GameDir $GameDir
 $resolvedGameDir = (Resolve-Path -LiteralPath $candidateGameDir -ErrorAction Stop).Path
 $managedDir = Join-Path $resolvedGameDir 'OxygenNotIncluded_Data\Managed'
 foreach ($assembly in @('Assembly-CSharp.dll', '0Harmony.dll')) {
