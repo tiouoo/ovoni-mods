@@ -1,6 +1,6 @@
 ﻿# ovoni-mods
 
-[更新日志](https://github.com/tiouoo/ovoni-mods/blob/changelog/changelog.md)
+[更新日志](https://github.com/tiouoo/ovoni-mods/blob/changelog/changelog.md) / [Steam创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3859047463)
 
 ## 模组列表
 
