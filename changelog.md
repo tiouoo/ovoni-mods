@@ -2,6 +2,12 @@
 
 ## 发布记录
 
+### v0.7.14.41
+
+基准提交 [29d90a9](https://github.com/tiouoo/ovoni-mods/commit/29d90a917353e9d08e659e68f3854e1cb3fa0210)
+
+- feat(camera-zoom): 添加相机缩放模组，支持自定义最大和最小缩放 ([29d90a9](https://github.com/tiouoo/ovoni-mods/commit/29d90a917353e9d08e659e68f3854e1cb3fa0210))
+
 ### v0.7.14.18
 
 基准提交 [3e4e339](https://github.com/tiouoo/ovoni-mods/commit/3e4e339dda881240575aa5669960c08d3f77b9f6)
