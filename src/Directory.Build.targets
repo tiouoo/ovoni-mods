@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(OvoniMod)' == 'true'">
+    <None Update="icon.png;preview.png;COPYRIGHT.md" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="Assembly-CSharp">
       <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
