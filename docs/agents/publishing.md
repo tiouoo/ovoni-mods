@@ -25,11 +25,13 @@
 ./scripts/publish-steam.ps1 -Mod better-wires -Create
 Get-Content -Raw ./dist/steam/better-wires.bbcode
 
-# 确认工坊里还没有自己的同名条目后，创建并上传为私密
+# 确认工坊里还没有自己的同名条目后，创建并公开发布
 ./scripts/publish-steam.ps1 -Mod better-wires -Create -Publish
 ```
 
-打开输出的工坊链接，按 Steam 提示接受工坊协议，检查描述和封面，订阅测试后在网页上改为公开。如果首次上传就要公开，在创建命令中加 `-Public`。已有条目的可见性保持不变。脚本不管理工坊分类标签或额外截图。
+`-Create` 默认公开新条目。需要私密测试时加 `-Private`。首次上传中断后，重试会沿用之前选择的可见性。旧命令中的 `-Public` 仍可使用。更新已发布的条目会保留原有可见性。
+
+打开输出的工坊链接，按 Steam 提示接受工坊协议，检查描述和封面。脚本不管理工坊分类标签或额外截图。
 
 ### 后续发布
 

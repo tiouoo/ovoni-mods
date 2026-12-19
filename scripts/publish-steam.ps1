@@ -8,6 +8,7 @@ param(
     [switch]$Publish,
     [switch]$Create,
     [switch]$Public,
+    [switch]$Private,
     [switch]$DescriptionOnly
 )
 
@@ -17,7 +18,8 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/steam-api.ps1"
 
 if ($DescriptionOnly -and $Create) { throw '只更新描述时不能创建条目。' }
-if ($Public -and !$Create) { throw '-Public 只用于 -Create 首次上传。' }
+if ($Public -and $Private) { throw '不能同时指定 -Public 和 -Private。' }
+if (($Public -or $Private) -and !$Create) { throw '-Public 和 -Private 只用于 -Create 首次上传。' }
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $mods = Join-Path $root 'src/Mods'
 $stateFile = Join-Path $root 'docs/steam-hashes.json'
@@ -92,8 +94,11 @@ function Invoke-SteamPublication($Project, [string]$StaticId, [string]$Title) {
         return
     }
     $target = if ($record) { $record.itemId } else { '新建条目' }
+    $makePublic = !$Private
     if (!$record -or $record.pending) {
-        $target += $(if ($Public) { '（公开）' } else { '（私密）' })
+        # A plain retry must preserve an explicitly private first upload.
+        if (!$Public -and !$Private) { $makePublic = $record.pendingPublic ?? $true }
+        $target += $(if ($makePublic) { '（公开）' } else { '（私密）' })
     }
     Write-Host "[$name] $target → $($plan.Changes.Keys -join ', ')"
     if (!$Publish) { return }
@@ -107,7 +112,7 @@ function Invoke-SteamPublication($Project, [string]$StaticId, [string]$Title) {
         $id = $created.m_nPublishedFileId.m_PublishedFileId.ToString()
         Write-Host "[$name] Steam 已分配 ID $id"
         # Persist the ID before uploading so an interrupted first upload can resume.
-        $record = [ordered]@{ itemId = $id; pending = $true }
+        $record = [ordered]@{ itemId = $id; pending = $true; pendingPublic = $makePublic }
         $state[$StaticId] = $record
         Save-SteamState
         if ($created.m_bUserNeedsToAcceptWorkshopLegalAgreement) {
@@ -116,10 +121,15 @@ function Invoke-SteamPublication($Project, [string]$StaticId, [string]$Title) {
     }
     else {
         Assert-SteamItemOwner $record.itemId
+        if ($record.pending -and $record.pendingPublic -ne $makePublic) {
+            $record.pendingPublic = $makePublic
+            Save-SteamState
+        }
     }
-    $result = Submit-SteamUpdate $record.itemId $plan.Changes ([bool]$record.pending) $Public
+    $result = Submit-SteamUpdate $record.itemId $plan.Changes ([bool]$record.pending) $makePublic
     foreach ($key in $plan.Values.Keys) { $record[$key] = $plan.Values[$key] }
     $record.Remove('pending')
+    $record.Remove('pendingPublic')
     Save-SteamState
     $url = "https://steamcommunity.com/sharedfiles/filedetails/?id=$($record.itemId)"
     Write-Host "[$name] 已提交 $url"

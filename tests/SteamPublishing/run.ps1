@@ -31,7 +31,7 @@ function New-SteamItem {
     Add-Content "$root/calls" 'create'
     return @{ m_nPublishedFileId = @{ m_PublishedFileId = 123 } }
 }
-function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload) {
+function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload, $Public) {
     if ($ItemId -ne '123') { throw 'Unexpected ID' }
     if ($Changes.Content) {
         if (Test-Path "$($Changes.Content)/README.md") { throw 'Unexpected README' }
@@ -39,7 +39,8 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload) {
             if (!(Test-Path "$($Changes.Content)/$file")) { throw "Missing $file" }
         }
     }
-    Add-Content "$root/calls" "$FirstUpload $(($Changes.Keys | Sort-Object) -join ',')"
+    $visibility = if (!$FirstUpload) { 'Keep' } elseif ($Public) { 'Public' } else { 'Private' }
+    Add-Content "$root/calls" "$visibility $(($Changes.Keys | Sort-Object) -join ',')"
     if (Test-Path "$root/fail") { throw 'Simulated failure' }
     return @{ m_bUserNeedsToAcceptWorkshopLegalAgreement = $false }
 }
@@ -65,8 +66,8 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload) {
     $record = (Get-Content $state -Raw | ConvertFrom-Json).OvoniBetterWires
     if ($record.pending -or $record.contentSha256.Length -ne 64) { throw 'Missing content hash' }
     if ((Get-Content $calls -Raw).Trim() -ne (@(
-        'connect', 'create', 'True Content,Description,Preview,Title',
-        'connect', 'True Content,Description,Preview,Title'
+        'connect', 'create', 'Public Content,Description,Preview,Title',
+        'connect', 'Public Content,Description,Preview,Title'
     ) -join [Environment]::NewLine)) { throw 'Unexpected first upload or duplicate creation' }
 
     # Advance the clock. Identical content must still skip Steam entirely.
@@ -94,8 +95,20 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload) {
     $final = (Get-Content $state -Raw | ConvertFrom-Json).OvoniBetterWires
     if ($final.contentSha256 -eq $record.contentSha256 -or $final.version -ne '0.123.4.5' -or
         (Get-Content $calls -Raw).Trim() -ne (@(
-            'connect', 'False Description', 'connect', 'False Description', 'connect', 'False Content'
+            'connect', 'Keep Description', 'connect', 'Keep Description', 'connect', 'Keep Content'
         ) -join [Environment]::NewLine)) { throw 'Unexpected update fields' }
+
+    Set-Content -LiteralPath $state -Value '{}'
+    Remove-Item -LiteralPath $calls
+    $null = New-Item -ItemType File "$testRoot/fail"
+    try { & $publish @options -Create -Private; throw 'Expected a failed private upload' }
+    catch { if ($_.Exception.Message -ne 'Simulated failure') { throw } }
+    Remove-Item -LiteralPath "$testRoot/fail"
+    & $publish @options
+    if ((Get-Content $calls -Raw).Trim() -ne (@(
+        'connect', 'create', 'Private Content,Description,Preview,Title',
+        'connect', 'Private Content,Description,Preview,Title'
+    ) -join [Environment]::NewLine)) { throw 'Private visibility not preserved' }
     Write-Host 'Steam publishing tests passed.'
 }
 finally {
