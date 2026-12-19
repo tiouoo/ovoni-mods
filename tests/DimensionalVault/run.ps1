@@ -1,5 +1,5 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources)
+param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -9,11 +9,11 @@ function Test-GameRunning {
 if (Test-GameRunning) { throw 'Exit the game first.' }
 $steam = (Get-Process steam | Select-Object -First 1).Path
 $root = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/OxygenNotIncluded'
-$mod = Join-Path $root 'mods/Local/fluid-vault'
+$mod = Join-Path $root 'mods/Local/dimensional-vault'
 $probe = Join-Path $mod 'VaultProbe.dll'
 $marker = Join-Path $mod 'VaultProbe.run'
 if ((Test-Path $probe) -or (Test-Path $marker)) { throw 'Check the previous probe installation.' }
-if (!(Test-Path "$mod/OvoniFluidVault.dll")) { throw 'Install and enable the local mod first.' }
+if (!(Test-Path "$mod/OvoniDimensionalVault.dll")) { throw 'Install and enable the local mod first.' }
 dotnet build "$PSScriptRoot/VaultProbe.csproj" -c Release --nologo
 if ($LASTEXITCODE) { throw 'Probe build failed.' }
 
@@ -21,15 +21,18 @@ $run = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP "ovoni-vault-$([
 Write-Host "Test directory $run"
 Copy-Item -LiteralPath $Save -Destination "$run/input.sav"
 Copy-Item -LiteralPath "$root/mods/mods.json","$root/kplayerprefs.yaml" -Destination $run
+$config = Join-Path $root 'mods/config/OvoniDimensionalVault/config.json'
+if (Test-Path -LiteralPath $config) { Copy-Item -LiteralPath $config -Destination $run }
 try {
     $state = Get-Content "$run/mods.json" -Raw | ConvertFrom-Json
     $favorite = $state.mods | Where-Object staticID -eq 'FavoriteResources'
     if ($FavoriteResources -and !$favorite) { throw 'Install Favorite Resources first.' }
     if ($favorite) {
-        $dlc = ($state.mods | Where-Object staticID -eq 'OvoniFluidVault').enabledForDlc
+        $dlc = ($state.mods | Where-Object staticID -eq 'OvoniDimensionalVault').enabledForDlc
         $favorite.enabledForDlc = @($dlc | Where-Object { $FavoriteResources })
         $state | ConvertTo-Json -Depth 30 | Set-Content "$root/mods/mods.json" -Encoding utf8NoBOM
     }
+    if ($Reload) { New-Item -ItemType File "$run/reload" | Out-Null }
     if ($FavoriteResources) { New-Item -ItemType File "$run/favorite" | Out-Null }
     Copy-Item "$PSScriptRoot/bin/Release/net48/VaultProbe.dll" $probe
     Set-Content -LiteralPath $marker -Value $run -Encoding utf8NoBOM
@@ -54,5 +57,7 @@ finally {
         if (Test-Path $probe) { Remove-Item -LiteralPath $probe }
         Copy-Item "$run/mods.json" "$root/mods"
         Copy-Item "$run/kplayerprefs.yaml" $root
+        if (Test-Path "$run/config.json") { Copy-Item "$run/config.json" $config }
+        elseif (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config }
     }
 }

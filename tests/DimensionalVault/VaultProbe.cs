@@ -1,0 +1,745 @@
+﻿using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using Ovoni.Mods.DimensionalVault;
+using TMPro;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+public sealed class VaultProbe : KMod.UserMod2
+{
+    private static string folder;
+    private static bool started;
+
+    public override void OnLoad(Harmony harmony)
+    {
+        string marker = Path.Combine(path, "VaultProbe.run");
+        if (!File.Exists(marker)) return;
+        folder = File.ReadAllText(marker).Trim();
+        File.Delete(marker);
+        if (!File.Exists(Path.Combine(folder, "input.sav"))) return;
+        Log("Loaded");
+        base.OnLoad(harmony);
+    }
+
+    private static void Log(string line) => File.AppendAllText(Path.Combine(folder, "result.log"), line + "\n");
+
+    private static void Require(bool condition, string step)
+    {
+        if (!condition) throw new InvalidOperationException(step);
+        Log(step);
+    }
+
+    [HarmonyPatch(typeof(MainMenu), "OnSpawn")]
+    private static class Menu
+    {
+        private static void Postfix(MainMenu __instance)
+        {
+            if (started) return;
+            started = true;
+            __instance.StartCoroutine(Load());
+        }
+
+        private static IEnumerator Load()
+        {
+            for (int i = 0; i < 45; i++) yield return null;
+            var menu = UnityEngine.Object.FindFirstObjectByType<MainMenu>();
+            var mods = Util.KInstantiateUI<ModsScreen>(ScreenPrefabs.Instance.modsMenu.gameObject, menu.transform.parent.gameObject);
+            for (int i = 0; i < 15; i++) yield return null;
+            try
+            {
+                var rows = Traverse.Create(mods).Field("displayedMods").GetValue<IEnumerable>();
+                var row = rows.Cast<object>().Single(r => Global.Instance.modManager.mods[Traverse.Create(r)
+                    .Field("mod_index").GetValue<int>()].staticID == "OvoniDimensionalVault");
+                Traverse.Create(row).Field("rect_transform").GetValue<RectTransform>().GetComponentsInChildren<Button>(true)
+                    .Single(b => b.name == "OvoniOptions").onClick.Invoke();
+                var panel = mods.transform.parent.Find("OvoniDialog/Panel");
+                Require(panel.Find("Page0/WindowWidth") != null && panel.Find("Page3/VaultShade") != null,
+                    "Mod menu display options");
+                Press(panel, "Reset");
+                Press(panel, "Save");
+            }
+            catch (Exception e) { Log(e.ToString()); App.Quit(); yield break; }
+            yield return null;
+            LoadScreen.DoLoad(Path.Combine(folder, "input.sav"));
+        }
+    }
+
+    [HarmonyPatch(typeof(Game), "OnSpawn")]
+    private static class Map
+    {
+        private static void Postfix(Game __instance)
+        {
+            __instance.OnSpawnComplete += () => __instance.StartCoroutine(CheckMap());
+        }
+    }
+
+    private static IEnumerator CheckMap()
+    {
+        SpeedControlScreen.Instance.Pause(false);
+        yield return new WaitForSecondsRealtime(2f);
+        var checks = CheckMapAndLayout();
+        while (true)
+        {
+            try
+            {
+                if (!checks.MoveNext())
+                {
+                    Log("PASS");
+                    break;
+                }
+            }
+            catch (Exception e)
+            {
+                Log(e.ToString());
+                break;
+            }
+            yield return checks.Current;
+        }
+        App.Quit();
+    }
+
+    private static GameObject Build(string id)
+    {
+        BuildingDef def = Assets.GetBuildingDef(id);
+        int origin = Grid.PosToCell(Components.LiveMinionIdentities.Items.First().gameObject);
+        foreach (int cell in Enumerable.Range(0, Grid.CellCount).Where(c => Grid.Visible[c] > 0 && Grid.WorldIdx[c] ==
+            ClusterManager.Instance.activeWorldId).OrderBy(c => Math.Abs(Grid.CellColumn(c) - Grid.CellColumn(origin)) + Math.Abs(Grid.CellRow(c) - Grid.CellRow(origin))))
+        {
+            bool power = id == PowerInConfig.ID || id == PowerOutConfig.ID;
+            if (id == SolidInConfig.ID && !MinionGroupProber.Get().IsReachable(cell)) continue;
+            if (id == PowerOutConfig.ID && Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == PowerInConfig.ID &&
+                Math.Abs(Grid.PosToCell(b) - cell) == 1)) continue;
+            if (Grid.WorldIdx[cell] != ClusterManager.Instance.activeWorldId || Grid.Visible[cell] == 0 ||
+                power && (Grid.Objects[cell, (int)ObjectLayer.Wire] != null ||
+                Grid.Objects[Grid.CellLeft(cell), (int)ObjectLayer.Wire] != null ||
+                Grid.Objects[Grid.CellRight(cell), (int)ObjectLayer.Wire] != null) || Grid.Solid[cell] || Grid.Solid[Grid.CellAbove(cell)] || !Grid.Solid[Grid.CellBelow(cell)] || !def.IsValidPlaceLocation(null, cell, Orientation.Neutral, out _)) continue;
+            var go = def.Build(cell, Orientation.Neutral, null, new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
+            go.SetActive(true);
+            Log($"Built {id} at {cell}");
+            return go;
+        }
+        throw new Exception("No space for " + id);
+    }
+
+    private static GameObject Spawn(string id, float units, float temperature)
+    {
+        var item = Util.KInstantiate(Assets.GetPrefab(id), Components.LiveMinionIdentities.Items.First().transform.position);
+        item.GetComponent<PrimaryElement>().Units = units;
+        item.GetComponent<PrimaryElement>().Temperature = temperature;
+        item.GetComponent<Pickupable>().prevent_absorb_until_stored = true;
+        item.SetActive(true);
+        return item;
+    }
+
+    private static Transform Terminal() => GameScreenManager.Instance.ssOverlayCanvas.transform
+        .Find("DimensionalVaultTerminal/Window");
+    private static void Press(Transform parent, string path) => parent.Find(path).GetComponent<Button>().onClick.Invoke();
+    private static List<string> Pins(VaultInventory vault) => Traverse.Create(vault).Field("Pins").GetValue<List<string>>();
+    private static void Open(GameObject target) => AccessTools.Method(typeof(VaultTerminal), "Open").Invoke(null, new object[] { target });
+    private static void Configure(VaultSolidPort port, Tag tag, float amount, bool repeat = false) =>
+        Traverse.Create(port).Method("Configure", tag, true, amount, repeat).GetValue();
+    private static Traverse Rule(VaultSolidPort port, Tag tag) => Traverse.Create(
+        Traverse.Create(port).Method("Rule", tag).GetValue());
+
+    private sealed class LoadDevice : IEnergyConsumer
+    {
+        public float WattsUsed { get; set; }
+        public float WattsNeededWhenActive => WattsUsed;
+        public int PowerSortOrder => 1;
+        public string Name => "Test load";
+        public bool IsConnected => true;
+        public bool IsPowered { get; private set; }
+        public bool IsVirtual => false;
+        public int PowerCell { get; set; }
+        public object VirtualCircuitKey => null;
+        public void SetConnectionStatus(CircuitManager.ConnectionStatus status)
+            => IsPowered = status == CircuitManager.ConnectionStatus.Powered;
+    }
+
+    private static void WireAt(int cell)
+    {
+        if (Grid.Objects[cell, (int)ObjectLayer.Wire] != null)
+            throw new Exception("Select a test site with no wire");
+        var wire = Assets.GetBuildingDef(WireConfig.ID).Build(cell, Orientation.Neutral,
+            null, new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
+        wire.SetActive(true);
+    }
+
+    private static void CheckPower(GameObject powerIn, GameObject powerOut, Traverse energy)
+    {
+        var generator = powerOut.GetComponent<VaultGenerator>();
+        var charger = powerIn.GetComponent<VaultCharger>();
+        var circuits = Game.Instance.circuitManager;
+        // Isolate the test load from pre-existing outlets that draw from the same global reserve.
+        foreach (var building in Components.BuildingCompletes.Items)
+            if (building.gameObject != powerOut && building.gameObject != powerIn &&
+                (building.GetComponent<VaultGenerator>() != null || building.GetComponent<VaultCharger>() != null))
+                building.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        var load = new LoadDevice { PowerCell = generator.PowerCell, WattsUsed = 250 };
+        circuits.Connect(load);
+        circuits.Sim200msFirst(0.2f);
+        generator.EnergySim200ms(0.2f);
+        circuits.Sim200msFirst(0.2f);
+        Log($"Circuits out {generator.CircuitID} in {circuits.GetCircuitID(charger)}");
+        Require(generator.CircuitID != CircuitManager.INVALID_ID && charger.IsConnected &&
+            generator.CircuitID != circuits.GetCircuitID(charger), "Separate circuits");
+        double initial = energy.GetValue<double>();
+        circuits.Sim200msLast(0.2f);
+        Log($"Output joules {initial - energy.GetValue<double>()}, port {Traverse.Create(generator).Field("Delivered").GetValue<float>()}");
+        Require(load.IsPowered && Math.Abs(initial - energy.GetValue<double>() - 50) < 0.01, "Demand based 250 W");
+        load.WattsUsed = 2000;
+        circuits.Sim200msLast(0.2f);
+        Log($"Ceiling used {initial - energy.GetValue<double>()}, powered {load.IsPowered}, limit {generator.WattageRating}, port {Traverse.Create(generator).Field("Delivered").GetValue<float>()}");
+        Require(!load.IsPowered && Math.Abs(initial - energy.GetValue<double>() - 200) < 0.01, "750 W ceiling");
+        var second = Build(PowerOutConfig.ID).GetComponent<VaultGenerator>();
+        second.gameObject.GetComponent<KPrefabID>().Spawn();
+        second.Spawn();
+        Traverse.Create(second).Field("<PowerCell>k__BackingField").SetValue(generator.PowerCell);
+        second.EnergySim200ms(0.2f);
+        circuits.Sim200msFirst(0.2f);
+        float safe = circuits.GetMaxSafeWattageForCircuit(generator.CircuitID);
+        load.WattsUsed = safe * 2;
+        double before = safe + 100;
+        energy.SetValue(before);
+        circuits.Sim200msLast(0.2f);
+        Log($"Network gen {circuits.GetGeneratorsOnCircuit(generator.CircuitID).Count}, second {second.CircuitID} used {before - energy.GetValue<double>()}, " +
+            string.Join(", ", second.GetComponent<Operational>().Flags.Select(p => p.Key.Name + "=" + p.Value)));
+        Require(Math.Abs(before - energy.GetValue<double>() - safe * 0.2) < 0.05, "Two outlets share " + safe + " W");
+        energy.SetValue(initial - 200);
+        second.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        powerOut.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        circuits.Sim200msFirst(0.2f);
+        circuits.Sim200msLast(0.2f);
+        Require(Math.Abs(initial - energy.GetValue<double>() - 200) < 0.01, "Red stops output");
+        circuits.Disconnect(load, true);
+        var battery = Build(BatteryConfig.ID).GetComponent<Battery>();
+        battery.gameObject.GetComponent<KPrefabID>().Spawn();
+        Traverse.Create(battery).Field("<PowerCell>k__BackingField").SetValue(charger.PowerCell);
+        circuits.Connect(battery);
+        circuits.Sim200msFirst(0.2f);
+        battery.ConsumeEnergy(battery.JoulesAvailable);
+        battery.AddEnergy(80);
+        circuits.Sim200msLast(0.2f);
+        Log($"Battery {battery.JoulesAvailable} joules {energy.GetValue<double>()} charger {charger.WattsUsed}");
+        Require(Math.Abs(initial - energy.GetValue<double>() - 120) < 0.01 && battery.JoulesAvailable == 0,
+            "Partial charge from battery");
+        powerIn.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        battery.AddEnergy(80);
+        circuits.Sim200msLast(0.2f);
+        Require(battery.JoulesAvailable == 80, "Red stops charging");
+    }
+
+    private static void ResumeSimulation()
+    {
+        while (SpeedControlScreen.Instance.IsPaused)
+            SpeedControlScreen.Instance.Unpause(false);
+    }
+
+    private static float Bottom(Transform transform)
+    {
+        var corners = new Vector3[4];
+        ((RectTransform)transform).GetWorldCorners(corners);
+        return corners[0].y;
+    }
+
+    private static IEnumerator CheckMapAndLayout()
+    {
+        foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
+        {
+            var ui = Traverse.Create(notice);
+            if (!ui.Field("cancelButton").GetValue<GameObject>().activeSelf &&
+                !ui.Field("configurableButton").GetValue<GameObject>().activeSelf &&
+                ui.Field("popupMessage").GetValue<LocText>().text.Contains("Ovoni"))
+                notice.Deactivate();
+        }
+        var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
+        var reserve = inventoryRoot.GetComponent<VaultStorage>();
+        var energy = Traverse.Create(inventoryRoot).Field("Joules");
+        if (File.Exists(Path.Combine(folder, "reload")))
+        {
+            Require(Traverse.Create(inventoryRoot).Field("Sort").GetValue().ToString() == "Type" &&
+                !Traverse.Create(inventoryRoot).Field("Descending").GetValue<bool>(), "Terminal sort persisted");
+            var savedInlet = Components.BuildingCompletes.Items.First(x => x.Def.PrefabID == SolidInConfig.ID)
+                .GetComponent<VaultSolidPort>();
+            Require(Traverse.Create(savedInlet).Field("FilterMode").GetValue<bool>() &&
+                Traverse.Create(savedInlet).Field("SweepOnly").GetValue<bool>() &&
+                Traverse.Create(savedInlet).Method("Allows", (Tag)"BasicFabric").GetValue<bool>(), "Filter and sweep saved");
+            Require(Math.Abs(energy.GetValue<double>() - 15042) < 0.01, "Energy persisted");
+            Require(Pins(inventoryRoot).Count == 2 && Pins(inventoryRoot)[0].Contains("BasicFabric"), "Pin order persisted " + string.Join(", ", Pins(inventoryRoot)));
+            var meals = reserve.items.Where(x => x.PrefabID() == "MushBar").ToArray();
+            Require(meals.Length == 2 && meals.Min(m => m.GetComponent<PrimaryElement>().Temperature) == 280 &&
+                meals.Max(m => m.GetComponent<PrimaryElement>().Temperature) == 310 &&
+                meals.Min(m => m.GetSMI<Rottable.Instance>().RotConstitutionPercentage) < 0.61f, "Food instances reloaded");
+            var saved = Components.BuildingCompletes.Items.First(x => x.Def.PrefabID == SolidOutConfig.ID);
+            Require(Rule(saved.GetComponent<VaultSolidPort>(), "BasicFabric").Field("Left").GetValue<float>() == 1,
+                "Remaining output persisted");
+            yield break;
+        }
+        var panel = PinnedResourcesPanel.Instance;
+        var viewport = (RectTransform)panel.transform.parent;
+        var vault = viewport.parent.Find("OvoniDimensionalVaultPanel");
+        var rows = panel.rowContainer.transform;
+        bool favorite = File.Exists(Path.Combine(folder, "favorite"));
+        Require((rows.GetComponent<VerticalLayoutGroup>() != null) == favorite &&
+            rows.GetComponent<QuickLayout>().enabled != favorite, "Expected layout, Favorite Resources " + favorite);
+        var header = vault.Find("Header");
+        var shade = rows.parent.GetComponentsInChildren<Image>(true).Single(i => i.name == "OvoniResourceShade");
+        void Click(string path) => vault.Find(path).GetComponent<Button>().onClick.Invoke();
+        Transform Options()
+        {
+            Click("Settings");
+            return GameScreenManager.Instance.ssOverlayCanvas.transform.Find("OvoniDialog/Panel");
+        }
+        var vaultShade = vault.Find("Viewport").GetComponent<Image>();
+        Require(shade.color == Color.clear && vaultShade.color == Color.clear, "Both backgrounds off by default");
+        var options = Options();
+        Press(options, "Tab3");
+        Press(options, "Page3/VaultShade/Toggle");
+        options.Find("Page3/Green/Value").GetComponent<TMP_InputField>().text = "37";
+        options.Find("Page3/Opacity/Value").GetComponent<TMP_InputField>().text = "61";
+        Press(options, "Tab1");
+        foreach (string key in new[] { "ShowName", "ShowTemp", "ShowGerms" })
+            Press(options, "Page1/" + key + "/Toggle");
+        Press(options, "Tab0");
+        options.Find("Page0/WindowWidth/Value").GetComponent<TMP_InputField>().text = "1050";
+        yield return new WaitForSecondsRealtime(0.35f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "options.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        Press(options, "Save");
+        yield return new WaitForSecondsRealtime(0.3f);
+        Require(shade.color == Color.clear && vaultShade.color == new Color(0, 0.37f, 0, 0.61f), "Independent shade");
+        Click("Details");
+        yield return new WaitForSecondsRealtime(0.3f);
+        var custom = (RectTransform)Terminal();
+        Require(custom.rect.width == 1050 && custom.Find("View/Grid/Item0").GetComponentsInChildren<TextMeshProUGUI>().Length == 4,
+            "Custom width and three visible details");
+        Press(custom, "Close");
+        yield return null;
+        options = Options();
+        Press(options, "Reset");
+        Press(options, "Save");
+        yield return new WaitForSecondsRealtime(0.3f);
+        Require(vaultShade.color == Color.clear, "Reset backgrounds");
+
+        if (!rows.gameObject.activeSelf) panel.headerButton.onClick();
+        var stock = Traverse.Create(inventoryRoot).Method("GetStock", SimHashes.Water).GetValue();
+        Traverse.Create(Traverse.Create(stock).Method("GetBatch", string.Empty).GetValue())
+            .Method("Deposit", 15f, 310f, 0).GetValue();
+        foreach (var id in new[] { SimHashes.Oxygen, SimHashes.CarbonDioxide, SimHashes.DirtyWater, SimHashes.Methane,
+            SimHashes.Steam, SimHashes.Hydrogen, SimHashes.SaltWater, SimHashes.Brine, SimHashes.Petroleum, SimHashes.ChlorineGas })
+        {
+            var other = Traverse.Create(inventoryRoot).Method("GetStock", id).GetValue();
+            Traverse.Create(Traverse.Create(other).Method("GetBatch", string.Empty).GetValue())
+                .Method("Deposit", 350f, ElementLoader.FindElementByHash(id).defaultValues.temperature, 0).GetValue();
+        }
+        yield return new WaitForSecondsRealtime(1.2f);
+        Require(!vault.Find("Viewport").gameObject.activeSelf, "No unpinned HUD rows");
+        energy.SetValue(15042d);
+        var inlet = Build(SolidInConfig.ID).GetComponent<VaultSolidPort>();
+        var outlet = Build(SolidOutConfig.ID).GetComponent<VaultSolidPort>();
+        var powerIn = Build(PowerInConfig.ID);
+        var powerOut = Build(PowerOutConfig.ID);
+        var liquid = Build(LiquidOutConfig.ID);
+        var gas = Build(GasInConfig.ID);
+        int pipeCell = Grid.PosToCell(gas);
+        Require(pipeCell == Grid.PosToCell(liquid), "Shared fluid port cell");
+        foreach (var pipeId in new[] { GasConduitConfig.ID, LiquidConduitConfig.ID })
+        {
+            var tube = Assets.GetBuildingDef(pipeId).Build(pipeCell, Orientation.Neutral, null,
+                new List<Tag> { SimHashes.SandStone.CreateTag() }, 295f, false);
+            tube.SetActive(true);
+        }
+        foreach (string id in new[] { SolidInConfig.ID, SolidOutConfig.ID, PowerInConfig.ID, PowerOutConfig.ID,
+            LiquidInConfig.ID, LiquidOutConfig.ID, GasInConfig.ID, GasOutConfig.ID })
+        {
+            var def = Assets.GetBuildingDef(id);
+            Require(def.LogicInputPorts.Count == 1 && def.BuildingComplete.GetComponent<LogicOperationalController>() != null,
+                "Logic port " + id);
+        }
+        yield return new WaitForSecondsRealtime(0.3f);
+        ResumeSimulation();
+        yield return new WaitForSecondsRealtime(2.0f);
+        SpeedControlScreen.Instance.Pause(false);
+        foreach (var port in new[] { inlet, outlet })
+        {
+            var active = port.GetComponent<Operational>();
+            Log("Placement " + string.Join(", ", active.Flags.Select(p => p.Key.Name + "=" + p.Value)));
+
+            Require(active.IsOperational, "Unwired port enabled");
+        }
+        Tag fiber = "BasicFabric";
+        var meal = Spawn("MushBar", 1, 280);
+        var meal2 = Spawn("MushBar", 1, 310);
+        var fabric = Spawn(fiber.Name, 20, 298);
+        yield return null;
+        meal.GetComponent<PrimaryElement>().Temperature = 280;
+        meal2.GetComponent<PrimaryElement>().Temperature = 310;
+        var rot = meal.GetSMI<Rottable.Instance>();
+        rot.RotValue *= 0.6f;
+        reserve.Store(meal, true);
+        reserve.Store(meal2, true);
+        Log($"Food {reserve.Count}, {meal.HasTag(GameTags.Preserved)}, {meal.GetComponent<PrimaryElement>().Temperature} {meal2.GetComponent<PrimaryElement>().Temperature}");
+        Require(reserve.items.Contains(meal) && reserve.items.Contains(meal2) && meal.HasTag(GameTags.Preserved)
+            && meal.GetComponent<PrimaryElement>().Temperature == 280 && meal2.GetComponent<PrimaryElement>().Temperature == 310,
+            "Separate preserved food batches");
+        float start = GameClock.Instance.GetTime();
+        float freshness = rot.RotValue;
+        ResumeSimulation();
+        yield return new WaitForSecondsRealtime(3f);
+        SpeedControlScreen.Instance.Pause(false);
+        Require(GameClock.Instance.GetTime() > start, "Simulation ran");
+        Log($"Food rot {freshness} -> {rot.RotValue}, temps {meal.GetComponent<PrimaryElement>().Temperature}, {meal2.GetComponent<PrimaryElement>().Temperature}");
+        Require(Mathf.Abs(freshness - rot.RotValue) < 0.01f && meal.GetComponent<PrimaryElement>().Temperature == 280 &&
+            meal2.GetComponent<PrimaryElement>().Temperature == 310, "No spoilage or heat transfer");
+        void Mode(VaultSolidPort port, bool filtered) => Traverse.Create(port).Method("SetMode", filtered).GetValue();
+        Require(Traverse.Create(inlet).Field("FilterMode").GetValue<bool>() &&
+            Traverse.Create(outlet).Field("FilterMode").GetValue<bool>(), "New ports default to filter mode");
+        Mode(inlet, false);
+        Mode(outlet, false);
+        Configure(inlet, fiber, 10000000);
+        inlet.Sim1000ms(1);
+        Require(Rule(inlet, fiber).Field("Fetch").GetValue() == null, "Insufficient stock creates no chore");
+        var stockItem = DiscoveredResources.Instance.GetDiscovered().First(t =>
+            Traverse.Create(inlet).Method("Available", t).GetValue<float>() >= 1 &&
+            ElementLoader.GetElement(t)?.IsSolid == true);
+        Configure(inlet, stockItem, 1, true);
+        inlet.Sim1000ms(1);
+        Require(Rule(inlet, stockItem).Field("Fetch").GetValue<FetchList2>()?.FetchOrders.Count == 1,
+            "Creates a real fetch order for " + stockItem);
+        inlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        Require(Rule(inlet, stockItem).Field("Fetch").GetValue() == null, "Red cancels delivery");
+        inlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, true);
+        Traverse.Create(inlet).Method("Configure", stockItem, false, 0f, false).GetValue();
+        Configure(inlet, fiber, 20);
+        fabric.GetComponent<PrimaryElement>().Units = 20;
+        inlet.GetComponent<VaultStorage>().Store(fabric, true);
+        inlet.Sim1000ms(1);
+        Log($"Inlet Ready {inlet.GetComponent<Operational>().IsOperational}, units {fabric.GetComponent<PrimaryElement>().Units}, id {fabric.PrefabID()}, left {Rule(inlet,fiber).Field("Left").GetValue<float>()}, bin {inlet.GetComponent<VaultStorage>().Count} reserve {reserve.Count}");
+        Require(reserve.items.Contains(fabric) && !Rule(inlet, fiber).Field("Enabled").GetValue<bool>(), "Single order");
+        Configure(outlet, fiber, 5);
+        inventoryRoot.Sim1000ms(1);
+        var bin = outlet.GetComponent<VaultStorage>();
+        Require(bin.GetUnitsAvailable(fiber) == 5, "Output limited to five units");
+        var taken = bin.items.First().GetComponent<Pickupable>().TakeUnit(4);
+        reserve.Store(taken.gameObject, true);
+        outlet.Sim1000ms(1);
+        Require(Rule(outlet, fiber).Field("Left").GetValue<float>() == 1, "Partial withdrawal");
+        var op = outlet.GetComponent<Operational>();
+        op.SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        Require(bin.Count == 0 && reserve.GetUnitsAvailable(fiber) == 20, "Red signal reclaims uncollected units");
+        op.SetFlag(LogicOperationalController.LogicOperationalFlag, true);
+        inventoryRoot.Sim1000ms(1);
+        Require(bin.GetUnitsAvailable(fiber) == 1, "Green respects remaining limit");
+        Configure(outlet, "MushBar", -1);
+        inventoryRoot.Sim1000ms(1);
+        Require(bin.items.Count(x => x.PrefabID() == "MushBar") == 2, "Food remains separate at outlet");
+        Traverse.Create(outlet).Method("Configure", (Tag)"MushBar", false, -1f, false).GetValue();
+        Require(reserve.items.Count(x => x.PrefabID() == "MushBar") == 2, "Filter returns both food items");
+        Click("Details");
+        yield return new WaitForSecondsRealtime(0.4f);
+        var terminal = Terminal();
+        var search = terminal.Find("Search").GetComponent<TMP_InputField>();
+        Press(terminal, "SortType");
+        Press(terminal, "Direction");
+        var grid = terminal.Find("View/Grid");
+        var tile = (RectTransform)grid.GetChild(0);
+        Require(tile.rect.width < 90 && tile.rect.height < 70 &&
+            tile.GetComponentsInChildren<TextMeshProUGUI>().Length == 1 &&
+            !string.IsNullOrWhiteSpace(tile.GetComponent<ToolTip>().OnToolTip()), "Compact cards with hover details");
+        Require(grid.GetChild(1).position.x > grid.GetChild(0).position.x &&
+            grid.GetChild(grid.childCount - 1).position.y < grid.GetChild(0).position.y, "Cards wrap to next line");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "terminal.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        Press(terminal, "View/Grid/Item0");
+        Require(Pins(inventoryRoot)[0].StartsWith("Energy/"), "Energy first");
+        search.text = "luweixianwei";
+        if (fiber.ProperNameStripLink().Contains("纤维"))
+        {
+            Require(grid.GetChild(0).gameObject.activeSelf && !grid.GetChild(1).gameObject.activeSelf, "Full pinyin");
+            search.text = "lwxw";
+            Require(grid.GetChild(0).gameObject.activeSelf && !grid.GetChild(1).gameObject.activeSelf, "Initials");
+        }
+        else search.text = fiber.Name;
+        Press(terminal, "View/Grid/Item0");
+        Press(terminal, "Close");
+
+        var hud = vault.GetComponent<VaultPanel>();
+        hud.Render1000ms(1);
+        Require(Pins(inventoryRoot).Count == 2, "Pins added");
+        yield return null;
+        var pinRows = vault.Find("Viewport/Entries");
+        var first = (RectTransform)pinRows.GetChild(0);
+        var secondRow = (RectTransform)pinRows.GetChild(1);
+        float gap = (Bottom(header) - first.position.y) / first.lossyScale.y;
+        Require(gap >= 4 && gap <= 8 && first.anchoredPosition.y - secondRow.anchoredPosition.y == 24,
+            "Compact header and spaced inventory rows");
+        var labels = first.GetComponent<HierarchyReferences>();
+        var pinName = labels.GetReference<LocText>("NameLabel");
+        var pinValue = labels.GetReference<LocText>("ValueLabel");
+        pinName.ForceMeshUpdate();
+        pinValue.ForceMeshUpdate();
+        Require(pinName.fontSizeMax == 14 && pinValue.fontSizeMax == 14 && pinName.textInfo.characterCount > 0 &&
+            pinValue.textInfo.characterCount > 0, "Pinned text size and glyphs");
+        Require(pinName.color == Color.white && pinValue.color == Color.white, "White pin name and quantity");
+        Log($"HUD gap {gap}, font {pinName.fontSize}/{pinValue.fontSize}, icon {labels.GetReference<Image>("Icon").rectTransform.rect.size}, position {first.position}");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "hud.png"));
+        yield return new WaitForSecondsRealtime(0.4f);
+        var drag = first.GetComponent<VaultPinDrag>();
+        var pointer = new PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+        {
+            position = pinRows.GetChild(1).position + new Vector3(10, -5)
+        };
+        drag.OnBeginDrag(pointer);
+        drag.OnDrag(pointer);
+        drag.OnEndDrag(pointer);
+        Require(Pins(inventoryRoot)[0].Contains("BasicFabric"), "Drag reorders pins");
+        foreach (var device in new[] { inlet.gameObject, outlet.gameObject, liquid, gas, powerOut })
+        {
+            SelectTool.Instance.Select(device.GetComponent<KSelectable>());
+            yield return new WaitForSecondsRealtime(0.35f);
+            var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>(true);
+            Require(side != null && side.IsValidForTarget(device), "Settings for " + device.PrefabID());
+            Require(side.gameObject.activeInHierarchy, "Active device settings");
+            Press(side.transform, "Controls/Open");
+            yield return new WaitForSecondsRealtime(0.25f);
+            if (device == inlet.gameObject)
+            {
+                Press(Terminal(), "View/Grid/Item0");
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, "inlet.png"));
+                yield return new WaitForSecondsRealtime(0.4f);
+            }
+            if (device == powerOut)
+            {
+                Terminal().Find("Watts").GetComponent<TMP_InputField>().text = "750";
+                Press(Terminal(), "Apply");
+                Require(Traverse.Create(powerOut.GetComponent<VaultGenerator>()).Field("Limit").GetValue<int>() == 750,
+                    "Manual power limit");
+            }
+            else Press(Terminal(), "Close");
+            yield return null;
+            if (device.GetComponent<VaultSolidPort>() is VaultSolidPort port)
+            {
+                Press(side.transform, "Controls/Modes/Filter");
+                yield return new WaitForSecondsRealtime(0.25f);
+                var filter = side.transform.Find("Controls/Filter");
+                Require(filter.gameObject.activeInHierarchy, "Embedded filter");
+                filter.Find("Search").GetComponent<TMP_InputField>().text = fiber.ProperNameStripLink();
+                yield return null;
+                Press(filter, "View/List/BasicFabric");
+                Require(Traverse.Create(port).Method("Allows", fiber).GetValue<bool>(), "Checked fiber filter");
+                if (port == inlet)
+                {
+                    Press(filter, "Delivery/Sweep");
+                    inlet.Sim1000ms(1);
+                    var fetch = Traverse.Create(inlet).Field("filterFetch").GetValue<FetchList2>().FetchOrders.Single();
+                    Require(fetch.Chores.First().requiredTag == GameTags.Garbage &&
+                        fetch.ForbiddenTags.Length > 0, "Sweep-only storage fetch excludes offered stock");
+                    inlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+                    Require(Traverse.Create(inlet).Field("filterFetch").GetValue() == null, "Red cancels automatic collection");
+                    inlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, true);
+                }
+                else
+                {
+                    inventoryRoot.Sim1000ms(1);
+                    Require(bin.GetUnitsAvailable(fiber) == 20, "Filter offers unlimited stock");
+                    var otherOutlet = Build(SolidOutConfig.ID);
+                    yield return new WaitForSecondsRealtime(0.35f);
+                    otherOutlet.Trigger((int)GameHashes.CopySettings, outlet.gameObject);
+                    inventoryRoot.Sim1000ms(1);
+                    var otherBin = otherOutlet.GetComponent<VaultStorage>();
+                    Require(bin.GetUnitsAvailable(fiber) == 10 && otherBin.GetUnitsAvailable(fiber) == 10,
+                        "Two filtered outlets share stock after copying settings");
+                    otherOutlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+                    Traverse.Create(otherOutlet.GetComponent<VaultSolidPort>()).Method("SetFilter",
+                        new Tag[] { fiber }, false).GetValue();
+                    inventoryRoot.Sim1000ms(1);
+                    Require(bin.GetUnitsAvailable(fiber) == 20 && otherBin.GetUnitsAvailable(fiber) == 0,
+                        "Blocked outlet returns its share");
+                    Press(filter, "None");
+                    Require(bin.GetUnitsAvailable(fiber) == 0, "Clearing filter reclaims all");
+                }
+                yield return new WaitForSecondsRealtime(0.25f);
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, port == inlet ? "filter.png" : "outlet.png"));
+                yield return new WaitForSecondsRealtime(0.25f);
+                Press(side.transform, "Controls/Modes/Exact");
+                inventoryRoot.Sim1000ms(1);
+                Require(bin.GetUnitsAvailable(fiber) == 1, "Exact balance survives mode change");
+            }
+        }
+        SelectTool.Instance.Select(null);
+        var gasPort = gas.GetComponent<VaultPort>();
+        int signalCell = Grid.PosToCell(gas);
+        var logicWire = Assets.GetBuildingDef(LogicWireConfig.ID).Build(signalCell, Orientation.Neutral, null,
+            new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
+        logicWire.SetActive(true);
+        yield return new WaitForSecondsRealtime(0.5f);
+        var network = Game.Instance.logicCircuitManager.GetNetworkForCell(signalCell);
+        Require(network != null && !Traverse.Create(gasPort).Property("Ready").GetValue<bool>(), "Unpowered logic wire blocks inlet");
+        Traverse.Create(network).Field("outputValue").SetValue(1);
+        Require(Traverse.Create(gasPort).Property("Ready").GetValue<bool>(), "Green wire opens inlet");
+        var air = Conduit.GetFlowManager(ConduitType.Gas);
+        var water = Conduit.GetFlowManager(ConduitType.Liquid);
+        Require(air.HasConduit(signalCell) && water.HasConduit(signalCell), "Real pipe endpoints");
+        liquid.GetComponent<Filterable>().SelectedTag = SimHashes.Water.CreateTag();
+        air.AddElement(signalCell, SimHashes.Oxygen, 1, 295, byte.MaxValue, 0);
+        Traverse.Create(network).Field("outputValue").SetValue(0);
+        Traverse.Create(gasPort).Method("Receive").GetValue();
+        var outlets = Traverse.Create(Traverse.Create(stock).Field("Outlets").GetValue());
+        var dispense = outlets.Method("Dispense", 0.2f);
+        dispense.GetValue();
+        Require(air.GetContents(signalCell).mass == 1 && water.GetContents(signalCell).mass == 0, "Red stops both pipes");
+        Traverse.Create(network).Field("outputValue").SetValue(1);
+        Traverse.Create(gasPort).Property("Selected").SetValue(SimHashes.Hydrogen.CreateTag());
+        Traverse.Create(gasPort).Method("Receive").GetValue();
+        Require(air.GetContents(signalCell).mass == 1, "Gas filter blocks oxygen");
+        Traverse.Create(gasPort).Property("Selected").SetValue(SimHashes.Oxygen.CreateTag());
+        Traverse.Create(gasPort).Method("Receive").GetValue();
+        dispense.GetValue();
+        Log($"Pipes {air.GetContents(signalCell).mass}, {water.GetContents(signalCell).mass}");
+        Require(air.GetContents(signalCell).mass == 0 && water.GetContents(signalCell).mass > 0,
+            "Green receives gas and dispenses water");
+        Mode(inlet, true);
+        SaveLoader.Instance.Save(Path.Combine(folder, "vault.sav"), false, false);
+        Mode(inlet, false);
+        Configure(inlet, stockItem, 1, true);
+        inlet.GetComponent<Prioritizable>().SetMasterPriority(new PrioritySetting(PriorityScreen.PriorityClass.basic, 9));
+        SpeedControlScreen.Instance.SetSpeed(2);
+        ResumeSimulation();
+        for (int i = 0; i < 100 && reserve.GetUnitsAvailable(stockItem) < 2; i++)
+        {
+            yield return new WaitForSecondsRealtime(0.25f);
+            if (i % 12 == 0)
+            {
+                var fetch = Rule(inlet, stockItem).Field("Fetch").GetValue<FetchList2>();
+                Log($"Delivery t={GameClock.Instance.GetTime()} reachable={MinionGroupProber.Get().IsReachable(inlet.GetComponent<Storage>())}, fetch={fetch?.InProgress}, left={Rule(inlet,stockItem).Field("Left").GetValue<float>()}");
+            }
+        }
+        SpeedControlScreen.Instance.Pause(false);
+        Log($"Real hauling: {reserve.GetUnitsAvailable(stockItem)} stored; input {inlet.GetComponent<Storage>().GetUnitsAvailable(stockItem)}");
+        Require(reserve.GetUnitsAvailable(stockItem) >= 2, "Duplicant completed two repeat deliveries");
+        Traverse.Create(inlet).Method("Configure", stockItem, false, 0f, false).GetValue();
+
+        Open(outlet.gameObject);
+        yield return new WaitForSecondsRealtime(0.25f);
+        Terminal().Find("Search").GetComponent<TMP_InputField>().text = fiber.Name;
+        Press(Terminal(), "View/Grid/Item0");
+        Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = "2";
+        Press(Terminal(), "Editor/Add");
+        Press(Terminal(), "Close");
+        Require(Rule(outlet, fiber).Field("Left").GetValue<float>() == 3, "Append two to one remaining");
+        inventoryRoot.Sim1000ms(1);
+        Require(bin.GetUnitsAvailable(fiber) == 3, "Staged three after increase");
+        var delivery = new FetchList2(inlet.GetComponent<Storage>(), Db.Get().ChoreTypes.FetchCritical);
+        delivery.Add(fiber, null, FetchChore.GetMassPerUnit(fiber) * 3);
+        bool delivered = false;
+        delivery.Submit(() => delivered = true, false);
+        ResumeSimulation();
+        for (int i = 0; i < 80 && !delivered; i++)
+            yield return new WaitForSecondsRealtime(0.25f);
+        SpeedControlScreen.Instance.Pause(false);
+        outlet.Sim1000ms(1);
+        Log($"Output delivery {delivered}, left {Rule(outlet, fiber).Field("Left").GetValue<float>()}, bin {bin.GetUnitsAvailable(fiber)}");
+        Require(delivered && Rule(outlet, fiber).Field("Left").GetValue<float>() == 0 && bin.GetUnitsAvailable(fiber) == 0,
+            "Duplicant collected all remaining output");
+        Mode(inlet, true);
+        Traverse.Create(inlet).Method("ToggleSweep").GetValue();
+        var beforeAuto = reserve.GetUnitsAvailable(stockItem);
+        Traverse.Create(inlet).Method("SetFilter", new Tag[] { stockItem }, true).GetValue();
+        ResumeSimulation();
+        for (int i = 0; i < 100 && reserve.GetUnitsAvailable(stockItem) <= beforeAuto; i++)
+            yield return new WaitForSecondsRealtime(0.25f);
+        SpeedControlScreen.Instance.Pause(false);
+        Require(reserve.GetUnitsAvailable(stockItem) > beforeAuto, "Automatic unlimited duplicant delivery");
+        Log($"Auto delivery {beforeAuto} -> {reserve.GetUnitsAvailable(stockItem)}");
+        var dirt = SimHashes.ToxicSand.CreateTag();
+        var marked = Spawn(dirt.Name, 5, 293);
+        var unmarked = Spawn(dirt.Name, 7, 293);
+        yield return new WaitForSecondsRealtime(0.25f);
+        Traverse.Create(inlet).Method("ToggleSweep").GetValue();
+        Traverse.Create(inlet).Method("SetFilter", new Tag[] { dirt }, true).GetValue();
+        var previousDirt = reserve.GetUnitsAvailable(dirt);
+        marked.GetComponent<Clearable>().MarkForClear();
+        marked.GetComponent<Prioritizable>().SetMasterPriority(new PrioritySetting(PriorityScreen.PriorityClass.basic, 9));
+        inlet.Sim1000ms(1);
+        ResumeSimulation();
+        for (int i = 0; i < 100 && reserve.GetUnitsAvailable(dirt) <= previousDirt; i++)
+            yield return new WaitForSecondsRealtime(0.25f);
+        SpeedControlScreen.Instance.Pause(false);
+        Log($"Sweep dirt {previousDirt} -> {reserve.GetUnitsAvailable(dirt)}");
+        Require(reserve.GetUnitsAvailable(dirt) > previousDirt && unmarked != null && !reserve.items.Contains(unmarked),
+            "Sweep delivers marked polluted dirt and leaves unmarked dirt");
+        Mode(inlet, false);
+        WireAt(powerIn.GetComponent<VaultCharger>().PowerCell);
+        WireAt(powerOut.GetComponent<VaultGenerator>().PowerCell);
+        yield return new WaitForSecondsRealtime(0.6f);
+        energy.SetValue(15042d);
+        CheckPower(powerIn, powerOut, energy);
+        float before = header.position.y;
+        if (!favorite)
+        {
+            var inventory = ClusterManager.Instance.activeWorld.worldInventory;
+            inventory.pinnedResources.Clear();
+            inventory.notifyResources.Clear();
+            var discoveries = DiscoveredResources.Instance.newDiscoveries;
+            discoveries.Clear();
+            panel.Refresh();
+            yield return new WaitForSecondsRealtime(0.3f);
+            before = header.position.y;
+            var tag = AllResourcesScreen.Instance.units.Keys.First(t => inventory.GetAmount(t, false) > 0 &&
+                Traverse.Create(panel).Method("IsDisplayedTag", t).GetValue<bool>());
+            discoveries[tag] = Time.time;
+            panel.Refresh();
+            yield return new WaitForSecondsRealtime(0.3f);
+            float bottom = Bottom(panel.seeAllButton.transform);
+            Log($"Discovery {tag}, vault {before} -> {header.position.y}, footer {bottom}, shade {Bottom(shade.transform)}");
+            Require(panel.clearNewButton.gameObject.activeInHierarchy && before > header.position.y &&
+                bottom > header.position.y && Mathf.Abs(Bottom(shade.transform) - bottom) < 1f,
+                "Discovery and clear button fit above vault");
+            discoveries.Clear();
+            panel.Refresh();
+            yield return new WaitForSecondsRealtime(0.3f);
+            Require(Mathf.Abs(before - header.position.y) < 1f, "Removing discovery releases both rows");
+            foreach (var element in ElementLoader.elements.Where(e => !e.disabled && e.IsSolid &&
+                !inventory.pinnedResources.Contains(e.tag)).Take(3))
+                inventory.pinnedResources.Add(element.tag);
+            panel.Populate();
+            panel.Refresh();
+            yield return new WaitForSecondsRealtime(0.3f);
+            Require(header.position.y < before || panel.ConsumeMouseScroll, "New pins move vault down or scroll");
+            Require(Bottom(panel.seeAllButton.transform) >= header.position.y || panel.ConsumeMouseScroll,
+                "Footer clears vault");
+        }
+
+        // Add real row prefabs without editing the player's list of favorites.
+        for (int i = 0; i < 80; i++)
+            Util.KInstantiateUI(panel.linePrefab, panel.rowContainer, true);
+        yield return new WaitForSecondsRealtime(0.5f);
+        Require(shade.rectTransform.rect.width > 250 && shade.rectTransform.rect.height > 1500, "Shade spans rows");
+        Require(Bottom(viewport) >= header.position.y && Bottom(vault) > 0 && panel.ConsumeMouseScroll &&
+            vault.Find("Viewport").gameObject.activeInHierarchy &&
+            viewport.GetComponent<RectMask2D>().enabled, "Long list clipped above visible vault");
+        var scroll = viewport.GetComponent<ScrollRect>();
+        scroll.OnScroll(new PointerEventData(UnityEngine.EventSystems.EventSystem.current) { scrollDelta = Vector2.down });
+        Require(scroll.content.anchoredPosition.y > 0, "Resource wheel");
+        options = Options();
+        Press(options, "Tab2");
+        Press(options, "Page2/MeasureRows/Toggle");
+        Press(options, "Save");
+        yield return new WaitForSecondsRealtime(0.3f);
+        Require(VaultOptions.Instance.MeasureRows && Bottom(viewport) >= header.position.y,
+            "Manual measurement");
+        float open = header.position.y;
+        panel.headerButton.onClick();
+        yield return new WaitForSecondsRealtime(0.3f);
+        Require(header.position.y > open && shade.rectTransform.rect.height == 0 && !panel.ConsumeMouseScroll,
+            "Collapse releases height");
+        panel.headerButton.onClick();
+        yield return new WaitForSecondsRealtime(0.3f);
+        Require(header.position.y < open + 1 && Bottom(viewport) >= header.position.y, "Reopen restores layout");
+    }
+}
