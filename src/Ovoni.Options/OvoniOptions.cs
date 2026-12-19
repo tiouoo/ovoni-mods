@@ -39,15 +39,19 @@ namespace Ovoni.Options
                     File.Replace(temp, path, null);
                 else
                     File.Move(temp, path);
-                instance = settings;
-                return true;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
             {
                 OvoniMod.Log.Warning($"Cannot save {path}: {ex.Message}");
                 return false;
             }
+
+            instance = settings;
+            settings.OnSaved();
+            return true;
         }
+
+        protected virtual void OnSaved() { }
 
         protected static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));
     }
