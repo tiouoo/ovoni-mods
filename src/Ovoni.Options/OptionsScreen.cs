@@ -15,6 +15,7 @@ namespace Ovoni.Options
         {
             internal PropertyInfo Property;
             internal string Title, Tooltip, Category;
+            internal System.Func<bool, (string Label, string Tooltip)> ToggleText;
             internal OptionAttribute Range;
         }
 
@@ -111,10 +112,20 @@ namespace Ovoni.Options
                     pages.Add(Box("Page" + i, panel, 0, 110, Width, 0));
                 }
             }
-            void SetToggle(Button button, bool value)
+            void SetToggle(Entry entry, bool value)
             {
-                button.GetComponentInChildren<TextMeshProUGUI>(true).text = value
-                    ? Current.Text("On", ("zh", "开启")) : Current.Text("Off", ("zh", "关闭"));
+                var button = toggles[entry];
+                var label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (entry.ToggleText != null)
+                {
+                    var state = entry.ToggleText(value);
+                    label.text = state.Label;
+                    button.transform.parent.GetComponent<ToolTip>().toolTip = state.Tooltip;
+                }
+                else
+                {
+                    label.text = value ? Current.Text("On", ("zh", "开启")) : Current.Text("Off", ("zh", "关闭"));
+                }
                 var colors = button.colors;
                 colors.normalColor = colors.selectedColor = value ? new Color32(19, 124, 129, 255) : new Color32(83, 91, 120, 255);
                 button.colors = colors;
@@ -143,7 +154,7 @@ namespace Ovoni.Options
                     {
                         bool value = !(bool)entry.Property.GetValue(draft);
                         entry.Property.SetValue(draft, value);
-                        SetToggle(toggles[entry], value);
+                        SetToggle(entry, value);
                     });
                     toggles.Add(entry, button.GetComponent<Button>());
                 }
@@ -169,7 +180,7 @@ namespace Ovoni.Options
                 {
                     bool value = (bool)pair.Key.Property.GetValue(settings);
                     pair.Key.Property.SetValue(draft, value);
-                    SetToggle(pair.Value, value);
+                    SetToggle(pair.Key, value);
                 }
                 message.text = "";
             }

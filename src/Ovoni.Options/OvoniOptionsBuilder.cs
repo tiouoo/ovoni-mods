@@ -39,6 +39,18 @@ namespace Ovoni.Options
             return this;
         }
 
+        public OvoniOptionsBuilder<T> AddToggle(string property, string title, string category,
+            (string Label, string Tooltip) whenFalse, (string Label, string Tooltip) whenTrue)
+        {
+            if (typeof(T).GetProperty(property)?.PropertyType != typeof(bool))
+                throw new ArgumentException("Expected a boolean property", nameof(property));
+
+            Add(property, title, whenFalse.Tooltip, category);
+            var entry = entries[entries.Count - 1];
+            entry.ToggleText = value => value ? whenTrue : whenFalse;
+            return this;
+        }
+
         public void Register(UserMod2 mod, bool requiresRestart = false, bool categoryTabs = false)
         {
             // Each mod compiles its own copy of this shared project.
