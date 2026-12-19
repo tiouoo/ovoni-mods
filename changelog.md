@@ -2,6 +2,24 @@
 
 ## 发布记录
 
+### v0.8.2.13
+
+基准提交 [e009c0f](https://github.com/tiouoo/ovoni-mods/commit/e009c0f3723fffc50020efbd33b3f4f4f6c52167)
+
+- docs(contributing): 更新贡献指南，简化问题报告和开发环境配置部分 ([e009c0f](https://github.com/tiouoo/ovoni-mods/commit/e009c0f3723fffc50020efbd33b3f4f4f6c52167))
+- chore(gitignore): 更新忽略文件，添加 .env 和 *.user.props ([7bca2d2](https://github.com/tiouoo/ovoni-mods/commit/7bca2d2066756cf9b58206ea78baf00376150fc3))
+- chore(env): 添加示例环境配置文件 ([5650a4f](https://github.com/tiouoo/ovoni-mods/commit/5650a4ff09530780b67399adfdf1cca4e21852aa))
+- refactor(command): 更新构建脚本，简化参数并移除冗余路径 ([e4cf0b0](https://github.com/tiouoo/ovoni-mods/commit/e4cf0b0e6bed86fbb296d696f477d46532ab45d4))
+- refactor(tests): 移除项目文件中的冗余属性组，简化引用 ([438ce97](https://github.com/tiouoo/ovoni-mods/commit/438ce978d04851aff7a4464c69efa09241ab6a5b))
+- style(props): 修复项目文件中的隐藏字符 ([0880567](https://github.com/tiouoo/ovoni-mods/commit/088056754fedb7266b553b39fa84fa607566e4ae))
+- style(game-dir): 修复参数声明中的隐藏字符 ([6521e18](https://github.com/tiouoo/ovoni-mods/commit/6521e180fce09342b9d549d7248ae1f563adf105))
+- refactor(build): 更新 ONIGameDir 的获取逻辑，移除示例配置文件 ([8b72b2a](https://github.com/tiouoo/ovoni-mods/commit/8b72b2aef9a48c19887e61be539c01c3305d705f))
+- refactor(build): 重构游戏目录参数处理逻辑，简化构建脚本 ([308ae4a](https://github.com/tiouoo/ovoni-mods/commit/308ae4ad32d56a421e3c5e87af397664a577b05f))
+- docs(build): 更新构建和发布文档，明确游戏目录配置方式 ([4e8e473](https://github.com/tiouoo/ovoni-mods/commit/4e8e473460e4d385708c87023a5727775bfded93))
+- fix(steam): 更新 OvoniNotificationControl 的内容和描述哈希及版本号 ([5b58cd7](https://github.com/tiouoo/ovoni-mods/commit/5b58cd7d9b3fff21dcead6e3f04ea2f7d9b4d2a4))
+- refactor(notification-control): 简化 AddRules 中的条件逻辑 ([f88ae65](https://github.com/tiouoo/ovoni-mods/commit/f88ae657cc512b5d539669936158a0ecb1c235ae))
+- docs: 更新 README 中的 Steam 创意工坊链接 ([d2d78c8](https://github.com/tiouoo/ovoni-mods/commit/d2d78c8585a7dc29dc6f9f110205b7658628f32c))
+
 ### v0.8.1.38
 
 基准提交 [8dcdfae](https://github.com/tiouoo/ovoni-mods/commit/8dcdfae04bac0cd5e2ac585cf3020db4f91ecb6b)
