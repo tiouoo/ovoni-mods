@@ -1,0 +1,8 @@
+title: "Ovoni 大力擦拭 (Unlimited Mop)"
+description: "默认解除擦拭的质量上限, 可设置单格上限和每次每格的擦拭量 / Remove the mopping mass limit by default and configure the limit and amount mopped per cell per tick"
+staticID: "OvoniUnlimitedMop"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261219
+APIVersion: 2

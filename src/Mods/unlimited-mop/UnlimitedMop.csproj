@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OvoniMod>true</OvoniMod>
+    <ModDirectory>unlimited-mop</ModDirectory>
+    <AssemblyName>OvoniUnlimitedMop</AssemblyName>
+    <RootNamespace>Ovoni.Mods.UnlimitedMop</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.Options\Ovoni.Options.projitems" Label="Shared" />
+</Project>
