@@ -7,6 +7,21 @@
 | 检查 ZIP 和发布说明 | [本机预览](#本机预览) | 只写入本地产物, 不上传、不更新标签和归档 |
 | 使用本机游戏程序集发布 | [本机发布](#本机发布) | 根据当前分支和 `HEAD` 更新 GitHub Release |
 | 从默认分支发布 | [GitHub Actions](#github-actions) | 使用正式版游戏程序集运行发布脚本 |
+| 发布共享源码包 | [NuGet](#nuget) | 同一批次发布相同版本的 Ovoni.Common 和 Ovoni.Options |
+
+## NuGet
+
+打开 **Actions → 发布 NuGet → Run workflow**, 选择默认分支并运行. [工作流](../../.github/workflows/publish-nuget.yml) 仅支持手动触发, 独立于模组 ZIP 发布. 使用 NuGet 账号 `tiouo` 的受信任发布策略, 对应 `tiouoo/ovoni-mods`、`publish-nuget.yml` 和 `production` 环境. GitHub 通过 OIDC 换取临时密钥
+
+- 版本取自该工作流的运行序号, 按 Tiller 的规则从 `1.0.0` 开始, `1.0.9` 后进位到 `1.1.0`. 新运行会占用序号, 失败或跳过可能留下空号
+- 两个包全部打包成功后先上传 `Ovoni.Common`, 再上传精确依赖其同版本的 `Ovoni.Options`. 若只成功上传一个包, 在原运行中选择 **Re-run failed jobs**, 沿用原版本并跳过已上传的包
+- 包内的 `.targets` 来自共享项目的 `.projitems`. 消费方接入方式见[包说明](../../.github/nuget/README.md)
+
+本机预览使用 PowerShell 7.3 及以上版本和 .NET 10 SDK. 在仓库根目录运行[打包脚本](../../scripts/pack-nuget.ps1), 检查 `dist/nuget/` 下两个 `.nupkg` 的源码和依赖. 该命令无需安装游戏, 不会上传
+
+```powershell
+./scripts/pack-nuget.ps1 -Version 1.0.0
+```
 
 ## 本机预览
 

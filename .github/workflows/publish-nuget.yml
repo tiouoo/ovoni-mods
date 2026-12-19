@@ -1,0 +1,55 @@
+﻿name: 发布 NuGet
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    id-token: write
+
+concurrency:
+    group: ovoni-publish-nuget
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+        environment: production
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+              with:
+                  dotnet-version: "10.0.x"
+
+            - name: 计算统一版本并打包两个共享项目
+              shell: pwsh
+              run: |
+                  # 沿用 Tiller 的十进位规则。同一次运行重试时保留原版本。
+                  $index = [long]$env:GITHUB_RUN_NUMBER - 1
+                  $version = "1.$([Math]::Floor($index / 10)).$($index % 10)"
+                  ./scripts/pack-nuget.ps1 -Version $version
+                  "VERSION=$version" >> $env:GITHUB_ENV
+
+            - name: 使用 NuGet 受信任发布登录
+              id: login
+              uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+              with:
+                  user: tiouo
+
+            - name: 依次发布 Ovoni.Common 和 Ovoni.Options
+              shell: bash
+              env:
+                  NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+              run: |
+                  : "${NUGET_API_KEY:?NuGet 登录未返回临时密钥}"
+                  flags=()
+                  if (( GITHUB_RUN_ATTEMPT > 1 )); then flags+=(--skip-duplicate); fi
+                  for package in Ovoni.Common Ovoni.Options; do
+                      dotnet nuget push "dist/nuget/$package.$VERSION.nupkg" \
+                          --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json "${flags[@]}"
+                  done
