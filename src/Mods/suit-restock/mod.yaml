@@ -1,0 +1,8 @@
+title: "Ovoni 太空服自动补给 (Suit Restock)"
+description: "穿走装备后存放柜自动请求补给, 可逐柜设置并复制人力搬运权限, 默认允许 / Docks request replacements when gear is equipped. Set and copy manual delivery per dock, enabled by default"
+staticID: "OvoniSuitRestock"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261219
+APIVersion: 2

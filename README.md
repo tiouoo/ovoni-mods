@@ -12,6 +12,7 @@
 - [通知管理](src/Mods/notification-control/README.md)（按对象隐藏提醒，管理研究红点和全局通知）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/notification-control.zip)
 - [配方库存控制](src/Mods/recipe-stock-control/README.md)（按库存自动启停生产，预留原料）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/recipe-stock-control.zip)
 - [研究队列](src/Mods/research-queue/README.md)（按住 Shift 追加研究，拖动调整顺序）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/research-queue.zip)
+- [太空服自动补给](src/Mods/suit-restock/README.md)（穿走后自动请求补给，可逐柜开关人力搬运并复制设置）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/suit-restock.zip)
 - [清扫纸箱](src/Mods/sweep-box/README.md)（秒建秒拆，默认仅限清扫并全选物品，可调容量和跨星球定位提醒）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/sweep-box.zip)
 - [清扫预设](src/Mods/sweep-presets/README.md)（按类别或物品筛选清扫目标并保存预设）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/sweep-presets.zip)
 - [大力擦拭](src/Mods/unlimited-mop/README.md)（解除单格擦拭上限，可调每次擦拭量）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/unlimited-mop.zip)
