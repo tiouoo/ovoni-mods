@@ -2,6 +2,15 @@
 
 ## 发布记录
 
+### v0.7.14.3
+
+基准提交 [a408639](https://github.com/tiouoo/ovoni-mods/commit/a4086396348a4dee89f1ff5c974bd536b24f6ef6)
+
+- feat(notification-control): 添加通知管理功能，支持按对象隐藏通知和管理状态图标 ([a408639](https://github.com/tiouoo/ovoni-mods/commit/a4086396348a4dee89f1ff5c974bd536b24f6ef6))
+- feat(options): 添加选项界面支持分类标签和调整属性验证逻辑 ([5b9e4cc](https://github.com/tiouoo/ovoni-mods/commit/5b9e4ccf89cef753af2b73414cfe64099782d633))
+- feat(publish): 更新发布功能，支持自定义包名和文件名校验 ([5ae98ce](https://github.com/tiouoo/ovoni-mods/commit/5ae98ceec148168f7c166e46910d211d44855b5e))
+- docs(publishing): 更新发布文档，修正路径和添加中文名说明 ([fdf7d8e](https://github.com/tiouoo/ovoni-mods/commit/fdf7d8ee64ff09fdce4568703badd87328f877c4))
+
 ### v0.7.13.27
 
 基准提交 [5e53feb](https://github.com/tiouoo/ovoni-mods/commit/5e53feb22542a1e3e9efd8d14ffb4eb98a0b014c)
