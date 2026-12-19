@@ -2,6 +2,15 @@
 
 ## 发布记录
 
+### v0.8.2.18
+
+基准提交 [996622d](https://github.com/tiouoo/ovoni-mods/commit/996622d4ce244251790663784b4ce13cc6025129)
+
+- chore(command): 更新构建命令并行参数至 16 ([996622d](https://github.com/tiouoo/ovoni-mods/commit/996622d4ce244251790663784b4ce13cc6025129))
+- feat(build): 添加 -InsToGame 参数以直接安装模组到本地目录 ([9f009bd](https://github.com/tiouoo/ovoni-mods/commit/9f009bdfd641d65d407e468c1991052ff91418c8))
+- chore(command): 更新构建命令，使用 InsToGame 参数以简化本地构建 ([9eed27c](https://github.com/tiouoo/ovoni-mods/commit/9eed27c55c8105ad05b1ab729d44a04d24495b11))
+- chore(command): 更新发布脚本，添加并行参数以优化构建速度 ([38cce08](https://github.com/tiouoo/ovoni-mods/commit/38cce081db78eb6c24d36965ca6b6e96ccf508af))
+
 ### v0.8.2.13
 
 基准提交 [e009c0f](https://github.com/tiouoo/ovoni-mods/commit/e009c0f3723fffc50020efbd33b3f4f4f6c52167)
