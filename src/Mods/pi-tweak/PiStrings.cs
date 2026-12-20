@@ -24,6 +24,9 @@ namespace Ovoni.Mods.PiTweak
 
         private static string L(string en, string zh) => Current.Text(en, ("zh", zh));
 
+        internal static string Miserable => L("Miserable critters have reduced metabolism and will not lay eggs",
+            "这只小动物的需求得不到满足, 新陈代谢降低且不会产蛋");
+
         internal static void Register(UserMod2 mod)
         {
             var builder = new OvoniOptionsBuilder<PiOptions>();

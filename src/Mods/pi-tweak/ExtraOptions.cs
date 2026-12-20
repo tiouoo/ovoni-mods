@@ -14,10 +14,25 @@ namespace Ovoni.Mods.PiTweak
         [Option(1, 30)] public int Speed2 { get => fast; set => fast = Clamp(value, 1, 30); }
         [Option(1, 30)] public int Speed3 { get => ultra; set => ultra = Clamp(value, 1, 30); }
 
+        public bool AutoGene { get; set; }
+        public bool AutoWarp { get; set; }
+        public bool MiniPod { get; set; }
+        public bool LargeDrainer { get; set; }
+        public bool DreckoScales { get; set; }
+        public bool SandboxToggle { get; set; }
+        public bool CleanSave { get; set; }
+
         // A matching active Workshop mod owns its feature. Keep the user's saved value intact.
         private static readonly Dictionary<string, string> Sources = new()
         {
             [nameof(NoVignette)] = "3460554894",
+            [nameof(AutoGene)] = "2551341883",
+            [nameof(AutoWarp)] = "2551341883",
+            [nameof(MiniPod)] = "2603191165",
+            [nameof(LargeDrainer)] = "3491359580",
+            [nameof(DreckoScales)] = "3760439827",
+            [nameof(SandboxToggle)] = "2549472747",
+            [nameof(CleanSave)] = "2549472747",
             [nameof(CustomSpeed)] = "2002421412"
         };
 
@@ -42,6 +57,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(NoCorrosion), nameof(NoImpact), nameof(NoEnvironment), nameof(LiquidPipe), nameof(GasPipe),
             nameof(RailSafe), nameof(Terrain), nameof(Storm), nameof(FreePower), nameof(Air), nameof(Healthy),
             nameof(Work), nameof(Skills), nameof(HeatSafe), nameof(ColdSafe), nameof(HarmSafe),
+            nameof(AutoGene), nameof(AutoWarp), nameof(MiniPod), nameof(LargeDrainer), nameof(SandboxToggle), nameof(CleanSave),
             nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(FixedSun), nameof(Sun)
         };
 
@@ -56,6 +72,7 @@ namespace Ovoni.Mods.PiTweak
                 property.SetValue(Active, property.GetValue(this));
             }
             if (Game.Instance == null) return;
+            RefreshFacilities(previous);
             if (NoVignette != previous.NoVignette && !Managed(nameof(NoVignette)))
                 VisualRules.RefreshVignette();
             if (!Managed(nameof(CustomSpeed)) && (CustomSpeed != previous.CustomSpeed ||

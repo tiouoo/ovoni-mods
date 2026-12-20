@@ -10,6 +10,19 @@ namespace Ovoni.Mods.PiTweak
         // Prefabs and simulation elements must agree for the whole game session.
         internal static PiOptions Active { get; } = (PiOptions)Instance.MemberwiseClone();
 
+        private void RefreshFacilities(PiOptions previous)
+        {
+            if (MiniPod != previous.MiniPod && !Managed(nameof(MiniPod)))
+                foreach (var pad in Components.Telepads.Items) Facilities.SetPod(pad, MiniPod);
+            if (LargeDrainer != previous.LargeDrainer && !Managed(nameof(LargeDrainer)))
+                foreach (var drainer in UnityEngine.Object.FindObjectsByType<BottleEmptier>(UnityEngine.FindObjectsSortMode.None))
+                    if (drainer.PrefabID() == BottleEmptierConduitLiquidConfig.ID)
+                    {
+                        drainer.GetComponent<Storage>().capacityKg = LargeDrainer ? 1600f : 200f;
+                        drainer.smi?.RefreshChore();
+                    }
+        }
+
         internal int Rating(Wire.WattageRating rating, bool bridge) =>
             Unlimited ? 1000000000 : Custom ? Capacity(rating, bridge) : 0;
 
