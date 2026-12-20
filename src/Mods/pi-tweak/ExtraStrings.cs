@@ -52,6 +52,14 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.DigFallen), "Mark fallen sand and snow for digging", "自动标记挖掘落地的沙子和雪",
                 L("Applies to newly fallen material in explored cells", "仅标记已探索区域内新落下的沙子和雪"));
 
+            builder.Section(L("Building placement", "建筑占地与放置"));
+            Add(nameof(PiOptions.SmallJuicer), "Juicer footprint 3 × 3", "榨汁机占地改为 3 × 3");
+            Add(nameof(PiOptions.TubeLayers), "Allow transit tubes inside tiles and over drywall", "运输管可穿砖并与背景墙重叠");
+            Add(nameof(PiOptions.TubeTurns), "Allow tight transit tube turns and adjacent crossings", "允许运输管急弯与紧邻桥接");
+            builder.Section(L("Screen layers", "显示层级"));
+            Add(nameof(PiOptions.DrywallCover), "Drywall covers utilities", "干板遮挡管线与轨道");
+            Add(nameof(PiOptions.PlateCover), "Tempshift plates cover utilities", "变温板遮挡管线与轨道");
+
             builder.Section(L("Game speed", "游戏速度"));
             Add(nameof(PiOptions.CustomSpeed), "Customize the three speeds", "自定义三档游戏速度",
                 L("Very high speeds may disrupt simulation", "过高的速度可能导致模拟异常, 建议不超过 15 倍"));
