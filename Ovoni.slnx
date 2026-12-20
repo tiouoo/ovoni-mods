@@ -1,6 +1,7 @@
 ﻿<Solution>
   <Project Path="src\Ovoni.Common\Ovoni.Common.shproj" />
   <Project Path="src\Ovoni.Options\Ovoni.Options.shproj" />
+  <Project Path="src\Ovoni.UI\Ovoni.UI.shproj" />
   <Folder Name="/Mods/">
     <Project Path="src\Mods\better-wires\BetterWires.csproj" />
     <Project Path="src\Mods\camera-zoom\CameraZoom.csproj" />
