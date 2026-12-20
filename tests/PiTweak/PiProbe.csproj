@@ -1,0 +1,6 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp;Assembly-CSharp-firstpass;0Harmony;UnityEngine.CoreModule;UnityEngine.ScreenCaptureModule;UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro;netstandard"
+               HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
+  </ItemGroup>
+</Project>
