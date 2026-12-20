@@ -23,6 +23,7 @@ namespace Ovoni.Options
     public sealed class OvoniOptionsBuilder<T> where T : OvoniOptions<T>, new()
     {
         private readonly List<OptionsScreen.Entry> entries = new();
+        private bool restart, reload;
 
         public OvoniOptionsBuilder<T> Add(string property, string title, string tooltip, string category = null)
         {
@@ -54,24 +55,28 @@ namespace Ovoni.Options
 
         public void Show(Transform parent, LocText font, string title, bool categoryTabs = false)
         {
-            OptionsScreen.ShowOptions<T>(parent, font, title, entries, categoryTabs);
+            OptionsScreen.ShowOptions<T>(parent, font, title, entries, categoryTabs,
+                requiresRestart: restart, requiresReload: reload);
         }
 
-        public void Register(UserMod2 mod, bool requiresRestart = false, bool categoryTabs = false)
+        public void Register(UserMod2 mod, bool requiresRestart = false, bool categoryTabs = false,
+            bool requiresReload = false)
         {
-            // Each mod compiles its own copy of this shared project.
+            if (entries.Count == 0)
+                return;
+            restart = requiresRestart;
+            reload = requiresReload;
             OptionsMenu.OwnerId = mod.mod.staticID;
-            OptionsMenu.Open = (screen, font) =>
-                OptionsScreen.ShowOptions<T>(screen.transform.parent, font, mod.mod.title, entries, categoryTabs,
-                    requiresRestart ? screen : null);
+            OptionsMenu.Pages[OptionsMenu.OwnerId] = (mod.mod.title, (parent, font, menu, pausePanel) =>
+                OptionsScreen.ShowOptions<T>(parent, font, mod.mod.title, entries, categoryTabs,
+                    menu, pausePanel, restart, reload));
         }
     }
 
     [HarmonyPatch(typeof(ModsScreen), "BuildDisplay")]
-    internal static class OptionsMenu
+    internal static partial class OptionsMenu
     {
         internal static string OwnerId;
-        internal static Action<ModsScreen, LocText> Open;
 
         // DisplayedMod is private. Its index refers to the full list, including hidden mods.
         private static readonly Type Row = AccessTools.Inner(typeof(ModsScreen), "DisplayedMod");
@@ -80,7 +85,7 @@ namespace Ovoni.Options
 
         private static void Postfix(ModsScreen __instance, IEnumerable ___displayedMods)
         {
-            if (Open == null || Index == null || Rect == null)
+            if (OwnerId == null || Index == null || Rect == null || !Pages.TryGetValue(OwnerId, out var page))
                 return;
 
             var mods = Global.Instance.modManager.mods;
@@ -94,7 +99,7 @@ namespace Ovoni.Options
                 var refs = rect.GetComponent<HierarchyReferences>();
                 var manage = refs.GetReference<KButton>("ManageButton");
                 var title = refs.GetReference<LocText>("Title");
-                OptionsScreen.AddButton(manage, title, () => Open(__instance, title));
+                OptionsScreen.AddButton(manage, title, () => page.Open(__instance.transform.parent, title, __instance, null));
                 break;
             }
         }

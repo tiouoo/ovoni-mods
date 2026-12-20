@@ -46,12 +46,13 @@ namespace Ovoni.Options
                 return false;
             }
 
+            var previous = instance;
             instance = settings;
-            settings.OnSaved();
+            settings.OnSaved(previous);
             return true;
         }
 
-        protected virtual void OnSaved() { }
+        protected virtual void OnSaved(T previous) { }
 
         protected static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));
     }

@@ -11,7 +11,7 @@ using static Ovoni.UI.Widgets;
 
 namespace Ovoni.Options
 {
-    public sealed class OptionsScreen : KScreen
+    public sealed partial class OptionsScreen : KScreen
     {
         internal sealed class Entry
         {
@@ -32,10 +32,12 @@ namespace Ovoni.Options
         {
             if (e.TryConsume(Action.Escape))
             {
-                if (captureKey == null)
-                    Deactivate();
-                else
+                if (captureKey != null)
                     FinishCapture(KeyCode.None);
+                else if (dropdown != null && dropdown.activeSelf)
+                    dropdown.SetActive(false);
+                else
+                    Deactivate();
             }
             e.Consumed = true;
         }
@@ -108,7 +110,8 @@ namespace Ovoni.Options
         }
 
         internal static void ShowOptions<T>(Transform parentCanvas, LocText font, string title, List<Entry> entries,
-            bool categoryTabs, ModsScreen restartMenu = null)
+            bool categoryTabs, ModsScreen menu = null, Transform pausePanel = null,
+            bool requiresRestart = false, bool requiresReload = false)
             where T : OvoniOptions<T>, new()
         {
             var ui = new Widgets(font.font);
@@ -116,7 +119,9 @@ namespace Ovoni.Options
             if (screen == null)
                 return;
             // The footer already offers Cancel. Esc also discards the draft.
-            var panel = ui.Window(screen.transform, "Panel", title, Width, 0);
+            var panel = ui.Window(screen.transform, "Panel", title, Width, 0,
+                titleWidth: Width - 3 * Margin - SwitchWidth - 10);
+            screen.ConsumeMouseScroll = true;
             var inputs = new Dictionary<Entry, TMP_InputField>();
             var toggles = new Dictionary<Entry, Button>();
             var keys = new Dictionary<Entry, TextMeshProUGUI>();
@@ -210,9 +215,16 @@ namespace Ovoni.Options
                 y = tabs ? Mathf.Max(y, ListTop + top + RowHeight) : y + RowHeight;
             }
 
+            if (Game.Instance != null && (requiresReload || requiresRestart))
+            {
+                string hint = requiresRestart
+                    ? Current.Text("Restart the game to apply this mod's settings", ("zh", "此模组的选项需重启游戏后生效"))
+                    : Current.Text("Reload your save to apply this mod's settings", ("zh", "此模组的选项需重新载入存档后生效"));
+                ui.Label(panel, hint, Margin, y, RowWidth, 30, 15, true).color = Gold;
+                y += 30;
+            }
             int footer = y + 36;
             panel.sizeDelta = new Vector2(Width, footer + 36 + Margin);
-            Fit(panel);
             Paint(Box(panel, "Divider", Margin, y + 2, RowWidth, 1), Slate);
             var message = ui.Label(panel, "", Margin, y + 4, RowWidth, 30);
             message.color = new Color32(255, 170, 160, 255);
@@ -255,8 +267,8 @@ namespace Ovoni.Options
                 }
 
                 screen.Deactivate();
-                if (restartMenu != null && changed)
-                    PromptRestart(restartMenu, title);
+                if (requiresRestart && menu != null && changed)
+                    PromptRestart(menu, title);
             }
 
             Fill(OvoniOptions<T>.Instance);
@@ -264,6 +276,10 @@ namespace Ovoni.Options
             ui.Button(panel, "Reset", Current.Text("Defaults", ("zh", "恢复默认值")), Margin, footer, 150, 36, () => Fill(new T()));
             ui.Button(panel, "Cancel", Current.Text("Cancel", ("zh", "取消")), Width - Margin - 252, footer, 120, 36, screen.Deactivate);
             ui.Button(panel, "Save", Current.Text("Save", ("zh", "保存")), Width - Margin - 120, footer, 120, 36, Save, true);
+            bool Edited() => entries.Any(e => inputs.TryGetValue(e, out var input)
+                ? input.text != e.Property.GetValue(OvoniOptions<T>.Instance).ToString()
+                : !Equals(e.Property.GetValue(draft), e.Property.GetValue(OvoniOptions<T>.Instance)));
+            screen.BuildNavigation(ui, panel, font, menu, pausePanel, Edited);
             screen.Activate();
         }
 
