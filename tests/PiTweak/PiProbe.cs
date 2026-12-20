@@ -7,6 +7,7 @@ using System.Linq;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -108,28 +109,114 @@ public sealed class PiProbe : KMod.UserMod2
         Transform panel = Open("OvoniPiTweak");
         void Click(string path) => panel.Find(path).GetComponent<Button>().onClick.Invoke();
         yield return null;
-        Require(panel.Find("Tab9") != null, "All option pages");
-        Click("Tab9");
-        yield return null;
-        foreach (string toggle in new[] { "KeepPackage", "PickPackage", "Reroll", "Shuffle" })
-            Require(panel.Find("Page9/" + toggle + "/Toggle").GetComponent<Button>().IsInteractable() != Workshop,
-                "Printing controls " + toggle + (Workshop ? " delegated" : " enabled"));
+        ScrollRect List() => panel.Find("Options").GetComponent<ScrollRect>();
+        Transform Section(string name) => List().content.Cast<Transform>().Single(t => t.Find("Body/" + name) != null);
+        Transform Row(string name) => Section(name).Find("Body/" + name);
+        void Fold(string name) => Section(name).Find("Header").GetComponent<Button>().onClick.Invoke();
+        void Toggle(string name) => Row(name).Find("Toggle").GetComponent<Button>().onClick.Invoke();
+        void Wheel(Transform target) => ExecuteEvents.ExecuteHierarchy(target.gameObject,
+            new PointerEventData(UnityEngine.EventSystems.EventSystem.current) { scrollDelta = Vector2.down },
+            ExecuteEvents.scrollHandler);
+        var scroll = List();
+        var bar = scroll.verticalScrollbar;
+        var savePosition = panel.Find("Save").position;
+        Require(panel.Find("Tab0") == null && scroll.content.childCount == 25 &&
+            scroll.content.Cast<Transform>().Sum(t => t.Find("Body").childCount) == 81 &&
+            scroll.content.Cast<Transform>().All(t => !t.Find("Body").gameObject.activeSelf),
+            "Single list with 25 collapsed groups and 81 options");
+        Require(Section("WireWatts").gameObject.activeSelf == (Enabled && !Standalone), "Initial wire visibility");
+        var header = (RectTransform)Section("SolarSafe").Find("Header");
+        var title = header.GetComponentInChildren<TextMeshProUGUI>();
+        var arrow = (RectTransform)header.Find("Arrow");
+        Require(header.rect.width < scroll.viewport.rect.width / 2 && header.GetComponent<Image>().color.a == 0 &&
+            arrow.anchoredPosition.x < title.rectTransform.anchoredPosition.x &&
+            title.rectTransform.anchoredPosition.x < ((RectTransform)Row("SolarSafe")).anchoredPosition.x,
+            "Compact transparent header, left arrow and indented rows");
+        Require(title.GetPreferredValues("Construction and deconstruction").x + 40 < scroll.viewport.rect.width,
+            "English header sample fits");
+        var closedRotation = arrow.localRotation;
+        Require(bar.gameObject.activeInHierarchy && bar.size > 0 && bar.size < 1, "Overflow scrollbar");
         Click("Reset");
-        Click("Tab2");
-        Click("Page2/Custom/Toggle");
-        var field = panel.Find("Page3/WireWatts/Value").GetComponent<TMP_InputField>();
-        Click("Tab3");
+        float collapsed = scroll.content.rect.height;
+        Fold("SolarSafe");
+        Fold("NoHeat");
         yield return null;
-        Require(field.IsInteractable() && field.text == "100000", "Custom ratings enabled");
-        Click("Tab2");
-        Click("Page2/Unlimited/Toggle");
-        Click("Tab3");
+        Require(Quaternion.Angle(closedRotation, arrow.localRotation) > 89 &&
+            Row("SolarSafe").gameObject.activeInHierarchy && Row("NoHeat").gameObject.activeInHierarchy &&
+            scroll.content.rect.height > collapsed, "Two independent foldouts");
+        Fold("NoHeat");
         yield return null;
-        Require(!field.IsInteractable(), "Unlimited locks inputs");
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "options.png"));
         yield return new WaitForSecondsRealtime(0.3f);
+        Fold("SolarSafe");
+        Require(scroll.content.rect.height == collapsed, "Collapse restores list height");
+        Wheel(Section("SolarSafe").Find("Header"));
+        yield return null;
+        Require(scroll.content.anchoredPosition.y > 0 && panel.Find("Save").position == savePosition,
+            "Wheel scrolls headers while footer stays put");
+        bar.value = 0;
+        yield return null;
+        Require(Mathf.Abs(scroll.content.anchoredPosition.y + scroll.viewport.rect.height - collapsed) < 1,
+            "Scrollbar reaches last group");
+        Fold("KeepPackage");
+        yield return null;
+        foreach (string toggle in new[] { "KeepPackage", "PickPackage", "Reroll", "Shuffle" })
+            Require(Row(toggle).Find("Toggle").GetComponent<Button>().IsInteractable() != Workshop,
+                "Printing controls " + toggle + (Workshop ? " delegated" : " enabled"));
+        Fold("KeepPackage");
+        Require(scroll.content.anchoredPosition.y <= collapsed - scroll.viewport.rect.height + 1, "Clamp after collapse");
+        bar.value = 1;
+        Fold("Custom");
+        var wires = Section("WireWatts");
+        Require(!wires.gameObject.activeSelf, "Default wire group hidden");
+        Toggle("Custom");
+        Require(wires.gameObject.activeSelf && !Row("WireWatts").gameObject.activeInHierarchy &&
+            wires.GetSiblingIndex() == Section("Custom").GetSiblingIndex() + 1, "Custom reveals collapsed ratings");
+        Fold("WireWatts");
+        var field = Row("WireWatts").Find("Value").GetComponent<TMP_InputField>();
+        scroll.content.anchoredPosition = Vector2.up * -((RectTransform)Section("Custom")).anchoredPosition.y;
+        yield return null;
+        Require(field.IsInteractable() && field.text == "100000", "Custom ratings enabled");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "wires.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        float offset = scroll.content.anchoredPosition.y;
+        Wheel(Row("WireWatts").Find("Slider"));
+        Require(scroll.content.anchoredPosition.y > offset && field.text == "100000", "Slider forwards wheel");
+        yield return null;
+        offset = scroll.content.anchoredPosition.y;
+        Wheel(field.transform);
+        Require(scroll.content.anchoredPosition.y > offset, "Input forwards wheel");
+        field.text = "54321";
+        Toggle("Custom");
+        Require(!wires.gameObject.activeSelf, "Disabling custom removes entire group");
+        Toggle("Custom");
+        Fold("WireWatts");
+        Require(field.text == "54321", "Hidden draft retained");
+        Toggle("Unlimited");
+        Require(!wires.gameObject.activeSelf && !Row("Custom").Find("Toggle").GetComponent<Button>().IsInteractable(),
+            "Unlimited hides ratings and locks custom toggle");
+        Toggle("Unlimited");
+        Fold("WireWatts");
+        field.text = "499";
+        Fold("WireWatts");
+        scroll.verticalNormalizedPosition = 0;
+        Click("Save");
+        yield return null;
+        var point = scroll.viewport.InverseTransformPoint(field.transform.position);
+        Require(field.gameObject.activeInHierarchy && scroll.viewport.rect.Contains(point) && field.isFocused,
+            "Validation expands and focuses invalid input");
+        Click("Reset");
+        Require(!wires.gameObject.activeSelf && field.text == "100000", "Reset hides and resets ratings");
         Click("Cancel");
         yield return null;
+        panel = Open("OvoniPiTweak");
+        yield return null;
+        Require(Section("WireWatts").gameObject.activeSelf == (Enabled && !Standalone) &&
+            Row("WireWatts").Find("Value").GetComponent<TMP_InputField>().text == (Enabled ? "43210" : "100000"),
+            "Cancel preserves saved settings");
+        Click("Save");
+        yield return null;
+        Require(panel == null || !panel.gameObject.activeInHierarchy, "Save closes grouped options");
         menu.Deactivate();
         yield return null;
     }
