@@ -8,11 +8,6 @@ const render = svg => sharp(Buffer.from(svg), { density: 288 }).png().toBuffer()
 
 async function draw(name) {
     const mod = path.join(root, name);
-    if (name === 'dimensional-vault') {
-        const icons = path.join(__dirname, 'dimensional-vault-terminal.svg');
-        const alpha = await sharp(icons, { density: 288 }).resize(120, 40).flip().extractChannel('alpha').raw().toBuffer();
-        fs.writeFileSync(path.join(mod, 'img/terminal-icons.alpha'), alpha);
-    }
     const svg = fs.readFileSync(path.join(__dirname, name + '.svg'), 'utf8');
     const accent = svg.match(/data-accent="(#[0-9a-f]{6})"/i)?.[1];
     if (!accent) throw Error('Missing data-accent on ' + name);
@@ -33,7 +28,13 @@ async function draw(name) {
 async function main() {
     const mods = fs.readdirSync(root).filter(name => fs.existsSync(path.join(root, name, 'mod.yaml')));
     const names = process.argv.slice(2);
+    if (!names.length || names.includes('ui-icons')) {
+        const icons = path.join(__dirname, 'ui-icons.svg');
+        const alpha = await sharp(icons, { density: 288 }).resize(120, 40).flip().extractChannel('alpha').raw().toBuffer();
+        fs.writeFileSync(path.join(root, '../Ovoni.UI/icons.alpha'), alpha);
+    }
     for (const name of names.length ? names : mods) {
+        if (name === 'ui-icons') continue;
         if (!mods.includes(name)) throw Error('Unknown mod ' + name);
         await draw(name);
     }
