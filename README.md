@@ -21,6 +21,7 @@
 
 - [模组开发方法](docs/agents/mod-development.md)
 - [模组开发规范](docs/agents/mod-conventions.md)
+- [模组UI规范](docs/agents/mod-ui.md)
 - [构建与本地安装](docs/agents/build.md)
 - [打包与发布](docs/agents/publishing.md)
 - [贡献指南](CONTRIBUTING.md)
