@@ -15,6 +15,9 @@ namespace Ovoni.Mods.DimensionalVault
         private int columns, cellWidth, cellHeight;
         private bool HasStats => solid == null || solid.Output;
         private readonly List<VaultEntry> entries = new List<VaultEntry>();
+        private readonly Dictionary<Tag, int> portIndices = new Dictionary<Tag, int>();
+        private int knownStock, knownDiscoveries;
+        private float nextRefresh;
         private readonly List<VaultEntry> visible = new List<VaultEntry>();
         private readonly List<Tile> tiles = new List<Tile>();
         private List<Image> tabs;
@@ -34,9 +37,10 @@ namespace Ovoni.Mods.DimensionalVault
         private string query = "";
         private bool descending = true;
         private bool repeat;
+        private bool invalidAmount;
         private Image mode;
         private RectTransform stop;
-        private bool Overview => pipe == null && solid == null && power == null;
+        private bool Overview { get; set; }
 
         internal static void Open(GameObject target = null)
         {
@@ -45,6 +49,8 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             var root = Stretch(parent, "DimensionalVaultTerminal");
             var screen = root.gameObject.AddComponent<VaultTerminal>();
+            screen.pause = false;
+            screen.Overview = target == null;
             screen.vault = SaveGame.Instance.GetComponent<VaultInventory>();
             if (target != null)
             {
@@ -159,12 +165,7 @@ namespace Ovoni.Mods.DimensionalVault
 
             if (solid != null && solid.Output)
                 solid.Account();
-            foreach (var entry in vault.GetEntries(true))
-                if (Overview || (pipe != null && entry.Kind == pipe.Kind) ||
-                    (solid != null && entry.Kind == VaultKind.Solid))
-                    entries.Add(solid != null && !solid.Output ? new VaultEntry(entry.Tag, entry.Kind) : entry);
-            if (solid != null || (pipe != null && !pipe.Output))
-                AddDiscovered();
+            ReadInventory();
             Refresh();
         }
 
@@ -215,14 +216,56 @@ namespace Ovoni.Mods.DimensionalVault
                 base.OnKeyDown(e);
         }
 
+        private void ReadInventory()
+        {
+            // Limit the local pickupable scan to the solid port's one-second cadence.
+            nextRefresh = Time.unscaledTime + (HasStats ? 0.4f : 1f);
+            var stock = vault.GetEntries(true);
+            // The vault updates existing entries in place and appends newly stored types.
+            for (; knownStock < stock.Count; knownStock++)
+            {
+                var entry = stock[knownStock];
+                if (Overview)
+                    entries.Add(entry);
+                else if (entry.Kind == (pipe != null ? pipe.Kind : VaultKind.Solid))
+                    AddStock(entry);
+            }
+            if (solid != null || (pipe != null && !pipe.Output))
+                AddDiscovered();
+            if (!HasStats)
+                foreach (var entry in entries)
+                {
+                    entry.Reset();
+                    entry.Add(solid.Available(entry.Tag), 0, 0, 0, "");
+                    entry.Finish();
+                }
+        }
+
+        private void AddStock(VaultEntry entry)
+        {
+            if (!portIndices.TryGetValue(entry.Tag, out int index))
+            {
+                portIndices.Add(entry.Tag, entries.Count);
+                entries.Add(HasStats ? entry : new VaultEntry(entry.Tag, entry.Kind));
+            }
+            else if (HasStats)
+            {
+                // Replace a discovered but previously empty item without losing its draft.
+                if (chosen == entries[index])
+                    chosen = entry;
+                entries[index] = entry;
+            }
+        }
+
         private void AddDiscovered()
         {
-            var seen = new HashSet<Tag>();
-            foreach (var entry in entries)
-                seen.Add(entry.Tag);
-            foreach (var tag in DiscoveredResources.Instance.GetDiscovered())
+            var discovered = DiscoveredResources.Instance.GetDiscovered();
+            if (knownDiscoveries == discovered.Count)
+                return;
+            knownDiscoveries = discovered.Count;
+            foreach (var tag in discovered)
             {
-                if (!seen.Add(tag))
+                if (portIndices.ContainsKey(tag))
                     continue;
                 if (pipe != null)
                 {
@@ -238,21 +281,26 @@ namespace Ovoni.Mods.DimensionalVault
                 }
                 var entry = new VaultEntry(tag, pipe == null ? VaultKind.Solid : pipe.Kind);
                 entry.Finish();
+                portIndices.Add(tag, entries.Count);
                 entries.Add(entry);
             }
-            if (solid != null && !solid.Output)
-                foreach (var entry in entries)
-                {
-                    entry.Reset();
-                    entry.Add(solid.Available(entry.Tag), 0, 0, 0, "");
-                    entry.Finish();
-                }
         }
 
         private void LateUpdate()
         {
+            if (vault == null || (!Overview && solid == null && pipe == null && power == null))
+            {
+                Deactivate();
+                return;
+            }
             if (panel != null)
                 Fit(panel);
+            // Never reorder a card between pointer down and click.
+            if (grid != null && Time.unscaledTime >= nextRefresh && !Input.GetMouseButton(0))
+            {
+                ReadInventory();
+                RefreshList(false);
+            }
             if (sortMenu != null && sortMenu.gameObject.activeSelf && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
             {
                 Vector2 mouse = KInputManager.GetMousePos();
@@ -291,6 +339,11 @@ namespace Ovoni.Mods.DimensionalVault
                 vault.Descending = descending;
             }
             direction.sprite = Icon(descending ? Glyph.Descending : Glyph.Ascending);
+            RefreshList(reset);
+        }
+
+        private void RefreshList(bool reset)
+        {
             visible.Clear();
             foreach (var entry in entries)
                 if (Include(entry))
@@ -316,7 +369,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
             for (int i = visible.Count; i < tiles.Count; i++)
                 tiles[i].Root.gameObject.SetActive(false);
-            if (solid != null && chosen != null)
+            if (solid != null && chosen != null && !invalidAmount)
                 UpdateEditor();
         }
 
@@ -331,6 +384,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (solid != null)
             {
                 chosen = entry;
+                invalidAmount = false;
                 var rule = solid.Rule(entry.Tag);
                 repeat = rule?.Repeat ?? false;
                 amount.text = rule != null && rule.Batch > 0 ? rule.Batch.ToString("0.###") : "";
@@ -355,6 +409,7 @@ namespace Ovoni.Mods.DimensionalVault
             state = ui.Label(editor, "", 18, 40, 206, 28, 14, true);
             state.color = Gold;
             amount = ui.Field(Box(editor, "Amount", 234, 25, 106, FieldHeight), Text.QTY, TMP_InputField.ContentType.DecimalNumber, 9);
+            amount.onValueChanged.AddListener(_ => invalidAmount = false);
             unit = ui.Label(editor, "", 342, 23, 50, 34);
             if (solid.Output)
             {
@@ -406,6 +461,7 @@ namespace Ovoni.Mods.DimensionalVault
                 ((chosen.Countable || perUnit != 1f) && n != Mathf.Floor(n)) ||
                 n * perUnit < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
             {
+                invalidAmount = true;
                 state.text = Text.INVALID;
                 return;
             }
@@ -420,6 +476,7 @@ namespace Ovoni.Mods.DimensionalVault
         private void Save(bool enabled, float value)
         {
             solid.Configure(chosen.Tag, enabled, value, repeat);
+            invalidAmount = false;
             Refresh(false);
         }
 
@@ -458,15 +515,18 @@ namespace Ovoni.Mods.DimensionalVault
                     temperature = Line(17, 13);
                 if (screen.HasStats && prefs.ShowGerms)
                     germs = Line(17, 13);
-                VaultEntry.AttachTooltip(Root.gameObject, Tooltip);
+                // The game swaps live text without measuring it again. Leave room for more digits.
+                var tip = VaultEntry.AttachTooltip(Root.gameObject, Tooltip);
+                tip.SizingSetting = ToolTip.ToolTipSizeSetting.MaxWidthWrapContent;
+                tip.WrapWidth = 220;
             }
 
             private string Tooltip()
             {
                 string text = screen.HasStats ? current.Tooltip() :
-                    current.Name + "\n" + string.Format(Text.LOCAL, current.Amount);
+                    current.Name + "\n" + string.Format(Text.LOCAL, current.DetailedAmount(current.Quantity));
                 if (screen.Overview)
-                    return text + "\n" + (screen.IsMarked(current) ? Text.UNPIN : Text.PIN);
+                    return text + "\n" + (screen.IsMarked(current) ? Text.IS_PINNED : Text.NOT_PINNED);
                 if (screen.solid == null || !screen.IsMarked(current))
                     return text;
                 var rule = screen.solid.Rule(current.Tag);
@@ -474,18 +534,22 @@ namespace Ovoni.Mods.DimensionalVault
                     return text + "\n" + Text.FREE;
                 if (!screen.solid.Output)
                     text += "\n" + (rule.Repeat ? Text.REPEAT : Text.ONCE);
-                return text + "\n" + string.Format(Text.LEFT, current.Format(rule.Left));
+                return text + "\n" + string.Format(Text.LEFT, current.DetailedAmount(rule.Left));
             }
 
             internal void Show(VaultEntry entry, bool marked, bool focused)
             {
-                Root.gameObject.SetActive(true);
-                current = entry;
-                var sprite = Def.GetUISprite(entry.Tag);
-                icon.sprite = sprite.first;
-                icon.color = sprite.second;
-                if (name != null)
-                    name.text = entry.Name;
+                if (!Root.gameObject.activeSelf)
+                    Root.gameObject.SetActive(true);
+                if (current != entry)
+                {
+                    current = entry;
+                    var sprite = Def.GetUISprite(entry.Tag);
+                    icon.sprite = sprite.first;
+                    icon.color = sprite.second;
+                    if (name != null)
+                        name.text = entry.Name;
+                }
                 value.text = entry.Amount;
                 value.color = entry.Quantity > 0 ? Gold : Muted;
                 if (temperature != null)

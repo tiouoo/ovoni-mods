@@ -243,11 +243,18 @@ namespace Ovoni.Mods.DimensionalVault
             Quantity = joules;
             Amount = GameUtil.GetFormattedJoules((float)joules);
             Stats = string.Empty;
-            tooltip = Name + "  " + Amount;
+            tooltip = null;
         }
 
         internal string Format(float value) => Countable ? GameUtil.GetFormattedUnits(value) :
             GameUtil.GetFormattedMass(value);
+
+        internal string DetailedAmount(double value)
+        {
+            if (Kind == VaultKind.Energy)
+                return $"{value:N3} {Text.JOULES}";
+            return Countable ? $"{value:#,0.######} {Text.UNIT}" : $"{value:N6} {Text.KG}";
+        }
 
         internal void Finish()
         {
@@ -259,9 +266,11 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (tooltip != null)
                 return tooltip;
+            if (Kind == VaultKind.Energy)
+                return tooltip = Name + "  " + DetailedAmount(Quantity);
             if (mass <= 0)
                 return tooltip = Name + "\n" + Text.VAULT_WAIT;
-            var text = new StringBuilder(string.Format(Text.VAULT_DETAILS, Name, Amount, Stats, germs));
+            var text = new StringBuilder(string.Format(Text.VAULT_DETAILS, Name, DetailedAmount(Quantity), Stats, germs));
             if (food)
                 text.Append("\n").AppendFormat(Text.FRESH, worst, best);
             foreach (var pair in diseases)
@@ -273,7 +282,7 @@ namespace Ovoni.Mods.DimensionalVault
             return tooltip = text.ToString();
         }
 
-        internal static void AttachTooltip(GameObject go, Func<string> getText)
+        internal static ToolTip AttachTooltip(GameObject go, Func<string> getText)
         {
             ToolTip tip = go.AddOrGet<ToolTip>();
             tip.enabled = true;
@@ -283,6 +292,7 @@ namespace Ovoni.Mods.DimensionalVault
             tip.tooltipPivot = new Vector2(1, 0.5f);
             tip.parentPositionAnchor = new Vector2(0, 0.5f);
             tip.tooltipPositionOffset = new Vector2(-8, 0);
+            return tip;
         }
     }
 }

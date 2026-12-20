@@ -28,14 +28,15 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString LOCAL = Current.Text("Local  {0}", ("zh", "本地  {0}"));
             public static LocString WAIT = Current.Text("Waiting", ("zh", "待补足"));
             public static LocString PINNED = Current.Text("Pinned", ("zh", "固定"));
-            public static LocString PIN = Current.Text("Pin", ("zh", "固定"));
-            public static LocString UNPIN = Current.Text("Unpin", ("zh", "取消固定"));
+            public static LocString IS_PINNED = Current.Text("Pinned", ("zh", "已固定"));
+            public static LocString NOT_PINNED = Current.Text("Not pinned", ("zh", "未固定"));
             public static LocString SORT_NAME = Current.Text("Name", ("zh", "名称"));
             public static LocString SORT_TYPE = Current.Text("Type", ("zh", "类型"));
             public static LocString SORT_QTY = Current.Text("Amount", ("zh", "存量"));
             public static LocString ASC = Current.Text("Asc", ("zh", "升序"));
             public static LocString DESC = Current.Text("Desc", ("zh", "降序"));
             public static LocString KG = Current.Text("kg", ("zh", "千克"));
+            public static LocString JOULES = Current.Text("J", ("zh", "焦耳"));
             public static LocString UNIT = Current.Text("units", ("zh", "个"));
             public static LocString APPLY = Current.Text("Apply", ("zh", "应用"));
             public static LocString MAX_POWER = Current.Text("Power limit (W)", ("zh", "功率上限 (W)"));

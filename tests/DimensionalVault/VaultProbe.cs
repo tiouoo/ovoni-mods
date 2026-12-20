@@ -403,6 +403,7 @@ public sealed class VaultProbe : KMod.UserMod2
             "Custom width and three visible details");
         Press(custom, "Close");
         yield return null;
+        Require(SpeedControlScreen.Instance.IsPaused, "Closing a terminal opened while paused keeps the game paused");
         options = Options();
         Press(options, "Reset");
         Press(options, "Save");
@@ -433,8 +434,59 @@ public sealed class VaultProbe : KMod.UserMod2
         VaultOptions.Instance.Dimmer = 63;
         if (!rows.gameObject.activeSelf) panel.headerButton.onClick();
         var stock = Traverse.Create(inventoryRoot).Method("GetStock", SimHashes.Water).GetValue();
-        Traverse.Create(Traverse.Create(stock).Method("GetBatch", string.Empty).GetValue())
-            .Method("Deposit", 15f, 310f, 0).GetValue();
+        var batch = Traverse.Create(Traverse.Create(stock).Method("GetBatch", string.Empty).GetValue());
+        ResumeSimulation();
+        energy.SetValue(15042d);
+        Click("Details");
+        yield return null;
+        var live = Terminal();
+        Press(live, "Tab1");
+        var card = live.Find("View/Grid/Item0");
+        var label = card.GetComponentInChildren<TextMeshProUGUI>();
+        string initial = label.text;
+        var hover = card.GetComponent<ToolTip>();
+        var pointerEvent = new PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        hover.OnPointerEnter(pointerEvent);
+        float openedAt = GameClock.Instance.GetTime();
+        energy.SetValue(65600000d);
+        yield return new WaitForSecondsRealtime(1f);
+        Require(!SpeedControlScreen.Instance.IsPaused && GameClock.Instance.GetTime() > openedAt,
+            "Simulation advances with terminal open");
+        Require(label.text != initial && hover.GetMultiString(0).Contains(65600000d.ToString("N3")),
+            "Card and stationary hover update together");
+        energy.SetValue(65600000.001d);
+        yield return new WaitForSecondsRealtime(1f);
+        string unpinned = hover.GetMultiString(0);
+        Require(unpinned.Contains(65600000.001d.ToString("N3")) &&
+            (unpinned.EndsWith("未固定") || unpinned.EndsWith("Not pinned")), "Millijoule precision and unpinned status");
+        Press(live, "View/Grid/Item0");
+        yield return new WaitForSecondsRealtime(0.35f);
+        string pinned = hover.GetMultiString(0);
+        Require(pinned.EndsWith("已固定") || pinned.EndsWith("Pinned"), "Stationary hover shows pinned status");
+        var energyLabel = ToolTipScreen.Instance.GetComponentsInChildren<TextMeshProUGUI>().Single(t => t.text == pinned);
+        Require(energyLabel.textInfo.lineCount == 2 && !energyLabel.isTextTruncated, "Growing energy and unit fit on one line");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "energy-hover.png"));
+        yield return new WaitForSecondsRealtime(0.25f);
+        hover.OnPointerExit(pointerEvent);
+        Press(live, "View/Grid/Item0");
+        Press(live, "Tab6");
+        live.Find("Search").GetComponent<TMP_InputField>().text = SimHashes.Water.CreateTag().Name;
+        batch.Method("Deposit", 10400f, 310f, 0).GetValue();
+        yield return new WaitForSecondsRealtime(0.85f);
+        Require(card.gameObject.activeInHierarchy && hover.OnToolTip().Contains(10400d.ToString("N6")),
+            "New stock appears in filtered terminal");
+        hover.OnPointerEnter(pointerEvent);
+        batch.Method("Deposit", 0.000001f, 310f, 0).GetValue();
+        yield return new WaitForSecondsRealtime(1f);
+        Require(hover.GetMultiString(0).Contains(10400.000001d.ToString("N6")),
+            "Stationary hover distinguishes one milligram in 10.4 tonnes");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "mass-hover.png"));
+        yield return new WaitForSecondsRealtime(0.25f);
+        hover.OnPointerExit(pointerEvent);
+        Press(live, "Close");
+        yield return null;
+        Require(!SpeedControlScreen.Instance.IsPaused, "Closing terminal keeps simulation running");
+        SpeedControlScreen.Instance.Pause(false);
         foreach (var id in new[] { SimHashes.Oxygen, SimHashes.CarbonDioxide, SimHashes.DirtyWater, SimHashes.Methane,
             SimHashes.Steam, SimHashes.Hydrogen, SimHashes.SaltWater, SimHashes.Brine, SimHashes.Petroleum, SimHashes.ChlorineGas })
         {
@@ -656,11 +708,17 @@ public sealed class VaultProbe : KMod.UserMod2
             var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>(true);
             Require(side != null && side.IsValidForTarget(device), "Settings for " + device.PrefabID());
             Require(side.gameObject.activeInHierarchy, "Active device settings");
+            ResumeSimulation();
             Press(side.transform, "Controls/Open");
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return new WaitForSecondsRealtime(0.45f);
+            Require(!SpeedControlScreen.Instance.IsPaused, "Settings keep simulation running for " + device.PrefabID());
             if (device == inlet.gameObject)
             {
                 Press(Terminal(), "View/Grid/Item0");
+                var draft = Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>();
+                draft.text = "123";
+                yield return new WaitForSecondsRealtime(1.2f);
+                Require(draft.text == "123", "Live input availability preserves an unsaved amount");
                 ScreenCapture.CaptureScreenshot(Path.Combine(folder, "inlet.png"));
                 yield return new WaitForSecondsRealtime(0.4f);
             }
@@ -673,6 +731,8 @@ public sealed class VaultProbe : KMod.UserMod2
             }
             else Press(Terminal(), "Close");
             yield return null;
+            Require(!SpeedControlScreen.Instance.IsPaused, "Closing settings preserves running state");
+            SpeedControlScreen.Instance.Pause(false);
             if (device.GetComponent<VaultSolidPort>() is VaultSolidPort port)
             {
                 Press(side.transform, "Controls/Modes/Filter");
