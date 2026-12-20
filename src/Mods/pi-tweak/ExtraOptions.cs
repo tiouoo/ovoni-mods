@@ -28,6 +28,10 @@ namespace Ovoni.Mods.PiTweak
         public bool LoaderGate { get; set; }
         public bool LoaderFlush { get; set; }
 
+        public bool DigWalls { get; set; }
+        public bool DigNeutronium { get; set; }
+        public bool DigFallen { get; set; }
+
         // A matching active Workshop mod owns its feature. Keep the user's saved value intact.
         private static readonly Dictionary<string, string> Sources = new()
         {
@@ -44,6 +48,9 @@ namespace Ovoni.Mods.PiTweak
             [nameof(MoreCritters)] = "2277619848",
             [nameof(LoaderGate)] = "3474301255",
             [nameof(LoaderFlush)] = "3474301255",
+            [nameof(DigWalls)] = "3843274778",
+            [nameof(DigNeutronium)] = "3843274778",
+            [nameof(DigFallen)] = "3843274778",
             [nameof(CustomSpeed)] = "2002421412"
         };
 
@@ -70,6 +77,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(Work), nameof(Skills), nameof(HeatSafe), nameof(ColdSafe), nameof(HarmSafe),
             nameof(AutoGene), nameof(AutoWarp), nameof(MiniPod), nameof(LargeDrainer), nameof(SandboxToggle), nameof(CleanSave),
             nameof(WideSensors), nameof(LongTimers), nameof(MoreCritters), nameof(LoaderGate), nameof(LoaderFlush),
+            nameof(DigWalls), nameof(DigNeutronium), nameof(DigFallen),
             nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(FixedSun), nameof(Sun)
         };
 

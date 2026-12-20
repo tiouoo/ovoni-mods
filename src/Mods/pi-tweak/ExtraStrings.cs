@@ -44,6 +44,14 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.LoaderFlush), "Drain existing contents on red", "红信号继续送出库存",
                 L("Requires power and an unblocked rail", "仍需供电和畅通的轨道"));
 
+            builder.Section(L("Excavation", "挖掘"));
+            Add(nameof(PiOptions.DigWalls), "Dig natural back walls through solids", "隔砖挖掘自然背景墙",
+                L("Select natural back walls in the dig tool", "使用挖掘工具的自然背景墙筛选, 前景保留"));
+            Add(nameof(PiOptions.DigNeutronium), "Allow digging neutronium", "允许挖掘中子质",
+                L("Can break world boundaries. Back up first", "可能破坏世界边界, 请先备份"));
+            Add(nameof(PiOptions.DigFallen), "Mark fallen sand and snow for digging", "自动标记挖掘落地的沙子和雪",
+                L("Applies to newly fallen material in explored cells", "仅标记已探索区域内新落下的沙子和雪"));
+
             builder.Section(L("Game speed", "游戏速度"));
             Add(nameof(PiOptions.CustomSpeed), "Customize the three speeds", "自定义三档游戏速度",
                 L("Very high speeds may disrupt simulation", "过高的速度可能导致模拟异常, 建议不超过 15 倍"));
