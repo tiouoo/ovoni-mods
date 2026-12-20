@@ -27,7 +27,6 @@ namespace Ovoni.Mods.PiTweak
         internal static void Register(UserMod2 mod)
         {
             var builder = new OvoniOptionsBuilder<PiOptions>();
-            string group = null;
             string flow = L("Removes idle intervals during active seasons. Pressure limits still apply",
                 "只取消活跃期内的喷发间隔, 仍受超压限制");
             string phase = L("Global change. Check cooling loops and phase-based builds first",
@@ -35,23 +34,25 @@ namespace Ovoni.Mods.PiTweak
             string percent = L("Percentage points. Zero gives no bonus. Sunlight uses 100% for local noon",
                 "增幅为 0 时无加成, 日光以当地正午为 100%");
             string external = L("Managed by the enabled Workshop printing mod", "已交给当前启用的工坊打印舱模组");
-            string wire = L("Enable custom ratings under Power. Unlimited load overrides ratings. Lowest rating wins",
-                "先在电力页启用自定义功率, 不限功率优先, 混接时按最低额定功率计算");
+            string wire = L("Mixed circuits use the lowest rating",
+                "混接时按最低额定功率计算");
 
             void Add(string name, string en, string zh, string tip = null, Func<PiOptions, bool> enabled = null)
             {
                 string title = L(en, zh);
-                builder.Add(name, title, tip ?? title, group, enabled);
+                builder.Add(name, title, tip ?? title, enabledWhen: enabled);
             }
 
             void Wire(string name, string en, string zh) =>
-                Add(name, en, zh, wire, o => o.Custom && !o.Unlimited);
+                Add(name, en, zh, wire);
 
-            group = L("Build", "建筑");
+            builder.Section(L("Solar panels", "太阳能板"));
             Add(nameof(PiOptions.SolarSafe), "Protect solar panels from all HP damage", "太阳能板免除所有耐久损伤");
             Add(nameof(PiOptions.SolarHeat), "Solar panels resist overheating", "太阳能板免过热损伤");
             Add(nameof(PiOptions.SolarImpact), "Solar panels resist meteors", "太阳能板免陨石损伤");
             Add(nameof(PiOptions.SolarClear), "Transparent solar panel floors", "太阳能板底座透光");
+
+            builder.Section(L("Buildings", "建筑"));
             Add(nameof(PiOptions.NoHeat), "Prevent overheating damage", "建筑免过热损伤");
             Add(nameof(PiOptions.NoCold), "Prevent freezing damage", "建筑免低温损伤",
                 L("Includes frozen pipe contents, without preventing phase changes", "含管道内容物冻结, 不阻止相变"));
@@ -61,19 +62,25 @@ namespace Ovoni.Mods.PiTweak
                 L("Includes pressure and rockets, retains overload, bad inputs and vandalism", "包括液压和火箭, 保留过载、错误输入和复制人破坏"));
             Add(nameof(PiOptions.DryBuildings), "Prevent flooding", "建筑永不淹没",
                 L("Excludes underwater critter condos", "水下小动物公寓除外"));
+
+            builder.Section(L("Construction and deconstruction", "建造与拆除"));
             Add(nameof(PiOptions.FastBuild), "Build instantly", "放置时瞬间建造",
                 L("Uses instant placement without consuming materials", "使用游戏即时建造路径, 不消耗建材"));
             Add(nameof(PiOptions.FastRemove), "Deconstruct instantly", "瞬间拆除");
 
-            group = L("Flow", "运输");
+            builder.Section(L("Liquid and gas pipes", "液管与气管"));
             Add(nameof(PiOptions.LiquidPipe), "Protect liquid pipes from phase changes", "液管免相变损伤");
             Add(nameof(PiOptions.GasPipe), "Protect gas pipes from phase changes", "气管免相变损伤");
-            Add(nameof(PiOptions.RailSafe), "Protect rails from temperature damage", "运输轨道免温度损伤",
-                L("Protects HP, not melting", "保护耐久, 不阻止轨道材料熔化"));
             Add(nameof(PiOptions.BigPipes), "Large pipe packets", "管道大容量",
                 L("10000 kg per cell. Drain before disabling to avoid losing mass", "上限 10000 kg/格, 停用前排空, 防止读档损失"));
+
+            builder.Section(L("Conveyor rails", "运输轨道"));
+            Add(nameof(PiOptions.RailSafe), "Protect rails from temperature damage", "运输轨道免温度损伤",
+                L("Protects HP, not melting", "保护耐久, 不阻止轨道材料熔化"));
             Add(nameof(PiOptions.BigRails), "Large conveyor packets", "运输轨道大容量",
                 L("Up to 10000 kg per packet. Oversized packets may block receivers", "装载器每包最多 10000 kg, 过大包裹可能堵塞"));
+
+            builder.Section(L("Food and storage", "食物与储存"));
             Add(nameof(PiOptions.Fresh), "Stop food spoilage", "食物保持新鲜");
             Add(nameof(PiOptions.BigStorage), "Large storage bins", "储物箱大容量",
                 L("1000000 kg. Large inventories may slow the game. Keeps user limits", "1000000 kg, 大量物品可能影响性能, 保留手设上限"));
@@ -82,20 +89,13 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.BigGases), "Large gas reservoirs", "储气库大容量",
                 L("1000000 kg. Drain before disabling", "1000000 kg, 停用前排空"));
 
-            group = L("Power", "电力");
+            builder.Section(L("Wire limits", "线路负载"));
             Add(nameof(PiOptions.Unlimited), "Unlimited wire load", "线路不限功率",
                 L("Overrides all wire, bridge and plate ratings without erasing them", "覆盖导线、线桥和接合板设置, 保留输入值"));
             Add(nameof(PiOptions.Custom), "Custom wire and bridge ratings", "自定义导线和线桥功率",
-                L("Enable to edit the Wires tab. Off uses game ratings", "开启后可在「线路」设置各类功率, 关闭时使用游戏原值"), o => !o.Unlimited);
-            Add(nameof(PiOptions.BigBattery), "Large batteries", "电池大容量",
-                L("100 MJ per battery. Check automation thresholds. Excludes transformers", "每块电池 100 MJ, 不含变压器, 注意自动化阈值"));
-            Add(nameof(PiOptions.NoLeak), "Stop battery runoff", "电池无自然损耗");
-            Add(nameof(PiOptions.FreePower), "Zero building power draw", "用电建筑耗电为零",
-                L("Still requires a powered circuit", "仍需连接可供电的线路"));
-            Add(nameof(PiOptions.FreeGenerator), "Fuel-free generators", "发电机免燃料与原料",
-                L("Standard fuel generators only. Steam and sunlight are still required", "适用于常规燃料发电机, 不替代蒸汽、阳光等条件"));
+                L("Show wire ratings below. Turn off to use game ratings", "开启后在下方展开「线路功率」, 关闭时使用游戏原值"), o => !o.Unlimited);
 
-            group = L("Wires", "线路");
+            builder.Section(L("Wire and bridge ratings", "线路功率"), o => o.Custom && !o.Unlimited);
             Wire(nameof(PiOptions.WireWatts), "Wire (W)", "电线 (W)");
             Wire(nameof(PiOptions.ConductiveWatts), "Conductive wire (W)", "导线 (W)");
             Wire(nameof(PiOptions.InsulatedWatts), "Insulated wire (W)", "绝缘导线 (W)");
@@ -107,21 +107,38 @@ namespace Ovoni.Mods.PiTweak
             Wire(nameof(PiOptions.HeavyPlateWatts), "Heavi-Watt plate (W)", "高负荷电线接合板 (W)");
             Wire(nameof(PiOptions.HeavyConductivePlateWatts), "Conductive plate (W)", "高负荷导线接合板 (W)");
 
-            group = L("Vents", "喷泉");
+            builder.Section(L("Batteries", "电池"));
+            Add(nameof(PiOptions.BigBattery), "Large batteries", "电池大容量",
+                L("100 MJ per battery. Check automation thresholds. Excludes transformers", "每块电池 100 MJ, 不含变压器, 注意自动化阈值"));
+            Add(nameof(PiOptions.NoLeak), "Stop battery runoff", "电池无自然损耗");
+
+            builder.Section(L("Power generation and consumption", "发电与用电"));
+            Add(nameof(PiOptions.FreePower), "Zero building power draw", "用电建筑耗电为零",
+                L("Still requires a powered circuit", "仍需连接可供电的线路"));
+            Add(nameof(PiOptions.FreeGenerator), "Fuel-free generators", "发电机免燃料与原料",
+                L("Standard fuel generators only. Steam and sunlight are still required", "适用于常规燃料发电机, 不替代蒸汽、阳光等条件"));
+
+            builder.Section(L("Steam vents", "蒸汽间歇泉"));
             Add(nameof(PiOptions.SteamAwake), "No steam vent dormancy", "蒸汽间歇泉不休眠");
             Add(nameof(PiOptions.SteamFlow), "Continuous steam vents", "蒸汽间歇泉持续喷发",
                 flow);
+
+            builder.Section(L("Liquid geysers", "液体喷泉"));
             Add(nameof(PiOptions.SpringAwake), "No liquid geyser dormancy", "液体喷泉不休眠");
             Add(nameof(PiOptions.SpringFlow), "Continuous liquid geysers", "液体喷泉持续喷发",
                 flow);
+
+            builder.Section(L("Other gas vents", "其他气泉"));
             Add(nameof(PiOptions.VentAwake), "Disable dormancy for other gas vents", "其他气泉不休眠");
             Add(nameof(PiOptions.VentFlow), "Continuous eruptions for other gas vents", "其他气泉持续喷发",
                 flow);
+
+            builder.Section(L("Volcanoes", "火山"));
             Add(nameof(PiOptions.VolcanoAwake), "No volcano dormancy", "火山不休眠");
             Add(nameof(PiOptions.VolcanoFlow), "Continuous volcanoes", "火山持续喷发",
                 flow);
 
-            group = L("Needs", "需求");
+            builder.Section(L("Duplicant needs", "复制人需求"));
             Add(nameof(PiOptions.Fed), "No hunger", "无饥饿需求");
             Add(nameof(PiOptions.Air), "No oxygen use", "不消耗氧气",
                 L("Stops gas use and exhalation. Enable suffocation protection separately", "停止吸氧和呼气, 缺氧环境另开防窒息"));
@@ -129,6 +146,8 @@ namespace Ovoni.Mods.PiTweak
                 L("Bionic Duplicants from the Bionic Booster Pack", "仿生增幅包的仿生复制人"));
             Add(nameof(PiOptions.Rested), "No sleep requirement", "无需睡眠");
             Add(nameof(PiOptions.Calm), "No stress gain", "不积累压力");
+
+            builder.Section(L("Duplicant health", "复制人健康"));
             Add(nameof(PiOptions.Healthy), "Prevent infections", "免感染");
             Add(nameof(PiOptions.Breath), "Prevent suffocation", "不会窒息");
             Add(nameof(PiOptions.HeatSafe), "Prevent scalding", "免烫伤");
@@ -136,7 +155,7 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.HarmSafe), "Prevent other environmental injury", "免其他环境伤害",
                 L("Protects Duplicant HP. Temperature damage has separate controls", "保护复制人的生命值, 温度伤害另设"));
 
-            group = L("Work", "生产");
+            builder.Section(L("Duplicant abilities", "复制人能力"));
             Add(nameof(PiOptions.Stats), "Attribute level bonus (%)", "可训练属性提升 (%)",
                 percent);
             Add(nameof(PiOptions.Work), "Work bonus (%)", "工作效率提升 (%)",
@@ -144,10 +163,14 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.Move), "Movement bonus (%)", "移动速度提升 (%)",
                 percent);
             Add(nameof(PiOptions.Skills), "Unlimited skill points", "技能点不限");
+
+            builder.Section(L("Recipe ingredients and fuel", "配方原料与燃料"));
             Add(nameof(PiOptions.Materials), "Preserve recipe ingredients", "配方生产免原料消耗",
                 L("Supply the first batch. Items returned by the recipe are not duplicated", "首批原料仍需送达, 不复制需返还的物品"));
             Add(nameof(PiOptions.Fuel), "Fuel-free fabrication", "配方生产免燃料",
                 L("Gas range and recipe coal, lumber, natural gas or petroleum", "适用于燃气灶和配方中的煤炭、木材、天然气及石油"));
+
+            builder.Section(L("Production speed and yield", "生产速度与产量"));
             Add(nameof(PiOptions.Shorter), "Production time cut (%)", "生产时间缩短 (%)",
                 percent, o => !o.Instant);
             Add(nameof(PiOptions.Instant), "Instant fabrication", "配方瞬间完成",
@@ -155,29 +178,36 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.Output), "Recipe yield bonus (%)", "配方产出提升 (%)",
                 percent);
 
-            group = L("World", "环境");
+            builder.Section(L("Liquid phase changes", "液体相变"));
             Add(nameof(PiOptions.Freeze), "Prevent liquid freezing", "液体不冻结",
                 phase);
             Add(nameof(PiOptions.Evaporate), "Prevent liquid off-gassing", "液体不自然挥发",
                 L("Stops emissions such as polluted oxygen from polluted water", "阻止如污染水释放污染氧, 沸腾另设"));
             Add(nameof(PiOptions.Boil), "Prevent boiling", "液体不沸腾",
                 phase);
+
+            builder.Section(L("Gas phase changes", "气体相变"));
             Add(nameof(PiOptions.Condense), "Prevent gas deposition", "阻止气体直接凝华",
                 L("Blocks direct gas to solid transitions", "只阻止气体直接变为固体"));
             Add(nameof(PiOptions.Liquefy), "Prevent gas liquefaction", "气体不液化",
                 L("Includes steam condensing into water", "包括蒸汽凝结成水"));
+
+            builder.Section(L("Meteors", "陨石"));
             Add(nameof(PiOptions.Terrain), "Protect terrain from meteors", "陨石不破坏地形");
             Add(nameof(PiOptions.Storm), "Stop meteor shower bombardment", "关闭流星雨轰炸");
+
+            builder.Section(L("Sunlight and eclipses", "日光与日食"));
             Add(nameof(PiOptions.NoEclipse), "Ignore eclipses", "日食不影响光照");
             Add(nameof(PiOptions.FixedSun), "Constant sunlight", "固定日光");
             Add(nameof(PiOptions.Sun), "Daylight (%)", "日光强度 (%)",
                 percent, o => o.FixedSun);
 
-            group = L("Lab", "科研");
+            builder.Section(L("Research", "科研"));
             Add(nameof(PiOptions.ResearchNow), "Complete selected research instantly", "立即完成选定研究");
             Add(nameof(PiOptions.ResearchFree), "Material-free research stations", "研究站免耗材");
             Add(nameof(PiOptions.ResearchAuto), "Automate research stations", "研究站自动工作");
-            group = L("Pod", "打印");
+
+            builder.Section(L("Printing pod", "打印舱"));
             Add(nameof(PiOptions.KeepPackage), "Offer the last printed package", "打印舱保留上次补给包",
                 Pod.External ? external : null, _ => !Pod.External);
             Add(nameof(PiOptions.PickPackage), "Choose care packages manually", "手动挑选补给包",
@@ -187,7 +217,7 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.Shuffle), "Reroll individual offers", "单独重抽候选复制人和补给包",
                 Pod.External || Pod.ExternalRefresh ? external : null, _ => !Pod.External && !Pod.ExternalRefresh);
 
-            builder.Register(mod, requiresRestart: true, categoryTabs: true);
+            builder.Register(mod, requiresRestart: true);
         }
     }
 }
