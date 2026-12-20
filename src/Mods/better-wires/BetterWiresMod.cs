@@ -15,7 +15,7 @@ namespace Ovoni.Common
 
         partial void Configure()
         {
-            new OvoniOptionsBuilder<WireOptions>()
+            var builder = new OvoniOptionsBuilder<WireOptions>()
                 .Add(nameof(WireOptions.WireWatts), Text.WIRE, Text.LIMIT_TOOLTIP, Text.WIRES)
                 .Add(nameof(WireOptions.ConductiveWatts), Text.CONDUCTIVE, Text.LIMIT_TOOLTIP, Text.WIRES)
                 .Add(nameof(WireOptions.InsulatedWatts), Text.INSULATED, Text.LIMIT_TOOLTIP, Text.WIRES)
@@ -25,21 +25,28 @@ namespace Ovoni.Common
                 .Add(nameof(WireOptions.ConductiveBridgeWatts), Text.CONDUCTIVE_BRIDGE, Text.LIMIT_TOOLTIP, Text.BRIDGES)
                 .Add(nameof(WireOptions.InsulatedBridgeWatts), Text.INSULATED_BRIDGE, Text.LIMIT_TOOLTIP, Text.BRIDGES)
                 .Add(nameof(WireOptions.HeavyPlateWatts), Text.HEAVY_PLATE, Text.LIMIT_TOOLTIP, Text.BRIDGES)
-                .Add(nameof(WireOptions.HeavyConductivePlateWatts), Text.HEAVY_CONDUCTIVE_PLATE, Text.LIMIT_TOOLTIP, Text.BRIDGES)
-                .Register(this);
+                .Add(nameof(WireOptions.HeavyConductivePlateWatts), Text.HEAVY_CONDUCTIVE_PLATE, Text.LIMIT_TOOLTIP, Text.BRIDGES);
+            builder.Register(this, disabledMessage: () => disabledMessage);
         }
+
+        private string disabledMessage;
 
         public override void OnAllModsLoaded(Harmony harmony, IReadOnlyList<Mod> mods)
         {
             foreach (Mod other in mods)
             {
-                if (other.staticID == "3505882053.Steam" && other.IsEnabledForActiveDlc())
+                if (!other.IsEnabledForActiveDlc()) continue;
+                if (other.staticID == "OvoniPiTweak")
                 {
-                    WirePatch.Disabled = true;
-                    Log.Warning("Wire limit disabled, disable the Workshop version and restart");
-                    break;
+                    disabledMessage = Text.PITWEAK;
+                    Log.Info("Wire limits managed by Ovoni PiTweak");
+                    return;
                 }
+                if (other.staticID == "3505882053.Steam")
+                    disabledMessage = Text.WORKSHOP;
             }
+            if (disabledMessage == null)
+                WirePatch.Install(harmony, (rating, bridge) => WireOptions.Instance.Capacity(rating, bridge));
         }
     }
 }

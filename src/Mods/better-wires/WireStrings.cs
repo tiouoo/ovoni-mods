@@ -1,5 +1,5 @@
 ﻿using static Ovoni.Common.OvoniLanguage;
-using static Ovoni.Mods.BetterWires.WireOptions;
+using static Ovoni.Mods.BetterWires.WireSettings<Ovoni.Mods.BetterWires.WireOptions>;
 
 namespace Ovoni.Mods.BetterWires
 {
@@ -9,7 +9,11 @@ namespace Ovoni.Mods.BetterWires
         {
             public static class OVONIBETTERWIRES
             {
-                public static LocString WIRES = Current.Text("Wires", ("zh", "导线类"));
+                public static LocString PITWEAK = Current.Text("Disabled by Ovoni PiTweak. Edit wire ratings in PiTweak",
+                ("zh", "已被 Ovoni PiTweak 禁用, 请在殖民地调校台中设置线路功率"));
+            public static LocString WORKSHOP = Current.Text("Disabled by Workshop Better Wires (3505882053)",
+                ("zh", "已被工坊版 Better Wires (3505882053) 禁用"));
+            public static LocString WIRES = Current.Text("Wires", ("zh", "导线类"));
                 public static LocString BRIDGES = Current.Text("Bridges and joint plates", ("zh", "线桥和接合板"));
                 public static LocString WIRE = Current.Text("Wire (W)", ("zh", "电线 (W)"));
                 public static LocString CONDUCTIVE = Current.Text("Conductive Wire (W)", ("zh", "导线 (W)"));
