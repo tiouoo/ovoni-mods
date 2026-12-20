@@ -1,4 +1,5 @@
-﻿using PeterHan.PLib.UI;
+﻿using Ovoni.UI;
+using PeterHan.PLib.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,33 +8,11 @@ namespace Ovoni.Mods.SweepPresets
 {
     internal sealed partial class SweepPanel
     {
-        private static Color Paper => PUITuning.Colors.BackgroundLight;
-        private static Color Ink => PUITuning.Colors.ComponentLightStyle.activeColor;
-        private TMP_FontAsset font;
-
-        private static RectTransform Box(Transform parent, string id, float left = 0, float top = 0,
-            float right = 0, float bottom = 0)
-        {
-            var r = (RectTransform)PUIElements.CreateUI(parent.gameObject, id).transform;
-            r.anchorMin = Vector2.zero;
-            r.anchorMax = Vector2.one;
-            r.offsetMin = new Vector2(left, bottom);
-            r.offsetMax = new Vector2(-right, -top);
-            return r;
-        }
-
-        private static RectTransform Row(Transform parent, string id, float y, float height)
-        {
-            var r = Box(parent, id);
-            r.anchorMin = r.pivot = Vector2.up;
-            r.sizeDelta = new Vector2(0, height);
-            r.anchoredPosition = Vector2.down * y;
-            return r;
-        }
+        private Widgets ui;
 
         private static RectTransform Side(Transform parent, string id, float width, bool right = false)
         {
-            var r = Box(parent, id);
+            var r = Widgets.Stretch(parent, id);
             r.anchorMin = right ? Vector2.right : Vector2.zero;
             r.anchorMax = right ? Vector2.one : Vector2.up;
             r.pivot = r.anchorMin;
@@ -42,24 +21,11 @@ namespace Ovoni.Mods.SweepPresets
             return r;
         }
 
-        private static Image Fill(RectTransform rect, Color color)
-        {
-            var image = rect.gameObject.AddComponent<Image>();
-            image.color = color;
-            return image;
-        }
-
         private TextMeshProUGUI Label(RectTransform rect, string caption, int size = 15, bool left = false)
         {
-            var label = Box(rect, "Label").gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = font;
-            label.fontSize = size;
+            var label = ui.Text(Widgets.Stretch(rect, "Label"), caption, size,
+                left ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline);
             label.richText = false;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.overflowMode = TextOverflowModes.Ellipsis;
-            label.alignment = left ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline;
-            label.raycastTarget = false;
-            label.text = caption;
             return label;
         }
 
@@ -74,51 +40,37 @@ namespace Ovoni.Mods.SweepPresets
             return go;
         }
 
-        private static void Frame(RectTransform rect, Color color)
-        {
-            var image = Fill(rect, color);
-            image.sprite = PUITuning.Images.BoxBorder;
-            image.type = Image.Type.Sliced;
-        }
+        private Image Button(RectTransform slot, string caption, UnityEngine.Events.UnityAction click, bool pink = false) =>
+            ui.AddButton(Widgets.Stretch(slot, "Button"), caption, click, pink ? Widgets.Accent : Widgets.Slate);
 
-        private static KImage Button(RectTransform slot, string caption, System.Action click,
-            Sprite sprite = null, bool pink = false)
-        {
-            var go = Mount(slot, new PButton("Button")
-            {
-                Text = sprite == null ? caption : null,
-                Sprite = sprite,
-                SpriteSize = Vector2.one * 16,
-                Margin = new RectOffset(2, 2, 1, 1),
-                Color = pink ? PUITuning.Colors.ButtonPinkStyle : PUITuning.Colors.ButtonBlueStyle,
-                OnClick = _ => click()
-            });
-            return go.GetComponent<KImage>();
-        }
+        private static void Highlight(Image button, bool selected) =>
+            button.color = selected ? Widgets.Selected : Widgets.Inactive;
 
-        private static void Highlight(KImage button, bool selected)
-        {
-            button.colorStyleSetting = selected ? PUITuning.Colors.ButtonPinkStyle : PUITuning.Colors.ButtonBlueStyle;
-            button.ApplyColorStyleSetting();
-        }
-
+        // PLib owns the in-tool keyboard focus and forwards text edits to the game.
         private static TMP_InputField Field(RectTransform slot, string hint, bool header = false)
         {
             var source = new PTextField("Field")
             {
                 PlaceholderText = hint,
+                BackColor = Color.clear,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
+                PlaceholderStyle = PUITuning.Fonts.TextLightStyle,
                 MaxLength = 64,
                 TextAlignment = header ? TextAlignmentOptions.Midline : TextAlignmentOptions.MidlineLeft
             };
-            if (header)
-                source.SetKleiPinkStyle();
             var field = Mount(slot, source).GetComponent<TMP_InputField>();
-            field.textComponent.fontSize = 15;
-            field.textComponent.margin = new Vector4(5, 0, 5, 0);
+            // PLib draws a white frame under the inset text area. Use one rounded surface.
+            var background = field.GetComponent<Image>();
+            background.color = Widgets.InputColor;
+            Widgets.Round(background, 6);
+            field.textComponent.fontSize = 16;
+            field.textComponent.margin = new Vector4(10, 0, header ? 26 : 10, 0);
             var placeholder = (TMP_Text)field.placeholder;
             placeholder.fontSize = 15;
             placeholder.margin = field.textComponent.margin;
-            placeholder.color = header ? Color.white : Color.gray;
+            placeholder.color = Widgets.Muted;
+            if (!header)
+                field.gameObject.AddComponent<ClearSearch>();
             return field;
         }
 

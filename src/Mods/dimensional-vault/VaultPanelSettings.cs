@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Ovoni.UI;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
@@ -36,11 +37,11 @@ namespace Ovoni.Mods.DimensionalVault
         private VaultOptions settings;
         private void InitializeSettings(LocText template)
         {
-            var gear = CreateRect("Settings", transform, Width - 26f, TopMargin, 26, HeaderHeight);
-            StyleButton(gear, () => VaultOptions.Menu.Show(GameScreenManager.Instance.ssOverlayCanvas.transform,
-                template, Text.VAULT_DISPLAY, categoryTabs: true));
+            var gear = Widgets.Box(transform, "Settings", Width - 26f, TopMargin, 26, HeaderHeight);
+            new Widgets(template.font).AddButton(gear, null, () => VaultOptions.Menu.Show(GameScreenManager.Instance.ssOverlayCanvas.transform,
+                template, Text.VAULT_DISPLAY, categoryTabs: true), Widgets.Slate);
             gear.gameObject.AddComponent<ToolTip>().toolTip = Text.VAULT_DISPLAY;
-            var icon = CreateRect("Gear", gear, 4, 4, 18, 16).gameObject.AddComponent<Image>();
+            var icon = Widgets.Box(gear, "Gear", 4, 4, 18, 16).gameObject.AddComponent<Image>();
             icon.sprite = Assets.GetSprite("OverviewUI_pausemenu_icon");
             icon.raycastTarget = false;
             icon.preserveAspect = true;

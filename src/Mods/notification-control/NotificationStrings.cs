@@ -29,7 +29,6 @@ namespace Ovoni.Mods.NotificationControl
                 public static LocString EMPTY = Current.Text("No muted alerts for this object", ("zh", "此对象没有禁用记录"));
                 public static LocString RESTORE = Current.Text("Remove", ("zh", "移除"));
                 public static LocString RESET = Current.Text("Remove all", ("zh", "全部移除"));
-                public static LocString CLOSE = Current.Text("Close", ("zh", "关闭"));
                 public static LocString PREVIOUS = Current.Text("Previous", ("zh", "上一页"));
                 public static LocString NEXT = Current.Text("Next", ("zh", "下一页"));
                 public static LocString UNTYPED = Current.Text("Untitled notification", ("zh", "无标题通知"));

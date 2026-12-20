@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OvoniMod>true</OvoniMod>
+    <OvoniNativeUIOnly>true</OvoniNativeUIOnly>
     <ModDirectory>suit-restock</ModDirectory>
     <AssemblyName>OvoniSuitRestock</AssemblyName>
     <RootNamespace>Ovoni.Mods.SuitRestock</RootNamespace>
@@ -12,4 +13,5 @@
   </ItemGroup>
 
   <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.UI\Ovoni.UI.projitems" Label="Shared" />
 </Project>

@@ -87,12 +87,8 @@ namespace Ovoni.Mods.RecipeStockControl
                 var layout = gameObject.AddOrGet<LayoutElement>();
                 layout.minHeight = layout.preferredHeight = 42;
                 layout.preferredWidth = 280;
-                edit = StockWidgets.Button(transform, "Edit", "", 0, 0, 0, Open, true);
-                var rect = (RectTransform)edit.transform;
-                rect.anchorMin = Vector2.zero;
-                rect.anchorMax = Vector2.one;
-                rect.offsetMin = new Vector2(6, 4);
-                rect.offsetMax = new Vector2(-6, -4);
+                var rect = Ovoni.UI.Widgets.Stretch(transform, "Edit", 6, 4, 6, 4);
+                edit = StockDialog.CreateWidgets().AddButton(rect, "", Open, Ovoni.UI.Widgets.Selected).GetComponent<Button>();
                 caption = edit.GetComponentInChildren<TextMeshProUGUI>(true);
             }
             UpdateLabel();

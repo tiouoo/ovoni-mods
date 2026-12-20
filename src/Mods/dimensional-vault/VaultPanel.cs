@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using HarmonyLib;
+using Ovoni.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -64,7 +65,7 @@ namespace Ovoni.Mods.DimensionalVault
             title.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
             title.transform.parent.gameObject.AddOrGet<ToolTip>().toolTip = VaultStrings.BUILDINGS.VAULT_HINT;
             title.rectTransform.offsetMin = new Vector2(24f, 0f);
-            arrow = CreateRect("Arrow", title.transform.parent, 0, 0, 24f, HeaderHeight);
+            arrow = Widgets.Box(title.transform.parent, "Arrow", 0, 0, 24f, HeaderHeight);
             arrow.pivot = new Vector2(0.5f, 0.5f);
             arrow.anchoredPosition = new Vector2(12f, -12f);
             arrow.gameObject.AddComponent<Image>().sprite = Assets.GetSprite("dash_arrow_down");
@@ -74,14 +75,14 @@ namespace Ovoni.Mods.DimensionalVault
             VaultEntry.AttachTooltip(details.transform.parent.gameObject, () =>
                 $"{VaultStrings.BUILDINGS.WINDOW}  ({Options.OptionsScreen.KeyName(VaultOptions.Instance.TerminalKey)})");
 
-            viewport = CreateRect("Viewport", root, 0, HeaderHeight + TopMargin + RowGap, Width, 0);
+            viewport = Widgets.Box(root, "Viewport", 0, HeaderHeight + TopMargin + RowGap, Width, 0);
             viewport.gameObject.AddComponent<RectMask2D>();
             vaultShade = viewport.gameObject.AddComponent<Image>();
-            content = CreateRect("Entries", viewport, 0, 0, Width, 0);
+            content = Widgets.Box(viewport, "Entries", 0, 0, Width, 0);
             scroll = VaultScrollRect.Attach(viewport, content);
-            thumb = CreateRect("ScrollPosition", viewport, Width - 5f, 0, 3f, 0);
+            thumb = Widgets.Box(viewport, "ScrollPosition", Width - 5f, 0, 3f, 0);
             var bar = thumb.gameObject.AddComponent<Image>();
-            bar.color = new Color32(211, 221, 242, 200);
+            bar.color = Widgets.Muted;
             bar.raycastTarget = false;
             scroll.onValueChanged.AddListener(_ => PositionThumb());
             InitializeResources(resources);
@@ -115,36 +116,11 @@ namespace Ovoni.Mods.DimensionalVault
             VaultTerminal.Open();
         }
 
-        private static RectTransform CreateRect(string name, Transform parent, float x, float y, float width, float height)
-        {
-            RectTransform rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
-            rect.anchoredPosition = new Vector2(x, -y);
-            rect.sizeDelta = new Vector2(width, height);
-            return rect;
-        }
-
         private LocText CreateButton(string name, LocText template, float x, float width, UnityEngine.Events.UnityAction onClick)
         {
-            RectTransform rect = CreateRect(name, transform, x, TopMargin, width, HeaderHeight);
-            StyleButton(rect, onClick);
+            RectTransform rect = Widgets.Box(transform, name, x, TopMargin, width, HeaderHeight);
+            new Widgets(template.font).AddButton(rect, null, onClick, Widgets.Slate);
             return AddText(rect, template);
-        }
-
-        private static void StyleButton(RectTransform rect, UnityEngine.Events.UnityAction onClick)
-        {
-            Image background = rect.gameObject.AddComponent<Image>();
-            background.sprite = Assets.GetSprite("web_rounded");
-            background.type = Image.Type.Sliced;
-            Button button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = background;
-            ColorBlock colors = button.colors;
-            colors.normalColor = colors.selectedColor = new Color32(62, 67, 87, 255);
-            colors.highlightedColor = new Color32(117, 124, 156, 255);
-            colors.pressedColor = new Color32(48, 52, 67, 255);
-            button.colors = colors;
-            button.onClick.AddListener(onClick);
         }
 
         private static LocText AddText(RectTransform rect, LocText template)

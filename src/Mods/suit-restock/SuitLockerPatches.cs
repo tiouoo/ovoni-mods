@@ -110,8 +110,9 @@ namespace Ovoni.Mods.SuitRestock
             if (target == null) return;
             // This side screen is shared with conveyor loaders.
             __instance.allowManualToggle.transform.parent.GetComponent<ToolTip>().SetSimpleTooltip(
-                target.GetComponent<SuitLocker>() != null ? SuitRestockStrings.UI.OVONI_SUIT_DELIVERY :
-                STRINGS.UI.UISIDESCREENS.AUTOMATABLE_SIDE_SCREEN.ALLOWMANUALBUTTONTOOLTIP);
+                target.GetComponent<SuitLocker>() != null
+                    ? Ovoni.UI.ToggleText.Hint(SuitRestockStrings.UI.OVONI_SUIT_DELIVERY, SuitRestockStrings.UI.OVONI_SUIT_AUTO)
+                    : STRINGS.UI.UISIDESCREENS.AUTOMATABLE_SIDE_SCREEN.ALLOWMANUALBUTTONTOOLTIP);
         }
     }
 

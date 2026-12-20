@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using HarmonyLib;
+using Ovoni.UI;
 using TMPro;
 using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
 using UnityEngine;
@@ -30,6 +31,7 @@ namespace Ovoni.Mods.DimensionalVault
 
     public sealed partial class VaultOutputScreen : SideScreenContent, IRender1000ms
     {
+        private Widgets ui;
         private GameObject target;
         private RectTransform body;
         private TextMeshProUGUI summary;
@@ -56,10 +58,11 @@ namespace Ovoni.Mods.DimensionalVault
                 var layout = gameObject.AddOrGet<LayoutElement>();
                 layout.minHeight = layout.preferredHeight = 56;
                 layout.preferredWidth = 280;
-                body = VaultUI.Box(transform, "Controls", 0, 0, 256, 56);
+                ui = new Widgets(PinnedResourcesPanel.Instance.headerButton.GetComponentInChildren<LocText>(true).font);
+                body = Widgets.Box(transform, "Controls", 0, 0, 256, 56);
                 body.anchorMin = body.anchorMax = body.pivot = new Vector2(0.5f, 1);
-                summary = VaultUI.Label(body, "", 4, 8, 155, 38, 15);
-                var open = VaultUI.Button(body, "Open", "", 165, 10, 86, 36, () =>
+                summary = ui.Label(body, "", 4, 8, 155, 38, 15);
+                var open = ui.Button(body, "Open", "", 165, 10, 86, 36, () =>
                     VaultTerminal.Open(target.GetComponent<VaultCharger>() == null ? target : null));
                 action = open.GetComponentInChildren<TextMeshProUGUI>();
                 BuildFilter();

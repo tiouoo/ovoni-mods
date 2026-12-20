@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using Ovoni.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
-using static Ovoni.Mods.DimensionalVault.VaultUI;
+using static Ovoni.UI.Widgets;
 
 namespace Ovoni.Mods.DimensionalVault
 {
@@ -16,9 +17,8 @@ namespace Ovoni.Mods.DimensionalVault
         private readonly List<VaultEntry> entries = new List<VaultEntry>();
         private readonly List<VaultEntry> visible = new List<VaultEntry>();
         private readonly List<Tile> tiles = new List<Tile>();
-        private readonly List<Image> tabs = new List<Image>();
-        private const int Margin = 13, FieldHeight = 30, TabHeight = 29;
-        private static readonly Color32 Inactive = new Color32(46, 52, 72, 255);
+        private List<Image> tabs;
+        private Widgets ui;
         private RectTransform panel, grid, editor, sortMenu, sortField;
         private TextMeshProUGUI sortLabel;
         private TMP_InputField search, amount;
@@ -43,10 +43,7 @@ namespace Ovoni.Mods.DimensionalVault
             var parent = GameScreenManager.Instance.ssOverlayCanvas.transform;
             if (parent.Find("DimensionalVaultTerminal") != null)
                 return;
-            var root = Box(parent, "DimensionalVaultTerminal", 0, 0, 0, 0);
-            root.pivot = Vector2.one * 0.5f;
-            root.anchorMin = Vector2.zero;
-            root.anchorMax = Vector2.one;
+            var root = Stretch(parent, "DimensionalVaultTerminal");
             var screen = root.gameObject.AddComponent<VaultTerminal>();
             screen.vault = SaveGame.Instance.GetComponent<VaultInventory>();
             if (target != null)
@@ -75,25 +72,21 @@ namespace Ovoni.Mods.DimensionalVault
             }
             int width = power == null ? options.WindowWidth : 410;
             int height = power == null ? options.WindowHeight : 176;
-            panel = Box(transform, "Window", 0, 0, width, height);
-            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * 0.5f;
-            Round(Paint(panel, Ink), 8);
-            Fit();
-            Round(Paint(Box(panel, "Bar", 0, 0, width, 42), new Color32(49, 55, 74, 255)), 8);
-            Round(Paint(Box(panel, "Accent", Margin, 11, 4, 20), Accent), 2);
-            Label(panel, title, Margin + 13, 0, Overview ? 125 : power == null ? 210 : width - 90, 42, 20, true);
-            IconButton(panel, "Close", Glyph.Close, width - 40, 20, Deactivate);
+            ui = new Widgets(PinnedResourcesPanel.Instance.headerButton.GetComponentInChildren<LocText>(true).font);
+            int searchLeft = Overview ? 148 : 252;
+            panel = ui.Window(transform, "Window", title, width, height, Deactivate,
+                power == null ? searchLeft - 2 * Margin - 6 : 0);
             if (power != null)
             {
-                Label(panel, Text.MAX_POWER, 20, 62, 180, 34, 16, true);
-                amount = Field(panel, "Watts", "", 212, 62, 178, true);
+                ui.Label(panel, Text.MAX_POWER, 20, 62, 180, 34, 16, true);
+                amount = ui.Field(Box(panel, "Watts", 212, 64, 178, FieldHeight), "", TMP_InputField.ContentType.IntegerNumber, 9);
                 amount.text = power.Limit.ToString();
-                Button(panel, "Auto", Text.AUTO_POWER, 20, 117, 174, 36, () =>
+                ui.Button(panel, "Auto", Text.AUTO_POWER, 20, 117, 174, 36, () =>
                 {
                     power.Limit = VaultGenerator.MaxWatts;
                     Deactivate();
                 });
-                Button(panel, "Apply", Text.APPLY, 212, 117, 178, 36, () =>
+                ui.Button(panel, "Apply", Text.APPLY, 212, 117, 178, 36, () =>
                 {
                     if (int.TryParse(amount.text, out int watts) && watts >= 0 && watts <= VaultGenerator.MaxWatts)
                     {
@@ -106,15 +99,13 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             }
 
-            int searchLeft = Overview ? 148 : 252;
-            search = Field(panel, "Search", Text.SEARCH, searchLeft, 6, width - searchLeft - 214, false, FieldHeight);
-            search.gameObject.AddComponent<VaultClearSearch>();
+            search = ui.Search(panel, Text.SEARCH, searchLeft, FieldTop, width - searchLeft - 214);
             search.onValueChanged.AddListener(value =>
             {
                 query = value.Trim().ToLowerInvariant().Replace(" ", "").Replace("ü", "v");
                 Refresh();
             });
-            direction = IconButton(panel, "Direction", Glyph.Descending, width - 86, 20, () =>
+            direction = IconButton(panel, "Direction", Glyph.Descending, width - 86, () =>
             {
                 descending = !descending;
                 Refresh();
@@ -123,30 +114,35 @@ namespace Ovoni.Mods.DimensionalVault
             var filters = Overview ? new[] { Text.VAULT_ALL, Text.POWER, Text.SOLID, Text.VAULT_LIQUID,
                 Text.VAULT_GAS, Text.PINNED, Text.AVAILABLE } :
                 new[] { Text.VAULT_ALL, Text.CONFIGURED, Text.AVAILABLE };
-            count = Label(panel, "", width - Margin - 82, 51, 82, TabHeight);
+            count = ui.Label(panel, "", width - Margin - 82, TabTop, 82, TabHeight);
             count.color = Muted;
             count.alignment = TextAlignmentOptions.MidlineRight;
-            BuildTabs(filters, width - Margin - (Overview ? 100 : 350));
+            tabs = ui.Tabs(panel, Array.ConvertAll(filters, item => item.ToString()),
+                width - Margin - (Overview ? 100 : 350), index =>
+                {
+                    category = index;
+                    Refresh();
+                });
             if (solid != null && solid.Output)
             {
-                Button(panel, "All", Text.ALL_ON, width - 337, 51, 108, TabHeight, () => { solid.SelectAll(true); Refresh(); });
-                Button(panel, "None", Text.ALL_OFF, width - 222, 51, 108, TabHeight, () => { solid.SelectAll(false); Refresh(); });
+                ui.Button(panel, "All", Text.ALL_ON, width - 337, TabTop, 108, TabHeight, () => { solid.SelectAll(true); Refresh(); });
+                ui.Button(panel, "None", Text.ALL_OFF, width - 222, TabTop, 108, TabHeight, () => { solid.SelectAll(false); Refresh(); });
             }
             if (pipe != null)
-                Button(panel, "Reset", pipe.Output ? Text.VAULT_CLEAR : Text.VAULT_ALL, width - 248, 51, 134, TabHeight, () =>
+                ui.Button(panel, "Reset", pipe.Output ? Text.VAULT_CLEAR : Text.VAULT_ALL, width - 248, TabTop, 134, TabHeight, () =>
                 {
                     pipe.Selected = GameTags.Void;
                     Deactivate();
                 });
 
-            int viewHeight = height - 100 - (solid != null ? 82 : 0);
+            int viewHeight = height - ListTop - 12 - (solid != null ? 82 : 0);
             int viewWidth = width - 2 * Margin;
             columns = (viewWidth - 6 + options.Gap) / (options.TileWidth + options.Gap);
             cellWidth = (viewWidth - 6 + options.Gap) / columns;
             cellHeight = options.IconSize + options.AmountSize + 11 + options.Gap +
                 (options.ShowName ? 19 : 0) + (HasStats && options.ShowTemp ? 17 : 0) +
                 (HasStats && options.ShowGerms ? 17 : 0);
-            var view = Box(panel, "View", Margin, 88, viewWidth, viewHeight);
+            var view = Box(panel, "View", Margin, ListTop, viewWidth, viewHeight);
             Paint(view, Color.clear);
             view.gameObject.AddComponent<RectMask2D>();
             grid = Box(view, "Grid", 0, 0, viewWidth, 0);
@@ -155,7 +151,7 @@ namespace Ovoni.Mods.DimensionalVault
             Paint(bar, Muted).raycastTarget = false;
             scroll.onValueChanged.AddListener(pos =>
                 bar.anchoredPosition = Vector2.down * (1 - pos.y) * (viewHeight - bar.sizeDelta.y));
-            empty = Label(view, Text.VAULT_EMPTY, 0, 0, viewWidth, viewHeight, 17);
+            empty = ui.Label(view, Text.VAULT_EMPTY, 0, 0, viewWidth, viewHeight, 17);
             empty.color = Muted;
             if (solid != null)
                 BuildEditor();
@@ -172,47 +168,28 @@ namespace Ovoni.Mods.DimensionalVault
             Refresh();
         }
 
-        private void BuildTabs(LocString[] filters, int available)
-        {
-            const int gap = 6;
-            int x = Margin;
-            for (int i = 0; i < filters.Length; i++)
-            {
-                int index = i;
-                int preferred = Mathf.CeilToInt(count.GetPreferredValues(filters[i]).x) + 30;
-                int width = Mathf.Min(Mathf.Max(58, preferred), available / filters.Length - gap);
-                var tab = Button(panel, "Tab" + i, filters[i], x, 51, width, TabHeight, () =>
-                {
-                    category = index;
-                    Refresh();
-                }).GetComponent<Image>();
-                Round(tab, 7);
-                tabs.Add(tab);
-                x += width + gap;
-            }
-        }
-
         private void BuildSortMenu(int x)
         {
             const int width = 110;
-            sortField = Button(panel, "Sort", null, x, 6, width, FieldHeight, () =>
+            sortField = ui.Button(panel, "Sort", null, x, FieldTop, width, FieldHeight, () =>
                 sortMenu.gameObject.SetActive(!sortMenu.gameObject.activeSelf));
             var face = sortField.GetComponent<Image>();
-            face.color = search.targetGraphic.color;
-            face.pixelsPerUnitMultiplier = search.GetComponent<Image>().pixelsPerUnitMultiplier;
+            face.color = InputColor;
+            Round(face, 6);
             sortField.gameObject.AddComponent<ToolTip>().toolTip = Text.SORT_BY;
-            sortLabel = Label(sortField, "", 11, 0, width - 37, FieldHeight, 15, true);
+            sortLabel = ui.Label(sortField, "", 11, 0, width - 37, FieldHeight, 15, true);
             var arrow = Paint(Box(sortField, "Arrow", width - 25, 6, 18, 18), Muted);
             arrow.sprite = Assets.GetSprite("dash_arrow_down");
             arrow.raycastTarget = false;
 
-            sortMenu = Box(panel, "SortMenu", x, 40, width, 102);
-            Round(Paint(sortMenu, new Color32(26, 30, 43, 255)), 7);
             var labels = new[] { Text.SORT_QTY, Text.SORT_NAME, Text.SORT_TYPE };
+            const int step = FieldHeight + 2;
+            sortMenu = Box(panel, "SortMenu", x, FieldTop + FieldHeight + 4, width, 6 + labels.Length * step);
+            Round(Paint(sortMenu, Menu), 7);
             for (int i = 0; i < labels.Length; i++)
             {
                 var key = (VaultSort)i;
-                Button(sortMenu, key.ToString(), labels[i], 4, 4 + i * 32, width - 8, FieldHeight, () =>
+                ui.Button(sortMenu, key.ToString(), labels[i], 4, 4 + i * step, width - 8, FieldHeight, () =>
                 {
                     sort = key;
                     sortMenu.gameObject.SetActive(false);
@@ -264,17 +241,10 @@ namespace Ovoni.Mods.DimensionalVault
                 }
         }
 
-        private void Fit()
-        {
-            var root = (RectTransform)transform;
-            panel.localScale = Vector3.one * Mathf.Min(1f, (root.rect.width - 20) / panel.sizeDelta.x,
-                (root.rect.height - 20) / panel.sizeDelta.y);
-        }
-
         private void LateUpdate()
         {
             if (panel != null)
-                Fit();
+                Fit(panel);
             if (sortMenu != null && sortMenu.gameObject.activeSelf && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
             {
                 Vector2 mouse = KInputManager.GetMousePos();
@@ -372,28 +342,28 @@ namespace Ovoni.Mods.DimensionalVault
         {
             int offset = (options.WindowWidth - 872) / 2;
             editor = Box(panel, "Editor", 0, options.WindowHeight - 82, options.WindowWidth, 82);
-            Round(Paint(editor, new Color32(49, 55, 74, 255)), 8);
-            selection = Label(editor, "", 18, 8, 202, 32, 17, true);
-            state = Label(editor, "", 18, 40, 206, 28, 14, true);
+            Round(Paint(editor, Bar), 8);
+            selection = ui.Label(editor, "", 18, 8, 202, 32, 17, true);
+            state = ui.Label(editor, "", 18, 40, 206, 28, 14, true);
             state.color = Gold;
-            amount = Field(editor, "Amount", Text.QTY, 234, 23, 106, true);
-            unit = Label(editor, "", 342, 23, 50, 34);
+            amount = ui.Field(Box(editor, "Amount", 234, 25, 106, FieldHeight), Text.QTY, TMP_InputField.ContentType.DecimalNumber, 9);
+            unit = ui.Label(editor, "", 342, 23, 50, 34);
             if (solid.Output)
             {
-                Button(editor, "Unlimited", Text.FREE, 402, 23, 106, 34, () => Save(true, -1));
-                Button(editor, "Limit", Text.LIMIT, 516, 23, 106, 34, () => Submit(false), true);
-                Button(editor, "Add", Text.PLUS, 630, 23, 106, 34, () => Submit(true));
+                ui.Button(editor, "Unlimited", Text.FREE, 402, 23, 106, 34, () => Save(true, -1));
+                ui.Button(editor, "Limit", Text.LIMIT, 516, 23, 106, 34, () => Submit(false), true);
+                ui.Button(editor, "Add", Text.PLUS, 630, 23, 106, 34, () => Submit(true));
             }
             else
             {
-                mode = Button(editor, "Mode", "", 402, 23, 150, 34, () =>
+                mode = ui.Button(editor, "Mode", "", 402, 23, 150, 34, () =>
                 {
                     repeat = !repeat;
                     UpdateEditor();
                 }).GetComponent<Image>();
-                Button(editor, "Order", Text.ORDER, 562, 23, 174, 34, () => Submit(false), true);
+                ui.Button(editor, "Order", Text.ORDER, 562, 23, 174, 34, () => Submit(false), true);
             }
-            stop = Button(editor, "Stop", Text.STOP, 744, 23, 110, 34, () =>
+            stop = ui.Button(editor, "Stop", Text.STOP, 744, 23, 110, 34, () =>
                 Save(false, solid.Rule(chosen.Tag)?.Left ?? -1));
             foreach (RectTransform control in editor)
                 control.anchoredPosition += Vector2.right * offset;
@@ -458,7 +428,7 @@ namespace Ovoni.Mods.DimensionalVault
                 this.screen = screen;
                 var prefs = screen.options;
                 int width = screen.cellWidth - prefs.Gap;
-                Root = Button(screen.grid, "Item" + i, null, i % screen.columns * screen.cellWidth,
+                Root = screen.ui.Button(screen.grid, "Item" + i, null, i % screen.columns * screen.cellWidth,
                     i / screen.columns * screen.cellHeight, width, screen.cellHeight - prefs.Gap,
                     () => screen.Pick(current));
                 frame = Root.GetComponent<Image>();
@@ -469,7 +439,7 @@ namespace Ovoni.Mods.DimensionalVault
                 int y = size + 4;
                 TextMeshProUGUI Line(int height, int font)
                 {
-                    var label = Label(Root, "", 2, y, width - 4, height, font);
+                    var label = screen.ui.Label(Root, "", 2, y, width - 4, height, font);
                     y += height;
                     return label;
                 }

@@ -17,8 +17,9 @@ namespace Ovoni.Mods.SuitRestock
         public static class UI
         {
             public static LocString OVONI_SUIT_DELIVERY = Ovoni.Common.OvoniLanguage.Current.Text(
-                "Allow Duplicants to deliver gear to this dock. Auto-Sweepers and returning wearers can always supply it",
-                ("zh", "允许复制人搬运装备到此柜. 关闭后仍可由自动清扫器补给或由穿戴者归还"));
+                "Duplicants can also deliver gear", ("zh", "复制人也可搬运装备到此柜"));
+            public static LocString OVONI_SUIT_AUTO = Ovoni.Common.OvoniLanguage.Current.Text(
+                "Only Auto-Sweepers and returning wearers can supply this dock", ("zh", "仅由自动清扫器补给或由穿戴者归还"));
         }
     }
 }

@@ -49,7 +49,7 @@ namespace Ovoni.Mods.SweepBox
 
         public string CheckboxTitleKey => "STRINGS.BUILDINGS.OVONISWEEPBOX_ALERTS";
         public string CheckboxLabel => Text.OVONISWEEPBOX_SHOW;
-        public string CheckboxTooltip => Text.OVONISWEEPBOX_TOGGLE;
+        public string CheckboxTooltip => Ovoni.UI.ToggleText.Hint(Text.OVONISWEEPBOX_TOGGLE, Text.OVONISWEEPBOX_MUTED);
         public bool GetCheckboxValue() => showReminder;
 
         public void SetCheckboxValue(bool value)

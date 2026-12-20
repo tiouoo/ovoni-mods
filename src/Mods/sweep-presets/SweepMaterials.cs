@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ovoni.UI;
 using PeterHan.PLib.UI;
 using TMPro;
 using UnityEngine;
@@ -52,16 +53,15 @@ namespace Ovoni.Mods.SweepPresets
 
         private void BuildFilter(RectTransform parent)
         {
-            var find = Row(parent, "Find", 31, 26);
-            search = Field(Box(find, "Search", 0, 0, 29), Text.SEARCH);
+            var find = Widgets.Strip(parent, "Find", Widgets.FieldHeight + 4, Widgets.FieldHeight);
+            search = Field(Widgets.Stretch(find, "Search"), Text.SEARCH);
             search.onValueChanged.AddListener(_ =>
             {
                 collapsedResults.Clear();
                 ShowMaterials(true);
             });
-            Button(Side(find, "Reset", 26, true), "×", () => search.text = "", PUITuning.Images.Close);
-            var tools = Row(parent, "Tools", 60, 25);
-            selectAll = Check(Box(tools, "All", 0, 0, 127), Text.SELECT, () =>
+            var tools = Widgets.Strip(parent, "Tools", 68, 25);
+            selectAll = Check(Widgets.Stretch(tools, "All", 0, 0, 127), Text.SELECT, () =>
             {
                 if (PCheckBox.GetCheckState(selectAll) == PCheckBox.STATE_CHECKED)
                     Active.items.Clear();
@@ -69,14 +69,14 @@ namespace Ovoni.Mods.SweepPresets
                     Active.items.UnionWith(names.Keys);
                 Refresh();
             });
-            count = Label(Box(tools, "Count", 126, 0, 65), "", 13);
-            count.color = Ink;
+            count = Label(Widgets.Stretch(tools, "Count", 126, 0, 65), "", 13);
+            count.color = Widgets.Muted;
             icons = Check(Side(tools, "Icons", 62, true), Text.ICONS, () =>
             {
                 data.icons = !data.icons;
                 ShowMaterials(false);
             });
-            materials = List(Box(parent, "Materials", 0, 87), Paper);
+            materials = List(Widgets.Stretch(parent, "Materials", 0, 95), Widgets.Ink);
         }
 
         private static GameObject Check(RectTransform slot, string caption, System.Action toggle,
@@ -85,10 +85,10 @@ namespace Ovoni.Mods.SweepPresets
             var check = Mount(slot, new PCheckBox("Check")
             {
                 Text = caption,
-                TextStyle = PUITuning.Fonts.TextDarkStyle,
+                TextStyle = PUITuning.Fonts.TextLightStyle,
                 CheckSize = Vector2.one * 17,
                 TextAlignment = TextAnchor.MiddleLeft,
-                ComponentBackColor = Paper,
+                ComponentBackColor = Widgets.Ink,
                 Sprite = sprite,
                 SpriteTint = tint ?? Color.white,
                 SpriteSize = Vector2.one * 21,
@@ -156,7 +156,7 @@ namespace Ovoni.Mods.SweepPresets
                 }
             }
             if (y == 0)
-                Label(Row(materials.content, "Empty", 0, 64), Text.EMPTY).color = Ink;
+                Label(Widgets.Strip(materials.content, "Empty", 0, 64), Text.EMPTY).color = Widgets.Muted;
             Resize(materials, y);
             materials.StopMovement();
             if (reset)
@@ -166,11 +166,11 @@ namespace Ovoni.Mods.SweepPresets
 
         private void AddCategory(Group group, float y, bool open)
         {
-            var row = Row(materials.content, "Category", y, 24);
-            var arrow = Mount(Box(Side(row, "Expand", 21), "Arrow", 3, 5, 4, 5), new PToggle("Toggle")
+            var row = Widgets.Strip(materials.content, "Category", y, 24);
+            var arrow = Mount(Widgets.Stretch(Side(row, "Expand", 21), "Arrow", 3, 5, 4, 5), new PToggle("Toggle")
             {
                 Size = Vector2.one * 14,
-                Color = PUITuning.Colors.ComponentLightStyle,
+                Color = PUITuning.Colors.ComponentDarkStyle,
                 InitialState = open
             });
             arrow.GetComponent<KToggle>().onValueChanged += _ =>
@@ -180,7 +180,7 @@ namespace Ovoni.Mods.SweepPresets
                     states.Remove(group.id);
                 ShowMaterials(false);
             };
-            var toggle = Check(Box(row, "Toggle", 21, 0, 46), group.name, () =>
+            var toggle = Check(Widgets.Stretch(row, "Toggle", 21, 0, 46), group.name, () =>
             {
                 if (group.items.All(Active.items.Contains))
                     Active.items.ExceptWith(group.items);
@@ -189,7 +189,7 @@ namespace Ovoni.Mods.SweepPresets
                 Refresh();
             });
             var total = Label(Side(row, "Total", 46, true), "", 13);
-            total.color = Ink;
+            total.color = Widgets.Muted;
             checks.Add(() =>
             {
                 int n = group.items.Count(Active.items.Contains);
@@ -200,10 +200,10 @@ namespace Ovoni.Mods.SweepPresets
 
         private void AddItem(Tag tag, float y)
         {
-            var row = Row(materials.content, "Item", y, 24);
+            var row = Widgets.Strip(materials.content, "Item", y, 24);
             var prefab = data.icons ? Assets.GetPrefab(tag) : null;
             var sprite = prefab == null ? null : Def.GetUISprite(prefab);
-            var item = Check(Box(row, "Select", 43), names[tag], () =>
+            var item = Check(Widgets.Stretch(row, "Select", 43), names[tag], () =>
             {
                 if (!Active.items.Add(tag))
                     Active.items.Remove(tag);

@@ -1,22 +1,29 @@
 ﻿using System.Linq;
 using Ovoni.Options;
+using Ovoni.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static Ovoni.UI.Widgets;
 using Text = Ovoni.Mods.NotificationControl.NotificationStrings.UI.OVONINOTIFICATIONCONTROL;
 
 namespace Ovoni.Mods.NotificationControl
 {
     internal static class RuleDialog
     {
-        private const int PageSize = 7;
+        private const int PageSize = 7, Width = 740, RowHeight = 50;
+        private const int Footer = TabTop + PageSize * RowHeight + 8;
 
         internal static void Show(AlertRules rules)
         {
             var font = NotificationScreen.Instance.LabelPrefab.GetComponentInChildren<LocText>(true);
             var parent = GameScreenManager.Instance.ssOverlayCanvas.transform;
             string title = Text.MANAGE + " · " + rules.GetComponent<KSelectable>().GetName();
-            var screen = OptionsScreen.CreateDialog(parent, font, title, out var panel);
+            var ui = new Widgets(font.font);
+            var screen = Dialog<OptionsScreen>(parent, "OvoniDialog");
+            if (screen == null)
+                return;
+            var panel = ui.Window(screen.transform, "Panel", title, Width, Footer + 36 + Margin, screen.Deactivate);
             int page = 0;
             var labels = new TextMeshProUGUI[PageSize];
             var buttons = new Button[PageSize];
@@ -26,17 +33,16 @@ namespace Ovoni.Mods.NotificationControl
             for (int i = 0; i < PageSize; i++)
             {
                 int index = i;
-                int y = 72 + 50 * i;
-                labels[i] = OptionsScreen.Label(panel, font, "", 24, y, 540, 17, TextAlignmentOptions.MidlineLeft);
-                buttons[i] = OptionsScreen.ButtonAt(panel, font, "Remove" + i, Text.RESTORE, 596, y, 120,
+                int y = TabTop + RowHeight * i;
+                labels[i] = ui.Label(panel, "", Margin, y, Width - 2 * Margin - 136, 36, 17, true);
+                buttons[i] = ui.Button(panel, "Remove" + i, Text.RESTORE, Width - Margin - 120, y, 120, 36,
                     () => Remove(keys[page * PageSize + index])).GetComponent<Button>();
             }
-            reset = OptionsScreen.ButtonAt(panel, font, "Clear", Text.RESET, 24, 438, 140, () => Remove(null));
-            prev = OptionsScreen.ButtonAt(panel, font, "Previous", Text.PREVIOUS, 194, 438, 106, () => { page--; Refresh(); });
-            count = OptionsScreen.Label(panel, font, "", 300, 440, 104, 16);
-            next = OptionsScreen.ButtonAt(panel, font, "Next", Text.NEXT, 404, 438, 106, () => { page++; Refresh(); });
-            OptionsScreen.ButtonAt(panel, font, "Close", Text.CLOSE, 596, 438, 120, screen.Deactivate, true);
-            OptionsScreen.Fit(panel, 496);
+            Paint(Box(panel, "Divider", Margin, Footer - 12, Width - 2 * Margin, 1), Slate);
+            reset = ui.Button(panel, "Clear", Text.RESET, Margin, Footer, 140, 36, () => Remove(null));
+            prev = ui.Button(panel, "Previous", Text.PREVIOUS, Width - Margin - 316, Footer, 106, 36, () => { page--; Refresh(); });
+            count = ui.Label(panel, "", Width - Margin - 210, Footer, 104, 36, 16);
+            next = ui.Button(panel, "Next", Text.NEXT, Width - Margin - 106, Footer, 106, 36, () => { page++; Refresh(); });
 
             void Remove(string key)
             {

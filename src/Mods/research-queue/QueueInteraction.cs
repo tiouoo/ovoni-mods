@@ -1,5 +1,6 @@
 ﻿// Adapted from the sidebar interactions in ONIMods PR #756. See LICENSE.txt.
 using System.Collections.Generic;
+using Ovoni.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -63,14 +64,14 @@ namespace Ovoni.Mods.ResearchQueue
             hovered = row;
             var item = order[row.Index];
             var tech = item.tech;
-            popup = Strip(list, "QueueProgress", 0, 0);
+            popup = Widgets.Strip(list, "QueueProgress", 0, 0);
             popup.anchorMin = popup.anchorMax = Vector2.one;
-            popup.gameObject.AddComponent<Image>().color = Dark;
+            Widgets.Round(Widgets.Paint(popup, Widgets.Menu), 7);
             popup.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
             var canvas = popup.gameObject.AddComponent<Canvas>();
             canvas.overrideSorting = true;
             canvas.sortingOrder = 100;
-            Label(Strip(popup, "Title", 4, 30), tech.Name, 17).color = Accent;
+            Label(Widgets.Strip(popup, "Title", 4, 30), tech.Name, 17).color = Widgets.Mint;
 
             float y = 36;
             var research = Research.Instance;
@@ -78,15 +79,15 @@ namespace Ovoni.Mods.ResearchQueue
             {
                 if (!tech.costsByResearchTypeID.TryGetValue(type.id, out float cost) || cost <= 0)
                     continue;
-                var bar = Strip(popup, type.id, y, 28);
-                var icon = Box(bar, "Icon", 12, 2, 280, 2).gameObject.AddComponent<Image>();
+                var bar = Widgets.Strip(popup, type.id, y, 28);
+                var icon = Widgets.Stretch(bar, "Icon", 12, 2, 280, 2).gameObject.AddComponent<Image>();
                 icon.sprite = type.sprite;
                 icon.preserveAspect = true;
-                var track = Box(bar, "Track", 44, 8, 94, 8);
-                track.gameObject.AddComponent<Image>().color = Normal;
-                var fill = Box(track, "Fill");
+                var track = Widgets.Stretch(bar, "Track", 44, 8, 94, 8);
+                track.gameObject.AddComponent<Image>().color = Widgets.Slate;
+                var fill = Widgets.Stretch(track, "Fill");
                 fill.gameObject.AddComponent<Image>().color = type.color;
-                var label = Label(Box(bar, "Points", 224, 0, 6, 0), "", 15);
+                var label = Label(Widgets.Stretch(bar, "Points", 224, 0, 6, 0), "", 15);
                 float last = -1;
                 progress.Add(() =>
                 {
@@ -100,7 +101,7 @@ namespace Ovoni.Mods.ResearchQueue
                 });
                 y += 28;
             }
-            Label(Strip(popup, "Hint", y, 34), Text.HINT, 14);
+            Label(Widgets.Strip(popup, "Hint", y, 34), Text.HINT, 14);
             popup.sizeDelta = new Vector2(316, y + 36);
             UpdateProgress();
         }
@@ -134,13 +135,13 @@ namespace Ovoni.Mods.ResearchQueue
             source = row;
             pointer = data;
             slot = -1;
-            ghost = Strip(list, "Dragging", 0, 36);
-            ghost.gameObject.AddComponent<Image>().color = Selected;
+            ghost = Widgets.Strip(list, "Dragging", 0, 36);
+            Widgets.Round(Widgets.Paint(ghost, Widgets.Accent), 6);
             ghost.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
             Label(ghost, order[row.Index].tech.Name, 17);
-            line = Strip(scroll.content, "Drop", 0, 3);
+            line = Widgets.Strip(scroll.content, "Drop", 0, 3);
             var indicator = line.gameObject.AddComponent<Image>();
-            indicator.color = Accent;
+            indicator.color = Widgets.Mint;
             indicator.raycastTarget = false;
             Drag(row, data, false);
         }
@@ -202,7 +203,7 @@ namespace Ovoni.Mods.ResearchQueue
             var moving = QueueOrder.Moving(order, row.Index, slot);
             for (int i = 0; i < rows.Count; i++)
                 rows[i].Background.color = moving.Contains(order[i].tech)
-                    ? new Color32(141, 105, 49, 255) : i == 0 ? Active : Normal;
+                    ? Widgets.Accent : i == 0 ? Widgets.Selected : Widgets.Slate;
         }
 
         private void CancelDrag()
@@ -215,7 +216,7 @@ namespace Ovoni.Mods.ResearchQueue
             Destroy(line.gameObject);
             Destroy(ghost.gameObject);
             for (int i = 0; i < rows.Count; i++)
-                rows[i].Background.color = i == 0 ? Active : Normal;
+                rows[i].Background.color = i == 0 ? Widgets.Selected : Widgets.Slate;
         }
     }
 }

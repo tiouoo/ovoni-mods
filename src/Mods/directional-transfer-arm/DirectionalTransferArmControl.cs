@@ -60,7 +60,7 @@ namespace Ovoni.Mods.DirectionalTransferArm
 
         public string CheckboxTitleKey => TitleKey;
         public string CheckboxLabel => Text.CROSS_WALLS;
-        public string CheckboxTooltip => Text.WALL_TOOLTIP;
+        public string CheckboxTooltip => Ovoni.UI.ToggleText.Hint(Text.WALL_TOOLTIP, Text.BLOCKED_TOOLTIP);
 
         protected override void OnPrefabInit()
         {

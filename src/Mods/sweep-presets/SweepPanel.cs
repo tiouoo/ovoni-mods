@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Ovoni.UI;
 using PeterHan.PLib.UI;
 using TMPro;
 using UnityEngine;
@@ -18,15 +19,15 @@ namespace Ovoni.Mods.SweepPresets
         private LayoutElement layout;
         private RectTransform side, detail, edit, confirm;
         private ScrollRect presets;
-        private KImage all;
+        private Image all;
         private TMP_InputField title;
-        private readonly List<KImage> rows = new List<KImage>();
+        private readonly List<Image> rows = new List<Image>();
 
         internal SweepPreset Active => data.Active;
 
         internal static SweepPanel Create(ToolMenu menu, SweepData data)
         {
-            var root = Box(menu.transform, "SweepPresets");
+            var root = Widgets.Stretch(menu.transform, "SweepPresets");
             root.SetAsFirstSibling();
             root.gameObject.SetActive(false);
             root.gameObject.AddComponent<Canvas>();
@@ -34,7 +35,7 @@ namespace Ovoni.Mods.SweepPresets
             var panel = root.gameObject.AddComponent<SweepPanel>();
             panel.activateOnSpawn = panel.ConsumeMouseScroll = true;
             panel.data = data;
-            panel.font = menu.GetComponentInChildren<LocText>(true).font;
+            panel.ui = new Widgets(menu.GetComponentInChildren<LocText>(true).font);
             panel.layout = root.gameObject.AddComponent<LayoutElement>();
             panel.Build(root);
             return panel;
@@ -45,26 +46,26 @@ namespace Ovoni.Mods.SweepPresets
             side = Side(root, "Sidebar", Sidebar);
             side.anchorMin = side.anchorMax = side.pivot = Vector2.up;
             side.anchoredPosition = Vector2.zero;
-            var pinned = Row(side, "Pinned", 0, 30);
-            all = Button(Box(pinned, "All", 0, 0, 32), Text.ALL, () => Select(null));
+            var pinned = Widgets.Strip(side, "Pinned", 0, 30);
+            all = Button(Widgets.Stretch(pinned, "All", 0, 0, 32), Text.ALL, () => Select(null));
             Button(Side(pinned, "Add", 30, true), "+", Add);
-            presets = List(Box(side, "Presets", 0, ListTop), Color.clear);
+            presets = List(Widgets.Stretch(side, "Presets", 0, ListTop), Color.clear);
 
             detail = Side(root, "Details", DetailWidth, true);
-            Frame(detail, Paper);
-            var content = Box(detail, "Content", 5, 4, 5, 6);
-            var top = Row(content, "Edit", 0, 27);
-            edit = Box(top, "NameBar");
-            title = Field(Box(edit, "Name", 0, 0, 30), Text.NAME, true);
-            var pencil = Fill(Box(Side((RectTransform)title.transform, "EditIcon", 25, true), "Pencil", 4, 5, 4, 5), Color.white);
+            Widgets.Round(Widgets.Paint(detail, Widgets.Ink), 8);
+            var content = Widgets.Stretch(detail, "Content", 5, 4, 5, 6);
+            var top = Widgets.Strip(content, "Edit", 0, Widgets.FieldHeight);
+            edit = Widgets.Stretch(top, "NameBar");
+            title = Field(Widgets.Stretch(edit, "Name", 0, 0, 30), Text.NAME, true);
+            var icon = Side((RectTransform)title.transform, "EditIcon", 25, true);
+            var pencil = Widgets.Paint(Widgets.Stretch(icon, "Pencil", 4, 5, 4, 5), Color.white);
             pencil.sprite = PUITuning.Images.GetSpriteByName("icon_pencil");
             pencil.preserveAspect = true;
             pencil.raycastTarget = false;
-            title.textComponent.margin = new Vector4(6, 0, 26, 0);
             title.onEndEdit.AddListener(Rename);
             Button(Side(edit, "Delete", 28, true), "−", () => Confirm(true));
-            confirm = Box(top, "Confirm");
-            Button(Box(confirm, "Accept", 0, 0, 88), Text.CONFIRM, Remove, pink: true);
+            confirm = Widgets.Stretch(top, "Confirm");
+            Button(Widgets.Stretch(confirm, "Accept", 0, 0, 88), Text.CONFIRM, Remove, pink: true);
             Button(Side(confirm, "Cancel", 84, true), Text.CANCEL, () => Confirm(false));
             BuildFilter(content);
             for (int i = 0; i < data.presets.Count; i++)
@@ -92,9 +93,9 @@ namespace Ovoni.Mods.SweepPresets
 
         private void AppendRow(int index)
         {
-            var rect = Row(presets.content, "Preset", index * Step, Step - 2);
-            var row = Button(rect, " ", () => Select(data.presets[index]));
-            Label(Box(row.rectTransform, "Name", 7, 0, 29), Caption(index), 15, true);
+            var rect = Widgets.Strip(presets.content, "Preset", index * Step, Step - 2);
+            var row = Button(rect, null, () => Select(data.presets[index]));
+            Label(Widgets.Stretch(row.rectTransform, "Name", 7, 0, 29), Caption(index), 15, true);
             Label(Side(row.rectTransform, "Count", 30, true), "", 13);
             rows.Add(row);
         }

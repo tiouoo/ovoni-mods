@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
-using static Ovoni.Mods.DimensionalVault.VaultUI;
+using static Ovoni.UI.Widgets;
 
 namespace Ovoni.Mods.DimensionalVault
 {
@@ -21,7 +21,8 @@ namespace Ovoni.Mods.DimensionalVault
         private readonly List<System.Action> checks = new List<System.Action>();
         private RectTransform modes, filter, sweep, list;
         private Image filterMode, exactMode, selectedOnly, collectButton, sweepButton;
-        private TextMeshProUGUI count, order;
+        private TextMeshProUGUI count;
+        private Image order;
         private TMP_InputField query;
         private VaultScrollRect scroll;
         private int knownCount;
@@ -31,23 +32,23 @@ namespace Ovoni.Mods.DimensionalVault
         private void BuildFilter()
         {
             modes = Box(body, "Modes", 0, 0, 256, 38);
-            filterMode = Button(modes, "Filter", Text.FILTER, 0, 4, 126, 32, () => ChangeMode(true)).GetComponent<Image>();
-            exactMode = Button(modes, "Exact", Text.EXACT, 130, 4, 126, 32, () => ChangeMode(false)).GetComponent<Image>();
+            filterMode = ui.Button(modes, "Filter", Text.FILTER, 0, 4, 126, 32, () => ChangeMode(true)).GetComponent<Image>();
+            exactMode = ui.Button(modes, "Exact", Text.EXACT, 130, 4, 126, 32, () => ChangeMode(false)).GetComponent<Image>();
             filter = Box(body, "Filter", 0, 40, 256, 344);
             sweep = Box(filter, "Delivery", 0, 0, 256, 30);
-            collectButton = Button(sweep, "Collect", Text.COLLECT, 0, 0, 126, 30, () => SetSweep(false)).GetComponent<Image>();
-            sweepButton = Button(sweep, "Sweep", Text.SWEEP, 130, 0, 126, 30, () => SetSweep(true)).GetComponent<Image>();
-            query = Field(filter, "Search", Text.SEARCH, 0, 34, 170, false);
+            collectButton = ui.Button(sweep, "Collect", Text.COLLECT, 0, 0, 126, 30, () => SetSweep(false)).GetComponent<Image>();
+            sweepButton = ui.Button(sweep, "Sweep", Text.SWEEP, 130, 0, 126, 30, () => SetSweep(true)).GetComponent<Image>();
+            query = ui.Search(filter, Text.SEARCH, 0, 36, 214);
             query.onValueChanged.AddListener(_ => RenderList(true));
-            Button(filter, "Clear", "×", 172, 34, 30, 34, () => query.text = "");
-            order = Button(filter, "Order", Text.ASC, 204, 34, 52, 34, () =>
+            order = IconButton(filter, "Order", Glyph.Ascending, 220, () =>
             {
                 descending = !descending;
                 RenderList(true);
-            }).GetComponentInChildren<TextMeshProUGUI>();
-            Button(filter, "All", Text.ALL_ON, 0, 72, 76, 28, () => Apply(null, true));
-            Button(filter, "None", Text.ALL_OFF, 79, 72, 76, 28, () => Apply(null, false));
-            selectedOnly = Button(filter, "Selected", "", 158, 72, 98, 28, () =>
+            }, 33);
+            VaultEntry.AttachTooltip(order.transform.parent.gameObject, () => descending ? Text.DESC : Text.ASC);
+            ui.Button(filter, "All", Text.ALL_ON, 0, 72, 76, 28, () => Apply(null, true));
+            ui.Button(filter, "None", Text.ALL_OFF, 79, 72, 76, 28, () => Apply(null, false));
+            selectedOnly = ui.Button(filter, "Selected", "", 158, 72, 98, 28, () =>
             {
                 selected = !selected;
                 RenderList(true);
@@ -155,7 +156,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
             count.text = $"{Text.CONFIGURED} {on}/{total}";
             selectedOnly.color = selected ? Selected : Slate;
-            order.text = descending ? Text.DESC : Text.ASC;
+            order.sprite = Icon(descending ? Glyph.Descending : Glyph.Ascending);
             foreach (var check in checks)
                 check();
         }
@@ -181,12 +182,12 @@ namespace Ovoni.Mods.DimensionalVault
                     continue;
                 bool open = search.Length != 0 || selected || group.Expanded;
                 var tags = matches.Select(e => e.Tag).ToList();
-                Button(list, "Expand", open ? "−" : "+", 0, y, 28, 27, () =>
+                ui.Button(list, "Expand", open ? "−" : "+", 0, y, 28, 27, () =>
                 {
                     group.Expanded = !group.Expanded;
                     RenderList(false);
                 }).GetComponent<Button>().interactable = search.Length == 0 && !selected;
-                var row = Button(list, "Group", "", 30, y, 226, 27, () => Apply(tags, !tags.All(solid.Allows)));
+                var row = ui.Button(list, "Group", "", 30, y, 226, 27, () => Apply(tags, !tags.All(solid.Allows)));
                 var title = row.GetComponentInChildren<TextMeshProUGUI>();
                 title.alignment = TextAlignmentOptions.MidlineLeft;
                 checks.Add(() =>
@@ -202,14 +203,14 @@ namespace Ovoni.Mods.DimensionalVault
                     matches.Reverse();
                 foreach (var entry in matches)
                 {
-                    var item = Button(list, entry.Tag.Name, null, 16, y, 240, 26,
+                    var item = ui.Button(list, entry.Tag.Name, null, 16, y, 240, 26,
                         () => Apply(new[] { entry.Tag }, !solid.Allows(entry.Tag)));
                     var sprite = Def.GetUISprite(entry.Tag);
                     var icon = Paint(Box(item, "Icon", 5, 2, 22, 22), sprite.second);
                     icon.sprite = sprite.first;
                     icon.preserveAspect = true;
-                    Label(item, entry.Name, 32, 0, 180, 26, 14, true);
-                    var mark = Label(item, "", 212, 0, 26, 26, 17);
+                    ui.Label(item, entry.Name, 32, 0, 180, 26, 14, true);
+                    var mark = ui.Label(item, "", 212, 0, 26, 26, 17);
                     checks.Add(() =>
                     {
                         bool on = solid.Allows(entry.Tag);
@@ -220,7 +221,7 @@ namespace Ovoni.Mods.DimensionalVault
                 }
             }
             if (y == 0)
-                Label(list, Text.VAULT_EMPTY, 0, 0, 256, 52);
+                ui.Label(list, Text.VAULT_EMPTY, 0, 0, 256, 52);
             list.sizeDelta = new Vector2(256, y);
             scroll.StopMovement();
             float max = Mathf.Max(0, y - scroll.viewport.rect.height);

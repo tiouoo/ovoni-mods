@@ -2,14 +2,16 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static Ovoni.Mods.RecipeStockControl.StockWidgets;
+using static Ovoni.UI.Widgets;
 
 namespace Ovoni.Mods.RecipeStockControl
 {
-    public sealed class StockDialog : KScreen, IRender1000ms
+    public sealed partial class StockDialog : KScreen, IRender1000ms
     {
         private const int Width = 716;
-        private const int Height = 516;
+        private const int ControlsTop = HeaderHeight + 6;
+        private const int Footer = ControlsTop + 390 + 12;
+        private const int Height = Footer + 36 + Margin;
         private StockControl machine;
         private ComplexRecipe recipe;
         private StockRule draft;
@@ -29,37 +31,35 @@ namespace Ovoni.Mods.RecipeStockControl
 
         internal static void Open(Transform parent, StockControl machine, ComplexRecipe recipe)
         {
-            var root = Box(parent, "OvoniStockDialog", 0, 0, 0, 0);
-            root.anchorMin = Vector2.zero;
-            root.anchorMax = Vector2.one;
-            root.gameObject.AddComponent<Image>().color = new Color32(0, 0, 0, 155);
-            var dialog = root.gameObject.AddComponent<StockDialog>();
+            var dialog = Dialog<StockDialog>(parent, "OvoniStockDialog");
+            if (dialog == null)
+                return;
             dialog.machine = machine;
             dialog.recipe = recipe;
             dialog.draft = machine.Draft(recipe);
             dialog.interval = StockMonitor.Instance.Interval;
-            dialog.Build(root);
+            dialog.Build();
             dialog.Activate();
         }
 
-        private void Build(RectTransform root)
+        private void Build()
         {
-            panel = Box(root, "StockPanel", 0, 0, Width, Height);
-            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * 0.5f;
-            panel.localScale = Vector3.one * Mathf.Min(1, (root.rect.width - 20) / Width, (root.rect.height - 20) / Height);
-            Background(panel, new Color32(35, 40, 56, 255));
-            Background(Box(panel, "Header", 0, 0, Width, 56), new Color32(51, 59, 80, 255));
-            Label(panel, StockText.TITLE, 20, 12, 130, 20, TextAlignmentOptions.MidlineLeft).color = Mint;
-            Label(panel, recipe?.GetUIName(false) ?? machine.GetProperName(), 156, 12, 394, 18, TextAlignmentOptions.MidlineLeft);
-            status = Label(panel, "", 555, 12, 140);
-            Label(panel, StockText.SCAN, 18, 464, 100, 15).color = Muted;
-            Button(panel, "Slower", "-", 120, 464, 32, () => ChangeInterval(-1));
-            intervalLabel = Label(panel, "", 154, 464, 60);
-            Button(panel, "Faster", "+", 216, 464, 32, () => ChangeInterval(1));
+            ui = CreateWidgets();
+            panel = ui.Window(transform, "StockPanel", StockText.TITLE, Width, Height, Deactivate, 138);
+            const int recipeLeft = 174, statusWidth = 110;
+            const int statusLeft = Width - CloseOffset - statusWidth - 6;
+            ui.Label(panel, recipe?.GetUIName(false) ?? machine.GetProperName(), recipeLeft, 0,
+                statusLeft - recipeLeft - 8, HeaderHeight, 18, true);
+            status = ui.Label(panel, "", statusLeft, 0, statusWidth, HeaderHeight, 16);
+            status.color = Mint;
+            Label(panel, StockText.SCAN, Margin, Footer + 3, 100, 15).color = Muted;
+            Button(panel, "Slower", "-", 120, Footer + 3, 32, () => ChangeInterval(-1));
+            intervalLabel = Label(panel, "", 154, Footer + 3, 60);
+            Button(panel, "Faster", "+", 216, Footer + 3, 32, () => ChangeInterval(1));
             ChangeInterval(0);
-            Button(panel, "Reset", StockText.RESET, 360, 464, 100, ResetDraft);
-            Button(panel, "Cancel", StockText.CANCEL, 472, 464, 100, Deactivate);
-            Button(panel, "Apply", StockText.SAVE, 584, 464, 112, Apply, true);
+            ui.Button(panel, "Reset", StockText.RESET, 367, Footer, 100, 36, ResetDraft);
+            ui.Button(panel, "Cancel", StockText.CANCEL, 479, Footer, 100, 36, Deactivate);
+            ui.Button(panel, "Apply", StockText.SAVE, Width - Margin - 112, Footer, 112, 36, Apply, true);
             Draw();
         }
 
@@ -93,12 +93,12 @@ namespace Ovoni.Mods.RecipeStockControl
                 controls.gameObject.SetActive(false);
                 Destroy(controls.gameObject);
             }
-            controls = Box(panel, "Controls", 0, 62, Width, 390);
+            controls = Box(panel, "Controls", 0, ControlsTop, Width, 390);
             readings.Clear();
-            var view = Box(controls, "View", 12, 0, Width - 24, 350);
+            var view = Box(controls, "View", Margin, 0, Width - 2 * Margin, 350);
             view.gameObject.AddComponent<Image>().color = Color.clear;
             view.gameObject.AddComponent<RectMask2D>();
-            content = Box(view, "Rows", 0, 0, Width - 24, 0);
+            content = Box(view, "Rows", 0, 0, Width - 2 * Margin, 0);
             var scroll = view.gameObject.AddComponent<KScrollRect>();
             scroll.viewport = view;
             scroll.content = content;
@@ -110,7 +110,7 @@ namespace Ovoni.Mods.RecipeStockControl
                 Switch("Products", StockText.PRODUCTS, draft.ControlProducts, y, () => draft.ControlProducts = !draft.ControlProducts);
                 Label(content, StockText.START, 228, y, 124).color = Mint;
                 Logic("StartLogic", 354, y, draft.StartAll, () => draft.StartAll = !draft.StartAll);
-                Label(content, StockText.STOP, 438, y, 124).color = Orange;
+                Label(content, StockText.STOP, 438, y, 124).color = Gold;
                 Logic("StopLogic", 564, y, draft.StopAll, () => draft.StopAll = !draft.StopAll);
                 y += 40;
                 var seen = new HashSet<Tag>();
@@ -142,11 +142,11 @@ namespace Ovoni.Mods.RecipeStockControl
                 }
                 else y += 40;
             }
-            content.sizeDelta = new Vector2(Width - 24, y);
+            content.sizeDelta = new Vector2(Width - 2 * Margin, y);
             content.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, Mathf.Max(0, y - 350)));
             bool valid = draft.Valid();
             panel.Find("Apply").GetComponent<Button>().interactable = valid;
-            if (!valid) Label(controls, StockText.ERROR, 16, 354, 684, 14).color = Orange;
+            if (!valid) Label(controls, StockText.ERROR, 16, 354, 684, 14).color = Gold;
             else if (draft.ControlProducts)
                 Label(controls, StockText.WARNING, 16, 354, 684, 14).color = Muted;
             Render1000ms(0);
@@ -170,8 +170,8 @@ namespace Ovoni.Mods.RecipeStockControl
 
         private RectTransform MaterialRow(StockLimit row, int y)
         {
-            var line = Box(content, row.Material.Name, 4, y, Width - 32, 70);
-            Background(line, new Color32(47, 54, 73, 255));
+            var line = Box(content, row.Material.Name, 4, y, Width - 2 * Margin - 8, 70);
+            Round(Paint(line, Inactive), 6);
             var sprite = Def.GetUISprite(row.Material);
             var icon = Box(line, "Icon", 10, 17, 34, 34).gameObject.AddComponent<Image>();
             icon.sprite = sprite.first;
@@ -225,7 +225,7 @@ namespace Ovoni.Mods.RecipeStockControl
             bool percent = start && row.Percent;
             float scale = row.Tons && !percent ? 1000 : 1;
             float value = percent ? row.Ratio : start ? row.Below : row.Target;
-            Number(line, x + 36, value / scale, percent, row.Tons, start ? Mint : Orange, number =>
+            Number(line, x + 36, value / scale, percent, row.Tons, start ? Mint : Gold, number =>
             {
                 if (percent) row.Ratio = number;
                 else if (start) row.Below = number * scale;

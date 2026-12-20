@@ -21,7 +21,7 @@ namespace Ovoni.Mods.DimensionalVault
 
             // Keep Resources/EntryContainer intact. Favorite Resources looks up both by direct child name.
             var pinned = (RectTransform)panel.transform;
-            resourceViewport = CreateRect("OvoniResourceViewport", pinned.parent, 0, 0, Width, 0);
+            resourceViewport = Ovoni.UI.Widgets.Box(pinned.parent, "OvoniResourceViewport", 0, 0, Width, 0);
             resourceViewport.pivot = Vector2.one;
             resourceViewport.SetSiblingIndex(pinned.GetSiblingIndex());
             resourceLayout = resourceViewport.gameObject.AddComponent<LayoutElement>();
@@ -36,7 +36,7 @@ namespace Ovoni.Mods.DimensionalVault
             // zero-width container. Draw behind it, spanning the width of the parent instead.
             // Ony's optional opaque background must stay underneath the adjustable shade.
             Transform background = resourceRows.Find("BG_BLUE");
-            var shade = CreateRect("OvoniResourceShade", background ?? resourceRows.parent, 0, 0, 0, 0);
+            var shade = Ovoni.UI.Widgets.Box(background ?? resourceRows.parent, "OvoniResourceShade", 0, 0, 0, 0);
             shade.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             if (background == null)
                 shade.SetSiblingIndex(resourceRows.GetSiblingIndex());

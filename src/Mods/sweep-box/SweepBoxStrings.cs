@@ -10,8 +10,10 @@ namespace Ovoni.Mods.SweepBox
             public static LocString OVONISWEEPBOX_REMINDER = Current.Text("Remember to remove sweep boxes", ("zh", "别忘了拆除清扫纸箱"));
             public static LocString OVONISWEEPBOX_ALERTS = Current.Text("Reminder", ("zh", "提醒"));
             public static LocString OVONISWEEPBOX_SHOW = Current.Text("Show removal reminder", ("zh", "显示拆除提醒"));
-            public static LocString OVONISWEEPBOX_TOGGLE = Current.Text("Include this box in the reminder count and click rotation",
-                ("zh", "勾选后, 此纸箱计入左上角提醒并参与点击轮换"));
+            public static LocString OVONISWEEPBOX_TOGGLE = Current.Text(
+                "Count this box and include it in the click rotation", ("zh", "此纸箱计入提醒并参与点击轮换"));
+            public static LocString OVONISWEEPBOX_MUTED = Current.Text(
+                "Skip this box in the reminder", ("zh", "提醒不再计入或定位此纸箱"));
             public static LocString OVONISWEEPBOX_HINT = Current.Text("Click to cycle through sweep boxes on all worlds",
                 ("zh", "点击依次定位各星球上的清扫纸箱"));
             public static LocString OVONISWEEPBOX_CAPACITY = Current.Text("Box capacity", ("zh", "纸箱容量"));

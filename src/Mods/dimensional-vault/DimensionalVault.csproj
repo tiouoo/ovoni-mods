@@ -8,10 +8,10 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Pinyin.txt" LogicalName="Vault.Pinyin" />
-    <EmbeddedResource Include="img\terminal-icons.alpha" LogicalName="Vault.TerminalIcons" />
     <None Update="README.md;Pinyin-LICENSE.txt;anim\assets\**\*.bytes;anim\assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.UI\Ovoni.UI.projitems" Label="Shared" />
   <Import Project="..\..\Ovoni.Options\Ovoni.Options.projitems" Label="Shared" />
 </Project>

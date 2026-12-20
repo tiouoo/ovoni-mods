@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OvoniMod>true</OvoniMod>
+    <OvoniNativeUIOnly>true</OvoniNativeUIOnly>
     <ModDirectory>directional-transfer-arm</ModDirectory>
     <AssemblyName>DirectionalTransferArm</AssemblyName>
     <RootNamespace>Ovoni.Mods.DirectionalTransferArm</RootNamespace>
@@ -11,6 +12,5 @@
   </ItemGroup>
 
   <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.UI\Ovoni.UI.projitems" Label="Shared" />
 </Project>
-
-

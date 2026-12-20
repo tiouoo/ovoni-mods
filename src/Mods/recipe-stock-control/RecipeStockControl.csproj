@@ -7,9 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro" HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
     <None Update="README.md;translations\strings.pot" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.UI\Ovoni.UI.projitems" Label="Shared" />
 </Project>
