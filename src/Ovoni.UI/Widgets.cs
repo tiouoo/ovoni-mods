@@ -210,14 +210,18 @@ namespace Ovoni.UI
         }
 
         internal TMP_InputField Field(RectTransform rect, string hint,
-            TMP_InputField.ContentType type = TMP_InputField.ContentType.Standard, int limit = 64)
+            TMP_InputField.ContentType type = TMP_InputField.ContentType.Standard, int limit = 64) =>
+            Field<TMP_InputField>(rect, hint, type, limit);
+
+        internal T Field<T>(RectTransform rect, string hint, TMP_InputField.ContentType type, int limit)
+            where T : TMP_InputField
         {
             rect.gameObject.SetActive(false);
             var background = Paint(rect, InputColor);
             Round(background, 6);
             var viewport = Stretch(rect, "Text", 10, 0, 10);
             viewport.gameObject.AddComponent<RectMask2D>();
-            var field = rect.gameObject.AddComponent<TMP_InputField>();
+            var field = rect.gameObject.AddComponent<T>();
             field.targetGraphic = background;
             field.textViewport = viewport;
             var alignment = type == TMP_InputField.ContentType.Standard

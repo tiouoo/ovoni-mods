@@ -5,6 +5,7 @@
   <ItemGroup Condition="'$(OvoniNativeUIOnly)' != 'true'">
     <Compile Include="$(MSBuildThisFileDirectory)Widgets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Window.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FoldoutList.cs" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)icons.alpha" LogicalName="Ovoni.UI.Icons" />
     <None Include="$(MSBuildThisFileDirectory)UI-ICONS.md" Link="UI-ICONS.md" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro"
