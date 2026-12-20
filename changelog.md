@@ -2,6 +2,39 @@
 
 ## 发布记录
 
+### v0.8.14.14
+
+基准提交 [da2feb7](https://github.com/tiouoo/ovoni-mods/commit/da2feb7aee6c1d770d347af4d22b489c7b702ce5)
+
+- feat(tests): 添加 OptionsProbe 测试模块和运行脚本 ([da2feb7](https://github.com/tiouoo/ovoni-mods/commit/da2feb7aee6c1d770d347af4d22b489c7b702ce5))
+- feat(options): 添加选项导航功能，优化模组切换体验 ([2b54814](https://github.com/tiouoo/ovoni-mods/commit/2b548145f1f27fe459ad714b6dc3ed8658984306))
+- feat(docs): 更新各模组选项说明，优化用户操作流程 ([bff4b5b](https://github.com/tiouoo/ovoni-mods/commit/bff4b5b5626a11c0935d5265687447a8d8de9d7e))
+- feat(ui): 更新选项页布局和交互逻辑，优化用户体验 ([ff8c232](https://github.com/tiouoo/ovoni-mods/commit/ff8c23279a96e34c2af212bea4ef5cd3639a1be4))
+- feat(vault): 更新库存终端功能，增加详细信息显示和状态提示 ([e7a77c2](https://github.com/tiouoo/ovoni-mods/commit/e7a77c26bb8794b3ccbf0ad5ca32367568376628))
+- docs(mod-ui): 更新交互规范，调整遮罩和固定提示描述 ([729cb41](https://github.com/tiouoo/ovoni-mods/commit/729cb416e8c6cef93eaed5834ceb375b5b10e026))
+- feat(vault): 添加关闭概览功能并更新终端快捷键描述 ([0218cf7](https://github.com/tiouoo/ovoni-mods/commit/0218cf7af29b826ad72b3d7fb47121ff09a08e89))
+- style(widgets): 调整滑块宽度 ([9c84a0b](https://github.com/tiouoo/ovoni-mods/commit/9c84a0b78cbedbee67ff4aa38db7bdae1747b8c1))
+- fix(tests): 修复多个测试中的 UI 元素验证逻辑 ([50aa67e](https://github.com/tiouoo/ovoni-mods/commit/50aa67e3d60ba845b7f896fc5ad266302e9fe20d))
+- refactor: 重构界面，使用新的 UI 组件 ([58007f9](https://github.com/tiouoo/ovoni-mods/commit/58007f96b44f76a05cb3e61964ccbfeea564a081))
+- feat(sln): 添加 Ovoni.UI 项目到解决方案 ([7bd63c1](https://github.com/tiouoo/ovoni-mods/commit/7bd63c1cfff483457fbd16ca8ef6dd9579f2444d))
+- feat(ui): 添加 Ovoni.UI 模块及相关功能，更新 OptionsScreen 和 Widgets ([7693a65](https://github.com/tiouoo/ovoni-mods/commit/7693a655be2a1880dbcad6c67f7714a88b7bdeb5))
+- feat(nuget): 添加对 Ovoni.UI 的支持并修正依赖项检查逻辑 ([85b2542](https://github.com/tiouoo/ovoni-mods/commit/85b2542e6d6133486925d226d268b1c7040f5f71))
+- docs(mod-ui): 更新模组 UI 规范，添加 Ovoni.UI 引用和推广步骤 ([eddeadb](https://github.com/tiouoo/ovoni-mods/commit/eddeadb6724a7184dc369fc5bb69df93bb385bc5))
+- feat(render): 移除对 dimensional-vault 的特定处理，添加 ui-icons 的 alpha 通道提取 ([6262b93](https://github.com/tiouoo/ovoni-mods/commit/6262b931181d344cebceef79ffec425e1f8889b7))
+- ci(publish-nuget): 更新发布步骤以包含 Ovoni.UI 项目 ([0e853f7](https://github.com/tiouoo/ovoni-mods/commit/0e853f74f4cfbdcd5342708d6493622369784101))
+- fix(nuget): 修复 Ovoni.Options 依赖项为 Ovoni.UI ([1143261](https://github.com/tiouoo/ovoni-mods/commit/114326181faef3234c5fe5f75de8a04a35b2bdcf))
+- docs(mod-ui): 更新交互规范中关闭逻辑的描述 ([d0cb0c4](https://github.com/tiouoo/ovoni-mods/commit/d0cb0c4a19cfa677f80b83583bb0252ee957769a))
+- docs(CONTRIBUTING): 添加模组UI规范的维护位置 ([d784326](https://github.com/tiouoo/ovoni-mods/commit/d784326f9a62514a1146f1662d50da31f12a359e))
+- feat(docs): 添加模组UI规范到任务查阅表格 ([57fd3e6](https://github.com/tiouoo/ovoni-mods/commit/57fd3e6068a009c4258434c6d439ed2c7ada88bb))
+- feat(ui): 添加模组 UI 规范文档 ([62fa35b](https://github.com/tiouoo/ovoni-mods/commit/62fa35b90a23623a935233adf523cec3ce157dfb))
+- feat(images): 添加终端下拉和固定图标 ([2292828](https://github.com/tiouoo/ovoni-mods/commit/22928284953e8300ba5e1b2f9ef1a093ac8b4a95))
+- docs(README): 添加模组UI规范链接 ([3b2c194](https://github.com/tiouoo/ovoni-mods/commit/3b2c1945c9f715924741c330f556d2de43d4d2a9))
+- feat(VaultProbe): 添加对快捷键和标签的支持，更新配置文件引用 ([0e5b03f](https://github.com/tiouoo/ovoni-mods/commit/0e5b03fbc466b1a9a7e38e428f2a65186bdd23f3))
+- feat(ui): 添加终端图标和快捷键设置功能 ([c823556](https://github.com/tiouoo/ovoni-mods/commit/c8235562437202bc42a34d1e1938fa63f848d007))
+- feat(img): 添加 terminal-icons.alpha 文件以支持图标渲染 ([9a70062](https://github.com/tiouoo/ovoni-mods/commit/9a70062b66cb9c5f4669de6d398ac24c60eb456a))
+- feat(options): 添加对 KeyCode 类型选项的支持 ([e6ad4db](https://github.com/tiouoo/ovoni-mods/commit/e6ad4db79c7015b49cf6782bc858b9c295452321))
+- feat(render): 添加对 dimensional-vault-terminal.svg 的支持以生成透明图标 ([dc6507d](https://github.com/tiouoo/ovoni-mods/commit/dc6507d6fdcbb23c9942e8be94910ac317079a95))
+
 ### v0.8.2.18
 
 基准提交 [996622d](https://github.com/tiouoo/ovoni-mods/commit/996622d4ce244251790663784b4ce13cc6025129)
