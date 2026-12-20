@@ -14,28 +14,24 @@
 
 终端把原来高 52 的标题栏收至 42，左上角从「异空间库存」简化为「终端」。右侧常驻库存面板仍叫「异空间库存」，建筑设置窗口仍用建筑名。排序从三个并排按钮改为一个下拉框，方向和关闭操作改用无底色图标。搜索框去掉清空按钮，支持右键清空。
 
-**当前范围**　[VaultUI](../../src/Mods/dimensional-vault/VaultUI.cs) 和 [VaultTerminal](../../src/Mods/dimensional-vault/VaultTerminal.cs) 属于异空间仓库。共享选项已支持录入快捷键，其他窗口的外观尚未统一。下面的迁移步骤用于逐个推广。
-
 ## 如何推广到其他模组
 
-| 界面类型 | 从哪里开始 | 采用哪些规则 |
-| --- | --- | --- |
-| 共享选项页 | [OptionsScreen](../../src/Ovoni.Options/OptionsScreen.cs) 的 `CreateDialog`、`ShowOptions`、`ButtonAt`。电线增容、相机缩放、异空间仓库、喷泉压裂增强版、通知管理、大力擦拭都导入该项目 | 优先统一窗口、标题栏、关闭、分组和输入框。现有标题栏高 54，改动时一起移动页签、内容和底部操作区，保留保存、取消、恢复默认值及重启提示 |
-| 复用共享弹窗的页面 | 通知管理的 [RuleDialog](../../src/Mods/notification-control/RuleDialog.cs) | 同步核对分页、行数和底部按钮。新增右上角关闭后，检查原有「关闭」入口是否重复 |
-| 独立弹窗 | 配方库存控制的 [StockDialog](../../src/Mods/recipe-stock-control/StockDialog.cs) 和 [StockWidgets](../../src/Mods/recipe-stock-control/StockWidgets.cs) | 现有标题栏高 56。给右侧状态文字和关闭图标分别留位，保留配方名、草稿和应用逻辑。关闭与取消走同一条路径 |
-| 嵌入游戏的面板 | 研究队列的 [QueuePanel](../../src/Mods/research-queue/QueuePanel.cs)、清扫预设的 [SweepPanel](../../src/Mods/sweep-presets/SweepPanel.cs)、仓库的 [VaultPanel](../../src/Mods/dimensional-vault/VaultPanel.cs) | 只调整自绘标签、列表、输入和图标。沿用宿主的空间、滚动、焦点和关闭方式，不增加全屏遮罩或暂停 |
-| 原生侧栏和游戏菜单 | 方向可调自动清扫器的 [滑块](../../src/Mods/directional-transfer-arm/DirectionalTransferArmControl.cs)、太空服自动补给的 [开关](../../src/Mods/suit-restock/SuitLockerPatches.cs)、清扫纸箱的 [菜单动作](../../src/Mods/sweep-box/SweepBox.cs) | 沿用游戏控件和原生布局，统一文案、提示和状态反馈。没有独立窗口时无需新增标题栏 |
+[Ovoni.UI](../../src/Ovoni.UI/Ovoni.UI.projitems) 随各模组分别编译。窗口、适配和页签在 [Window.cs](../../src/Ovoni.UI/Window.cs)，颜色、尺寸、圆角、图标和控件在 [Widgets.cs](../../src/Ovoni.UI/Widgets.cs)。按[共享源码与引用](mod-conventions.md#共享源码与引用)导入，创建控件时传入当前界面的字体，例如 `new Widgets(template.font)`。主菜单使用模组行的 `LocText` 模板，不能依赖存档内的资源面板。
 
-推广时建议按以下顺序进行。
+| 界面类型 | 实现与约定 |
+| --- | --- |
+| 共享选项页 | [OptionsScreen](../../src/Ovoni.Options/OptionsScreen.cs) 供电线增容、相机缩放、异空间仓库、喷泉压裂增强版、通知管理、大力擦拭使用。标题栏不放关闭叉，底部保留恢复默认值、取消、保存和校验提示。保存成功后按需提示重启。仓库齿轮打开的同一页也遵循此规则 |
+| 游戏模组列表 | 「打开订阅页」左边的「选项」入口由 `OptionsScreen.AddButton` 创建。保留原来的颜色、字号、宽高算法和位置，从相邻游戏按钮取边框与斜面，不套用自绘弹窗按钮 |
+| 通知规则 | [RuleDialog](../../src/Mods/notification-control/RuleDialog.cs) 每页七行，顶部有关闭图标，底部保留清空和翻页操作。移除和清空立即生效 |
+| 配方库存 | [StockDialog](../../src/Mods/recipe-stock-control/StockDialog.cs) 分别给标题、配方名、状态和关闭图标留位。点叉、取消和 Esc 都放弃草稿，应用才写入。[StockWidgets](../../src/Mods/recipe-stock-control/StockWidgets.cs) 保留数值换算和滑块联动 |
+| 嵌入面板 | [研究队列](../../src/Mods/research-queue/QueuePanel.cs)、[清扫预设](../../src/Mods/sweep-presets/SweepPanel.cs)、[仓库](../../src/Mods/dimensional-vault/VaultPanel.cs) 的自绘部分使用公共控件，保留宿主空间、滚动、焦点和关闭方式。清扫预设沿用 PLib 的输入焦点和复选框 |
+| 原生侧栏和游戏菜单 | [自动清扫器](../../src/Mods/directional-transfer-arm/DirectionalTransferArmControl.cs)、[太空服补给](../../src/Mods/suit-restock/SuitLockerPatches.cs)、[清扫纸箱](../../src/Mods/sweep-box/SweepBox.cs) 只需 [ToggleText](../../src/Ovoni.UI/ToggleText.cs) 的开关提示。保留游戏滑块、开关和菜单动作，不添加标题栏或遮罩 |
 
-1. **先找共用部分。** 按[共享源码与引用](mod-conventions.md#共享源码与引用)提取颜色、圆角、图标和尺寸。让使用方传入字体、父节点和回调。终端的 `Label` 从 `PinnedResourcesPanel.Instance` 取字体，主菜单没有这个实例，需改用选项页传入的 `LocText` 模板。
-2. **先改一个共用入口。** 在共享选项页做出一版，再检查通知规则页等调用方。图标数据随使用它的程序集嵌入，保留[来源和许可](../../src/Mods/dimensional-vault/COPYRIGHT.md)。各模组可独立安装，避免跨模组引用仓库 DLL。
-3. **再迁移独立窗口和局部控件。** 只引入已有功能需要的组件，保留各自的暂停、保存和快捷键行为。选择器、数值输入和搜索框的右键行为分开处理。
-4. **按影响范围验证。** 共享源码会分别编译到每个导入项目中。改动前用下列命令查使用方，改动后按[验收清单](#验收清单)检查。
+改动前检查导入方，改动后按[验收清单](#验收清单)验证。
 
 ```powershell
-rg -l 'Ovoni.Options.projitems' src/Mods -g '*.csproj'
-rg -n 'OptionsScreen.CreateDialog|KModalScreen|: KScreen' src
+rg -l 'Ovoni.UI.projitems|Ovoni.Options.projitems' src/Mods -g '*.csproj'
+rg -n 'Dialog<|KModalScreen|: KScreen' src
 ```
 
 ## 尺寸与颜色
@@ -52,7 +48,7 @@ rg -n 'OptionsScreen.CreateDialog|KModalScreen|: KScreen' src
 | 列表和卡片 | 列表从顶部 88 开始，卡片圆角 6，默认间隔 4 | 卡片宽度按可用空间分列。物品居中，数量在下。普通操作按钮默认圆角 5 |
 | 排序菜单 | 顶部 40，宽 110，圆角 7，内边距 4 | 与排序框左对齐，每项高 30、间隔 2。三项总高 102，增减项时同步计算高度 |
 
-**按文字定宽。** 用实际字体、字号和翻译后的文本调用 `GetPreferredValues`。终端的 `BuildTabs` 将测得宽度向上取整后加 30，短词至少宽 58，上限为可用宽度除以分类数再减 6。这样「全部」和「有库存」不必等宽，英文 `All` 和 `In stock` 也各取所需。长文本超出时先检查预留宽度，再检查自动字号和省略。文案放在[模组字符串类](mod-development.md#界面文案)中。
+**按文字定宽。** 用实际字体、字号和翻译后的文本调用 `GetPreferredValues`。共享的 `Widgets.Tabs` 将测得宽度向上取整后加 30，短词至少宽 58，上限为可用宽度除以分类数再减 6。这样「全部」和「有库存」不必等宽，英文 `All` 和 `In stock` 也各取所需。长文本超出时先检查预留宽度，再检查自动字号和省略。文案放在[模组字符串类](mod-development.md#界面文案)中。
 
 以下为赋给控件的基色。Unity 的按钮状态和着色会影响截图中的最终颜色。
 
@@ -67,7 +63,7 @@ rg -n 'OptionsScreen.CreateDialog|KModalScreen|: KScreen' src
 
 ## 交互规范
 
-- **关闭。** 右上角的叉直接关闭窗口。Esc 优先取消按键录入或收起菜单，之后再按 Esc 与点叉效果相同。带草稿的窗口按取消处理，只有明确点击保存或应用才写入。重复打开同一窗口时避免叠加实例。
+- **关闭。** 模组选项用底部「取消」或 Esc 关闭，不显示右上角的叉。其他独立窗口的关闭叉直接关闭窗口。Esc 优先取消按键录入或收起菜单，之后再按 Esc 与点叉效果相同。带草稿的窗口按取消处理，只有明确点击保存或应用才写入。重复打开同一窗口时避免叠加实例。
 - **遮罩。** 独立模态窗口可复用 `KModalScreen` 的全屏 `background`。终端默认保留游戏设置菜单的黑色遮罩，Alpha 为 160/255，约 63%。自定义暗度只改透明度，范围 0% 至 100%。即使完全透明也要拦截背景点击。不要再叠一层遮罩。终端打开时暂停，关闭时由游戏恢复原有暂停状态。
 - **搜索。** 左键定位和继续输入，右键仅在搜索框内清空并立即刷新结果。占位只写「搜索」，不显示清空叉或操作说明。清空不改分类、排序和固定状态。
 - **排序。** 收起时显示当前字段，悬停提示「排序方式」。选择存量、名称或类型后收起，保留当前方向。只点方向图标才反转。两个 SVG 的箭头都朝上，横条自上而下由短变长表示升序，由长变短表示降序。点击菜单外或按 Esc 收起，再按 Esc 关闭窗口。
@@ -78,33 +74,31 @@ rg -n 'OptionsScreen.CreateDialog|KModalScreen|: KScreen' src
 
 | 要改什么 | 源码入口 | 需要联动的部分 |
 | --- | --- | --- |
-| 标题、边距、栏高 | [VaultTerminal.cs](../../src/Mods/dimensional-vault/VaultTerminal.cs) 的 `Build`、`Margin`、`FieldHeight`、`TabHeight` | 调整标题栏后，输入框顶部取 `(栏高 - 输入框高) / 2`，图标点击区顶部取 `(栏高 - 36) / 2`。同步移动分类、下拉菜单、列表起点并重算列表高度 |
-| 分类、下拉框、卡片状态 | 同文件的 `BuildTabs`、`BuildSortMenu`、`Refresh`、`Tile.Show` | 分类预留右侧操作区。调整排序框宽度时同步调整搜索框右端、菜单和箭头。保留编辑项、固定项和普通项的状态优先级 |
-| 圆角和控件颜色 | [VaultUI.cs](../../src/Mods/dimensional-vault/VaultUI.cs) 的 `Round`、`Button`、`Field`、`IconButton`，以及终端的 `Inactive` | 只改一个控件时调整调用处的半径。改默认值前先查调用方，仓库侧栏也使用这些方法 |
-| 文案、清空搜索 | [VaultStrings.cs](../../src/Mods/dimensional-vault/VaultStrings.cs)、`VaultClearSearch.OnPointerClick`、`search.onValueChanged` | 保持中英文含义一致，右键清空后复用正常输入的刷新路径 |
+| 标题、边距、栏高 | [Widgets.cs](../../src/Ovoni.UI/Widgets.cs) 的 HeaderHeight、Margin、FieldHeight、TabHeight 和 [Window.cs](../../src/Ovoni.UI/Window.cs) 的 Window | 标题、色条、输入框和图标由栏高居中，页签和列表位置由 TabTop、ListTop 推导。窗口宽高按内容设置 |
+| 分类、下拉框、卡片状态 | 公共 Tabs 和 [VaultTerminal.cs](../../src/Mods/dimensional-vault/VaultTerminal.cs) 的 BuildSortMenu、Refresh、Tile.Show | 分类预留右侧操作区。调整排序框宽度时同步调整搜索框右端、菜单和箭头。保留编辑项、固定项和普通项的状态优先级 |
+| 圆角和控件颜色 | [Widgets.cs](../../src/Ovoni.UI/Widgets.cs) 的 Round、AddButton、Field、IconButton | 只改一个控件时调整调用处的半径。改默认值前检查所有调用方 |
+| 搜索 | Widgets.Search 和 ClearSearch.OnPointerClick | 右键清空后复用正常输入的刷新路径。PLib 搜索框单独挂载 ClearSearch，数值输入和重命名不挂载 |
 | 暗度和按键 | [VaultOptions.cs](../../src/Mods/dimensional-vault/VaultOptions.cs)、[VaultPanel.ScreenUpdate](../../src/Mods/dimensional-vault/VaultPanel.cs)、[OptionsScreen](../../src/Ovoni.Options/OptionsScreen.cs) | `Dimmer` 下次开窗生效。旧配置缺少 `TerminalKey` 且暗度为 0 时改用默认值，升级后手动保存的 0 仍有效。按键由模组单独保存，不写入游戏原生键位表 |
 
-### 示例：把共享选项页的标题栏收至 42
+### 设置弹窗
 
-在 `OptionsScreen.CreateDialog` 中保留窗口宽度 740，将标题栏高度从 54 改为 42。让标题、色条和关闭图标分别以栏高计算垂直位置。为右上角的关闭点击区预留 40，长标题不能压到图标。
+普通 KScreen 用 `Widgets.Dialog<T>` 创建根节点。同类弹窗已激活时返回空值。KModalScreen 沿用游戏遮罩，直接调用 `ui.Window` 绘制窗口。传入关闭回调才生成右上角的叉，省略回调时标题可用到右侧边距。
 
-在 `ShowOptions` 中检查每个使用旧高度的坐标。若保留原有纵向间隔，页签顶部由 66 移至 54，分页内容顶部由 110 移至 98，无页签时首行也从 66 移至 54。窗口总高、分隔线和底部按钮都从最后一行的位置计算。再检查独立排版的 `RuleDialog`，它只复用了弹窗外框。
-
-这组数值用于演示迁移。实际修改时可把栏高和间距提取为常量，从上一个控件的底边计算下一个控件的位置，避免后续改动遗漏。
+选项页宽 740。无页签时从顶部 51 开始排布，有页签时内容从 88 开始。按最长分页的行数计算底部分隔线、错误提示和操作区。创建时高度传 0，排完后设置面板尺寸并调用 `Widgets.Fit`。关闭后在同一帧再次打开时，应读取一份新的草稿。
 
 ### 保持圆角和图标清晰
 
 1. **圆角按半径生成。** `Round` 缓存一张 50 × 50 的白色透明贴图，四边各取 24 做九宫格切片。用 `Image.Type.Sliced` 和 `pixelsPerUnitMultiplier = 24 / radius` 保持角的大小，中心拉伸。边缘过渡约一个屏幕像素。不要通过放大游戏的小圆角贴图来增加半径，半透明边缘也会被放大。
-2. **图形和点击区分开调。** 用透明父节点接收点击，子图标关闭射线检测。要缩小关闭叉，先改 `IconButton` 调用中的图像框尺寸，保留 36 × 36 点击区。比较 SVG 的可见路径，不按画布外框判断大小。参考截图中关闭叉约宽 11 像素，排序图标约宽 16 像素。
-3. **替换图标时编辑源图。** [终端 SVG](../../assets/dimensional-vault-terminal.svg) 从左到右依次为升序、降序、关闭，对应 `Glyph` 枚举。排序图形沿纵向放大 1.1 倍，让四条横线在小尺寸下仍可分辨。保留单色轮廓，在运行时着色。
-4. **重新导出并嵌入。** 按[源图和导出](mod-icons.md#源图和导出)准备 Node.js 和 sharp。在仓库根目录运行下列命令。[导出脚本](../../assets/render.cjs) 还会重绘此模组的 `icon.png` 和 `preview.png`，检查差异后再提交。
+2. **图形和点击区分开调。** 用透明父节点接收点击，子图标关闭射线检测。要缩小关闭叉，先改 `IconSize` 图像框尺寸，保留 36 × 36 点击区。比较 SVG 的可见路径，不按画布外框判断大小。参考截图中关闭叉约宽 11 像素，排序图标约宽 16 像素。
+3. **替换图标时编辑源图。** [共享 SVG](../../assets/ui-icons.svg) 从左到右依次为升序、降序、关闭，对应 Glyph 枚举。排序图形沿纵向放大 1.1 倍，让四条横线在小尺寸下仍可分辨。保留单色轮廓，在运行时着色。
+4. **重新导出并嵌入。** 按[源图和导出](mod-icons.md#源图和导出)准备 Node.js 和 sharp。在仓库根目录运行以下命令。单独导出公共图集不会覆盖模组封面。
 
 ```powershell
-node assets/render.cjs dimensional-vault
-./scripts/build.ps1 -Mod dimensional-vault
+node assets/render.cjs ui-icons
+./scripts/build.ps1
 ```
 
-当前图集为 120 × 40 的单通道透明度数据，共 4800 字节。[项目文件](../../src/Mods/dimensional-vault/DimensionalVault.csproj) 将 `img/terminal-icons.alpha` 嵌入为 `Vault.TerminalIcons`。`VaultUI.Icon` 按三格还原、缓存 Sprite，关闭 mipmap。增减图标时同步修改源图分格、导出尺寸、枚举和缓存长度。
+[共享项目](../../src/Ovoni.UI/Ovoni.UI.projitems) 将 `icons.alpha` 嵌入为 `Ovoni.UI.Icons`，同时输出[来源和许可](../../src/Ovoni.UI/UI-ICONS.md)。图集为 120 × 40 的单通道透明度数据，共 4800 字节。Widgets.Icon 按三格还原并缓存 Sprite，关闭 mipmap。增减图标时同步修改源图分格、导出尺寸、枚举和缓存长度。
 
 ## 验收清单
 

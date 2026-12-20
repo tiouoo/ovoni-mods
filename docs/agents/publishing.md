@@ -9,7 +9,7 @@
 | 从默认分支发布 | [GitHub Actions](#github-actions) | 使用正式版游戏程序集运行发布脚本 |
 | 创建或更新工坊模组 | [Steam 创意工坊](#steam-创意工坊) | 按模组比较发布内容，跳过未变化的条目 |
 | 只改工坊描述 | [更新工坊描述](#更新工坊描述) | 读取模组 README 和公共后缀，无需编译 |
-| 发布共享源码包 | [NuGet](#nuget) | 同一批次发布相同版本的 Ovoni.Common 和 Ovoni.Options |
+| 发布共享源码包 | [NuGet](#nuget) | 同一批次发布相同版本的 Ovoni.Common、Ovoni.UI 和 Ovoni.Options |
 
 ## Steam 创意工坊
 
@@ -77,10 +77,10 @@ Get-Content -Raw ./dist/steam/better-wires.bbcode
 打开 **Actions → 发布 NuGet → Run workflow**, 选择默认分支并运行. [工作流](../../.github/workflows/publish-nuget.yml) 仅支持手动触发, 独立于模组 ZIP 发布. `NuGet/login` 的 `user` 填写创建策略的个人账号 `Yeppioo`. 包所有者为 `tiouo`. 策略对应 `tiouoo/ovoni-mods`、`publish-nuget.yml` 和 `production` 环境. GitHub 通过 OIDC 换取临时密钥
 
 - 版本取自该工作流的运行序号, 按 Tiller 的规则从 `1.0.0` 开始, `1.0.9` 后进位到 `1.1.0`. 新运行会占用序号, 失败或跳过可能留下空号
-- 两个包全部打包成功后先上传 `Ovoni.Common`, 再上传精确依赖其同版本的 `Ovoni.Options`. 若只成功上传一个包, 在原运行中选择 **Re-run failed jobs**, 沿用原版本并跳过已上传的包
+- 三个包全部打包成功后依次上传 `Ovoni.Common`、`Ovoni.UI` 和 `Ovoni.Options`, 后两者各自精确依赖前一个包的同一版本. 若只成功上传部分包, 在原运行中选择 **Re-run failed jobs**, 沿用原版本并跳过已上传的包
 - 包内的 `.targets` 来自共享项目的 `.projitems`. 消费方接入方式见[包说明](../../.github/nuget/README.md)
 
-本机预览使用 PowerShell 7.3 及以上版本和 .NET 10 SDK. 在仓库根目录运行[打包脚本](../../scripts/pack-nuget.ps1), 检查 `dist/nuget/` 下两个 `.nupkg` 的源码和依赖. 该命令无需安装游戏, 不会上传
+本机预览使用 PowerShell 7.3 及以上版本和 .NET 10 SDK. 在仓库根目录运行[打包脚本](../../scripts/pack-nuget.ps1), 检查 `dist/nuget/` 下三个 `.nupkg` 的源码和依赖. 该命令无需安装游戏, 不会上传
 
 ```powershell
 ./scripts/pack-nuget.ps1 -Version 1.0.0

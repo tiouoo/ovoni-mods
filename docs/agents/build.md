@@ -55,7 +55,7 @@ PowerShell 7 构建多个模组时默认并行. 单个模组、`-MaxParallel 1` 
 
 默认输出为 `dist/mods/<模组目录>/`. 核对以下内容
 
-- 模组 DLL、`README.md`、[两张图标](mod-icons.md)、已有的 `COPYRIGHT.md` 和对应的许可文件齐全
+- 模组 DLL、`README.md`、[两张图标](mod-icons.md)、已有的 `COPYRIGHT.md` 和对应的许可文件齐全。使用自绘控件的模组还应包含 `UI-ICONS.md`
 - [清单拆分脚本](../../scripts/split-manifest.ps1) 按[源清单](mod-conventions.md#源清单)生成 `mod.yaml` 和 `mod_info.yaml`, 两份文件都是无 BOM 的 UTF-8
 - 构建目标会清理本模组旧的 `.pdb`. 游戏、Unity、Harmony 和 Newtonsoft.Json 等运行时程序集由游戏提供, 测试 DLL 也不应进入分发目录
 

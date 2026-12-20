@@ -68,7 +68,8 @@ APIVersion: 2
 
 - [src/Directory.Build.props](../../src/Directory.Build.props) 从根目录的 `.env` 或环境变量读取[游戏目录](build.md#准备环境)，统一设置目标框架和程序集目录。[测试项目](../../tests/Directory.Build.props) 也引入这份配置。[Directory.Build.targets](../../src/Directory.Build.targets) 提供模组的基础程序集引用、输出路径和清单拆分
 - 每个模组导入 [Ovoni.Common.projitems](../../src/Ovoni.Common/Ovoni.Common.projitems), 共享入口、日志和语言匹配逻辑
-- 需要主菜单模组选项时再导入 [Ovoni.Options.projitems](../../src/Ovoni.Options/Ovoni.Options.projitems), 其中已引用 Unity UI、TextMeshPro 和 Newtonsoft.Json 等程序集
+- 在 Ovoni.Common 之后导入 [Ovoni.UI.projitems](../../src/Ovoni.UI/Ovoni.UI.projitems)，共享[窗口和控件](mod-ui.md)、Unity UI 和 TextMeshPro 引用。仅用原生控件开关提示时设置 `<OvoniNativeUIOnly>true</OvoniNativeUIOnly>`，跳过自绘组件、图集和相关引用
+- 需要主菜单模组选项时再导入 [Ovoni.Options.projitems](../../src/Ovoni.Options/Ovoni.Options.projitems), 使用完整的 Ovoni.UI，另引用 Unity 输入和 Newtonsoft.Json 程序集
 - 额外游戏引用从 `$(ManagedDir)` 解析, 设置 `Private="false"`, 避免把游戏提供的 DLL 分发给玩家
 - 共享源码分别编译进导入它的程序集. 修改共享项目时检查所有使用方
 
