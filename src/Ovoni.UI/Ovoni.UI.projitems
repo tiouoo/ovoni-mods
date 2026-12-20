@@ -1,0 +1,13 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)ToggleText.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OvoniNativeUIOnly)' != 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)Widgets.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Window.cs" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)icons.alpha" LogicalName="Ovoni.UI.Icons" />
+    <None Include="$(MSBuildThisFileDirectory)UI-ICONS.md" Link="UI-ICONS.md" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro"
+               HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
+  </ItemGroup>
+</Project>

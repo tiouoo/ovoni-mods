@@ -4,7 +4,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)OvoniOptionsBuilder.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OptionsScreen.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OptionSlider.cs" />
-    <Reference Include="Newtonsoft.Json;UnityEngine.InputLegacyModule;UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro"
+    <Reference Include="Newtonsoft.Json;UnityEngine.InputLegacyModule"
                HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
   </ItemGroup>
 </Project>

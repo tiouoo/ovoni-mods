@@ -1,11 +1,13 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Ovoni.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using static Ovoni.Common.OvoniLanguage;
+using static Ovoni.UI.Widgets;
 
 namespace Ovoni.Options
 {
@@ -56,26 +58,45 @@ namespace Ovoni.Options
             captureKey = null;
         }
 
-        private static readonly Color32 Accent = new Color32(85, 215, 205, 255);
+        private const int RowHeight = 52, RowWidth = Width - 2 * Margin;
         private const int Width = 740;
 
         internal static void AddButton(KButton browse, LocText font, UnityAction open)
         {
             var manage = (RectTransform)browse.transform;
             string caption = Current.Text("Options", ("zh", "选项"));
-            var rect = ButtonAt(manage.parent, font, "OvoniOptions", caption, 0, 0, 100, open, true);
+            // Preserve the original mod-list entry beside the game's subscription button.
+            var rect = Box(manage.parent, "OvoniOptions", 0, 0, 100, 36);
+            var image = rect.gameObject.AddComponent<Image>();
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            var colors = button.colors;
+            colors.normalColor = colors.selectedColor = new Color32(19, 124, 129, 255);
+            colors.highlightedColor = new Color32(25, 149, 154, 255);
+            colors.pressedColor = new Color32(50, 56, 78, 255);
+            button.colors = colors;
+            button.onClick.AddListener(open);
+            var label = Box(rect, "Label", 0, 0, 100, 32).gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = font.font;
+            label.fontSizeMax = label.fontSize = 16;
+            label.fontSizeMin = 11;
+            label.enableAutoSizing = true;
+            label.alignment = TextAlignmentOptions.Midline;
+            label.raycastTarget = false;
+            label.text = caption;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
             rect.SetSiblingIndex(manage.GetSiblingIndex());
 
             // Use the game's sliced border and bevel, keeping our own button tint and events.
             Image background = browse.bgImage != null ? browse.bgImage : browse.GetComponent<Image>();
             if (background != null)
             {
-                var image = rect.GetComponent<Image>();
                 image.sprite = background.overrideSprite;
                 image.type = background.type;
                 image.pixelsPerUnitMultiplier = background.pixelsPerUnitMultiplier;
             }
-            var label = rect.GetComponentInChildren<TextMeshProUGUI>();
             float width = Mathf.Max(68, Mathf.Ceil(label.GetPreferredValues(caption).x) + 36);
             float height = LayoutUtility.GetPreferredHeight(manage);
             if (height <= 0)
@@ -86,62 +107,39 @@ namespace Ovoni.Options
             layout.minHeight = layout.preferredHeight = height;
         }
 
-        internal static OptionsScreen CreateDialog(Transform parent, LocText font, string title, out RectTransform panel)
-        {
-            var root = Box("OvoniDialog", parent, 0, 0, 0, 0);
-            root.anchorMin = Vector2.zero;
-            root.anchorMax = Vector2.one;
-            root.gameObject.AddComponent<Image>().color = new Color32(0, 0, 0, 180);
-            var screen = root.gameObject.AddComponent<OptionsScreen>();
-            panel = Box("Panel", root, 0, 0, Width, 0);
-            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
-            panel.gameObject.AddComponent<Image>().color = new Color32(38, 42, 58, 255);
-            Box("Header", panel, 0, 0, Width, 54).gameObject.AddComponent<Image>().color = new Color32(50, 56, 76, 255);
-            Box("Accent", panel, 0, 0, 5, 54).gameObject.AddComponent<Image>().color = Accent;
-            Label(panel, font, title, 24, 11, Width - 48, 21, TextAlignmentOptions.MidlineLeft);
-            return screen;
-        }
-
-        internal static void Fit(RectTransform panel, int height)
-        {
-            var root = (RectTransform)panel.parent;
-            panel.sizeDelta = new Vector2(Width, height);
-            float scale = Mathf.Min(1, (root.rect.height - 20) / height, (root.rect.width - 20) / Width);
-            panel.localScale = Vector3.one * scale;
-        }
-
         internal static void ShowOptions<T>(Transform parentCanvas, LocText font, string title, List<Entry> entries,
             bool categoryTabs, ModsScreen restartMenu = null)
             where T : OvoniOptions<T>, new()
         {
-            var screen = CreateDialog(parentCanvas, font, title, out var panel);
+            var ui = new Widgets(font.font);
+            var screen = Dialog<OptionsScreen>(parentCanvas, "OvoniDialog");
+            if (screen == null)
+                return;
+            // The footer already offers Cancel. Esc also discards the draft.
+            var panel = ui.Window(screen.transform, "Panel", title, Width, 0);
             var inputs = new Dictionary<Entry, TMP_InputField>();
             var toggles = new Dictionary<Entry, Button>();
             var keys = new Dictionary<Entry, TextMeshProUGUI>();
             var categories = entries.Select(entry => entry.Category).Distinct().ToList();
             bool tabs = categoryTabs && categories.Count > 1 && !categories.Contains(null);
             var pages = new List<RectTransform>();
-            var tabLabels = new List<TextMeshProUGUI>();
+            List<Image> tabImages = null;
             void SelectPage(int index)
             {
                 screen.FinishCapture(KeyCode.None);
                 for (int i = 0; i < pages.Count; i++)
                 {
                     pages[i].gameObject.SetActive(i == index);
-                    tabLabels[i].color = i == index ? Accent : Color.white;
+                    tabImages[i].color = i == index ? Selected : Inactive;
                 }
             }
             if (tabs)
             {
-                int width = (Width - 40) / categories.Count;
+                tabImages = ui.Tabs(panel, categories, RowWidth, SelectPage);
                 for (int i = 0; i < categories.Count; i++)
-                {
-                    int index = i;
-                    var tab = ButtonAt(panel, font, "Tab" + i, categories[i], 24 + width * i, 66, width - 8, () => SelectPage(index));
-                    tabLabels.Add(tab.GetComponentInChildren<TextMeshProUGUI>());
-                    pages.Add(Box("Page" + i, panel, 0, 110, Width, 0));
-                }
+                    pages.Add(Box(panel, "Page" + i, 0, ListTop, Width, 0));
             }
+
             void SetToggle(Entry entry, bool value)
             {
                 var button = toggles[entry];
@@ -154,11 +152,9 @@ namespace Ovoni.Options
                 }
                 else
                 {
-                    label.text = value ? Current.Text("On", ("zh", "开启")) : Current.Text("Off", ("zh", "关闭"));
+                    label.text = ToggleText.State(value);
                 }
-                var colors = button.colors;
-                colors.normalColor = colors.selectedColor = value ? new Color32(19, 124, 129, 255) : new Color32(83, 91, 120, 255);
-                button.colors = colors;
+                button.image.color = value ? Selected : Inactive;
             }
             var draft = new T();
             void SetKey(Entry entry, KeyCode key)
@@ -167,26 +163,26 @@ namespace Ovoni.Options
                 keys[entry].text = KeyName(key);
             }
             string category = null;
-            int y = 66;
+            int y = tabs ? ListTop : TabTop;
             foreach (Entry entry in entries)
             {
                 if (!tabs && entry.Category != category && entry.Category != null)
                 {
-                    Label(panel, font, entry.Category, 24, y, Width - 48, 16, TextAlignmentOptions.MidlineLeft).color = Accent;
+                    ui.Label(panel, entry.Category, Margin, y, RowWidth, 30, 16, true).color = Mint;
                     y += 34;
                 }
                 category = entry.Category;
                 var parent = tabs ? pages[categories.IndexOf(category)] : panel;
-                int top = tabs ? parent.childCount * 52 : y;
-                var row = Box(entry.Property.Name, parent, 24, top, Width - 48, 50);
+                int top = tabs ? parent.childCount * RowHeight : y;
+                var row = Box(parent, entry.Property.Name, Margin, top, RowWidth, 50);
                 row.gameObject.AddComponent<Image>().color = Color.clear;
                 row.gameObject.AddComponent<ToolTip>().toolTip = entry.Tooltip;
                 bool toggle = entry.Property.PropertyType == typeof(bool);
                 bool keyBinding = entry.Property.PropertyType == typeof(KeyCode);
-                Label(row, font, entry.Title, 0, 9, keyBinding ? 460 : toggle ? 550 : 272, 16, TextAlignmentOptions.MidlineLeft);
+                ui.Label(row, entry.Title, 0, 0, keyBinding ? RowWidth - 232 : toggle ? RowWidth - 136 : RowWidth - 420, 50, 16, true);
                 if (keyBinding)
                 {
-                    var button = ButtonAt(row, font, "Bind", "", 476, 7, 216, () =>
+                    var button = ui.Button(row, "Bind", "", RowWidth - 216, 10, 216, FieldHeight, () =>
                     {
                         screen.FinishCapture(KeyCode.None);
                         keys[entry].text = Current.Text("Press a key (Esc cancels)", ("zh", "请按键 (Esc 取消)"));
@@ -196,7 +192,7 @@ namespace Ovoni.Options
                 }
                 else if (toggle)
                 {
-                    var button = ButtonAt(row, font, "Toggle", "", 572, 7, 120, () =>
+                    var button = ui.Button(row, "Toggle", "", RowWidth - 120, 10, 120, FieldHeight, () =>
                     {
                         bool value = !(bool)entry.Property.GetValue(draft);
                         entry.Property.SetValue(draft, value);
@@ -206,16 +202,19 @@ namespace Ovoni.Options
                 }
                 else
                 {
-                    var field = NumberField(row, font);
+                    var field = ui.Field(Box(row, "Value", RowWidth - 120, 10, 120, FieldHeight),
+                        "", TMP_InputField.ContentType.IntegerNumber, 10);
                     inputs.Add(entry, field);
-                    AddSlider(row, font, field, entry.Range);
+                    SliderRow(ui, row, field, entry.Range);
                 }
-                y = tabs ? Mathf.Max(y, 110 + top + 52) : y + 52;
+                y = tabs ? Mathf.Max(y, ListTop + top + RowHeight) : y + RowHeight;
             }
 
-            Fit(panel, y + 94);
-            Box("Divider", panel, 24, y + 4, Width - 48, 1).gameObject.AddComponent<Image>().color = new Color32(69, 77, 100, 255);
-            var message = Label(panel, font, "", 24, y + 6, Width - 48, 15);
+            int footer = y + 36;
+            panel.sizeDelta = new Vector2(Width, footer + 36 + Margin);
+            Fit(panel);
+            Paint(Box(panel, "Divider", Margin, y + 2, RowWidth, 1), Slate);
+            var message = ui.Label(panel, "", Margin, y + 4, RowWidth, 30);
             message.color = new Color32(255, 170, 160, 255);
 
             void Fill(T settings)
@@ -262,9 +261,9 @@ namespace Ovoni.Options
 
             Fill(OvoniOptions<T>.Instance);
             SelectPage(0);
-            ButtonAt(panel, font, "Reset", Current.Text("Defaults", ("zh", "恢复默认值")), 24, y + 38, 150, () => Fill(new T()));
-            ButtonAt(panel, font, "Cancel", Current.Text("Cancel", ("zh", "取消")), 464, y + 38, 120, screen.Deactivate);
-            ButtonAt(panel, font, "Save", Current.Text("Save", ("zh", "保存")), 596, y + 38, 120, Save, true);
+            ui.Button(panel, "Reset", Current.Text("Defaults", ("zh", "恢复默认值")), Margin, footer, 150, 36, () => Fill(new T()));
+            ui.Button(panel, "Cancel", Current.Text("Cancel", ("zh", "取消")), Width - Margin - 252, footer, 120, 36, screen.Deactivate);
+            ui.Button(panel, "Save", Current.Text("Save", ("zh", "保存")), Width - Margin - 120, footer, 120, 36, Save, true);
             screen.Activate();
         }
 
@@ -280,90 +279,14 @@ namespace Ovoni.Options
                 }, Current.Text("Cancel", ("zh", "取消")), on_cancel: () => { });
         }
 
-        private static void AddSlider(Transform row, LocText font, TMP_InputField field, OptionAttribute range)
+        private static void SliderRow(Widgets ui, Transform row, TMP_InputField field, OptionAttribute range)
         {
-            var rect = Box("Slider", row, 286, 0, 270, 50);
-            rect.gameObject.AddComponent<Image>().color = Color.clear;
-            var track = Box("Track", rect, 8, 14, 254, 6);
-            track.gameObject.AddComponent<Image>().color = new Color32(87, 96, 122, 255);
-            var fill = Box("Fill", track, 0, 0, 0, 0);
-            fill.gameObject.AddComponent<Image>().color = Accent;
-            var area = Box("SlideArea", rect, 8, 7, 254, 20);
-            var handle = Box("Thumb", area, 0, 0, 14, 0);
-            handle.pivot = new Vector2(0.5f, 0.5f);
-            var thumb = handle.gameObject.AddComponent<Image>();
-            var slider = rect.gameObject.AddComponent<OptionSlider>();
-            slider.targetGraphic = thumb;
-            slider.fillRect = fill;
-            slider.handleRect = handle;
-            var colors = slider.colors;
-            colors.selectedColor = colors.highlightedColor = Accent;
-            slider.colors = colors;
-            slider.Bind(field, range);
-            var muted = new Color32(180, 189, 211, 255);
-            Label(rect, font, range.Min.ToString(), 0, 19, 125, 13, TextAlignmentOptions.MidlineLeft).color = muted;
-            Label(rect, font, range.Max.ToString(), 145, 19, 125, 13, TextAlignmentOptions.MidlineRight).color = muted;
-        }
-
-        private static TMP_InputField NumberField(Transform parent, LocText font)
-        {
-            var rect = Box("Value", parent, 572, 9, 120, 32);
-            rect.gameObject.SetActive(false);
-            var background = rect.gameObject.AddComponent<Image>();
-            background.color = new Color32(18, 21, 32, 255);
-            var viewport = Box("Viewport", rect, 4, 0, 112, 32);
-            var field = rect.gameObject.AddComponent<TMP_InputField>();
-            field.targetGraphic = background;
-            field.textViewport = viewport;
-            field.textComponent = Label(viewport, font, "", 0, 0, 112, 17);
-            field.contentType = TMP_InputField.ContentType.IntegerNumber;
-            field.characterLimit = 10;
-            rect.gameObject.SetActive(true);
-            return field;
-        }
-
-        internal static RectTransform ButtonAt(Transform parent, LocText font, string name, string caption,
-            int x, int y, int width, UnityAction click, bool primary = false)
-        {
-            var rect = Box(name, parent, x, y, width, 36);
-            var image = rect.gameObject.AddComponent<Image>();
-            var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            var colors = button.colors;
-            colors.normalColor = colors.selectedColor = primary ? new Color32(19, 124, 129, 255) : new Color32(83, 91, 120, 255);
-            colors.highlightedColor = primary ? new Color32(25, 149, 154, 255) : new Color32(119, 130, 166, 255);
-            colors.pressedColor = new Color32(50, 56, 78, 255);
-            button.colors = colors;
-            button.onClick.AddListener(click);
-            var text = Label(rect, font, caption, 0, 0, width, 16);
-            text.rectTransform.anchorMin = Vector2.zero;
-            text.rectTransform.anchorMax = Vector2.one;
-            text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
-            return rect;
-        }
-
-        internal static TextMeshProUGUI Label(Transform parent, LocText font, string text, int x, int y, int width,
-            int size, TextAlignmentOptions alignment = TextAlignmentOptions.Midline)
-        {
-            var label = Box("Label", parent, x, y, width, 32).gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = font.font;
-            label.fontSizeMax = label.fontSize = size;
-            label.fontSizeMin = 11;
-            label.enableAutoSizing = true;
-            label.alignment = alignment;
-            label.raycastTarget = false;
-            label.text = text;
-            return label;
-        }
-
-        private static RectTransform Box(string name, Transform parent, int x, int y, int width, int height)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
-            rect.sizeDelta = new Vector2(width, height);
-            rect.anchoredPosition = new Vector2(x, -y);
-            return rect;
+            var rect = Box(row, "Slider", RowWidth - 406, 0, 270, 50);
+            AddSlider<OptionSlider>(rect, 17, Selected).Bind(field, range);
+            ui.Label(rect, range.Min.ToString(), 0, 27, 125, 21, 13, true).color = Muted;
+            var maximum = ui.Label(rect, range.Max.ToString(), 145, 27, 125, 21, 13);
+            maximum.alignment = TextAlignmentOptions.MidlineRight;
+            maximum.color = Muted;
         }
     }
 }
