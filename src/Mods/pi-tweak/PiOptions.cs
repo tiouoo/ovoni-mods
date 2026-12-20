@@ -3,12 +3,12 @@ using Ovoni.Options;
 
 namespace Ovoni.Mods.PiTweak
 {
-    public sealed class PiOptions : WireSettings<PiOptions>
+    public sealed partial class PiOptions : WireSettings<PiOptions>
     {
         private const int MaxBoost = 1000, MaxCut = 99, MaxLight = 500;
 
         // Prefabs and simulation elements must agree for the whole game session.
-        internal static PiOptions Active { get; } = Instance;
+        internal static PiOptions Active { get; } = (PiOptions)Instance.MemberwiseClone();
 
         internal int Rating(Wire.WattageRating rating, bool bridge) =>
             Unlimited ? 1000000000 : Custom ? Capacity(rating, bridge) : 0;

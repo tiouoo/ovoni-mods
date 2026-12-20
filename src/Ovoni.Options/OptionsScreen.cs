@@ -26,6 +26,7 @@ namespace Ovoni.Options
             internal string Title, Tooltip, Category;
             internal System.Func<bool, (string Label, string Tooltip)> ToggleText;
             internal OptionAttribute Range;
+            internal bool Live;
             internal System.Func<object, bool> EnabledWhen;
         }
 
@@ -270,7 +271,10 @@ namespace Ovoni.Options
 
             if (showHint)
             {
-                string hint = requiresRestart
+                string hint = entries.Any(e => e.Live)
+                    ? Current.Text("Settings marked * require a game restart. Other settings apply on save",
+                        ("zh", "带 * 的选项需重启游戏, 其余选项保存后生效"))
+                    : requiresRestart
                     ? Current.Text("Restart the game to apply this mod's settings", ("zh", "此模组的选项需重启游戏后生效"))
                     : Current.Text("Reload your save to apply this mod's settings", ("zh", "此模组的选项需重新载入存档后生效"));
                 ui.Label(panel, hint, Margin, y, available, 30, 15, true).color = Gold;
@@ -320,7 +324,8 @@ namespace Ovoni.Options
                     }
                     entry.Property.SetValue(draft, value);
                 }
-                bool changed = entries.Any(e => !Equals(e.Property.GetValue(draft), e.Property.GetValue(OvoniOptions<T>.Instance)));
+                bool changed = entries.Any(e => !e.Live &&
+                    !Equals(e.Property.GetValue(draft), e.Property.GetValue(OvoniOptions<T>.Instance)));
                 if (!OvoniOptions<T>.Save(draft))
                 {
                     message.text = Current.Text("Could not save settings. Check the game log", ("zh", "保存失败, 请检查游戏日志"));

@@ -75,10 +75,16 @@ namespace Ovoni.Options
         }
 
         public void Register(UserMod2 mod, bool requiresRestart = false, bool categoryTabs = false,
-            bool requiresReload = false, Func<string> disabledMessage = null)
+            bool requiresReload = false, Func<string> disabledMessage = null, Func<string, bool> live = null)
         {
             if (entries.Count == 0)
                 return;
+            if (requiresRestart && live != null)
+                foreach (var entry in entries)
+                {
+                    entry.Live = live(entry.Property.Name);
+                    if (!entry.Live) entry.Title += " *";
+                }
             restart = requiresRestart;
             reload = requiresReload;
             OptionsMenu.OwnerId = mod.mod.staticID;

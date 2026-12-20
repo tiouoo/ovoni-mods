@@ -23,6 +23,7 @@ namespace Ovoni.Common
             var enabled = mods.Where(m => m.IsEnabledForActiveDlc()).ToList();
             if (enabled.Any(m => m.staticID == "OvoniBetterWires"))
                 Log.Info("Better Wires detected. PiTweak owns wire settings");
+            PiOptions.Detect(enabled);
             Pod.External = enabled.Any(m => m.staticID == "laz_yh.SelectLastCarePackage" || m.label.id == "3280056840");
             Pod.ExternalRefresh = enabled.Any(m => m.label.id == "1724518038" || m.label.id == "2317581286" ||
                 m.label.id == "2856555858");

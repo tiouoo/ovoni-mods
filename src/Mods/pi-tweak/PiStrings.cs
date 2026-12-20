@@ -5,7 +5,7 @@ using static Ovoni.Common.OvoniLanguage;
 
 namespace Ovoni.Mods.PiTweak
 {
-    internal static class PiStrings
+    internal static partial class PiStrings
     {
         public static class UI
         {
@@ -44,6 +44,7 @@ namespace Ovoni.Mods.PiTweak
             void Wire(string name, string en, string zh) =>
                 Add(name, en, zh, wire);
 
+            RegisterExtras(builder);
             builder.Section(L("Solar panels", "太阳能板"));
             Add(nameof(PiOptions.SolarSafe), "Protect solar panels from all HP damage", "太阳能板免除所有耐久损伤");
             Add(nameof(PiOptions.SolarHeat), "Solar panels resist overheating", "太阳能板免过热损伤");
@@ -216,7 +217,7 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.Shuffle), "Reroll individual offers", "单独重抽候选复制人和补给包",
                 Pod.External || Pod.ExternalRefresh ? external : null, _ => !Pod.External && !Pod.ExternalRefresh);
 
-            builder.Register(mod, requiresRestart: true);
+            builder.Register(mod, requiresRestart: true, live: PiOptions.IsLive);
         }
     }
 }

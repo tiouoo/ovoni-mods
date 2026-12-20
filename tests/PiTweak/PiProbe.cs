@@ -120,10 +120,12 @@ public sealed class PiProbe : KMod.UserMod2
         var scroll = List();
         var bar = scroll.verticalScrollbar;
         var savePosition = panel.Find("Save").position;
-        Require(panel.Find("Tab0") == null && scroll.content.childCount == 25 &&
-            scroll.content.Cast<Transform>().Sum(t => t.Find("Body").childCount) == 81 &&
+        var options = AccessTools.TypeByName("Ovoni.Mods.PiTweak.PiOptions");
+        int count = options.GetProperties().Count(p => p.CanRead && p.CanWrite);
+        Require(panel.Find("Tab0") == null && scroll.content.childCount >= 25 &&
+            scroll.content.Cast<Transform>().Sum(t => t.Find("Body").childCount) == count &&
             scroll.content.Cast<Transform>().All(t => !t.Find("Body").gameObject.activeSelf),
-            "Single list with 25 collapsed groups and 81 options");
+            $"Single list with {scroll.content.childCount} collapsed groups and {count} options");
         Require(Section("WireWatts").gameObject.activeSelf == (Enabled && !Standalone), "Initial wire visibility");
         var header = (RectTransform)Section("SolarSafe").Find("Header");
         var title = header.GetComponentInChildren<TextMeshProUGUI>();
@@ -279,6 +281,22 @@ public sealed class PiProbe : KMod.UserMod2
                  ui.Field("popupMessage").GetValue<LocText>().text.Contains("Ovoni")))
                 notice.Deactivate();
         }
+        var options = AccessTools.TypeByName("Ovoni.Mods.PiTweak.PiOptions");
+        var settings = options.BaseType.BaseType;
+        var save = AccessTools.Method(settings, "Save");
+        var savedOptions = AccessTools.Property(settings, "Instance").GetValue(null);
+        var draft = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);
+        var screenSpeed = SpeedControlScreen.Instance;
+        var tint = Vignette.Instance.defaultColor;
+        float previousSpeed = screenSpeed.ultraSpeed;
+        void Change(string name, object value) => options.GetProperty(name).SetValue(draft, value);
+        Change("NoVignette", true);
+        Change("CustomSpeed", true);
+        Change("Speed3", 7);
+        Require((bool)save.Invoke(null, new[] { draft }) && Vignette.Instance.defaultColor.a == 0 &&
+            screenSpeed.ultraSpeed == 7 && screenSpeed.IsPaused, "Live vignette and speed");
+        Require((bool)save.Invoke(null, new[] { savedOptions }) && Vignette.Instance.defaultColor == tint &&
+            screenSpeed.ultraSpeed == previousSpeed, "Restored vignette and speed");
         var pad = Components.Telepads.Items.FirstOrDefault();
         Log("Telepad " + (pad != null) + ", live Duplicants " + Components.LiveMinionIdentities.Items.Count);
         if (File.Exists(Path.Combine(folder, "reload")))
