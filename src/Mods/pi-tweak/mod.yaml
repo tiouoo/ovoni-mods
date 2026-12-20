@@ -1,0 +1,8 @@
+title: "Ovoni 殖民地调校台 (PiTweak)"
+description: "按需调整建筑保护、电力、喷泉、复制人、生产和打印舱等规则, 默认关闭 / Customize protection, power, geysers, Duplicants, production and printing. All tweaks are off by default"
+staticID: "OvoniPiTweak"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261220
+APIVersion: 2

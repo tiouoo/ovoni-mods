@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OvoniMod>true</OvoniMod>
+    <ModDirectory>pi-tweak</ModDirectory>
+    <AssemblyName>OvoniPiTweak</AssemblyName>
+    <RootNamespace>Ovoni.Mods.PiTweak</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\better-wires\WirePatch.cs;..\better-wires\WireSettings.cs" Link="Wires\%(Filename)%(Extension)" />
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.UI\Ovoni.UI.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.Options\Ovoni.Options.projitems" Label="Shared" />
+</Project>
