@@ -22,6 +22,12 @@ namespace Ovoni.Mods.PiTweak
         public bool SandboxToggle { get; set; }
         public bool CleanSave { get; set; }
 
+        public bool WideSensors { get; set; }
+        public bool LongTimers { get; set; }
+        public bool MoreCritters { get; set; }
+        public bool LoaderGate { get; set; }
+        public bool LoaderFlush { get; set; }
+
         // A matching active Workshop mod owns its feature. Keep the user's saved value intact.
         private static readonly Dictionary<string, string> Sources = new()
         {
@@ -33,6 +39,11 @@ namespace Ovoni.Mods.PiTweak
             [nameof(DreckoScales)] = "3760439827",
             [nameof(SandboxToggle)] = "2549472747",
             [nameof(CleanSave)] = "2549472747",
+            [nameof(WideSensors)] = "2277619848",
+            [nameof(LongTimers)] = "2277619848",
+            [nameof(MoreCritters)] = "2277619848",
+            [nameof(LoaderGate)] = "3474301255",
+            [nameof(LoaderFlush)] = "3474301255",
             [nameof(CustomSpeed)] = "2002421412"
         };
 
@@ -58,6 +69,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(RailSafe), nameof(Terrain), nameof(Storm), nameof(FreePower), nameof(Air), nameof(Healthy),
             nameof(Work), nameof(Skills), nameof(HeatSafe), nameof(ColdSafe), nameof(HarmSafe),
             nameof(AutoGene), nameof(AutoWarp), nameof(MiniPod), nameof(LargeDrainer), nameof(SandboxToggle), nameof(CleanSave),
+            nameof(WideSensors), nameof(LongTimers), nameof(MoreCritters), nameof(LoaderGate), nameof(LoaderFlush),
             nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(FixedSun), nameof(Sun)
         };
 

@@ -34,6 +34,16 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.CleanSave), "Clear sandbox and debug flags when saving", "存档时清除沙盒和调试标记",
                 L("Also affects autosaves. Reload to take effect. Does not grant achievements", "也影响自动存档, 重新读档生效, 不直接授予成就"));
 
+            builder.Section(L("Automation sensors", "自动化传感器"));
+            Add(nameof(PiOptions.WideSensors), "Raise numeric sensor limits", "传感器数值输入上限提高至 999999",
+                L("Preserves the original slider ranges. Temperature limits stay unchanged", "保留原滑块范围, 不修改温度传感器"));
+            Add(nameof(PiOptions.LongTimers), "Timer sensor up to 100 cycles", "计时传感器最长 100 周期");
+            Add(nameof(PiOptions.MoreCritters), "Increase critter and fish limits", "提高小动物和鱼类放置上限");
+            builder.Section(L("Conveyor loaders", "运输装载器"));
+            Add(nameof(PiOptions.LoaderGate), "Stop loading on red", "红信号停止接收物品");
+            Add(nameof(PiOptions.LoaderFlush), "Drain existing contents on red", "红信号继续送出库存",
+                L("Requires power and an unblocked rail", "仍需供电和畅通的轨道"));
+
             builder.Section(L("Game speed", "游戏速度"));
             Add(nameof(PiOptions.CustomSpeed), "Customize the three speeds", "自定义三档游戏速度",
                 L("Very high speeds may disrupt simulation", "过高的速度可能导致模拟异常, 建议不超过 15 倍"));

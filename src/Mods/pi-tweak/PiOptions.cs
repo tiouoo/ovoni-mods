@@ -12,6 +12,9 @@ namespace Ovoni.Mods.PiTweak
 
         private void RefreshFacilities(PiOptions previous)
         {
+            if (LoaderGate != previous.LoaderGate && !Managed(nameof(LoaderGate)))
+                foreach (var loader in UnityEngine.Object.FindObjectsByType<SolidConduitInbox>(UnityEngine.FindObjectsSortMode.None))
+                    Automation.Refresh(loader);
             if (MiniPod != previous.MiniPod && !Managed(nameof(MiniPod)))
                 foreach (var pad in Components.Telepads.Items) Facilities.SetPod(pad, MiniPod);
             if (LargeDrainer != previous.LargeDrainer && !Managed(nameof(LargeDrainer)))
