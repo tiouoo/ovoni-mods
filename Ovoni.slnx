@@ -9,6 +9,7 @@
     <Project Path="src\Mods\dimensional-vault\DimensionalVault.csproj" />
     <Project Path="src\Mods\geyser-cracking\GeyserCracking.csproj" />
     <Project Path="src\Mods\notification-control\NotificationControl.csproj" />
+    <Project Path="src\Mods\pi-tweak\PiTweak.csproj" />
     <Project Path="src\Mods\recipe-stock-control\RecipeStockControl.csproj" />
     <Project Path="src\Mods\research-queue\ResearchQueue.csproj" />
     <Project Path="src\Mods\suit-restock\SuitRestock.csproj" />
