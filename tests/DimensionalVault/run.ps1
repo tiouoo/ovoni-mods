@@ -32,7 +32,16 @@ try {
         $favorite.enabledForDlc = @($dlc | Where-Object { $FavoriteResources })
         $state | ConvertTo-Json -Depth 30 | Set-Content "$root/mods/mods.json" -Encoding utf8NoBOM
     }
-    if ($Reload) { New-Item -ItemType File "$run/reload" | Out-Null }
+    if ($Reload) {
+        $previous = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $Save) 'result.log')
+        $cells = foreach ($port in 'SolidIn','SolidOut') {
+            $built = $previous | Select-String "^Built OvoniDimensionalVault$port at (\d+)$" | Select-Object -First 1
+            if (!$built) { throw "Cannot locate the original test $port in result.log." }
+            $built.Matches[0].Groups[1].Value
+        }
+        Set-Content "$run/ports.txt" -Value $cells -Encoding utf8NoBOM
+        New-Item -ItemType File "$run/reload" | Out-Null
+    }
     if ($FavoriteResources) { New-Item -ItemType File "$run/favorite" | Out-Null }
     Copy-Item "$PSScriptRoot/bin/Release/net48/VaultProbe.dll" $probe
     Set-Content -LiteralPath $marker -Value $run -Encoding utf8NoBOM

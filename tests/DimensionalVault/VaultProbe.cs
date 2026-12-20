@@ -3,6 +3,8 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Ovoni.Options;
 using Ovoni.Mods.DimensionalVault;
 using TMPro;
 using HarmonyLib;
@@ -14,6 +16,38 @@ public sealed class VaultProbe : KMod.UserMod2
 {
     private static string folder;
     private static bool started;
+    private static KeyCode pressedKey;
+    private static bool englishTabs;
+
+    [HarmonyPatch(typeof(VaultTerminal), "BuildTabs")]
+    private static class TabLabels
+    {
+        private static void Prefix(ref LocString[] filters)
+        {
+            if (englishTabs)
+                filters = new LocString[] { "All", "Power", "Solid", "Liquid", "Gas", "Pinned", "In stock" };
+        }
+    }
+
+    // Supply a single key to the mod only. The game still drives its normal screen stack.
+    [HarmonyPatch]
+    private static class Shortcut
+    {
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(VaultPanel), nameof(VaultPanel.ScreenUpdate));
+            yield return AccessTools.Method(typeof(OptionsScreen), nameof(OptionsScreen.ScreenUpdate));
+        }
+
+        private static bool AnyKeyDown() => pressedKey != KeyCode.None;
+        private static bool KeyDown(KeyCode key) => pressedKey == key;
+
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+            instructions.MethodReplacer(AccessTools.PropertyGetter(typeof(Input), nameof(Input.anyKeyDown)),
+                AccessTools.Method(typeof(Shortcut), nameof(AnyKeyDown)))
+                .MethodReplacer(AccessTools.Method(typeof(Input), nameof(Input.GetKeyDown), new[] { typeof(KeyCode) }),
+                    AccessTools.Method(typeof(Shortcut), nameof(KeyDown)));
+    }
 
     public override void OnLoad(Harmony harmony)
     {
@@ -58,8 +92,11 @@ public sealed class VaultProbe : KMod.UserMod2
                 Traverse.Create(row).Field("rect_transform").GetValue<RectTransform>().GetComponentsInChildren<Button>(true)
                     .Single(b => b.name == "OvoniOptions").onClick.Invoke();
                 var panel = mods.transform.parent.Find("OvoniDialog/Panel");
-                Require(panel.Find("Page0/WindowWidth") != null && panel.Find("Page3/VaultShade") != null,
+                Require(panel.Find("Page0/WindowWidth") != null && panel.Find("Page3/VaultShade") != null &&
+                    panel.Find("Page0/TerminalKey/Bind") != null,
                     "Mod menu display options");
+                Require(JsonConvert.DeserializeObject<VaultOptions>("{\"Dimmer\":0}").Dimmer == 63 &&
+                    JsonConvert.DeserializeObject<VaultOptions>("{\"Dimmer\":38}").Dimmer == 38, "Legacy dimmer migration");
                 Press(panel, "Reset");
                 Press(panel, "Save");
             }
@@ -252,9 +289,12 @@ public sealed class VaultProbe : KMod.UserMod2
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
         {
             var ui = Traverse.Create(notice);
+            string title = ui.Field("titleText").GetValue<LocText>().text;
             if (!ui.Field("cancelButton").GetValue<GameObject>().activeSelf &&
                 !ui.Field("configurableButton").GetValue<GameObject>().activeSelf &&
-                ui.Field("popupMessage").GetValue<LocText>().text.Contains("Ovoni"))
+                (title == STRINGS.UI.FRONTEND.MOD_DIALOGS.MOD_EVENTS.TITLE.ToString() ||
+                 title == STRINGS.UI.FRONTEND.MOD_DIALOGS.SAVE_GAME_MODS_DIFFER.TITLE.ToString() ||
+                 ui.Field("popupMessage").GetValue<LocText>().text.Contains("Ovoni")))
                 notice.Deactivate();
         }
         var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
@@ -264,19 +304,22 @@ public sealed class VaultProbe : KMod.UserMod2
         {
             Require(Traverse.Create(inventoryRoot).Field("Sort").GetValue().ToString() == "Type" &&
                 !Traverse.Create(inventoryRoot).Field("Descending").GetValue<bool>(), "Terminal sort persisted");
-            var savedInlet = Components.BuildingCompletes.Items.First(x => x.Def.PrefabID == SolidInConfig.ID)
+            Require(Pins(inventoryRoot).Count == 2 && Pins(inventoryRoot)[0].Contains("BasicFabric"), "Pin order persisted " + string.Join(", ", Pins(inventoryRoot)));
+            // The input colony can already contain ports, and load order is not stable.
+            var cells = File.ReadAllLines(Path.Combine(folder, "ports.txt"));
+            VaultSolidPort SavedPort(string id, int index) => Components.BuildingCompletes.Items
+                .Single(x => x.Def.PrefabID == id && Grid.PosToCell(x) == int.Parse(cells[index]))
                 .GetComponent<VaultSolidPort>();
+            var savedInlet = SavedPort(SolidInConfig.ID, 0);
             Require(Traverse.Create(savedInlet).Field("FilterMode").GetValue<bool>() &&
                 Traverse.Create(savedInlet).Field("SweepOnly").GetValue<bool>() &&
                 Traverse.Create(savedInlet).Method("Allows", (Tag)"BasicFabric").GetValue<bool>(), "Filter and sweep saved");
             Require(Math.Abs(energy.GetValue<double>() - 15042) < 0.01, "Energy persisted");
-            Require(Pins(inventoryRoot).Count == 2 && Pins(inventoryRoot)[0].Contains("BasicFabric"), "Pin order persisted " + string.Join(", ", Pins(inventoryRoot)));
             var meals = reserve.items.Where(x => x.PrefabID() == "MushBar").ToArray();
             Require(meals.Length == 2 && meals.Min(m => m.GetComponent<PrimaryElement>().Temperature) == 280 &&
                 meals.Max(m => m.GetComponent<PrimaryElement>().Temperature) == 310 &&
                 meals.Min(m => m.GetSMI<Rottable.Instance>().RotConstitutionPercentage) < 0.61f, "Food instances reloaded");
-            var saved = Components.BuildingCompletes.Items.First(x => x.Def.PrefabID == SolidOutConfig.ID);
-            Require(Rule(saved.GetComponent<VaultSolidPort>(), "BasicFabric").Field("Left").GetValue<float>() == 1,
+            Require(Rule(SavedPort(SolidOutConfig.ID, 1), "BasicFabric").Field("Left").GetValue<float>() == 1,
                 "Remaining output persisted");
             yield break;
         }
@@ -298,7 +341,23 @@ public sealed class VaultProbe : KMod.UserMod2
         var vaultShade = vault.Find("Viewport").GetComponent<Image>();
         Require(shade.color == Color.clear && vaultShade.color == Color.clear, "Both backgrounds off by default");
         var options = Options();
+        Require(VaultOptions.Instance.TerminalKey == KeyCode.CapsLock, "Default Caps Lock");
+        pressedKey = KeyCode.CapsLock;
+        yield return null;
+        pressedKey = KeyCode.None;
+        Require(Terminal() == null, "Settings block terminal shortcut");
+        Press(options, "Page0/TerminalKey/Bind");
+        KScreenManager.Instance.OnKeyDown(new KButtonEvent(null, InputEventType.KeyDown, Action.Escape));
+        Require(options.Find("Page0/TerminalKey/Bind/Label").GetComponent<TextMeshProUGUI>().text == "Caps Lock",
+            "Escape cancels key capture");
+        Press(options, "Page0/TerminalKey/Bind");
+        pressedKey = KeyCode.F11;
+        yield return null;
+        pressedKey = KeyCode.None;
+        Require(options.Find("Page0/TerminalKey/Bind/Label").GetComponent<TextMeshProUGUI>().text == "F11",
+            "In-game key capture");
         Press(options, "Tab3");
+        options.Find("Page3/Dimmer/Value").GetComponent<TMP_InputField>().text = "0";
         Press(options, "Page3/VaultShade/Toggle");
         options.Find("Page3/Green/Value").GetComponent<TMP_InputField>().text = "37";
         options.Find("Page3/Opacity/Value").GetComponent<TMP_InputField>().text = "61";
@@ -313,9 +372,26 @@ public sealed class VaultProbe : KMod.UserMod2
         Press(options, "Save");
         yield return new WaitForSecondsRealtime(0.3f);
         Require(shade.color == Color.clear && vaultShade.color == new Color(0, 0.37f, 0, 0.61f), "Independent shade");
-        Click("Details");
+        var savedOptions = JsonConvert.DeserializeObject<VaultOptions>(File.ReadAllText(Path.Combine(
+            KMod.Manager.GetDirectory(), "config", "OvoniDimensionalVault", "config.json")));
+        Require(savedOptions.TerminalKey == KeyCode.F11 && savedOptions.Dimmer == 0, "Custom hotkey and transparent backdrop saved");
+        pressedKey = KeyCode.CapsLock;
+        yield return null;
+        Require(Terminal() == null, "Previous key inactive");
+        englishTabs = true;
+        pressedKey = KeyCode.F11;
+        yield return null;
+        pressedKey = KeyCode.None;
         yield return new WaitForSecondsRealtime(0.3f);
         var custom = (RectTransform)Terminal();
+        englishTabs = false;
+        Require(custom != null && custom.parent.Find("background").GetComponent<Image>().color.a == 0, "Rebound key opens transparent terminal");
+        Require(Enumerable.Range(0, 7).All(i =>
+        {
+            var label = custom.Find("Tab" + i + "/Label").GetComponent<TextMeshProUGUI>();
+            return label.preferredWidth <= label.rectTransform.rect.width && !label.isTextTruncated;
+        }) && ((RectTransform)custom.Find("Tab6")).rect.width > ((RectTransform)custom.Find("Tab0")).rect.width,
+            "English labels fit variable-width tabs");
         Require(custom.rect.width == 1050 && custom.Find("View/Grid/Item0").GetComponentsInChildren<TextMeshProUGUI>().Length == 4,
             "Custom width and three visible details");
         Press(custom, "Close");
@@ -324,7 +400,8 @@ public sealed class VaultProbe : KMod.UserMod2
         Press(options, "Reset");
         Press(options, "Save");
         yield return new WaitForSecondsRealtime(0.3f);
-        Require(vaultShade.color == Color.clear, "Reset backgrounds");
+        Require(vaultShade.color == Color.clear && VaultOptions.Instance.TerminalKey == KeyCode.CapsLock &&
+            VaultOptions.Instance.Dimmer == 63, "Reset backgrounds and shortcut");
 
         if (!rows.gameObject.activeSelf) panel.headerButton.onClick();
         var stock = Traverse.Create(inventoryRoot).Method("GetStock", SimHashes.Water).GetValue();
@@ -440,12 +517,47 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(bin.items.Count(x => x.PrefabID() == "MushBar") == 2, "Food remains separate at outlet");
         Traverse.Create(outlet).Method("Configure", (Tag)"MushBar", false, -1f, false).GetValue();
         Require(reserve.items.Count(x => x.PrefabID() == "MushBar") == 2, "Filter returns both food items");
-        Click("Details");
+        pressedKey = KeyCode.CapsLock;
+        yield return null;
+        pressedKey = KeyCode.None;
         yield return new WaitForSecondsRealtime(0.4f);
         var terminal = Terminal();
+        Require(terminal != null, "Caps Lock opens terminal");
+        var backdrop = terminal.parent.Find("background").GetComponent<Image>();
+        Require(backdrop.color == (Color)new Color32(0, 0, 0, 160) && backdrop.raycastTarget &&
+            backdrop.rectTransform.rect.size == ((RectTransform)terminal.parent).rect.size, "Native full-screen settings backdrop");
+        Require(((RectTransform)terminal.Find("Bar")).rect.height < 52 && terminal.Find("ClearSearch") == null &&
+            terminal.Find("Close").GetComponent<Image>().color.a == 0 && terminal.Find("Direction").GetComponent<Image>().color.a == 0 &&
+            terminal.Find("Close/Icon").GetComponent<Image>().sprite.name == "Close",
+            "Compact toolbar with unframed controls");
         var search = terminal.Find("Search").GetComponent<TMP_InputField>();
-        Press(terminal, "SortType");
+        var field = (RectTransform)terminal.Find("Sort");
+        Require(field.rect.height == ((RectTransform)search.transform).rect.height && field.position.y == search.transform.position.y &&
+            field.GetComponent<Image>().pixelsPerUnitMultiplier == search.GetComponent<Image>().pixelsPerUnitMultiplier,
+            "Search and sort share height, position and corner radius");
+        Require(((RectTransform)terminal.Find("Tab0")).rect.width < ((RectTransform)terminal.Find("Tab6")).rect.width &&
+            ((RectTransform)terminal.Find("Tab6")).rect.width < 100, "Compact tabs follow text width");
+        search.text = "nothing";
+        var click = new PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        ExecuteEvents.Execute(search.gameObject, click, ExecuteEvents.pointerClickHandler);
+        Require(search.text == "nothing", "Left click keeps query");
+        click.button = PointerEventData.InputButton.Right;
+        ExecuteEvents.Execute(search.gameObject, click, ExecuteEvents.pointerClickHandler);
+        Require(search.text == "", "Right click clears search");
+        Press(terminal, "Sort");
+        Require(terminal.Find("SortMenu").gameObject.activeInHierarchy, "Dropdown opens");
+        KScreenManager.Instance.OnKeyDown(new KButtonEvent(null, InputEventType.KeyDown, Action.Escape));
+        Require(!terminal.Find("SortMenu").gameObject.activeSelf && terminal.parent.GetComponent<VaultTerminal>().IsActive(),
+            "Escape dismisses only the dropdown");
+        Press(terminal, "Sort");
+        yield return new WaitForSecondsRealtime(0.25f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "dropdown.png"));
+        yield return new WaitForSecondsRealtime(0.25f);
+        Press(terminal, "SortMenu/Type");
+        Require(!terminal.Find("SortMenu").gameObject.activeSelf &&
+            terminal.Find("Direction/Icon").GetComponent<Image>().sprite.name == "Descending", "Sort by type descending");
         Press(terminal, "Direction");
+        Require(terminal.Find("Direction/Icon").GetComponent<Image>().sprite.name == "Ascending", "Ascending arrow");
         var grid = terminal.Find("View/Grid");
         var tile = (RectTransform)grid.GetChild(0);
         Require(tile.rect.width < 90 && tile.rect.height < 70 &&
@@ -455,7 +567,13 @@ public sealed class VaultProbe : KMod.UserMod2
             grid.GetChild(grid.childCount - 1).position.y < grid.GetChild(0).position.y, "Cards wrap to next line");
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "terminal.png"));
         yield return new WaitForSecondsRealtime(0.3f);
+        var originalColor = tile.GetComponent<Image>().color;
         Press(terminal, "View/Grid/Item0");
+        Require(tile.Find("Marker") == null && tile.GetComponent<Image>().color != originalColor,
+            "Pin changes card color without a badge");
+        yield return new WaitForSecondsRealtime(0.2f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "pinned.png"));
+        yield return new WaitForSecondsRealtime(0.2f);
         Require(Pins(inventoryRoot)[0].StartsWith("Energy/"), "Energy first");
         search.text = "luweixianwei";
         if (fiber.ProperNameStripLink().Contains("纤维"))
@@ -467,6 +585,11 @@ public sealed class VaultProbe : KMod.UserMod2
         else search.text = fiber.Name;
         Press(terminal, "View/Grid/Item0");
         Press(terminal, "Close");
+        yield return null;
+        Click("Details");
+        yield return new WaitForSecondsRealtime(0.2f);
+        Require(Terminal().Find("Direction/Icon").GetComponent<Image>().sprite.name == "Ascending", "Details restores sort");
+        Press(Terminal(), "Close");
 
         var hud = vault.GetComponent<VaultPanel>();
         hud.Render1000ms(1);
@@ -604,6 +727,8 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(air.GetContents(signalCell).mass == 0 && water.GetContents(signalCell).mass > 0,
             "Green receives gas and dispenses water");
         Mode(inlet, true);
+        // Existing charging ports may have changed the balance since setup.
+        energy.SetValue(15042d);
         SaveLoader.Instance.Save(Path.Combine(folder, "vault.sav"), false, false);
         Mode(inlet, false);
         Configure(inlet, stockItem, 1, true);

@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <Reference Include="Assembly-CSharp;Assembly-CSharp-firstpass;0Harmony;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ScreenCaptureModule;Unity.TextMeshPro;netstandard"
+    <Reference Include="Assembly-CSharp;Assembly-CSharp-firstpass;0Harmony;Newtonsoft.Json;UnityEngine.CoreModule;UnityEngine.InputLegacyModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ScreenCaptureModule;Unity.TextMeshPro;netstandard"
                HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
     <Reference Include="OvoniDimensionalVault" HintPath="$(MSBuildThisFileDirectory)..\..\dist\mods\dimensional-vault\OvoniDimensionalVault.dll" Private="false" />
   </ItemGroup>
