@@ -341,6 +341,34 @@ public sealed class PiProbe : KMod.UserMod2
                 config.GetEmitRate() > 0 && !float.IsInfinity(config.GetEmitRate()), "Vent " + id);
         }
         if (!Enabled) yield break;
+        var tile = Assets.GetBuildingDef(TileConfig.ID);
+        foreach (var d in tile.DecorBlockTileInfo.decor)
+            Log($"Decor {d.name}: {d.requiredConnections}, {d.forbiddenConnections}, {d.sortOrder}");
+        var info = Object.FindFirstObjectByType<ProductInfoScreen>(FindObjectsInactive.Include);
+        if (info != null)
+            foreach (var rect in info.GetComponentsInChildren<RectTransform>(true))
+                if (rect.parent == info.transform || rect.parent == info.BGPanel ||
+                    rect == info.ProductDescriptionPane.transform || rect == info.ProductEffectsPane.transform ||
+                    rect == info.materialSelectionPanel?.transform)
+                    Log($"Product {rect.name} parent {rect.parent.name} size {rect.rect}");
+        foreach (string kind in new[] { "Wire", "Conductive", "Liquid", "Gas" })
+            foreach (int span in new[] { 2, 3 })
+            {
+                var def = Assets.GetBuildingDef("OvoniFrame" + kind + span);
+                Require(def != null && def.WidthInCells == span + 2 &&
+                    def.UtilityOutputOffset.x - def.UtilityInputOffset.x == span + 1, kind + " span " + span);
+                var link = def.BuildingComplete.GetComponent<WireUtilityNetworkLink>();
+                Require(link != null ? link.link2.x - link.link1.x == span + 1 :
+                    def.BuildingComplete.GetComponent<ConduitBridge>() != null, "Bridge components");
+            }
+        Require(Assets.GetBuildingDef(JuicerConfig.ID).PlacementOffsets.Length == 9, "Juicer 3x3");
+        Require(Assets.GetBuildingDef(TravelTubeConfig.ID).BuildLocationRule == BuildLocationRule.Anywhere,
+            "Transit tube placement");
+        Require(Assets.GetBuildingDef(ExteriorWallConfig.ID).SceneLayer == Grid.SceneLayer.InteriorWall &&
+            Assets.GetBuildingDef(ThermalBlockConfig.ID).SceneLayer == Grid.SceneLayer.InteriorWall, "Drywall layers");
+        var drainer = Build(BottleEmptierConduitLiquidConfig.ID);
+        yield return null;
+        Require(drainer.GetComponent<Storage>().capacityKg == 1600, "Drainer capacity");
         var building = Build(BatteryConfig.ID);
         yield return null;
         var battery = building.GetComponent<Battery>();

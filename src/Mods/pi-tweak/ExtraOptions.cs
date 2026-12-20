@@ -38,6 +38,11 @@ namespace Ovoni.Mods.PiTweak
         public bool DrywallCover { get; set; }
         public bool PlateCover { get; set; }
 
+        public bool LiquidFrames { get; set; }
+        public bool GasFrames { get; set; }
+        public bool WireFrames { get; set; }
+        public bool RefinedFrames { get; set; }
+
         // A matching active Workshop mod owns its feature. Keep the user's saved value intact.
         private static readonly Dictionary<string, string> Sources = new()
         {
@@ -62,6 +67,10 @@ namespace Ovoni.Mods.PiTweak
             [nameof(TubeTurns)] = "3670726296",
             [nameof(DrywallCover)] = "1872105871",
             [nameof(PlateCover)] = "1872105871",
+            [nameof(LiquidFrames)] = "3011189357",
+            [nameof(GasFrames)] = "3011189357",
+            [nameof(WireFrames)] = "3011189357",
+            [nameof(RefinedFrames)] = "3011189357",
             [nameof(CustomSpeed)] = "2002421412"
         };
 

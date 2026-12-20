@@ -60,6 +60,12 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.DrywallCover), "Drywall covers utilities", "干板遮挡管线与轨道");
             Add(nameof(PiOptions.PlateCover), "Tempshift plates cover utilities", "变温板遮挡管线与轨道");
 
+            builder.Section(L("Long bridges", "跨越架"));
+            Add(nameof(PiOptions.LiquidFrames), "Liquid bridges over 2 or 3 cells", "液管跨越架 (跨 2 格或 3 格)");
+            Add(nameof(PiOptions.GasFrames), "Gas bridges over 2 or 3 cells", "气管跨越架 (跨 2 格或 3 格)");
+            Add(nameof(PiOptions.WireFrames), "Wire bridges over 2 or 3 cells", "电线跨越架 (跨 2 格或 3 格)");
+            Add(nameof(PiOptions.RefinedFrames), "Conductive bridges over 2 or 3 cells", "导线跨越架 (跨 2 格或 3 格)");
+
             builder.Section(L("Game speed", "游戏速度"));
             Add(nameof(PiOptions.CustomSpeed), "Customize the three speeds", "自定义三档游戏速度",
                 L("Very high speeds may disrupt simulation", "过高的速度可能导致模拟异常, 建议不超过 15 倍"));

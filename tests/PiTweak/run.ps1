@@ -49,6 +49,11 @@ try {
         foreach ($match in (Select-String -Path "$PSScriptRoot/../../src/Mods/pi-tweak/PiOptions.cs" -Pattern 'public bool (\w+) ')) {
             $settings[$match.Matches[0].Groups[1].Value] = $true
         }
+        foreach ($name in 'LiquidFrames','GasFrames','WireFrames','RefinedFrames','TubeLayers','TubeTurns',
+            'SmallJuicer','PlateCover','DrywallCover','MiniPod','LargeDrainer','DreckoScales','AutoGene','AutoWarp',
+            'LoaderGate','LoaderFlush','WideSensors','LongTimers','MoreCritters','DigWalls','DigNeutronium','DigFallen') {
+            $settings[$name] = $true
+        }
         $settings.Sun = 125
         $settings.Move = 100
         $settings.Work = 100

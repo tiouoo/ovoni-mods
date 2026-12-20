@@ -27,6 +27,17 @@ namespace Ovoni.Mods.PiTweak
         internal static string Miserable => L("Miserable critters have reduced metabolism and will not lay eggs",
             "这只小动物的需求得不到满足, 新陈代谢降低且不会产蛋");
 
+        internal static string BridgeName(string id, int span)
+        {
+            string type = id == LiquidConduitBridgeConfig.ID ? L("Liquid", "液管") :
+                id == GasConduitBridgeConfig.ID ? L("Gas", "气管") :
+                id == WireBridgeConfig.ID ? L("Wire", "电线") : L("Conductive wire", "导线");
+            return string.Format(L("{0} bridge ({1}-cell span)", "{0}跨越架 (跨 {1} 格)"), type, span);
+        }
+
+        internal static string BridgeTip(int span) => string.Format(
+            L("Connects two endpoints across {0} intervening cells", "连接两端, 跨过中间 {0} 格"), span);
+
         internal static void Register(UserMod2 mod)
         {
             var builder = new OvoniOptionsBuilder<PiOptions>();
