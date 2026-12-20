@@ -90,13 +90,13 @@ namespace Ovoni.UI
                 var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
                 var pixels = new Color32[size * size];
                 for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = Mathf.Max(0, edge - Mathf.Min(x, size - 1 - x) - 0.5f);
-                    float dy = Mathf.Max(0, edge - Mathf.Min(y, size - 1 - y) - 0.5f);
-                    float coverage = Mathf.Clamp01(0.5f + (edge - Mathf.Sqrt(dx * dx + dy * dy)) / 4f);
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(coverage * 255));
-                }
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = Mathf.Max(0, edge - Mathf.Min(x, size - 1 - x) - 0.5f);
+                        float dy = Mathf.Max(0, edge - Mathf.Min(y, size - 1 - y) - 0.5f);
+                        float coverage = Mathf.Clamp01(0.5f + (edge - Mathf.Sqrt(dx * dx + dy * dy)) / 4f);
+                        pixels[y * size + x] = new Color32(255, 255, 255, (byte)(coverage * 255));
+                    }
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.SetPixels32(pixels);
                 texture.Apply(false, true);
@@ -245,7 +245,7 @@ namespace Ovoni.UI
             var fill = Box(track, "Fill", 0, 0, 0, 0);
             Round(Paint(fill, tint), 3);
             var area = Box(rect, "SlideArea", 8, center - 9, width, 18);
-            var handle = Box(area, "Thumb", 0, 0, 14, 0);
+            var handle = Box(area, "Thumb", 0, 0, 8, 0);
             handle.pivot = Vector2.one * 0.5f;
             var thumb = Paint(handle, Color.white);
             Round(thumb, 5);
