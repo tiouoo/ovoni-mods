@@ -23,7 +23,20 @@ namespace Ovoni.Options
     public sealed class OvoniOptionsBuilder<T> where T : OvoniOptions<T>, new()
     {
         private readonly List<OptionsScreen.Entry> entries = new();
+        private OptionsScreen.Section section;
         private bool restart, reload;
+
+        public OvoniOptionsBuilder<T> Section(string title, Func<T, bool> visibleWhen = null)
+        {
+            if (entries.Count > 0 && section == null)
+                throw new InvalidOperationException("Start the first section before adding options");
+            section = new OptionsScreen.Section
+            {
+                Title = title,
+                VisibleWhen = visibleWhen == null ? null : draft => visibleWhen((T)draft)
+            };
+            return this;
+        }
 
         public OvoniOptionsBuilder<T> Add(string property, string title, string tooltip, string category = null,
             Func<T, bool> enabledWhen = null)
@@ -37,7 +50,7 @@ namespace Ovoni.Options
 
             entries.Add(new OptionsScreen.Entry
             {
-                Property = member, Title = title, Tooltip = tooltip, Category = category, Range = range,
+                Property = member, Title = title, Tooltip = tooltip, Category = category, Section = section, Range = range,
                 EnabledWhen = enabledWhen == null ? null : draft => enabledWhen((T)draft)
             });
             return this;

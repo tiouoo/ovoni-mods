@@ -13,9 +13,16 @@ namespace Ovoni.Options
 {
     public sealed partial class OptionsScreen : KScreen
     {
+        internal sealed class Section
+        {
+            internal string Title;
+            internal System.Func<object, bool> VisibleWhen;
+        }
+
         internal sealed class Entry
         {
             internal PropertyInfo Property;
+            internal Section Section;
             internal string Title, Tooltip, Category;
             internal System.Func<bool, (string Label, string Tooltip)> ToggleText;
             internal OptionAttribute Range;
@@ -138,7 +145,19 @@ namespace Ovoni.Options
             var toggles = new Dictionary<Entry, Button>();
             var keys = new Dictionary<Entry, TextMeshProUGUI>();
             var categories = entries.Select(entry => entry.Category).Distinct().ToList();
-            bool tabs = categoryTabs && categories.Count > 1 && !categories.Contains(null);
+            var sections = new Dictionary<Section, FoldoutList.Foldout>();
+            bool grouped = entries.Count > 0 && entries[0].Section != null;
+            const int viewHeight = 528;
+            int rowWidth = RowWidth;
+            if (grouped)
+            {
+                var list = new FoldoutList(ui, Box(panel, "Options", Margin, TabTop, RowWidth, viewHeight),
+                    () => screen.FinishCapture(KeyCode.None));
+                rowWidth = list.Width - FoldoutList.Indent - 4;
+                foreach (var group in entries.GroupBy(entry => entry.Section))
+                    sections.Add(group.Key, list.Add(group.Key.Title, group.Count() * RowHeight));
+            }
+            bool tabs = !grouped && categoryTabs && categories.Count > 1 && !categories.Contains(null);
             var pages = new List<RectTransform>();
             List<Image> tabImages = null;
             void SelectPage(int index)
@@ -176,6 +195,8 @@ namespace Ovoni.Options
             var draft = new T();
             void RefreshAvailability()
             {
+                foreach (var pair in sections)
+                    pair.Value.Show(pair.Key.VisibleWhen?.Invoke(draft) != false);
                 foreach (var pair in conditional)
                 {
                     bool enabled = pair.Key.EnabledWhen(draft);
@@ -190,28 +211,28 @@ namespace Ovoni.Options
                 keys[entry].text = KeyName(key);
             }
             string category = null;
-            int y = tabs ? ListTop : TabTop;
+            int y = grouped ? TabTop + viewHeight + 6 : tabs ? ListTop : TabTop;
             foreach (Entry entry in entries)
             {
-                if (!tabs && entry.Category != category && entry.Category != null)
+                if (!grouped && !tabs && entry.Category != category && entry.Category != null)
                 {
                     ui.Label(panel, entry.Category, Margin, y, RowWidth, 30, 16, true).color = Mint;
                     y += 34;
                 }
                 category = entry.Category;
-                var parent = tabs ? pages[categories.IndexOf(category)] : panel;
-                int top = tabs ? parent.childCount * RowHeight : y;
-                var row = Box(parent, entry.Property.Name, Margin, top, RowWidth, 50);
+                var parent = grouped ? sections[entry.Section].Body : tabs ? pages[categories.IndexOf(category)] : panel;
+                int top = grouped || tabs ? parent.childCount * RowHeight : y;
+                var row = Box(parent, entry.Property.Name, grouped ? FoldoutList.Indent : Margin, top, rowWidth, 50);
                 row.gameObject.AddComponent<Image>().color = Color.clear;
                 row.gameObject.AddComponent<ToolTip>().toolTip = entry.Tooltip;
                 if (entry.EnabledWhen != null)
                     conditional.Add(entry, row.gameObject.AddComponent<CanvasGroup>());
                 bool toggle = entry.Property.PropertyType == typeof(bool);
                 bool keyBinding = entry.Property.PropertyType == typeof(KeyCode);
-                ui.Label(row, entry.Title, 0, 0, keyBinding ? RowWidth - 232 : toggle ? RowWidth - 136 : RowWidth - 420, 50, 16, true);
+                ui.Label(row, entry.Title, 0, 0, rowWidth - (keyBinding ? 232 : toggle ? 136 : 420), 50, 16, true);
                 if (keyBinding)
                 {
-                    var button = ui.Button(row, "Bind", "", RowWidth - 216, 10, 216, FieldHeight, () =>
+                    var button = ui.Button(row, "Bind", "", rowWidth - 216, 10, 216, FieldHeight, () =>
                     {
                         screen.FinishCapture(KeyCode.None);
                         keys[entry].text = Current.Text("Press a key (Esc cancels)", ("zh", "请按键 (Esc 取消)"));
@@ -221,7 +242,7 @@ namespace Ovoni.Options
                 }
                 else if (toggle)
                 {
-                    var button = ui.Button(row, "Toggle", "", RowWidth - 120, 10, 120, FieldHeight, () =>
+                    var button = ui.Button(row, "Toggle", "", rowWidth - 120, 10, 120, FieldHeight, () =>
                     {
                         bool value = !(bool)entry.Property.GetValue(draft);
                         entry.Property.SetValue(draft, value);
@@ -232,12 +253,15 @@ namespace Ovoni.Options
                 }
                 else
                 {
-                    var field = ui.Field(Box(row, "Value", RowWidth - 120, 10, 120, FieldHeight),
-                        "", TMP_InputField.ContentType.IntegerNumber, 10);
+                    var slot = Box(row, "Value", rowWidth - 120, 10, 120, FieldHeight);
+                    var field = grouped
+                        ? ui.Field<OptionInput>(slot, "", TMP_InputField.ContentType.IntegerNumber, 10)
+                        : ui.Field(slot, "", TMP_InputField.ContentType.IntegerNumber, 10);
                     inputs.Add(entry, field);
-                    SliderRow(ui, row, field, entry.Range);
+                    SliderRow(ui, row, field, entry.Range, rowWidth);
                 }
-                y = tabs ? Mathf.Max(y, ListTop + top + RowHeight) : y + RowHeight;
+                if (!grouped)
+                    y = tabs ? Mathf.Max(y, ListTop + top + RowHeight) : y + RowHeight;
             }
 
             if (Game.Instance != null && (requiresReload || requiresRestart))
@@ -278,12 +302,14 @@ namespace Ovoni.Options
                     Entry entry = pair.Key;
                     if (!int.TryParse(pair.Value.text, out int value) || value < entry.Range.Min || value > entry.Range.Max)
                     {
-                        if (entry.EnabledWhen?.Invoke(draft) == false)
+                        if (entry.EnabledWhen?.Invoke(draft) == false || entry.Section?.VisibleWhen?.Invoke(draft) == false)
                         {
                             entry.Property.SetValue(draft, entry.Property.GetValue(OvoniOptions<T>.Instance));
                             continue;
                         }
                         if (tabs) SelectPage(categories.IndexOf(entry.Category));
+                        if (grouped)
+                            sections[entry.Section].Reveal(-((RectTransform)pair.Value.transform.parent).anchoredPosition.y);
                         message.text = $"{entry.Title}  ({entry.Range.Min} – {entry.Range.Max})";
                         pair.Value.ActivateInputField();
                         return;
@@ -326,9 +352,9 @@ namespace Ovoni.Options
                 }, Current.Text("Cancel", ("zh", "取消")), on_cancel: () => { });
         }
 
-        private static void SliderRow(Widgets ui, Transform row, TMP_InputField field, OptionAttribute range)
+        private static void SliderRow(Widgets ui, Transform row, TMP_InputField field, OptionAttribute range, int rowWidth)
         {
-            var rect = Box(row, "Slider", RowWidth - 406, 0, 270, 50);
+            var rect = Box(row, "Slider", rowWidth - 406, 0, 270, 50);
             AddSlider<OptionSlider>(rect, 17, Selected).Bind(field, range);
             ui.Label(rect, range.Min.ToString(), 0, 27, 125, 21, 13, true).color = Muted;
             var maximum = ui.Label(rect, range.Max.ToString(), 145, 27, 125, 21, 13);

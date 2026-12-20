@@ -6,6 +6,17 @@ using UnityEngine.UI;
 
 namespace Ovoni.Options
 {
+    // TMP can miss the parent ScrollRect when instantiated in a collapsed group.
+    internal sealed class OptionInput : TMP_InputField
+    {
+        public override void OnScroll(PointerEventData e)
+        {
+            var scroll = GetComponentInParent<ScrollRect>();
+            if (scroll != null) scroll.OnScroll(e);
+            else base.OnScroll(e);
+        }
+    }
+
     public sealed class OptionSlider : Slider, IScrollHandler, IUpdateSelectedHandler
     {
         private TMP_InputField input;
@@ -50,6 +61,12 @@ namespace Ovoni.Options
 
         public void OnScroll(PointerEventData e)
         {
+            var scroll = GetComponentInParent<ScrollRect>();
+            if (scroll != null)
+            {
+                scroll.OnScroll(e);
+                return;
+            }
             if (!IsInteractable() || e.scrollDelta.y == 0)
                 return;
             Select();
