@@ -10,7 +10,7 @@
     <tags>OxygenNotIncluded ONI Ovoni</tags>
     <dependencies>
       <group targetFramework="net48">
-        <dependency id="Ovoni.Common" version="[$version$]" />
+        <dependency id="Ovoni.UI" version="[$version$]" />
       </group>
     </dependencies>
   </metadata>
