@@ -25,7 +25,8 @@ namespace Ovoni.Options
         private readonly List<OptionsScreen.Entry> entries = new();
         private bool restart, reload;
 
-        public OvoniOptionsBuilder<T> Add(string property, string title, string tooltip, string category = null)
+        public OvoniOptionsBuilder<T> Add(string property, string title, string tooltip, string category = null,
+            Func<T, bool> enabledWhen = null)
         {
             PropertyInfo member = typeof(T).GetProperty(property);
             var range = member?.GetCustomAttribute<OptionAttribute>();
@@ -36,7 +37,8 @@ namespace Ovoni.Options
 
             entries.Add(new OptionsScreen.Entry
             {
-                Property = member, Title = title, Tooltip = tooltip, Category = category, Range = range
+                Property = member, Title = title, Tooltip = tooltip, Category = category, Range = range,
+                EnabledWhen = enabledWhen == null ? null : draft => enabledWhen((T)draft)
             });
             return this;
         }
@@ -60,7 +62,7 @@ namespace Ovoni.Options
         }
 
         public void Register(UserMod2 mod, bool requiresRestart = false, bool categoryTabs = false,
-            bool requiresReload = false)
+            bool requiresReload = false, Func<string> disabledMessage = null)
         {
             if (entries.Count == 0)
                 return;
@@ -69,7 +71,7 @@ namespace Ovoni.Options
             OptionsMenu.OwnerId = mod.mod.staticID;
             OptionsMenu.Pages[OptionsMenu.OwnerId] = (mod.mod.title, (parent, font, menu, pausePanel) =>
                 OptionsScreen.ShowOptions<T>(parent, font, mod.mod.title, entries, categoryTabs,
-                    menu, pausePanel, restart, reload));
+                    menu, pausePanel, restart, reload, disabledMessage?.Invoke()));
         }
     }
 

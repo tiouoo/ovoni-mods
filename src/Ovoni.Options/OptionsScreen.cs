@@ -19,6 +19,7 @@ namespace Ovoni.Options
             internal string Title, Tooltip, Category;
             internal System.Func<bool, (string Label, string Tooltip)> ToggleText;
             internal OptionAttribute Range;
+            internal System.Func<object, bool> EnabledWhen;
         }
 
         private System.Action<KeyCode> captureKey;
@@ -111,7 +112,7 @@ namespace Ovoni.Options
 
         internal static void ShowOptions<T>(Transform parentCanvas, LocText font, string title, List<Entry> entries,
             bool categoryTabs, ModsScreen menu = null, Transform pausePanel = null,
-            bool requiresRestart = false, bool requiresReload = false)
+            bool requiresRestart = false, bool requiresReload = false, string disabledMessage = null)
             where T : OvoniOptions<T>, new()
         {
             var ui = new Widgets(font.font);
@@ -122,6 +123,17 @@ namespace Ovoni.Options
             var panel = ui.Window(screen.transform, "Panel", title, Width, 0,
                 titleWidth: Width - 3 * Margin - SwitchWidth - 10);
             screen.ConsumeMouseScroll = true;
+            if (!string.IsNullOrEmpty(disabledMessage))
+            {
+                ui.Label(panel, disabledMessage, Margin, TabTop, RowWidth, 52, 16, true).color = Gold;
+                ui.Button(panel, "Cancel", Current.Text("Close", ("zh", "关闭")), Width - Margin - 120,
+                    TabTop + 64, 120, 36, screen.Deactivate);
+                panel.sizeDelta = new Vector2(Width, TabTop + 100 + Margin);
+                screen.BuildNavigation(ui, panel, font, menu, pausePanel, () => false);
+                screen.Activate();
+                return;
+            }
+            var conditional = new Dictionary<Entry, CanvasGroup>();
             var inputs = new Dictionary<Entry, TMP_InputField>();
             var toggles = new Dictionary<Entry, Button>();
             var keys = new Dictionary<Entry, TextMeshProUGUI>();
@@ -162,6 +174,16 @@ namespace Ovoni.Options
                 button.image.color = value ? Selected : Inactive;
             }
             var draft = new T();
+            void RefreshAvailability()
+            {
+                foreach (var pair in conditional)
+                {
+                    bool enabled = pair.Key.EnabledWhen(draft);
+                    pair.Value.interactable = enabled;
+                    pair.Value.alpha = enabled ? 1f : 0.45f;
+                }
+            }
+
             void SetKey(Entry entry, KeyCode key)
             {
                 entry.Property.SetValue(draft, key);
@@ -182,6 +204,8 @@ namespace Ovoni.Options
                 var row = Box(parent, entry.Property.Name, Margin, top, RowWidth, 50);
                 row.gameObject.AddComponent<Image>().color = Color.clear;
                 row.gameObject.AddComponent<ToolTip>().toolTip = entry.Tooltip;
+                if (entry.EnabledWhen != null)
+                    conditional.Add(entry, row.gameObject.AddComponent<CanvasGroup>());
                 bool toggle = entry.Property.PropertyType == typeof(bool);
                 bool keyBinding = entry.Property.PropertyType == typeof(KeyCode);
                 ui.Label(row, entry.Title, 0, 0, keyBinding ? RowWidth - 232 : toggle ? RowWidth - 136 : RowWidth - 420, 50, 16, true);
@@ -202,6 +226,7 @@ namespace Ovoni.Options
                         bool value = !(bool)entry.Property.GetValue(draft);
                         entry.Property.SetValue(draft, value);
                         SetToggle(entry, value);
+                        RefreshAvailability();
                     });
                     toggles.Add(entry, button.GetComponent<Button>());
                 }
@@ -242,6 +267,7 @@ namespace Ovoni.Options
                     pair.Key.Property.SetValue(draft, value);
                     SetToggle(pair.Key, value);
                 }
+                RefreshAvailability();
                 message.text = "";
             }
 
@@ -252,6 +278,11 @@ namespace Ovoni.Options
                     Entry entry = pair.Key;
                     if (!int.TryParse(pair.Value.text, out int value) || value < entry.Range.Min || value > entry.Range.Max)
                     {
+                        if (entry.EnabledWhen?.Invoke(draft) == false)
+                        {
+                            entry.Property.SetValue(draft, entry.Property.GetValue(OvoniOptions<T>.Instance));
+                            continue;
+                        }
                         if (tabs) SelectPage(categories.IndexOf(entry.Category));
                         message.text = $"{entry.Title}  ({entry.Range.Min} – {entry.Range.Max})";
                         pair.Value.ActivateInputField();

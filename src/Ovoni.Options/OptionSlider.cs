@@ -50,7 +50,7 @@ namespace Ovoni.Options
 
         public void OnScroll(PointerEventData e)
         {
-            if (e.scrollDelta.y == 0)
+            if (!IsInteractable() || e.scrollDelta.y == 0)
                 return;
             Select();
             Step(e.scrollDelta.y > 0 ? 1 : -1);
@@ -67,6 +67,7 @@ namespace Ovoni.Options
         // ONI can suppress Unity navigation events. Consume the key before a second move is sent.
         public void OnUpdateSelected(BaseEventData e)
         {
+            if (!IsInteractable()) return;
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.RightArrow))
                 Step(1);
             else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.LeftArrow))
@@ -78,6 +79,7 @@ namespace Ovoni.Options
 
         public override void OnMove(AxisEventData e)
         {
+            if (!IsInteractable()) return;
             if (e.moveDir == MoveDirection.Up || e.moveDir == MoveDirection.Right)
                 Step(1);
             else if (e.moveDir == MoveDirection.Down || e.moveDir == MoveDirection.Left)
