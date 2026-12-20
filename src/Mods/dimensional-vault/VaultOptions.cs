@@ -1,10 +1,28 @@
-﻿using Ovoni.Options;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using Ovoni.Options;
+using UnityEngine;
 using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
 
 namespace Ovoni.Mods.DimensionalVault
 {
     public sealed class VaultOptions : OvoniOptions<VaultOptions>
     {
+        public VaultOptions() { }
+
+        [JsonConstructor]
+        private VaultOptions(int? dimmer, KeyCode? terminalKey)
+        {
+            // Configs saved before key binding was added always wrote the old zero default.
+            if (dimmer.HasValue && (dimmer != 0 || terminalKey.HasValue))
+                Dimmer = dimmer.Value;
+            if (terminalKey.HasValue)
+                TerminalKey = terminalKey.Value;
+        }
+
+        [JsonConverter(typeof(StringEnumConverter))]
+        public KeyCode TerminalKey { get; set; } = KeyCode.CapsLock;
+
         private const int WindowWidthMin = 872, WindowWidthMax = 1480;
         private int windowWidth = 1020;
         [Option(WindowWidthMin, WindowWidthMax)]
@@ -138,7 +156,8 @@ namespace Ovoni.Mods.DimensionalVault
         }
 
         private const int DimmerMin = 0, DimmerMax = 100;
-        private int dimmer = 0;
+        internal const int DefaultDimmer = 63;
+        private int dimmer = DefaultDimmer;
         [Option(DimmerMin, DimmerMax)]
         public int Dimmer
         {
@@ -153,6 +172,7 @@ namespace Ovoni.Mods.DimensionalVault
             .Add(nameof(IconSize), Text.OPT_ICONSIZE, Text.OPT_ICONSIZE, Text.WINDOW)
             .Add(nameof(Gap), Text.OPT_GAP, Text.OPT_GAP, Text.WINDOW)
             .Add(nameof(AmountSize), Text.OPT_AMOUNTSIZE, Text.OPT_AMOUNTSIZE, Text.WINDOW)
+            .Add(nameof(TerminalKey), Text.OPT_KEY, Text.KEY_HINT, Text.WINDOW)
             .AddToggle(nameof(ShowName), Text.OPT_SHOWNAME, Text.FIELDS,
                 (Text.ON_HOVER, Text.HOVER_HINT), (Text.ON_CARD, Text.CARD_HINT))
             .AddToggle(nameof(ShowTemp), Text.OPT_SHOWTEMP, Text.FIELDS,

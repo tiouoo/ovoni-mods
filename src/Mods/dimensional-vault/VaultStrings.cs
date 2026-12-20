@@ -51,6 +51,9 @@ namespace Ovoni.Mods.DimensionalVault
 
             public static LocString VAULT_DISPLAY = Current.Text("Vault Display Settings", ("zh", "库存显示设置"));
             public static LocString WINDOW = Current.Text("Terminal", ("zh", "终端"));
+            public static LocString OPT_KEY = Current.Text("Open terminal", ("zh", "打开终端快捷键"));
+            public static LocString KEY_HINT = Current.Text("Click and press an unused key. Esc cancels", ("zh", "点击后按一个未占用的键, Esc 取消"));
+            public static LocString SORT_BY = Current.Text("Sort by", ("zh", "排序方式"));
             public static LocString OPT_WINDOWWIDTH = Current.Text("Window width", ("zh", "窗口宽度"));
             public static LocString OPT_WINDOWHEIGHT = Current.Text("Window height", ("zh", "窗口高度"));
             public static LocString OPT_TILEWIDTH = Current.Text("Card width", ("zh", "卡片宽度"));

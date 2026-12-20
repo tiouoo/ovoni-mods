@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -70,6 +71,8 @@ namespace Ovoni.Mods.DimensionalVault
             var details = CreateButton("Details", label, Width - 76f, 48f, () => VaultTerminal.Open());
             FitLabel(details);
             details.SetText(VaultStrings.BUILDINGS.DETAILS);
+            VaultEntry.AttachTooltip(details.transform.parent.gameObject, () =>
+                $"{VaultStrings.BUILDINGS.WINDOW}  ({Options.OptionsScreen.KeyName(VaultOptions.Instance.TerminalKey)})");
 
             viewport = CreateRect("Viewport", root, 0, HeaderHeight + TopMargin + RowGap, Width, 0);
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -89,6 +92,27 @@ namespace Ovoni.Mods.DimensionalVault
         {
             base.OnSpawn();
             Refresh();
+        }
+
+        public override void ScreenUpdate(bool topLevel)
+        {
+            if (!Input.GetKeyDown(VaultOptions.Instance.TerminalKey) ||
+                Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
+                Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ||
+                Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt))
+                return;
+
+            // KScreenManager counts hidden modal screens when computing topLevel.
+            if (!topLevel)
+            {
+                var screens = Traverse.Create(KScreenManager.Instance).Field("screenStack").GetValue<List<KScreen>>();
+                if (screens == null || screens.Exists(s => s != null && s.IsScreenActive() && s.IsModal()))
+                    return;
+            }
+            var focus = UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject;
+            if (focus != null && (focus.GetComponent<TMP_InputField>() != null || focus.GetComponent<InputField>() != null))
+                return;
+            VaultTerminal.Open();
         }
 
         private static RectTransform CreateRect(string name, Transform parent, float x, float y, float width, float height)

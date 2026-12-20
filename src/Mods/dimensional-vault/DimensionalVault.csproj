@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Pinyin.txt" LogicalName="Vault.Pinyin" />
+    <EmbeddedResource Include="img\terminal-icons.alpha" LogicalName="Vault.TerminalIcons" />
     <None Update="README.md;Pinyin-LICENSE.txt;anim\assets\**\*.bytes;anim\assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
