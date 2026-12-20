@@ -29,8 +29,9 @@ namespace Ovoni.Options
             PropertyInfo member = typeof(T).GetProperty(property);
             var range = member?.GetCustomAttribute<OptionAttribute>();
             if (member == null || !member.CanRead || !member.CanWrite ||
-                (member.PropertyType != typeof(bool) && (member.PropertyType != typeof(int) || range == null)))
-                throw new ArgumentException("Expected a writable boolean or integer [Option] property", nameof(property));
+                (member.PropertyType != typeof(bool) && member.PropertyType != typeof(KeyCode) &&
+                    (member.PropertyType != typeof(int) || range == null)))
+                throw new ArgumentException("Expected a writable boolean, KeyCode or integer [Option] property", nameof(property));
 
             entries.Add(new OptionsScreen.Entry
             {
