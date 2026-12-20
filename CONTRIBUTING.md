@@ -20,6 +20,7 @@
 | 玩家用法, 默认值, 兼容性与存档迁移 | 各模组目录内随包分发的 `README.md`         |
 | 第三方来源, 版权和许可             | 模组目录内的 `COPYRIGHT.md` 和原许可文件   |
 | 模组图标, 工坊封面与导出方法       | [图标制作规范](docs/agents/mod-icons.md)   |
+| 游戏内窗口、控件样式与交互         | [模组UI规范](docs/agents/mod-ui.md)      |
 | 通用开发, 构建, 测试和发布流程     | [docs](docs/agents/) 中对应的指南          |
 | 任务与指南的对应关系               | [AGENTS.md](AGENTS.md)                     |
 
