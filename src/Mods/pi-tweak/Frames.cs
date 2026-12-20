@@ -19,7 +19,9 @@ namespace Ovoni.Mods.PiTweak
             if (!show) return;
             var plan = BUILDINGS.PLANORDER.Find(p => p.category == new HashedString(category));
             string group = plan.buildingAndSubcategoryData.Find(p => p.Key == after).Value;
-            ModUtil.AddBuildingToPlanScreen(category, id, group ?? "uncategorized", after);
+            if (BUILDINGS.PLANSUBCATEGORYSORTING.TryGetValue(after, out string source)) group = source;
+            BUILDINGS.PLANSUBCATEGORYSORTING[id] = group ?? "uncategorized";
+            ModUtil.AddBuildingToPlanScreen(category, id, BUILDINGS.PLANSUBCATEGORYSORTING[id], after);
         }
 
         private static void Prefix(ref List<Type> types)

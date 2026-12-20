@@ -6,6 +6,30 @@ namespace Ovoni.Mods.PiTweak
     [HarmonyPatch]
     internal static class Placement
     {
+        [HarmonyPostfix, HarmonyPatch(typeof(BuildingDef), nameof(BuildingDef.PostProcess))]
+        private static void Floors(BuildingDef __instance)
+        {
+            if (!Active.CleanFloor && !Active.NoInner && !Active.NoOuter && !Active.SortTrim) return;
+            Trim(__instance.DecorBlockTileInfo);
+            Trim(__instance.DecorPlaceBlockTileInfo);
+        }
+
+        private static void Trim(BlockTileDecorInfo info)
+        {
+            if (info == null || info.decor == null) return;
+            for (int i = 0; i < info.decor.Length; i++)
+            {
+                ref var piece = ref info.decor[i];
+                string name = piece.name ?? "";
+                bool inner = name.StartsWith("inside_");
+                if ((Active.NoInner && inner) || (Active.NoOuter && name.StartsWith("outside_")) ||
+                    (Active.CleanFloor && (name == "tops_center" || name == "tops" || name == "bottoms")))
+                    piece.variants = null;
+                if (Active.SortTrim)
+                    piece.sortOrder = inner ? -2 : name.StartsWith("top") ? 1 : 0;
+            }
+        }
+
         [HarmonyPostfix, HarmonyPatch(typeof(JuicerConfig), nameof(JuicerConfig.CreateBuildingDef))]
         private static void Juicer(BuildingDef __result)
         {

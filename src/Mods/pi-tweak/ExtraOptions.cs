@@ -43,6 +43,11 @@ namespace Ovoni.Mods.PiTweak
         public bool WireFrames { get; set; }
         public bool RefinedFrames { get; set; }
 
+        public bool CleanFloor { get; set; }
+        public bool NoInner { get; set; }
+        public bool NoOuter { get; set; }
+        public bool SortTrim { get; set; }
+
         // A matching active Workshop mod owns its feature. Keep the user's saved value intact.
         private static readonly Dictionary<string, string> Sources = new()
         {
@@ -71,6 +76,10 @@ namespace Ovoni.Mods.PiTweak
             [nameof(GasFrames)] = "3011189357",
             [nameof(WireFrames)] = "3011189357",
             [nameof(RefinedFrames)] = "3011189357",
+            [nameof(CleanFloor)] = "1937854017",
+            [nameof(NoInner)] = "1937854017",
+            [nameof(NoOuter)] = "1937854017",
+            [nameof(SortTrim)] = "1937854017",
             [nameof(CustomSpeed)] = "2002421412"
         };
 

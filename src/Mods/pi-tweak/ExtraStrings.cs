@@ -66,6 +66,12 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.WireFrames), "Wire bridges over 2 or 3 cells", "电线跨越架 (跨 2 格或 3 格)");
             Add(nameof(PiOptions.RefinedFrames), "Conductive bridges over 2 or 3 cells", "导线跨越架 (跨 2 格或 3 格)");
 
+            builder.Section(L("Floor trim", "地砖装饰"));
+            Add(nameof(PiOptions.CleanFloor), "Hide middle floor trim", "隐藏地板中间的装饰");
+            Add(nameof(PiOptions.NoInner), "Hide inside corners", "隐藏内角装饰");
+            Add(nameof(PiOptions.NoOuter), "Hide outside corners", "隐藏外角装饰");
+            Add(nameof(PiOptions.SortTrim), "Draw inside corners below floor trim", "内角装饰显示在顶部装饰下方");
+
             builder.Section(L("Game speed", "游戏速度"));
             Add(nameof(PiOptions.CustomSpeed), "Customize the three speeds", "自定义三档游戏速度",
                 L("Very high speeds may disrupt simulation", "过高的速度可能导致模拟异常, 建议不超过 15 倍"));
