@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $output = Join-Path $root 'dist/nuget'
 
-foreach ($id in 'Ovoni.Common', 'Ovoni.Options') {
+foreach ($id in 'Ovoni.Common', 'Ovoni.UI', 'Ovoni.Options') {
     $source = Join-Path $root "src/$id"
     $stage = [IO.Directory]::CreateTempSubdirectory('ovoni-').FullName
     try {
@@ -18,7 +18,7 @@ foreach ($id in 'Ovoni.Common', 'Ovoni.Options') {
         $items = "$source/$id.projitems"
         Copy-Item -LiteralPath $items -Destination "$build/$id.targets"
         $project = [xml](Get-Content -LiteralPath $items -Raw)
-        $files = $project.Project.ItemGroup.Compile.Include
+        $files = $project.SelectNodes('//*[local-name()="Compile" or local-name()="EmbeddedResource" or local-name()="None"]/@Include').Value
         if (!$files) { throw "$id 未声明共享源码" }
         foreach ($include in $files) {
             $file = $include.Replace('$(MSBuildThisFileDirectory)', '')
@@ -39,10 +39,11 @@ foreach ($id in 'Ovoni.Common', 'Ovoni.Options') {
             if ($metadata.id -ne $id -or $metadata.version -ne $Version) {
                 throw "$id 包标识或版本错误"
             }
-            if ($id -eq 'Ovoni.Options') {
+            if ($id -ne 'Ovoni.Common') {
+                $expected = if ($id -eq 'Ovoni.Options') { 'Ovoni.UI' } else { 'Ovoni.Common' }
                 $dependency = $metadata.dependencies.group.dependency
-                if ($dependency.id -ne 'Ovoni.Common' -or $dependency.version -ne "[$Version]") {
-                    throw "$id 必须精确依赖 Ovoni.Common [$Version]"
+                if ($dependency.id -ne $expected -or $dependency.version -ne "[$Version]") {
+                    throw "$id 必须精确依赖 $expected [$Version]"
                 }
             }
         }
