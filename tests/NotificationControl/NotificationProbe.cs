@@ -138,10 +138,26 @@ public sealed class NotificationProbe : KMod.UserMod2
             var dialog = mods.transform.parent.GetComponentsInChildren<OptionsScreen>().Last();
             return dialog.transform.Find("Panel");
         }
+        var manage = open.GetComponentInParent<HierarchyReferences>().GetReference<KButton>("ManageButton");
+        var background = manage.bgImage != null ? manage.bgImage : manage.GetComponent<Image>();
+        Require(open.transform.GetSiblingIndex() + 1 == manage.transform.GetSiblingIndex() &&
+            open.image.sprite == background.overrideSprite && open.image.type == background.type &&
+            open.image.pixelsPerUnitMultiplier == background.pixelsPerUnitMultiplier &&
+            open.colors.normalColor == (Color)new Color32(19, 124, 129, 255) &&
+            open.GetComponentInChildren<TextMeshProUGUI>(true).fontSizeMax == 16,
+            "Original mod list button next to subscription button");
         var panel = Open();
+        Require(Open() == panel, "Opening the active options twice keeps one draft");
         for (int i = 0; i < 5; i++) yield return null;
         Require(panel.GetComponentsInChildren<Button>(true).Count(b => b.name == "Toggle") == 31 &&
-            ((RectTransform)panel).rect.height >= 600, "31 switches and panel layout");
+            panel.Find("Close") == null && ((RectTransform)panel.Find("Bar")).rect.height == 42 &&
+            ((RectTransform)panel.Find("Tab0")).rect.height == 29, "31 switches and compact options header");
+        var last = (RectTransform)panel.Find("Page3/Reports");
+        var footer = (RectTransform)panel.Find("Cancel");
+        Require(-last.parent.GetComponent<RectTransform>().anchoredPosition.y - last.anchoredPosition.y +
+            last.rect.height < -footer.anchoredPosition.y &&
+            -footer.anchoredPosition.y + footer.rect.height <= ((RectTransform)panel).rect.height,
+            "Last row and footer fit");
         Click(panel, "Reset");
         string Caption(string path) => panel.Find(path + "/Toggle/Label").GetComponent<TextMeshProUGUI>().text;
         var language = Ovoni.Common.OvoniLanguage.Current;
@@ -325,6 +341,9 @@ public sealed class NotificationProbe : KMod.UserMod2
         actions[0].onClick();
         for (int i = 0; i < 5; i++) yield return null;
         var panel = UnityEngine.Object.FindFirstObjectByType<OptionsScreen>().transform.Find("Panel");
+        Require(panel.Find("Close/Icon") != null && ((RectTransform)panel.Find("Bar")).rect.height == 42,
+            "Rule dialog uses the shared close icon");
+        CheckHit(panel.Find("Close"));
         CheckHit(panel.Find("Remove0"));
         Click(panel, "Remove0");
         Require(!Records(target).ContainsKey("*") && Visible.Contains(late) && !Visible.Contains(one), "Remove wildcard separately");

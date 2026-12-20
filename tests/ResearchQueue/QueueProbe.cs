@@ -148,7 +148,10 @@ public sealed class QueueProbe : KMod.UserMod2
         }
         CheckHit((RectTransform)tabs.Find("Queue"));
         CheckHit(first);
-        CheckHit((RectTransform)first.Find("Header/Remove"));
+        var removeButton = (RectTransform)first.Find("Header/Remove");
+        Require(removeButton.rect.size == Vector2.one * 36 && removeButton.GetComponent<Image>().color.a == 0 &&
+            removeButton.Find("Icon").GetComponent<Image>().sprite.name == "Close", "Transparent remove icon");
+        CheckHit(removeButton);
         first.GetComponent<IPointerClickHandler>().OnPointerClick(data);
         Require(Traverse.Create(screen).Field("zoomingToTarget").GetValue<bool>(), "Click zooms");
         first.GetComponent<IPointerEnterHandler>().OnPointerEnter(data);

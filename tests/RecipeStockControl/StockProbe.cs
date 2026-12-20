@@ -319,6 +319,18 @@ public sealed class StockProbe : KMod.UserMod2
             .Any(t => t.text.Contains(StockText.TITLE.ToString())), "Localized dialog");
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "dialog.png"));
         yield return new WaitForSecondsRealtime(0.3f);
+        Check(((RectTransform)panel.Find("Bar")).rect.height == 42 &&
+            ((RectTransform)panel.Find("Close")).rect.size == Vector2.one * 36 &&
+            panel.Find("Close/Icon").GetComponent<Image>().sprite.name == "Close", "Compact header and close icon");
+        CheckHit(panel.Find("Close"));
+        panel.Find("Faster").GetComponent<Button>().onClick.Invoke();
+        panel.Find("Close").GetComponent<Button>().onClick.Invoke();
+        yield return null;
+        Check(monitor.Interval == 2 && UnityEngine.Object.FindFirstObjectByType<StockDialog>() == null,
+            "Close discards interval draft");
+        edit.onClick.Invoke();
+        yield return null;
+        panel = (RectTransform)UnityEngine.Object.FindFirstObjectByType<StockDialog>().transform.Find("StockPanel");
         CheckHit(panel.Find("Apply"));
         CheckHit(panel.Find("Controls/View/Rows/StartLogic"));
         panel.Find("Faster").GetComponent<Button>().onClick.Invoke();

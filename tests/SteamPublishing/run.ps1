@@ -16,7 +16,7 @@ try {
     }
     Copy-Item "$root/src/Directory.Build.props", "$root/src/Directory.Build.targets" "$testRoot/src"
     Set-Content -LiteralPath "$testRoot/.env" -Value ('ONI_GAME_DIR="{0}"' -f $GameDir)
-    foreach ($dir in 'Ovoni.Common', 'Ovoni.Options') {
+    foreach ($dir in 'Ovoni.Common', 'Ovoni.UI', 'Ovoni.Options') {
         Copy-Item "$root/src/$dir" "$testRoot/src" -Recurse
     }
     Get-ChildItem "$root/src/Mods/better-wires" -File | Copy-Item -Destination $source
@@ -37,7 +37,7 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload, $Public) {
     if ($ItemId -ne '123') { throw 'Unexpected ID' }
     if ($Changes.Content) {
         if (Test-Path "$($Changes.Content)/README.md") { throw 'Unexpected README' }
-        foreach ($file in 'OvoniBetterWires.dll', 'mod_info.yaml', 'mod.yaml', 'icon.png', 'preview.png', 'COPYRIGHT.md') {
+        foreach ($file in 'OvoniBetterWires.dll', 'mod_info.yaml', 'mod.yaml', 'icon.png', 'preview.png', 'COPYRIGHT.md', 'UI-ICONS.md') {
             if (!(Test-Path "$($Changes.Content)/$file")) { throw "Missing $file" }
         }
     }

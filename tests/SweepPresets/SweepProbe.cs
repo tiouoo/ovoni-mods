@@ -126,7 +126,7 @@ public sealed class SweepProbe : KMod.UserMod2
             else if (t.GetComponentInChildren<KToggle>() is KToggle arrow)
                 arrow.isOn = !arrow.isOn;
             else
-                t.GetComponentInChildren<KButton>().SignalClick(KKeyCode.Mouse0);
+                t.GetComponentInChildren<Button>().onClick.Invoke();
         }
         bool HasIcon(Transform row) => row.GetComponentsInChildren<Image>().Any(x => x.name == "Image" && x.sprite != null);
         void CheckHit(Transform target)
@@ -185,6 +185,14 @@ public sealed class SweepProbe : KMod.UserMod2
         Shot("added");
         CheckHit(title.transform);
         CheckHit(details.Find("Find/Search"));
+        Require(details.Find("Find/Reset") == null && ((RectTransform)query.transform).rect.height == 30 &&
+            query.GetComponent<Image>().color == (Color)new Color32(18, 21, 32, 255),
+            "Compact search without a clear button");
+        query.text = "test";
+        ExecuteEvents.Execute(query.gameObject, new PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+            { button = PointerEventData.InputButton.Right }, ExecuteEvents.pointerClickHandler);
+        Require(query.text == "" && title.text.Length > 0, "Right click clears only search");
+        yield return null;
         CheckHit(details.Find("Edit/NameBar/Delete"));
         CheckHit(list.content.GetChild(9));
         yield return null;

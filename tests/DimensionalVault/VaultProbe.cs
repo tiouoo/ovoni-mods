@@ -19,13 +19,16 @@ public sealed class VaultProbe : KMod.UserMod2
     private static KeyCode pressedKey;
     private static bool englishTabs;
 
-    [HarmonyPatch(typeof(VaultTerminal), "BuildTabs")]
+    [HarmonyPatch]
     private static class TabLabels
     {
-        private static void Prefix(ref LocString[] filters)
+        private static System.Reflection.MethodBase TargetMethod() =>
+            AccessTools.Method(typeof(VaultTerminal).Assembly.GetType("Ovoni.UI.Widgets"), "Tabs");
+
+        private static void Prefix(ref IReadOnlyList<string> captions)
         {
             if (englishTabs)
-                filters = new LocString[] { "All", "Power", "Solid", "Liquid", "Gas", "Pinned", "In stock" };
+                captions = new string[] { "All", "Power", "Solid", "Liquid", "Gas", "Pinned", "In stock" };
         }
     }
 
@@ -92,6 +95,10 @@ public sealed class VaultProbe : KMod.UserMod2
                 Traverse.Create(row).Field("rect_transform").GetValue<RectTransform>().GetComponentsInChildren<Button>(true)
                     .Single(b => b.name == "OvoniOptions").onClick.Invoke();
                 var panel = mods.transform.parent.Find("OvoniDialog/Panel");
+                Require(((RectTransform)panel.Find("Bar")).rect.height == 42 && panel.Find("Close") == null &&
+                    panel.Find("Cancel") != null && ((RectTransform)panel.Find("Tab0")).rect.height == 29 &&
+                    ((RectTransform)panel.Find("Page0/WindowWidth/Value")).rect.height == 30,
+                    "Compact options with footer cancel only");
                 Require(panel.Find("Page0/WindowWidth") != null && panel.Find("Page3/VaultShade") != null &&
                     panel.Find("Page0/TerminalKey/Bind") != null,
                     "Mod menu display options");
@@ -403,6 +410,27 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(vaultShade.color == Color.clear && VaultOptions.Instance.TerminalKey == KeyCode.CapsLock &&
             VaultOptions.Instance.Dimmer == 63, "Reset backgrounds and shortcut");
 
+        foreach (bool small in new[] { true, false })
+        {
+            var prefs = VaultOptions.Instance;
+            prefs.WindowWidth = small ? 872 : 1480;
+            prefs.WindowHeight = small ? 420 : 1000;
+            prefs.Dimmer = 100;
+            Click("Details");
+            yield return null;
+            var window = (RectTransform)Terminal();
+            var view = (RectTransform)window.Find("View");
+            Require(window.rect.size == new Vector2(prefs.WindowWidth, prefs.WindowHeight) &&
+                window.parent.Find("background").GetComponent<Image>().color.a == 1 &&
+                -view.anchoredPosition.y + view.rect.height < window.rect.height &&
+                ((RectTransform)window.Find("Search")).rect.height == 30 &&
+                ((RectTransform)window.Find("Close")).rect.width == 36, "Window bounds and opaque backdrop " + window.rect);
+            Press(window, "Close");
+            yield return null;
+        }
+        VaultOptions.Instance.WindowWidth = 1020;
+        VaultOptions.Instance.WindowHeight = 620;
+        VaultOptions.Instance.Dimmer = 63;
         if (!rows.gameObject.activeSelf) panel.headerButton.onClick();
         var stock = Traverse.Create(inventoryRoot).Method("GetStock", SimHashes.Water).GetValue();
         Traverse.Create(Traverse.Create(stock).Method("GetBatch", string.Empty).GetValue())
@@ -526,7 +554,7 @@ public sealed class VaultProbe : KMod.UserMod2
         var backdrop = terminal.parent.Find("background").GetComponent<Image>();
         Require(backdrop.color == (Color)new Color32(0, 0, 0, 160) && backdrop.raycastTarget &&
             backdrop.rectTransform.rect.size == ((RectTransform)terminal.parent).rect.size, "Native full-screen settings backdrop");
-        Require(((RectTransform)terminal.Find("Bar")).rect.height < 52 && terminal.Find("ClearSearch") == null &&
+        Require(((RectTransform)terminal.Find("Bar")).rect.height == 42 && terminal.Find("ClearSearch") == null &&
             terminal.Find("Close").GetComponent<Image>().color.a == 0 && terminal.Find("Direction").GetComponent<Image>().color.a == 0 &&
             terminal.Find("Close/Icon").GetComponent<Image>().sprite.name == "Close",
             "Compact toolbar with unframed controls");
@@ -651,7 +679,12 @@ public sealed class VaultProbe : KMod.UserMod2
                 yield return new WaitForSecondsRealtime(0.25f);
                 var filter = side.transform.Find("Controls/Filter");
                 Require(filter.gameObject.activeInHierarchy, "Embedded filter");
-                filter.Find("Search").GetComponent<TMP_InputField>().text = fiber.ProperNameStripLink();
+                var filterQuery = filter.Find("Search").GetComponent<TMP_InputField>();
+                filterQuery.text = "nothing";
+                ExecuteEvents.Execute(filterQuery.gameObject, click, ExecuteEvents.pointerClickHandler);
+                Require(filterQuery.text == "" && filter.Find("Clear") == null &&
+                    filter.Find("Order/Icon").GetComponent<Image>().sprite.name == "Ascending", "Embedded search and sort");
+                filterQuery.text = fiber.ProperNameStripLink();
                 yield return null;
                 Press(filter, "View/List/BasicFabric");
                 Require(Traverse.Create(port).Method("Allows", fiber).GetValue<bool>(), "Checked fiber filter");
