@@ -31,8 +31,6 @@ namespace Ovoni.Mods.PiTweak
                 "只取消活跃期内的喷发间隔, 仍受超压限制");
             string phase = L("Global change. Check cooling loops and phase-based builds first",
                 "全局生效, 请先检查依赖相变的冷却和生产设施");
-            string percent = L("Percentage points. Zero gives no bonus. Sunlight uses 100% for local noon",
-                "增幅为 0 时无加成, 日光以当地正午为 100%");
             string external = L("Managed by the enabled Workshop printing mod", "已交给当前启用的工坊打印舱模组");
             string wire = L("Mixed circuits use the lowest rating",
                 "混接时按最低额定功率计算");
@@ -157,11 +155,11 @@ namespace Ovoni.Mods.PiTweak
 
             builder.Section(L("Duplicant abilities", "复制人能力"));
             Add(nameof(PiOptions.Stats), "Attribute level bonus (%)", "可训练属性提升 (%)",
-                percent);
+                L("100% doubles current trainable attribute levels", "按当前可训练属性等级加成, 100% 时翻倍"));
             Add(nameof(PiOptions.Work), "Work bonus (%)", "工作效率提升 (%)",
-                percent);
+                L("100% doubles work efficiency", "100% 时工作效率翻倍, 不影响移动速度"));
             Add(nameof(PiOptions.Move), "Movement bonus (%)", "移动速度提升 (%)",
-                percent);
+                L("100% doubles travel speed", "100% 时移动速度翻倍"));
             Add(nameof(PiOptions.Skills), "Unlimited skill points", "技能点不限");
 
             builder.Section(L("Recipe ingredients and fuel", "配方原料与燃料"));
@@ -172,11 +170,11 @@ namespace Ovoni.Mods.PiTweak
 
             builder.Section(L("Production speed and yield", "生产速度与产量"));
             Add(nameof(PiOptions.Shorter), "Production time cut (%)", "生产时间缩短 (%)",
-                percent, o => !o.Instant);
+                L("50% halves the time spent working on each recipe", "50% 时每份配方的工作时间减半"), o => !o.Instant);
             Add(nameof(PiOptions.Instant), "Instant fabrication", "配方瞬间完成",
                 L("Completes on first work tick. Operator and recipe conditions still apply", "生产开始后立即完成, 保留工人和配方条件"));
             Add(nameof(PiOptions.Output), "Recipe yield bonus (%)", "配方产出提升 (%)",
-                percent);
+                L("100% doubles normal recipe products", "100% 时普通配方成品翻倍, 不增加返还物"));
 
             builder.Section(L("Liquid phase changes", "液体相变"));
             Add(nameof(PiOptions.Freeze), "Prevent liquid freezing", "液体不冻结",
@@ -196,11 +194,12 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.Terrain), "Protect terrain from meteors", "陨石不破坏地形");
             Add(nameof(PiOptions.Storm), "Stop meteor shower bombardment", "关闭流星雨轰炸");
 
-            builder.Section(L("Sunlight and eclipses", "日光与日食"));
-            Add(nameof(PiOptions.NoEclipse), "Ignore eclipses", "日食不影响光照");
+            builder.Section(L("Sunlight", "日光"));
+            Add(nameof(PiOptions.NoEclipse), "Ignore eclipse events", "忽略特殊事件的日食遮光",
+                L("Only affects the eclipse event. Does not prevent nightfall", "仅在日食事件触发时生效, 不影响正常昼夜交替"));
             Add(nameof(PiOptions.FixedSun), "Constant sunlight", "固定日光");
             Add(nameof(PiOptions.Sun), "Daylight (%)", "日光强度 (%)",
-                percent, o => o.FixedSun);
+                L("100% is local noon. Also applies at night", "100% 为当地正午的日光强度, 夜间也生效"), o => o.FixedSun);
 
             builder.Section(L("Research", "科研"));
             Add(nameof(PiOptions.ResearchNow), "Complete selected research instantly", "立即完成选定研究");

@@ -99,7 +99,7 @@ namespace Ovoni.Options
             }
 
             optionsPanel = panel;
-            const int right = Width - Margin;
+            int right = (int)panel.rect.width - Margin;
             const int menuWidth = 316, step = FieldHeight + 2;
             var pages = OptionsMenu.Pages;
             if (pages.Count == 0)

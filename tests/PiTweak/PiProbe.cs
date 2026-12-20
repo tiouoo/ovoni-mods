@@ -135,8 +135,12 @@ public sealed class PiProbe : KMod.UserMod2
         Require(title.GetPreferredValues("Construction and deconstruction").x + 40 < scroll.viewport.rect.width,
             "English header sample fits");
         var closedRotation = arrow.localRotation;
+        Fold("Fed");
+        Fold("HarmSafe");
+        yield return null;
         Require(bar.gameObject.activeInHierarchy && bar.size > 0 && bar.size < 1, "Overflow scrollbar");
         Click("Reset");
+        yield return null;
         float collapsed = scroll.content.rect.height;
         Fold("SolarSafe");
         Fold("NoHeat");

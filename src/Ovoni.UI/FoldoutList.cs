@@ -9,7 +9,7 @@ namespace Ovoni.UI
     // bodies contribute to the scroll range. Children keep their draft state.
     internal sealed class FoldoutList
     {
-        private const int Header = 36, Gap = 4, Gutter = 20;
+        private const int Header = 32, Gap = 2, Gutter = 20;
         internal const int Indent = 40;
         private readonly Widgets ui;
         private readonly ScrollRect scroll;
