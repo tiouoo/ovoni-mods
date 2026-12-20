@@ -6,7 +6,7 @@
 
 游戏通过 `KMod.UserMod2.OnLoad(Harmony)` 加载模组. 加载器会枚举所有继承 `UserMod2` 的类, 包括抽象类. 每个程序集只保留一个入口
 
-在 `Ovoni.Common` 命名空间补全 [OvoniMod](../src/Ovoni.Common/OvoniMod.cs) 分部类
+在 `Ovoni.Common` 命名空间补全 [OvoniMod](../../src/Ovoni.Common/OvoniMod.cs) 分部类
 
 - `ModId` 与源清单的 `staticID` 一致
 - `LocalizationType` 指向模组的字符串类型
@@ -22,7 +22,9 @@
 
 ## 界面文案
 
-把标题、按钮、单位、提示和选项集中到模组的字符串类中. [OvoniLanguage](../src/Ovoni.Common/OvoniLanguage.cs) 要求第一个参数为英文原文, 之后可按需追加语言代码和译文
+窗口布局、圆角、图标、搜索、排序和按键交互见[模组 UI 规范](mod-ui.md). 根据[界面类型](mod-ui.md#如何推广到其他模组)选择适用规则
+
+把标题、按钮、单位、提示和选项集中到模组的字符串类中. [OvoniLanguage](../../src/Ovoni.Common/OvoniLanguage.cs) 要求第一个参数为英文原文, 之后可按需追加语言代码和译文
 
 ```csharp
 public static LocString SAVE = OvoniLanguage.Current.Text(
@@ -39,8 +41,8 @@ public static LocString SAVE = OvoniLanguage.Current.Text(
 范围、用量和倍率等数值尽量允许玩家调整. 在玩家说明中写清默认值、可选范围和生效时机. 单个建筑的设置可放在侧栏, 跨存档的选项使用主菜单
 
 1. 按[共享源码与引用](mod-conventions.md#共享源码与引用)导入选项项目, 沿用[配置文件约定](mod-conventions.md#模组配置)
-2. 配置类继承 `OvoniOptions<T>`, 以自身类型作为 `T`. 为可读写的整数属性添加 `[Option(Min, Max)]`, 在 setter 中调用 `Clamp(value, Min, Max)`. 界面和读入配置共用同一组边界常量, 可参考[配置类示例](../src/Mods/geyser-cracking/CrackingOptions.cs)
-3. 在 `Configure()` 中使用 [OvoniOptionsBuilder](../src/Ovoni.Options/OvoniOptionsBuilder.cs) 注册. 以下示例中的 `Text` 指向模组的字符串类
+2. 配置类继承 `OvoniOptions<T>`, 以自身类型作为 `T`. 为可读写的整数属性添加 `[Option(Min, Max)]`, 在 setter 中调用 `Clamp(value, Min, Max)`. 界面和读入配置共用同一组边界常量, 可参考[配置类示例](../../src/Mods/geyser-cracking/CrackingOptions.cs)
+3. 在 `Configure()` 中使用 [OvoniOptionsBuilder](../../src/Ovoni.Options/OvoniOptionsBuilder.cs) 注册. 以下示例中的 `Text` 指向模组的字符串类
 
 ```csharp
 new OvoniOptionsBuilder<MyOptions>()
