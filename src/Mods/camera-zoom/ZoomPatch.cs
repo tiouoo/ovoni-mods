@@ -22,10 +22,21 @@ namespace Ovoni.Mods.CameraZoom
         }
 
         [HarmonyPrefix, HarmonyPatch("Restore")]
-        private static void BeforeRestore(CameraController __instance)
+        private static void BeforeRestore(CameraController __instance) => ApplyLimits(__instance, false);
+
+        internal static void ApplyLimits(CameraController camera, bool clampTarget = true)
         {
-            __instance.minOrthographicSize = BaseSize * 100f / ZoomOptions.Instance.MaxZoomPercent;
-            __instance.SetMaxOrthographicSize(FarSize(__instance));
+            float near = BaseSize * 100f / ZoomOptions.Instance.MaxZoomPercent;
+            float far = FarSize(camera);
+            camera.minOrthographicSize = near;
+            camera.SetMaxOrthographicSize(far);
+            if (!clampTarget || camera.FreeCameraEnabled)
+                return;
+
+            // SetTargetPos would clear follow mode and can unpause the simulation.
+            float target = Mathf.Clamp(camera.targetOrthographicSize, near, far);
+            if (target != camera.targetOrthographicSize)
+                Traverse.Create(camera).Property(nameof(camera.targetOrthographicSize)).SetValue(target);
         }
 
         // Intro sequences reset the far limit. Refresh it on zoom-out to account for

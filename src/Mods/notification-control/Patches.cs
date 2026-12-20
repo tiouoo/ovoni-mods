@@ -57,8 +57,8 @@ namespace Ovoni.Mods.NotificationControl
     {
         private static bool Prefix(Notification notification)
         {
-            if (!NotificationOptions.Instance.Hides(notification) &&
-                (!notification.expires || AlertRules.Owner(notification)?.Blocks(notification) != true))
+            if (!notification.expires || (!NotificationOptions.Instance.Hides(notification) &&
+                AlertRules.Owner(notification)?.Blocks(notification) != true))
                 return true;
 
             // Notifier.Add has already assigned ownership. An ignored alert will never
@@ -72,7 +72,8 @@ namespace Ovoni.Mods.NotificationControl
     internal static class FilterPersistent
     {
         private static bool Prefix(Notification notification) =>
-            notification.expires || AlertRules.Owner(notification)?.Blocks(notification) != true;
+            notification.expires || (!NotificationOptions.Instance.Hides(notification) &&
+                AlertRules.Owner(notification)?.Blocks(notification) != true);
     }
 
     [HarmonyPatch(typeof(BuildMenuCategoriesScreen), nameof(BuildMenuCategoriesScreen.UpdateNotifications))]
@@ -111,6 +112,9 @@ namespace Ovoni.Mods.NotificationControl
             if (category != null && NotificationOptions.Instance.FastClear)
                 Clear(___toggleEntries, category);
         }
+
+        internal static void ClearAll() =>
+            Clear(Traverse.Create(PlanScreen.Instance).Field("toggleEntries").GetValue<IEnumerable>(), null);
 
         private static void Clear(IEnumerable entries, KIconToggleMenu.ToggleInfo category)
         {

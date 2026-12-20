@@ -77,6 +77,33 @@ namespace HexiGeyserCracking
             Subscribe((int)GameHashes.RefreshUserMenu, AddButtons);
         }
 
+        internal void ApplyOptions(CrackingOptions settings)
+        {
+            if (baseRate <= 0f) return;
+            bool resize = options.SulfurKg != settings.SulfurKg;
+            options = settings;
+            if (curP > options.LimitRatio)
+                ApplyRatio(curP);
+
+            if (resize)
+            {
+                // Cancel the old fetch request before changing its capacity. Keep delivered
+                // sulfur and existing research when the new cost is already covered.
+                delivery.Pause(true, "Cracking cost changed");
+                storage.capacityKg = delivery.capacity = delivery.refillMass = options.SulfurKg;
+                if (chore != null && storage.GetMassAvailable(delivery.RequestedItemTag) < options.SulfurKg)
+                    StopResearch();
+            }
+            if (markedForCracking && (AtLimit || !options.CanImprove))
+            {
+                CancelOrder();
+                return;
+            }
+            if (resize && markedForCracking)
+                SetOrder(true, repeatUntilLimit);
+            RefreshDetails();
+        }
+
         private void SetOrder(bool active, bool repeat)
         {
             markedForCracking = active;
@@ -144,12 +171,17 @@ namespace HexiGeyserCracking
             RefreshDetails();
         }
 
-        private void CancelOrder()
+        private void StopResearch()
         {
             Chore pending = chore;
             chore = null;
             pending?.Cancel("Cracking cancelled");
             WorkTimeRemaining = GetWorkTime();
+        }
+
+        private void CancelOrder()
+        {
+            StopResearch();
             SetOrder(false, false);
             RefreshDetails();
         }

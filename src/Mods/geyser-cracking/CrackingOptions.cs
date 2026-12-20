@@ -1,4 +1,6 @@
-﻿using Ovoni.Options;
+﻿using HexiGeyserCracking;
+using Ovoni.Options;
+using UnityEngine;
 using Text = Ovoni.Mods.GeyserCracking.CrackingStrings.UI.OVONIGEYSERCRACKING;
 
 namespace Ovoni.Mods.GeyserCracking
@@ -44,6 +46,14 @@ namespace Ovoni.Mods.GeyserCracking
 
         internal bool CanImprove => MinBoost > 0 || MaxBoost > 0;
         internal float LimitRatio => MaxPercent / 100f;
+
+        protected override void OnSaved(CrackingOptions previous)
+        {
+            if (Game.Instance == null || GeyserPatch.Disabled)
+                return;
+            foreach (var geyser in Object.FindObjectsByType<Crackable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                geyser.ApplyOptions(this);
+        }
 
         internal static OvoniOptionsBuilder<CrackingOptions> BuildOptions() =>
             new OvoniOptionsBuilder<CrackingOptions>()

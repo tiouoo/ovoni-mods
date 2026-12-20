@@ -9,6 +9,12 @@ namespace Ovoni.Mods.CameraZoom
         private int maxZoomPercent = 2000;
         private int minZoomPercent;
 
+        protected override void OnSaved(ZoomOptions previous)
+        {
+            if (Game.Instance != null && CameraController.Instance != null)
+                ZoomPatch.ApplyLimits(CameraController.Instance);
+        }
+
         [Option(NearMin, NearMax)]
         public int MaxZoomPercent
         {

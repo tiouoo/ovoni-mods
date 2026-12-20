@@ -25,6 +25,6 @@ namespace Ovoni.Mods.UnlimitedMop
         // Both the drag tool and existing errands check this field.
         internal void ApplyLimit() => MopTool.maxMopAmt = LimitKg == 0 ? float.MaxValue : LimitKg;
 
-        protected override void OnSaved() => ApplyLimit();
+        protected override void OnSaved(MopOptions previous) => ApplyLimit();
     }
 }

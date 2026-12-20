@@ -38,6 +38,16 @@ namespace Ovoni.Mods.NotificationControl
         public bool Codex { get; set; }
         public bool Reports { get; set; }
 
+        protected override void OnSaved(NotificationOptions previous)
+        {
+            if (Game.Instance == null) return;
+            AlertRules.RefreshGlobal(previous, this);
+            if (HideResearch && PlanScreen.Instance != null)
+                ResearchBadges.ClearAll();
+            if (DetailsScreen.Instance != null && DetailsScreen.Instance.target != null)
+                Game.Instance.userMenu.Refresh(DetailsScreen.Instance.target);
+        }
+
         internal static OvoniOptionsBuilder<NotificationOptions> BuildOptions()
         {
             var builder = new OvoniOptionsBuilder<NotificationOptions>();

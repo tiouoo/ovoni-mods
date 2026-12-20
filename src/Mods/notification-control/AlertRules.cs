@@ -141,15 +141,22 @@ namespace Ovoni.Mods.NotificationControl
             if (WasMuted(Damage) != Blocks(Damage) && TryGetComponent<BuildingHP>(out var hp) && hp.NeedsRepairs)
                 Meter(hp)?.ShowProgressBar(!Blocks(Damage));
 
+            RefreshAlerts(n => Owner(n) == this && WasMuted(NoticeKey(n)) != Blocks(n), Blocks);
+        }
+
+        internal static void RefreshGlobal(NotificationOptions previous, NotificationOptions current) =>
+            RefreshAlerts(n => previous == null || previous.Hides(n) != current.Hides(n), current.Hides);
+
+        private static void RefreshAlerts(System.Func<Notification, bool> changed, System.Func<Notification, bool> hidden)
+        {
             var manager = NotificationManager.Instance;
             var screen = NotificationScreen.Instance;
             if (manager == null || screen == null) return;
             // Persistent notices stay in the manager until their owner clears them.
             // The HUD normally expires temporary notices, so clear those when hidden.
-            foreach (var n in Active(manager).Concat(Pending(manager)).Where(n => Owner(n) == this).ToArray())
+            foreach (var n in Active(manager).Concat(Pending(manager)).Where(changed).ToArray())
             {
-                if (WasMuted(NoticeKey(n)) == Blocks(n)) continue;
-                if (Blocks(n))
+                if (hidden(n))
                 {
                     if (n.expires) n.Clear();
                     else if (Visible(screen).Contains(n)) screen.RemovePendingNotification(n);

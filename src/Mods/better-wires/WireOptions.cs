@@ -98,7 +98,7 @@ namespace Ovoni.Mods.BetterWires
             set => heavyConductivePlateWatts = Clamp(value, MinWatts, MaxAllowedWatts);
         }
 
-        protected override void OnSaved()
+        protected override void OnSaved(WireOptions previous)
         {
             if (WirePatch.Disabled)
                 return;
