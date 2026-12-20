@@ -107,8 +107,15 @@ namespace Ovoni.Mods.DimensionalVault
             if (!topLevel)
             {
                 var screens = Traverse.Create(KScreenManager.Instance).Field("screenStack").GetValue<List<KScreen>>();
-                if (screens == null || screens.Exists(s => s != null && s.IsScreenActive() && s.IsModal()))
+                if (screens == null)
                     return;
+                var modal = screens.FindLast(s => s != null && s.IsScreenActive() && s.IsModal());
+                if (modal != null)
+                {
+                    if (modal is VaultTerminal terminal)
+                        terminal.CloseOverview();
+                    return;
+                }
             }
             var focus = UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject;
             if (focus != null && (focus.GetComponent<TMP_InputField>() != null || focus.GetComponent<InputField>() != null))

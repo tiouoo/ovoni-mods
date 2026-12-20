@@ -199,6 +199,14 @@ namespace Ovoni.Mods.DimensionalVault
             sortMenu.gameObject.SetActive(false);
         }
 
+        internal void CloseOverview()
+        {
+            // A printable shortcut should still type into the search field.
+            if (!Overview || (search != null && search.isFocused && !string.IsNullOrEmpty(Input.inputString)))
+                return;
+            Deactivate();
+        }
+
         public override void OnKeyDown(KButtonEvent e)
         {
             if (sortMenu != null && sortMenu.gameObject.activeSelf && e.TryConsume(Action.Escape))
