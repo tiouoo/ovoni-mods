@@ -1,0 +1,366 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HarmonyLib;
+using Ovoni.Options;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+public sealed class OptionsProbe : KMod.UserMod2
+{
+    private static string folder;
+    private static OptionsProbe probe;
+    private static bool started;
+
+    public override void OnLoad(Harmony harmony)
+    {
+        string marker = Path.Combine(path, "OptionsProbe.run");
+        if (!File.Exists(marker)) return;
+        folder = File.ReadAllText(marker).Trim();
+        File.Delete(marker);
+        if (!File.Exists(Path.Combine(folder, "input.sav"))) return;
+        probe = this;
+        Log("Loaded");
+        base.OnLoad(harmony);
+    }
+
+    private static void Log(string line) => File.AppendAllText(Path.Combine(folder, "result.log"), line + "\n");
+
+    private static void Require(bool condition, string step)
+    {
+        if (!condition) throw new InvalidOperationException(step);
+        Log(step);
+    }
+
+    [HarmonyPatch(typeof(MainMenu), "OnSpawn")]
+    private static class Menu
+    {
+        private static void Postfix(MainMenu __instance)
+        {
+            if (started) return;
+            started = true;
+            __instance.StartCoroutine(Run(Edit(__instance), true));
+        }
+    }
+
+    private static IEnumerator Run(IEnumerator checks, bool menu)
+    {
+        for (int i = 0; i < 45; i++) yield return null;
+
+        while (true)
+        {
+            try
+            {
+                if (!checks.MoveNext())
+                {
+                    if (menu)
+                        LoadScreen.DoLoad(Path.Combine(folder, "input.sav"));
+                    else
+                    {
+                        Log("PASS");
+                        App.Quit();
+                    }
+                    yield break;
+                }
+            }
+            catch (Exception e)
+            {
+                Log(e.ToString());
+                App.Quit();
+                yield break;
+            }
+            yield return checks.Current;
+        }
+    }
+
+    private static void CheckHit(Transform target)
+    {
+        Canvas.ForceUpdateCanvases();
+        var rect = (RectTransform)target;
+        var raycaster = rect.GetComponentInParent<GraphicRaycaster>();
+        var current = UnityEngine.EventSystems.EventSystem.current;
+        var data = new PointerEventData(current)
+        {
+            position = RectTransformUtility.WorldToScreenPoint(raycaster.eventCamera, rect.TransformPoint(rect.rect.center))
+        };
+        var hits = new List<RaycastResult>();
+        current.RaycastAll(data, hits);
+        foreach (var hit in hits.Take(2))
+            Log(string.Join("/", hit.gameObject.GetComponentsInParent<Transform>().Reverse().Select(t => t.name)));
+        Require(hits.Count > 0 && hits[0].gameObject.transform.IsChildOf(rect),
+            "Hit test " + rect.name + " " + string.Join(",", hits.Take(3).Select(hit => hit.gameObject.name)));
+    }
+
+    private static readonly string[] Ids = { "OvoniBetterWires", "OvoniCameraZoom", "OvoniDimensionalVault",
+        "OvoniGeyserCracking", "OvoniNotificationControl", "OvoniUnlimitedMop" };
+    public sealed class ReloadFixture : OvoniOptions<ReloadFixture>
+    {
+        public bool Enabled { get; set; }
+    }
+    private const string Pages = "ModDropdown/List/View/Pages/";
+    private static Transform Panel => Object.FindObjectsByType<KScreen>(FindObjectsSortMode.None)
+        .Single(s => s.name == "OvoniDialog" && s.IsActive()).transform.Find("Panel");
+
+    private static void Click(string key) => Panel.Find(key).GetComponent<Button>().onClick.Invoke();
+    private static TMP_InputField Field(string key) => Panel.Find(key + "/Value").GetComponent<TMP_InputField>();
+    private static void Escape() => KScreenManager.Instance.OnKeyDown(new KButtonEvent(null, InputEventType.KeyDown, Action.Escape));
+    private static void Switch(int index)
+    {
+        Click("SwitchMod");
+        Click(Pages + Ids[index]);
+    }
+
+    private static IEnumerator Edit(MainMenu main)
+    {
+        Traverse.Create(main).Method("Mods").GetValue();
+        yield return null;
+        var menu = Object.FindFirstObjectByType<ModsScreen>();
+        var rows = Traverse.Create(menu).Field("displayedMods").GetValue<IEnumerable>();
+        Button camera = null;
+        foreach (object row in rows)
+        {
+            var item = Traverse.Create(row);
+            string id = Global.Instance.modManager.mods[item.Field("mod_index").GetValue<int>()].staticID;
+            if (!id.StartsWith("Ovoni")) continue;
+            var button = item.Field("rect_transform").GetValue<RectTransform>().GetComponentsInChildren<Button>(true)
+                .SingleOrDefault(b => b.name == "OvoniOptions");
+            Require((button != null) == Ids.Contains(id), "Mod entry " + id);
+            if (id == Ids[1]) camera = button;
+        }
+        camera.onClick.Invoke();
+        string initial = Field("MaxZoomPercent").text;
+        Field("MaxZoomPercent").text = "10001";
+        Switch(5);
+        yield return null;
+        Require(Panel.Find("AmountKg") != null, "Main menu cross-mod switch");
+        Switch(1);
+        Require(Field("MaxZoomPercent").text == initial, "Unsaved draft discarded");
+        Click("Cancel");
+        yield return null;
+        menu.Deactivate();
+        yield return null;
+    }
+
+    [HarmonyPatch(typeof(Game), "OnSpawn")]
+    private static class Map
+    {
+        private static void Postfix(Game __instance)
+        {
+            __instance.OnSpawnComplete += () => __instance.StartCoroutine(Run(CheckMap(), false));
+        }
+    }
+
+    private static IEnumerator CheckMap()
+    {
+        var pause = PauseScreen.Instance;
+        pause.Show();
+        for (int i = 0; i < 10; i++) yield return null;
+        var native = pause.buttonObjects;
+        int index = Array.FindIndex(native, b => b.name == STRINGS.UI.FRONTEND.PAUSE_SCREEN.OPTIONS + "Button");
+        var entry = native.Single(b => b.name.StartsWith("Ovoni "));
+        Require(index >= 0 && native[index + 1] == entry && entry.GetComponent<KButton>() != null,
+            "Unique native button below Options");
+        var first = (RectTransform)native[index].transform;
+        var second = (RectTransform)entry.transform;
+        Require(first.rect.size == second.rect.size && first.lossyScale == second.lossyScale &&
+            first.anchoredPosition.y > second.anchoredPosition.y, $"Native layout {second.rect.size} scale {second.lossyScale}");
+        CheckHit(second);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "pause.png"));
+        yield return null;
+        var scaler = pause.GetComponentInParent<KCanvasScaler>();
+        float initialScale = scaler.GetUserScale();
+        foreach (float scale in new[] { 0.75f, 1f, 1.5f, initialScale })
+        {
+            scaler.SetUserScale(scale);
+            yield return null;
+            yield return null;
+            Require(first.rect.size == second.rect.size && first.lossyScale == second.lossyScale &&
+                Mathf.Approximately(second.lossyScale.x, scaler.GetCanvasScale()), $"Native scaling {scale:P0}");
+            CheckHit(second);
+        }
+        void Open(int page)
+        {
+            entry.GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
+            if (page != 0) Switch(page);
+        }
+        Open(0);
+        yield return null;
+        Require(Panel.Find("WireWatts") != null, "First registered page");
+        scaler.SetUserScale(1.6f);
+        yield return null;
+        yield return null;
+        var resized = (RectTransform)Panel;
+        Require(resized.rect.height * resized.lossyScale.y <= Screen.height, "Options fit after scaling up");
+        scaler.SetUserScale(initialScale);
+        yield return null;
+        yield return null;
+        CheckHit(Panel.Find("SwitchMod"));
+        Click("SwitchMod");
+        yield return null;
+        var list = Panel.Find(Pages.TrimEnd('/'));
+        Require(list.Cast<Transform>().Select(t => t.name).SequenceEqual(Ids), "Six ordered pages");
+        CheckHit(list.GetChild(5));
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "switch.png"));
+        yield return null;
+        Escape();
+        Require(!Panel.Find("ModDropdown").gameObject.activeSelf, "Escape only closes dropdown");
+        Field("WireWatts").text = "12345";
+        Click("Save");
+        yield return null;
+        Require(Wire.GetMaxWattageAsFloat(Wire.WattageRating.Max1000) == 12345, "Live wire limit");
+        Open(1);
+        yield return null;
+        var camera = CameraController.Instance;
+        camera.SnapTo(camera.transform.position, 40);
+        Field("MaxZoomPercent").text = "500";
+        Field("MinZoomPercent").text = "100";
+        Click("SwitchMod");
+        yield return null;
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "short.png"));
+        yield return null;
+        Click("ModDropdown/Dismiss");
+        Click("Save");
+        yield return null;
+        Require(camera.minOrthographicSize == 4 && camera.targetOrthographicSize == 20, "Live zoom range");
+        Open(2);
+        yield return null;
+        Click("Tab2");
+        Field("Page2/RowHeight").text = "33";
+        Click("Save");
+        yield return null;
+        var vault = PinnedResourcesPanel.Instance.transform.parent.parent.Find("OvoniDimensionalVaultPanel");
+        Require(vault != null, "Vault panel found");
+        var settings = Traverse.Create(vault.GetComponent<KScreen>()).Field("settings").GetValue();
+        Require(Traverse.Create(settings).Property("RowHeight").GetValue<int>() == 33, "Live vault HUD layout");
+        Open(3);
+        yield return null;
+        Field("SulfurKg").text = "127";
+        Field("MaxPercent").text = "200";
+        Click("Save");
+        yield return null;
+        var geysers = Object.FindObjectsByType<Geyser>(FindObjectsSortMode.None)
+            .Where(g => g.GetComponent("Crackable") != null && g.configuration.geyserType.maxRatePerCycle > 0).ToArray();
+        Require(geysers.Length > 0 && geysers.All(g => g.GetComponent<ManualDeliveryKG>().capacity == 127 &&
+            g.GetComponent<Storage>().capacityKg == 127 && g.configuration.scaledRate <= g.configuration.geyserType.maxRatePerCycle * 2),
+            "Live geyser capacities and limits " + geysers.Length);
+        var geyser = geysers.First(g => g.configuration.scaledRate < g.configuration.geyserType.maxRatePerCycle * 2);
+        Traverse.Create(geyser.GetComponent<Studyable>()).Field("studied").SetValue(true);
+        var work = Traverse.Create(geyser.GetComponent("Crackable"));
+        work.Method("StartOrder", true).GetValue();
+        var storage = geyser.GetComponent<Storage>();
+        var sulfur = ElementLoader.FindElementByHash(SimHashes.Sulfur).substance;
+        storage.Store(sulfur.SpawnResource(geyser.transform.position, 127, 295, 255, 0, true), true);
+        work.Method("Sim1000ms", 1f).GetValue();
+        Require(work.Field("chore").GetValue() != null, "Cracking research pending");
+        Open(3);
+        Field("SulfurKg").text = "200";
+        Click("Save");
+        yield return null;
+        var delivery = geyser.GetComponent<ManualDeliveryKG>();
+        Require(work.Field("chore").GetValue() == null && !delivery.IsPaused && delivery.capacity == 200 &&
+            storage.GetMassAvailable(delivery.RequestedItemTag) == 127, "Higher cost requests missing sulfur");
+        Open(3);
+        Field("MinBoost").text = Field("MaxBoost").text = "0";
+        Click("Save");
+        yield return null;
+        Require(delivery.IsPaused && storage.GetMassAvailable(delivery.RequestedItemTag) == 0 &&
+            !work.Field("markedForCracking").GetValue<bool>(), "Zero boost cancels and refunds");
+        Open(4);
+        yield return null;
+        Click("Reset");
+        Click("Save");
+        yield return null;
+        var notice = new Notification(STRINGS.MISC.NOTIFICATIONS.INSUFFICIENTOXYGENLASTCYCLE.NAME, NotificationType.BadMinor, expires: false);
+        var source = Object.FindFirstObjectByType<Notifier>();
+        source.Add(notice);
+        yield return null;
+        yield return null;
+        var visible = Traverse.Create(NotificationScreen.Instance).Field("notifications").GetValue<List<Notification>>();
+        Require(visible.Contains(notice), "Persistent alert visible");
+        var plan = PlanScreen.Instance;
+        plan.OnResearchComplete(Assets.GetBuildingDef("ResearchCenter"));
+        var categories = Traverse.Create(plan).Field("toggleEntries").GetValue<IEnumerable>().Cast<object>();
+        bool Badges() => categories.Any(c => Traverse.Create(c).Field("pendingResearchAttentions").GetValue<List<Tag>>().Count > 0);
+        Require(Badges(), "Research badge visible");
+        foreach (bool hide in new[] { true, false })
+        {
+            Open(4);
+            yield return null;
+            Click("Page0/HideResearch/Toggle");
+            Click("Tab1");
+            Click("Page1/LowOxygen/Toggle");
+            Click("Save");
+            yield return null;
+            Require(visible.Contains(notice) != hide, "Live global filter " + hide);
+            Require(!Badges(), "Research badges cleared");
+        }
+        notice.Clear();
+        Open(5);
+        yield return null;
+        Field("LimitKg").text = "77";
+        Click("Save");
+        yield return null;
+        Require(MopTool.maxMopAmt == 77, "Live mop limit");
+        Open(1);
+        yield return null;
+        Escape();
+        yield return null;
+        Require(pause.IsScreenActive() && SpeedControlScreen.Instance.IsPaused && entry.activeInHierarchy,
+            "Escape restores paused menu");
+        CheckHit(second);
+        pause.OnSaveComplete();
+        yield return null;
+        Require(pause.buttonObjects.Count(b => b.name.StartsWith("Ovoni ")) == 1, "Native refresh without duplicate");
+        // Exercise registration boundaries without changing the player's enabled mods.
+        var registry = (IDictionary)AppDomain.CurrentDomain.GetData("Ovoni.Options.Pages.v1");
+        var original = Ids.ToDictionary(id => id, id => registry[id]);
+        try
+        {
+            registry.Clear();
+            pause.OnSaveComplete();
+            yield return null;
+            Require(!pause.buttonObjects.Any(b => b.name.StartsWith("Ovoni ")), "No registrations, no button");
+            registry.Add(Ids[5], original[Ids[5]]);
+            pause.OnSaveComplete();
+            yield return null;
+            pause.buttonObjects.Single(b => b.name.StartsWith("Ovoni ")).GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
+            yield return null;
+            Click("SwitchMod");
+            Require(Panel.Find(Pages.TrimEnd('/')).childCount == 1 && Field("LimitKg").text == "77", "Single registration");
+            Escape();
+            Escape();
+            yield return null;
+
+            // Temporarily replace the camera registration with a reload-only test page.
+            var fixture = new OvoniOptionsBuilder<ReloadFixture>();
+            fixture.Add(nameof(ReloadFixture.Enabled), "Enabled", "Test").Register(probe, requiresReload: true);
+            pause.OnSaveComplete();
+            yield return null;
+            pause.buttonObjects.Single(b => b.name.StartsWith("Ovoni ")).GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
+            Switch(5);
+            Switch(1);
+            yield return null;
+            var hint = Panel.GetComponentsInChildren<TextMeshProUGUI>()
+                .Single(t => t.text.Contains("重新载入存档") || t.text.Contains("Reload your save"));
+            Require(!hint.isTextTruncated && hint.textInfo.lineCount == 1, "Reload-only page stays selectable with one-line hint");
+            Click("Cancel");
+        }
+        finally
+        {
+            registry.Clear();
+            foreach (var pair in original) registry.Add(pair.Key, pair.Value);
+        }
+        pause.Show(false);
+        yield return null;
+        vault.Find("Settings").GetComponent<Button>().onClick.Invoke();
+        Switch(5);
+        yield return null;
+        Require(Field("LimitKg").text == "77", "Vault gear switch reads saved value");
+        Click("Cancel");
+    }
+}

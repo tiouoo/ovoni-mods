@@ -1,0 +1,7 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp;Assembly-CSharp-firstpass;0Harmony;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ScreenCaptureModule;Unity.TextMeshPro;netstandard"
+               HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
+    <Reference Include="OvoniCameraZoom" HintPath="$(ModDir)\OvoniCameraZoom.dll" Private="false" />
+  </ItemGroup>
+</Project>
