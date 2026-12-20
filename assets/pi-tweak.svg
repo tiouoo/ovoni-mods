@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#88E3D2" stroke-linecap="round" stroke-linejoin="round">
+    <title>殖民地调校台</title>
+    <g transform="rotate(-10 128 128)" stroke="#292236" stroke-width="7">
+        <path d="M70 61V35Q70 26 80 26H165Q177 26 178 36L180 60" fill="#58546F"/>
+        <path d="M87 53V42H161V55" fill="#9FA4B5" stroke-width="4"/>
+        <path d="M45 63Q44 49 60 49L185 52Q200 52 205 66L216 91L218 203Q218 222 201 223L67 220Q54 220 48 205L38 184Z" fill="#EA8046"/>
+        <path d="M39 66Q39 49 58 49L184 51Q202 51 202 70L199 184Q199 204 182 204L53 202Q37 202 37 186Z" fill="#FFCA52"/>
+        <path d="M47 95L48 68Q48 59 60 59H84" stroke="#FFF4D4" stroke-width="6" fill="none"/>
+        <path d="M56 77Q56 68 66 68L176 70Q185 70 185 81L182 174Q182 185 171 185L65 184Q53 184 53 173Z" fill="#58546F" stroke-width="5"/>
+        <path d="M78 86L76 164M120 88L119 166M162 88L161 166" stroke-width="12"/>
+        <path d="M78 119L76 164M120 144L119 166M162 110L161 166" stroke="#A1EFBC" stroke-width="4"/>
+        <g stroke-width="5">
+            <path d="M62 104H91V125H62Z" fill="#338CA5"/>
+            <path d="M60 101H91V116H60Z" fill="#76E1EC"/>
+            <path d="M105 139H135V160H105Z" fill="#338CA5"/>
+            <path d="M103 136H135V151H103Z" fill="#76E1EC"/>
+            <path d="M147 90H177V111H147Z" fill="#A44858"/>
+            <path d="M145 85H177V101H145Z" fill="#FF6562"/>
+            <path d="M67 108H79M110 143H122M152 92H164" stroke="#FFFDF0" stroke-width="3"/>
+            <path d="M49 190L53 192M187 193L191 190M204 113L213 122M204 130L213 139"/>
+            <path d="M222 34Q222 57 241 60Q222 64 219 84Q216 63 197 61Q216 55 222 34Z" fill="#FFFDF0"/>
+        </g>
+    </g>
+</svg>
