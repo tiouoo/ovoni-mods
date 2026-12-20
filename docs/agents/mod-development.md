@@ -38,7 +38,7 @@ public static LocString SAVE = OvoniLanguage.Current.Text(
 
 ## 可调选项
 
-范围、用量和倍率等数值尽量允许玩家调整. 在玩家说明中写清默认值、可选范围和生效时机. 单个建筑的设置可放在侧栏, 跨存档的选项使用主菜单
+范围、用量和倍率等数值尽量允许玩家调整. 在玩家说明中写清默认值、可选范围和生效时机. 单个建筑的设置可放在侧栏, 跨存档的选项使用共享选项页
 
 1. 按[共享源码与引用](mod-conventions.md#共享源码与引用)导入选项项目, 沿用[配置文件约定](mod-conventions.md#模组配置)
 2. 配置类继承 `OvoniOptions<T>`, 以自身类型作为 `T`. 为可读写的整数属性添加 `[Option(Min, Max)]`, 在 setter 中调用 `Clamp(value, Min, Max)`. 界面和读入配置共用同一组边界常量, 可参考[配置类示例](../../src/Mods/geyser-cracking/CrackingOptions.cs)
@@ -50,6 +50,8 @@ new OvoniOptionsBuilder<MyOptions>()
     .Register(this);
 ```
 
-可连续调用 `Add`, 第四个参数为可选的分组名. 共享界面提供工具提示、整数滑块和精确输入. 需要重启时使用 `.Register(this, requiresRestart: true)`, 只有数值变化且保存成功才提示重启
+可连续调用 `Add`, 第四个参数为可选的分组名. 共享界面提供工具提示、整数滑块和精确输入. 注册非空选项页后, 主菜单、暂停菜单和右上角切换菜单共用同一页. 各程序集通过 [OptionsNavigation](../../src/Ovoni.Options/OptionsNavigation.cs) 共享注册表, 跨程序集回调只使用框架和游戏类型
+
+默认在保存后立即生效. 玩法逻辑可直接读取 `MyOptions.Instance`, 缓存旧配置的对象在 `OnSaved(MyOptions previous)` 中刷新, 注意主菜单中没有存档对象. 如需重新读档, 使用 `.Register(this, requiresReload: true)`. 如需重启游戏, 使用 `.Register(this, requiresRestart: true)`. 游戏内在选项下方显示对应提示, 主菜单只有数值变化且保存成功才提示重启
 
 完成后[构建并检查产物](build.md#构建模组), 涉及游戏行为时按[游戏内自动化测试](game-testing.md)验证

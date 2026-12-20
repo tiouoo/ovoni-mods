@@ -22,6 +22,7 @@
 | --- | --- |
 | 共享选项页 | [OptionsScreen](../../src/Ovoni.Options/OptionsScreen.cs) 供电线增容、相机缩放、异空间仓库、喷泉压裂增强版、通知管理、大力擦拭使用。标题栏不放关闭叉，底部保留恢复默认值、取消、保存和校验提示。保存成功后按需提示重启。仓库齿轮打开的同一页也遵循此规则 |
 | 游戏模组列表 | 「打开订阅页」左边的「选项」入口由 `OptionsScreen.AddButton` 创建。保留原来的颜色、字号、宽高算法和位置，从相邻游戏按钮取边框与斜面，不套用自绘弹窗按钮 |
+| 暂停菜单 | [OptionsNavigation](../../src/Ovoni.Options/OptionsNavigation.cs) 在游戏的「选项」后插入一个原生 `KButtonMenu.ButtonInfo`，由游戏生成按钮并处理缩放。没有注册选项页时隐藏入口，关闭选项页时返回暂停菜单 |
 | 通知规则 | [RuleDialog](../../src/Mods/notification-control/RuleDialog.cs) 每页七行，顶部有关闭图标，底部保留清空和翻页操作。移除和清空立即生效 |
 | 配方库存 | [StockDialog](../../src/Mods/recipe-stock-control/StockDialog.cs) 分别给标题、配方名、状态和关闭图标留位。点叉、取消和 Esc 都放弃草稿，应用才写入。[StockWidgets](../../src/Mods/recipe-stock-control/StockWidgets.cs) 保留数值换算和滑块联动 |
 | 嵌入面板 | [研究队列](../../src/Mods/research-queue/QueuePanel.cs)、[清扫预设](../../src/Mods/sweep-presets/SweepPanel.cs)、[仓库](../../src/Mods/dimensional-vault/VaultPanel.cs) 的自绘部分使用公共控件，保留宿主空间、滚动、焦点和关闭方式。清扫预设沿用 PLib 的输入焦点和复选框 |
@@ -84,7 +85,7 @@ rg -n 'Dialog<|KModalScreen|: KScreen' src
 
 普通 KScreen 用 `Widgets.Dialog<T>` 创建根节点。同类弹窗已激活时返回空值。KModalScreen 沿用游戏遮罩，直接调用 `ui.Window` 绘制窗口。传入关闭回调才生成右上角的叉，省略回调时标题可用到右侧边距。
 
-选项页宽 740。无页签时从顶部 51 开始排布，有页签时内容从 88 开始。按最长分页的行数计算底部分隔线、错误提示和操作区。创建时高度传 0，排完后设置面板尺寸并调用 `Widgets.Fit`。关闭后在同一帧再次打开时，应读取一份新的草稿。
+选项页宽 740。右上角的「切换模组」按标识排序，只列出已注册选项页的模组。当前项高亮，切换前提示未保存的修改，选择当前项保留草稿。无页签时从顶部 51 开始排布，有页签时内容从 88 开始。按最长分页的行数计算底部分隔线、错误提示和操作区。创建时高度传 0，排完后设置面板尺寸并调用 `Widgets.Fit`。关闭后在同一帧再次打开时，应读取一份新的草稿。
 
 ### 保持圆角和图标清晰
 
