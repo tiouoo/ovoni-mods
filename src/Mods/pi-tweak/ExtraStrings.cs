@@ -5,6 +5,18 @@ namespace Ovoni.Mods.PiTweak
 {
     internal static partial class PiStrings
     {
+        internal static string SiteName(string id) => id == NaturalSite.Tile ? L("Natural Tile", "自然砖") :
+            id == NaturalSite.Wall ? L("Natural Back Wall", "自然背景墙") : L("Wild Plant", "野生播种");
+
+        internal static string SiteEffect(string id) => id == NaturalSite.Plant ?
+            L("Plant one seed on natural terrain. Unsuitable sites return the seed",
+                "在自然地形上种下一粒种子, 地点不合适时退回种子") :
+            L("Becomes natural terrain when built. Use the dig tool to remove it",
+                "建成后成为自然地形, 可用挖掘工具移除");
+
+        internal static string InvalidSoil => L("Check terrain, hardness and space. Seed returned",
+            "请检查地形、硬度和生长空间, 已退回种子");
+
         private static void RegisterExtras(OvoniOptionsBuilder<PiOptions> builder)
         {
             void Add(string name, string en, string zh, string tip = null, Func<PiOptions, bool> enabled = null)
@@ -51,6 +63,25 @@ namespace Ovoni.Mods.PiTweak
                 L("Can break world boundaries. Back up first", "可能破坏世界边界, 请先备份"));
             Add(nameof(PiOptions.DigFallen), "Mark fallen sand and snow for digging", "自动标记挖掘落地的沙子和雪",
                 L("Applies to newly fallen material in explored cells", "仅标记已探索区域内新落下的沙子和雪"));
+
+            builder.Section(L("Natural terrain", "自然地形"));
+            bool Terrain(PiOptions o) => !PiOptions.Managed(nameof(PiOptions.NaturalTile)) && (o.NaturalTile || o.NaturalWall);
+            Add(nameof(PiOptions.NaturalTile), "Build natural tiles", "可建造自然砖");
+            Add(nameof(PiOptions.NaturalWall), "Build natural back walls (Aquatic)", "可建造自然背景墙 (水世界扩展包)",
+                enabled: _ => DlcManager.IsContentSubscribed("DLC5_ID"));
+            Add(nameof(PiOptions.NaturalMass), "Material per cell (kg)", "每格材料用量 (千克)",
+                L("Applies to natural tiles and walls", "自然砖和自然背景墙共用此用量"), Terrain);
+            Add(nameof(PiOptions.NaturalTime), "Terrain build time (s)", "每格地形建造时间 (秒)",
+                L("Before construction speed bonuses", "不计建造速度加成的基础时间"), Terrain);
+            Add(nameof(PiOptions.DoubleMass), "Double finished terrain mass", "完工后地形质量翻倍",
+                L("Digging returns the full cost. Melting returns twice that amount", "挖掘可返还全部用料, 熔化可得到双倍质量"), Terrain);
+            builder.Section(L("Wild planting", "野生种植"));
+            bool Plant(PiOptions o) => o.WildPlant && !PiOptions.Managed(nameof(PiOptions.WildPlant));
+            Add(nameof(PiOptions.WildPlant), "Plant seeds on natural terrain", "在自然地形上播种");
+            Add(nameof(PiOptions.PlantTime), "Planting time (s)", "播种时间 (秒)",
+                L("Work per seed before speed bonuses", "每粒种子需要的基础工作时间"), Plant);
+            Add(nameof(PiOptions.Hardness), "Maximum ground hardness", "可播种地形的最大硬度",
+                L("149 follows Pip rules. 255 removes the limit", "149 沿用树鼠的硬度限制, 255 不限硬度"), Plant);
 
             builder.Section(L("Building placement", "建筑占地与放置"));
             Add(nameof(PiOptions.SmallJuicer), "Juicer footprint 3 × 3", "榨汁机占地改为 3 × 3");

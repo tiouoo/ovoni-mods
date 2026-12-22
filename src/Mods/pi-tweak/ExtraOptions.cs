@@ -32,6 +32,16 @@ namespace Ovoni.Mods.PiTweak
         public bool DigNeutronium { get; set; }
         public bool DigFallen { get; set; }
 
+        public bool NaturalTile { get; set; }
+        public bool NaturalWall { get; set; }
+        public bool WildPlant { get; set; }
+        public bool DoubleMass { get; set; }
+        private int naturalMass = 100, naturalTime = 3, plantTime = 5, hardness = 149;
+        [Option(1, 2000)] public int NaturalMass { get => naturalMass; set => naturalMass = Clamp(value, 1, 2000); }
+        [Option(1, 60)] public int NaturalTime { get => naturalTime; set => naturalTime = Clamp(value, 1, 60); }
+        [Option(1, 60)] public int PlantTime { get => plantTime; set => plantTime = Clamp(value, 1, 60); }
+        [Option(0, 255)] public int Hardness { get => hardness; set => hardness = Clamp(value, 0, 255); }
+
         public bool SmallJuicer { get; set; }
         public bool TubeLayers { get; set; }
         public bool TubeTurns { get; set; }
@@ -77,6 +87,9 @@ namespace Ovoni.Mods.PiTweak
             [nameof(DigWalls)] = "3843274778",
             [nameof(DigNeutronium)] = "3843274778",
             [nameof(DigFallen)] = "3843274778",
+            [nameof(NaturalTile)] = "3845182280",
+            [nameof(NaturalWall)] = "3845182280",
+            [nameof(WildPlant)] = "3845182280",
             [nameof(SmallJuicer)] = "3670726296",
             [nameof(TubeLayers)] = "3670726296",
             [nameof(TubeTurns)] = "3670726296",
@@ -124,7 +137,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(WideSensors), nameof(LongTimers), nameof(MoreCritters), nameof(LoaderGate), nameof(LoaderFlush),
             nameof(DigWalls), nameof(DigNeutronium), nameof(DigFallen),
             nameof(TallMenu), nameof(SplitPanel), nameof(TallVitals), nameof(TallFood), nameof(TallSchedule), nameof(TallJobs), nameof(BuildRows), nameof(TableHeight),
-            nameof(TubeTurns),
+            nameof(TubeTurns), nameof(Hardness), nameof(DoubleMass),
             nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(FixedSun), nameof(Sun)
         };
 

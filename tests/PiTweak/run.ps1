@@ -54,7 +54,7 @@ try {
             'LoaderGate','LoaderFlush','WideSensors','LongTimers','MoreCritters','DigWalls','DigNeutronium','DigFallen') {
             $settings[$name] = $true
         }
-        foreach ($name in 'TallMenu','SplitPanel','TallVitals','TallFood','TallSchedule','TallJobs',
+        foreach ($name in 'NaturalTile','NaturalWall','WildPlant','TallMenu','SplitPanel','TallVitals','TallFood','TallSchedule','TallJobs',
             'CleanFloor','NoInner','NoOuter','SortTrim') { $settings[$name] = $true }
         $settings.Sun = 125
         $settings.Move = 100

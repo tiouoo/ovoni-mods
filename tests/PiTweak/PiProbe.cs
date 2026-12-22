@@ -453,6 +453,52 @@ public sealed class PiProbe : KMod.UserMod2
         var world = ClusterManager.Instance.activeWorld;
         Require(world.currentSunlightIntensity == world.sunlight * 1.25f, "Fixed daylight");
         Require(Traverse.Create(Game.Instance.liquidConduitFlow).Field("MaxMass").GetValue<float>() == 10000, "Pipe capacity");
+        var terrain = Assets.GetBuildingDef("OvoniNaturalTile");
+        var wild = Assets.GetBuildingDef("OvoniWildPlant");
+        Tag mealwood = BasicSingleHarvestPlantConfig.SEED_ID;
+        Require(Assets.IsTagCountable(GameTags.Seed) &&
+            MaterialSelector.GetValidMaterials(GameTags.Seed).Contains(mealwood), "Plantable seed materials");
+        int soil = Enumerable.Range(10 * Grid.WidthInCells, Grid.CellCount - 20 * Grid.WidthInCells)
+            .First(c => Grid.WorldIdx[c] == ClusterManager.Instance.activeWorldId && Grid.Visible[c] > 0 &&
+                Enumerable.Range(0, 4).All(i => !Grid.Solid[c + i * Grid.WidthInCells] &&
+                    Grid.Objects[c + i * Grid.WidthInCells, (int)ObjectLayer.Building] == null &&
+                    Grid.Objects[c + i * Grid.WidthInCells, (int)ObjectLayer.Plants] == null));
+        terrain.Build(soil, Orientation.Neutral, null, new Tag[] { "Dirt" }, 295f, false);
+        screenSpeed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1.5f);
+        screenSpeed.Pause(false);
+        Log($"Terrain {soil} {Grid.Element[soil].id} {Grid.Mass[soil]}");
+        Require(Grid.Element[soil].id == SimHashes.Dirt && Mathf.Abs(Grid.Mass[soil] - 100) < 0.1f, "Natural tile");
+        var position = Grid.CellToPosCBC(Grid.CellAbove(soil), Grid.SceneLayer.Ore);
+        var seed = GameUtil.KInstantiate(Assets.GetPrefab(mealwood), position, Grid.SceneLayer.Ore);
+        seed.SetActive(true);
+        screenSpeed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1.2f);
+        screenSpeed.Pause(false);
+        plan.OpenCategoryByName("Farm");
+        yield return null;
+        plan.OnSelectBuilding(plan.activeCategoryBuildingToggles[wild].gameObject, wild);
+        plan.ProductInfoScreen.materialSelectionPanel.ForceSelectPrimaryTag(mealwood);
+        yield return new WaitForSecondsRealtime(0.4f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "plant.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        plan.CloseCategoryPanel(false);
+        var site = wild.Instantiate(position, Orientation.Neutral, new[] { mealwood });
+        yield return null;
+        var order = site.GetComponent<Constructable>();
+        Require(Traverse.Create(order).Field("fetchList").GetValue<FetchList2>().FetchOrders
+            .Any(o => o.Tags.Contains(mealwood) && o.TotalAmount == 1), "Order one seed");
+        site.GetComponent<Storage>().Store(seed);
+        Traverse.Create(order).Method("OnCompleteWork", new[] { typeof(WorkerBase) }).GetValue(dupe.GetComponent<WorkerBase>());
+        yield return new WaitForSecondsRealtime(0.5f);
+        Require(Object.FindObjectsByType<SeedProducer>(FindObjectsSortMode.None)
+            .Any(p => Grid.PosToCell(p) == Grid.CellAbove(soil) && p.PrefabID() == BasicSingleHarvestPlantConfig.ID),
+            "Wild mealwood from delivered seed");
+        int empty = soil + 3 * Grid.WidthInCells;
+        wild.Build(empty, Orientation.Neutral, null, new[] { mealwood }, 295f, false);
+        yield return new WaitForSecondsRealtime(0.4f);
+        Require(Components.PlantableSeeds.Items.Any(p => Grid.PosToCell(p) == empty && p.PrefabID() == mealwood),
+            "Seed refunded on invalid terrain");
         ImmigrantScreen.InitializeImmigrantScreen(pad);
         yield return new WaitForSecondsRealtime(1f);
         var screen = ImmigrantScreen.instance;

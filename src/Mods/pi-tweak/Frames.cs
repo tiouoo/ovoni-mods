@@ -29,6 +29,8 @@ namespace Ovoni.Mods.PiTweak
             // Parameterized configs are registered here only, once per span and utility.
             types = new List<Type>(types);
             types.Remove(typeof(Frame));
+            types.Remove(typeof(NaturalSite));
+            NaturalSite.Register();
             foreach (int span in new[] { 3, 2 })
             {
                 Register(new Frame(span, ConduitType.Liquid), Active.LiquidFrames, "Plumbing", LiquidConduitBridgeConfig.ID);
