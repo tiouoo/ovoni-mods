@@ -1,6 +1,13 @@
 ﻿function ConvertTo-SteamDescription([string]$Readme, [string]$Suffix) {
-    if (!$Readme.Trim() -or !$Suffix.Trim()) { throw 'README 和工坊后缀均不能为空。' }
-    $markdown = $Readme.Trim() + [Environment]::NewLine + [Environment]::NewLine + $Suffix.Trim()
+    # A Markdown horizontal rule separates Chinese and English in both files.
+    $separator = '(?m)^---[ \t]*\r?$'
+    $body = $Readme -split $separator
+    $feedback = $Suffix -split $separator
+    if ($body.Count -ne 2 -or $feedback.Count -ne 2 -or
+        !$body[0].Trim() -or !$body[1].Trim() -or !$feedback[0].Trim() -or !$feedback[1].Trim()) {
+        throw 'README 和工坊后缀都须用独占一行的 --- 分隔中文和英文，两段均不能为空。'
+    }
+    $markdown = $body[0].Trim(), $feedback[0].Trim(), $body[1].Trim(), $feedback[1].Trim() -join "`n`n"
     $list = ''
     $lines = foreach ($line in ($markdown -split '\r?\n')) {
         $next = if ($line -match '^\d+\.\s+') { 'olist' } elseif ($line -match '^[-*]\s+') { 'list' }
