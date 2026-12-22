@@ -138,7 +138,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(DigWalls), nameof(DigNeutronium), nameof(DigFallen),
             nameof(TallMenu), nameof(SplitPanel), nameof(TallVitals), nameof(TallFood), nameof(TallSchedule), nameof(TallJobs), nameof(BuildRows), nameof(TableHeight),
             nameof(TubeTurns), nameof(Hardness), nameof(DoubleMass),
-            nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(FixedSun), nameof(Sun)
+            nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(NoEclipse), nameof(FixedSun), nameof(Sun)
         };
 
         internal static bool IsLive(string name) => Live.Contains(name);

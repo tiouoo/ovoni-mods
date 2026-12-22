@@ -210,8 +210,9 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.Storm), "Stop meteor shower bombardment", "关闭流星雨轰炸");
 
             builder.Section(L("Sunlight", "日光"));
-            Add(nameof(PiOptions.NoEclipse), "Ignore eclipse events", "忽略特殊事件的日食遮光",
-                L("Only affects the eclipse event. Does not prevent nightfall", "仅在日食事件触发时生效, 不影响正常昼夜交替"));
+            Add(nameof(PiOptions.NoEclipse), "Ignore scripted eclipses", "忽略脚本触发的日食遮光",
+                L("Only affects EclipseEvent. No regular eclipse season is configured",
+                    "仅作用于游戏内置的日食事件, 常规地图未配置日食季节, 不影响正常昼夜"));
             Add(nameof(PiOptions.FixedSun), "Constant sunlight", "固定日光");
             Add(nameof(PiOptions.Sun), "Daylight (%)", "日光强度 (%)",
                 L("100% is local noon. Also applies at night", "100% 为当地正午的日光强度, 夜间也生效"), o => o.FixedSun);
