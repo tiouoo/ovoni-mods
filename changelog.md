@@ -2,6 +2,48 @@
 
 ## 发布记录
 
+### v0.10.19.58
+
+基准提交 [fe61af1](https://github.com/tiouoo/ovoni-mods/commit/fe61af16811ce78b4c56a3c3b673f1bf7cdf4a0a)
+
+- style(docs): 移除模组列表中调校台的图标链接 ([fe61af1](https://github.com/tiouoo/ovoni-mods/commit/fe61af16811ce78b4c56a3c3b673f1bf7cdf4a0a))
+- test(steam-publishing): 增加对 Steam 描述转换的有效性和无效性检查 ([77f7036](https://github.com/tiouoo/ovoni-mods/commit/77f703641da510bcfa961889c70a754512dae454))
+- docs(mods): 更新 README.md ([43f3a8c](https://github.com/tiouoo/ovoni-mods/commit/43f3a8c4698ceb958fd7613add8bc371f7922456))
+- fix(steam-package): 更新 README 和工坊后缀的验证逻辑，确保内容分隔和非空检查 ([46977fa](https://github.com/tiouoo/ovoni-mods/commit/46977fa2507e777e6a204d128d57e419935ee2d7))
+- docs(steam-suffix): 更新问题与建议部分的表述，增强反馈提交的清晰度 ([328bf16](https://github.com/tiouoo/ovoni-mods/commit/328bf164768cebffca3678653072c77303ff0b60))
+- docs(publishing): 更新工坊描述生成逻辑，增加语言分隔和错误处理 ([51468d4](https://github.com/tiouoo/ovoni-mods/commit/51468d4c424ce900c47c457a3c525feabd5c38a7))
+- test(pi-tweak): 验证跨三格液管输水和红信号清空装载器库存 ([04d7323](https://github.com/tiouoo/ovoni-mods/commit/04d7323b5a76a7fd4e03daf7f195bfec0512ce92))
+- docs(pi-tweak): 同步选项说明、工坊来源和存档兼容提醒 ([93bfed6](https://github.com/tiouoo/ovoni-mods/commit/93bfed635b7254fb2b87b15bbb84220f927d77ac))
+- test(pi-tweak): 覆盖自动化侧栏、收货条件与存档标记恢复 ([bc24455](https://github.com/tiouoo/ovoni-mods/commit/bc244550652c9fabc80f18c9f7c018e28edeed10))
+- fix(pi-tweak): 标明日食仅作用于脚本事件，保存后直接生效 ([2696345](https://github.com/tiouoo/ovoni-mods/commit/26963454299f651260b1e84a16bf1a1a783dddfd))
+- fix(pi-tweak): 避开已有工地，生成迷你打印舱时应用拆除权限 ([4c96a9a](https://github.com/tiouoo/ovoni-mods/commit/4c96a9a85e56ae143120f81c8938b38dd4d06d66))
+- test(pi-tweak): 核对四个同功能工坊模组的实际加载和选项让渡 ([a6b4480](https://github.com/tiouoo/ovoni-mods/commit/a6b4480c82ad1cb12fa75117b09906532f07618e))
+- feat(pi-tweak): 在建造面板和播种工地指定种子品种，等待建筑注册后转换地形 ([080d733](https://github.com/tiouoo/ovoni-mods/commit/080d733268db1a04f1cf5854898c356d50a8c51a))
+- feat(pi-tweak): 支持建造自然地形和消耗种子的野生播种，失败时退种 ([42d909a](https://github.com/tiouoo/ovoni-mods/commit/42d909ac15cf4171520f333d8682a64a67d9767c))
+- feat(pi-tweak): 调节建造菜单与管理列表高度，过长建筑详情分栏滚动 ([939df73](https://github.com/tiouoo/ovoni-mods/commit/939df73c9056076c630c69e364652036117fa158))
+- fix(options): 折叠窗口在宽屏上也保留等比例边距 ([8a124dc](https://github.com/tiouoo/ovoni-mods/commit/8a124dc40da8e300513a62bbff0b1d86219294a3))
+- feat(pi-tweak): 细分地砖装饰与角落层级，补齐跨越架子分类 ([6775541](https://github.com/tiouoo/ovoni-mods/commit/6775541f2b02158428149baa6e6c0b4fd74bd662))
+- feat(pi-tweak): 为液管、气管和两类电线加入两种跨度的跨越架 ([3ff902e](https://github.com/tiouoo/ovoni-mods/commit/3ff902e960da071994b973f4f587f071f0673df9))
+- feat(pi-tweak): 添加榨汁机占地、运输管连接和背景遮挡选项 ([580410b](https://github.com/tiouoo/ovoni-mods/commit/580410bc0d83324f6ab50e3a09c72195f2bdc838))
+- feat(pi-tweak): 分开控制背景墙、中子质与落沙落雪挖掘 ([ff5fe7b](https://github.com/tiouoo/ovoni-mods/commit/ff5fe7bc077ec437438f219718ce472388673840))
+- feat(pi-tweak): 扩展传感器数值与运输装载器红信号控制 ([151cec6](https://github.com/tiouoo/ovoni-mods/commit/151cec6fe2da8b3a0710778f9d191d45be5b959e))
+- feat(pi-tweak): 增加自动放人、壁虎鳞片、抽出器、迷你打印舱和沙盒选项 ([ffb4dee](https://github.com/tiouoo/ovoni-mods/commit/ffb4dee3456deede7b9f97d89b4aebda9f8b1468))
+- feat(pi-tweak): 实时切换暗角、三档倍速与可动态应用的规则 ([021c674](https://github.com/tiouoo/ovoni-mods/commit/021c6746b307233185add41ff182e5870f2efa7c))
+- feat(options): 放大折叠设置窗口并压缩行距，区分倍率提示 ([ce21c28](https://github.com/tiouoo/ovoni-mods/commit/ce21c28d70c4638775007b7dfe6d24a3353d8b07))
+- docs(readme): 更新测试说明，添加选项测试和修正文件名 ([56c73ab](https://github.com/tiouoo/ovoni-mods/commit/56c73ab46e275eb58479c05ac99a3d904d5c57c1))
+- feat(ui): 添加折叠列表组件以优化用户界面 ([0a90b46](https://github.com/tiouoo/ovoni-mods/commit/0a90b469fa1b832f34325c2f25b12a64d5d8e594))
+- feat(options): 添加分组功能和输入字段支持以优化选项界面 ([b610932](https://github.com/tiouoo/ovoni-mods/commit/b610932b195a542ef8b4d3b2e3f48a883cfa0a8d))
+- docs(pi-tweak): 更新 README 文件，优化使用说明和内容结构 ([0d47f8e](https://github.com/tiouoo/ovoni-mods/commit/0d47f8eaffcc158cc581ee6981556e9964be03cc))
+- feat(mod-ui): 添加折叠列表选项以优化选项页显示 ([c2b1b3e](https://github.com/tiouoo/ovoni-mods/commit/c2b1b3eb65cd3d6b546940e20d27f9eb0c1aa033))
+- fix(docs): 更新 steam-hashes.json 中的版本和哈希值 ([9bb4404](https://github.com/tiouoo/ovoni-mods/commit/9bb4404520535965525a60031ac4f0438b7bd0fb))
+- feat(mods): 添加殖民地调校台模块到解决方案和文档中 ([d0dc711](https://github.com/tiouoo/ovoni-mods/commit/d0dc7111c69f5677c2291511db38e6ebe53f37f1))
+- feat(tests): 添加 PiProbe 测试模块及相关脚本 ([c933917](https://github.com/tiouoo/ovoni-mods/commit/c933917d7010e50d39c3294fa28623f2cf121eb9))
+- feat(options): 添加条件启用功能，优化选项界面交互 ([3a1a404](https://github.com/tiouoo/ovoni-mods/commit/3a1a40416144305e2bea44e1bd4d22f44a34c018))
+- feat(pi-tweak): 添加殖民地调校台功能，支持建筑保护、电力管理、喷泉控制、复制人需求、生产和打印舱选项 ([d36b4ce](https://github.com/tiouoo/ovoni-mods/commit/d36b4ce774adb102500484f441ea5d23c08a6b0d))
+- feat(options): 优化电线设置，添加与 Ovoni 殖民地调校台的兼容性 ([46b9f22](https://github.com/tiouoo/ovoni-mods/commit/46b9f22ec57cf40b24442326385a72486d11488e))
+- feat(docs): 添加殖民地调校台图标信息 ([ca68d1d](https://github.com/tiouoo/ovoni-mods/commit/ca68d1df1b6e7e8f2736b4619a5fd7b62e154e84))
+- feat(svg): 添加殖民地调校台 SVG 图标 ([92bead4](https://github.com/tiouoo/ovoni-mods/commit/92bead4629559d0586e08ff9e4fd08536a33eaee))
+
 ### v0.8.14.14
 
 基准提交 [da2feb7](https://github.com/tiouoo/ovoni-mods/commit/da2feb7aee6c1d770d347af4d22b489c7b702ce5)
