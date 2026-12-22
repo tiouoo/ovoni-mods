@@ -1,5 +1,5 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save, [switch]$Standalone, [switch]$Defaults, [switch]$Workshop)
+param([Parameter(Mandatory)][string]$Save, [switch]$Standalone, [switch]$Defaults, [switch]$Workshop, [switch]$Coexist)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -28,8 +28,19 @@ try {
     # Limit the temporary mod set to the requested test combination.
     $list = Get-Content "$run/mods.json" -Raw | ConvertFrom-Json
     $list.mods = @($list.mods | Where-Object staticID -ne 'OvoniPiTweak')
+    $compatibility = @{
+        '3460554894' = 'VignetteBegone.dll'
+        '3406758275' = 'ResizeDupUiMerged.dll'
+        '3670726296' = 'ControlledBuildings.dll'
+        '1872105871' = 'DrywallHidesPipes.dll'
+    }
+    if ($Coexist) { New-Item "$run/coexist" -ItemType File | Out-Null }
     foreach ($item in $list.mods) {
         $item.enabledForDlc = @()
+        if ($Coexist -and $compatibility.ContainsKey($item.label.id)) {
+            if ($item.status -ne 1) { throw "Missing $($item.label.id)" }
+            $item.enabledForDlc = @('EXPANSION1_ID')
+        }
         if ($Workshop -and $item.label.id -eq '3280056840') {
             $item.enabledForDlc = @('EXPANSION1_ID')
             New-Item "$run/workshop" -ItemType File | Out-Null
@@ -80,6 +91,14 @@ try {
     } while ((Test-GameRunning) -or !(Test-Path "$run/result.log"))
     Get-Content "$run/result.log"
     Copy-Item "$env:USERPROFILE/AppData/LocalLow/Klei/Oxygen Not Included/Player.log" $run
+    $required = @('OvoniPiTweak.dll', 'PiProbe.dll')
+    if (!$Standalone) { $required += 'OvoniBetterWires.dll' }
+    if ($Coexist) { $required += $compatibility.Values }
+    foreach ($dll in $required) {
+        if (!(Select-String -Path "$run/Player.log" -SimpleMatch "Loading MOD dll: $dll" -Quiet)) {
+            throw "Missing DLL in Player.log: $dll"
+        }
+    }
     if ($Workshop -and !(Select-String -Path "$run/Player.log" -Pattern 'Loading MOD dll: SelectLastCarePackage.dll' -Quiet)) {
         throw 'Workshop printing mod was not loaded.'
     }

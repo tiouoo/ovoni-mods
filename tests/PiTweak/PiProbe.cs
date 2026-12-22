@@ -87,6 +87,7 @@ public sealed class PiProbe : KMod.UserMod2
     private static bool Workshop => File.Exists(Path.Combine(folder, "workshop"));
     private static bool Enabled => !File.Exists(Path.Combine(folder, "defaults"));
     private static bool Standalone => File.Exists(Path.Combine(folder, "standalone"));
+    private static bool Coexist => File.Exists(Path.Combine(folder, "coexist"));
 
     private static IEnumerator Edit(MainMenu main)
     {
@@ -127,6 +128,8 @@ public sealed class PiProbe : KMod.UserMod2
             scroll.content.Cast<Transform>().All(t => !t.Find("Body").gameObject.activeSelf),
             $"Single list with {scroll.content.childCount} collapsed groups and {count} options");
         Require(Section("WireWatts").gameObject.activeSelf == (Enabled && !Standalone), "Initial wire visibility");
+        foreach (string feature in new[] { "NoVignette", "TallJobs", "SmallJuicer", "DrywallCover" })
+            Require(Row(feature).GetComponent<CanvasGroup>().interactable != Coexist, "Workshop ownership " + feature);
         var header = (RectTransform)Section("SolarSafe").Find("Header");
         var title = header.GetComponentInChildren<TextMeshProUGUI>();
         var arrow = (RectTransform)header.Find("Arrow");
@@ -285,6 +288,13 @@ public sealed class PiProbe : KMod.UserMod2
         var settings = options.BaseType.BaseType;
         var save = AccessTools.Method(settings, "Save");
         var savedOptions = AccessTools.Property(settings, "Instance").GetValue(null);
+        if (Coexist)
+        {
+            var current = AccessTools.Property(options, "Active").GetValue(null);
+            foreach (string feature in new[] { "NoVignette", "TallJobs", "SmallJuicer", "DrywallCover" })
+                Require(!(bool)options.GetProperty(feature).GetValue(current), "Delegated " + feature);
+            yield break;
+        }
         var draft = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);
         var screenSpeed = SpeedControlScreen.Instance;
         var tint = Vignette.Instance.defaultColor;
@@ -475,19 +485,33 @@ public sealed class PiProbe : KMod.UserMod2
         screenSpeed.Unpause(false);
         yield return new WaitForSecondsRealtime(1.2f);
         screenSpeed.Pause(false);
+        bool sandbox = Game.Instance.SandboxModeActive;
+        Game.Instance.SandboxModeActive = true;
+        yield return null;
         plan.OpenCategoryByName("Farm");
         yield return null;
         plan.OnSelectBuilding(plan.activeCategoryBuildingToggles[wild].gameObject, wild);
-        plan.ProductInfoScreen.materialSelectionPanel.ForceSelectPrimaryTag(mealwood);
+        var materials = plan.ProductInfoScreen.materialSelectionPanel;
+        yield return null;
+        Require(materials.GetComponentInChildren<MaterialSelector>().ElementToggles.ContainsKey(mealwood), "Seed in menu");
+        materials.ForceSelectPrimaryTag(mealwood);
         yield return new WaitForSecondsRealtime(0.4f);
+        var filter = materials.transform.Find("PiSeedFilter");
+        Require(filter != null && filter.gameObject.activeInHierarchy && materials.CurrentSelectedElement == mealwood,
+            "Seed variety selection");
+        filter.GetComponent<Button>().onClick.Invoke();
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "plant.png"));
         yield return new WaitForSecondsRealtime(0.3f);
-        plan.CloseCategoryPanel(false);
         var site = wild.Instantiate(position, Orientation.Neutral, new[] { mealwood });
         yield return null;
         var order = site.GetComponent<Constructable>();
+        var orderFilter = Traverse.Create(site.GetComponent("SeedOrder")).Field("requested").GetValue<string>();
+        Log($"Requested {orderFilter} expected {seed.GetComponent<MutantPlant>().SubSpeciesID}");
         Require(Traverse.Create(order).Field("fetchList").GetValue<FetchList2>().FetchOrders
-            .Any(o => o.Tags.Contains(mealwood) && o.TotalAmount == 1), "Order one seed");
+            .Any(o => o.Tags.Contains(mealwood) && o.TotalAmount == 1 &&
+                o.RequiredTag == seed.GetComponent<MutantPlant>().SubSpeciesID), "Order one original seed");
+        plan.CloseCategoryPanel(false);
+        Game.Instance.SandboxModeActive = sandbox;
         site.GetComponent<Storage>().Store(seed);
         Traverse.Create(order).Method("OnCompleteWork", new[] { typeof(WorkerBase) }).GetValue(dupe.GetComponent<WorkerBase>());
         yield return new WaitForSecondsRealtime(0.5f);
