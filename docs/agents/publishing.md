@@ -54,7 +54,7 @@ Get-Content -Raw ./dist/steam/better-wires.bbcode
 
 [update-steam-description.ps1](../../scripts/update-steam-description.ps1) 与完整发布共用描述生成逻辑. 模组 `README.md` 和公共反馈文案 [steam-suffix.md](../steam-suffix.md) 均为中文在前, 英文在后, 中间用独占一行的 `---` 分隔一次. 缺少分隔线, 重复分隔或任一段为空时脚本会报错
 
-脚本在每段正文末尾加入对应语言的反馈文案, 再将标题, 粗体, 链接和单层列表转为 BBCode. 预览保存在 `dist/steam/<模组目录>.bbcode`. 合并后的描述须少于 8000 个 UTF-8 字节, 超限时脚本停止, 不会截断
+脚本在每段正文末尾加入对应语言的反馈文案, 再将标题, 粗体, 链接和单层列表转为 BBCode. 预览保存在 `dist/steam/<模组目录>.bbcode`. 合并后的描述须少于 8000 个 UTF-8 字节, 脚本在构建或提交前检查本次选中的所有描述. 超限时停止并显示模组目录、实际字节数和至少要缩短的字节数, 不会截断
 
 ```powershell
 ./scripts/update-steam-description.ps1 -Mod ./src/Mods/better-wires
