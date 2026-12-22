@@ -31,7 +31,8 @@ try {
     $source = Join-Path $testRoot 'src/Mods/better-wires'
     $docs = Join-Path $testRoot 'docs'
     $null = New-Item -ItemType Directory -Path $scripts, $source, $docs
-    foreach ($file in 'publish-steam', 'update-steam-description', 'steam-package', 'release-version', 'utf8', 'build', 'game-dir', 'split-manifest') {
+    foreach ($file in 'publish-steam', 'update-steam-description', 'steam-package', 'release-version', 'utf8', 'build', 'game-dir', 'split-manifest',
+        'publish-all', 'publish', 'changelog', 'release-cache') {
         Copy-Item -LiteralPath "$root/scripts/$file.ps1" -Destination $scripts
     }
     Copy-Item "$root/src/Directory.Build.props", "$root/src/Directory.Build.targets" "$testRoot/src"
@@ -72,6 +73,9 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload, $Public) {
     $describe = "$scripts/update-steam-description.ps1"
     $options = @{ Mod = 'better-wires'; Publish = $true }
     $calls = "$testRoot/calls"
+    & "$PSScriptRoot/combined.ps1" -Sandbox $testRoot
+    Set-Content -LiteralPath $state -Value '{}'
+    Remove-Item -LiteralPath $calls
     & $describe -Mod "$source/"
     $preview = Get-Content "$testRoot/dist/steam/better-wires.bbcode" -Raw
     $sections = $preview -split '(?m)(?=^\[h1\])' | Where-Object { $_ }
