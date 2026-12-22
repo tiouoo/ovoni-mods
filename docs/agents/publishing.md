@@ -1,15 +1,34 @@
 ﻿# 打包与发布
 
-本机和 GitHub Actions 共用 [publish.ps1](../../scripts/publish.ps1) 发布 GitHub ZIP。Steam 创意工坊使用独立的本机脚本。两个渠道互不触发，可以从同一份源码分别发布。如果只想在本地使用模组，直接按[构建与本地安装](build.md)操作即可。
+本机可以一次发布到两个平台, 也可以单独运行 GitHub 或 Steam 脚本. GitHub Actions 只发布 GitHub ZIP. 如果只想在本地使用模组, 直接按[构建与本地安装](build.md)操作即可.
 
 | 目标 | 入口 | 结果 |
 | --- | --- | --- |
+| 一次发布到两个平台 | [双平台发布](#双平台发布) | 共用构建产物, 先更新 Steam 再发布 GitHub ZIP |
 | 检查 ZIP 和发布说明 | [本机预览](#本机预览) | 只写入本地产物, 不上传、不更新标签和归档 |
 | 使用本机游戏程序集发布 | [本机发布](#本机发布) | 根据当前分支和 `HEAD` 更新 GitHub Release |
 | 从默认分支发布 | [GitHub Actions](#github-actions) | 使用正式版游戏程序集运行发布脚本 |
 | 创建或更新工坊模组 | [Steam 创意工坊](#steam-创意工坊) | 按模组比较发布内容，跳过未变化的条目 |
 | 只改工坊描述 | [更新工坊描述](#更新工坊描述) | 读取模组 README 和公共后缀，无需编译 |
 | 发布共享源码包 | [NuGet](#nuget) | 同一批次发布相同版本的 Ovoni.Common、Ovoni.UI 和 Ovoni.Options |
+
+## 双平台发布
+
+在 Windows 上用 PowerShell 7.3 以上版本运行 [publish-all.ps1](../../scripts/publish-all.ps1). 按[本机发布](#本机发布)准备 GitHub CLI 和归档分支, 按[Steam 创意工坊](#steam-创意工坊)准备游戏目录和作者账号.
+
+```powershell
+# 可选预览, 只查询远程分支并在本机生成 ZIP、更新日志和工坊描述
+./scripts/publish-all.ps1 -MaxParallel 16
+
+# 正式更新已绑定的工坊条目, 然后替换 GitHub 的 publish Release
+./scripts/publish-all.ps1 -MaxParallel 16 -Publish
+```
+
+- 脚本直接查询 origin 的同名分支. 未推送、落后、分叉、远程没有该分支或查询失败时都会停止. 先同步并推送分支再运行, 脚本不会自动推送. 正式发布还会拒绝未提交的改动, 允许保留中断后生成的 `docs/steam-hashes.json`.
+- 默认跳过未绑定的工坊条目, GitHub 仍包含全部模组. 仅在确认要为所有未绑定模组新建公开条目时追加 `-Create`. 成功后检查并提交工坊记录.
+- `-MaxParallel` 为 1 到 64, 默认取逻辑处理器数和 4 的较小值. 并行构建和打包, 上传按平台依次执行. 两个平台共用同一份不含提交号的发布 DLL, Steam 从副本中移除 README.
+- `dist/publish-cache/` 保存最近一批构建和工坊比对结果. 源码、随包文件、脚本、游戏 DLL 或 SDK 变化时重新确定整批版本. 输入不变时沿用缓存版本, 校验各模组产物的 SHA-256, 只重编缺失或损坏的产物. ZIP 和发布说明每次重新生成. 可加 `-Rebuild` 强制重建, 或用 `-GameDir` 指定游戏目录.
+- 首次运行或比对缓存失效时, 已有工坊条目可能还要按上次版本并行编译一次, 避免版本号变化触发无效上传. Steam 失败会阻止后续 GitHub 发布. GitHub 失败不会回滚 Steam, 可保留发布记录重试. 若仅归档失败, 按[故障恢复](#故障恢复)处理.
 
 ## Steam 创意工坊
 
