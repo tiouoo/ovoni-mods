@@ -469,6 +469,12 @@ public sealed class PiProbe : KMod.UserMod2
             yield break;
         }
         var tile = Assets.GetBuildingDef(TileConfig.ID);
+        var trim = tile.DecorBlockTileInfo.decor;
+        Require(trim.Any(d => d.name == "tops_center" && d.variants != null && d.variants.Length > 0),
+            "Clean floor keeps the continuous tile surface");
+        foreach (var name in new[] { "tops", "bottoms" })
+            Require(trim.Any(d => d.name == name) && trim.Where(d => d.name == name).All(d => d.variants == null),
+                "Clean floor hides " + name);
         Require(tile.DecorBlockTileInfo.decor.Where(d => d.name.StartsWith("inside_"))
             .All(d => d.variants == null && d.sortOrder == -2), "Trim visibility and sorting");
         var plan = PlanScreen.Instance;
