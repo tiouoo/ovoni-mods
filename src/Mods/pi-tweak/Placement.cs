@@ -23,7 +23,7 @@ namespace Ovoni.Mods.PiTweak
                 string name = piece.name ?? "";
                 bool inner = name.StartsWith("inside_");
                 if ((Active.NoInner && inner) || (Active.NoOuter && name.StartsWith("outside_")) ||
-                    (Active.CleanFloor && (name == "tops_center" || name == "tops" || name == "bottoms")))
+                    (Active.CleanFloor && (name == "tops" || name == "bottoms")))
                     piece.variants = null;
                 if (Active.SortTrim)
                     piece.sortOrder = inner ? -2 : name.StartsWith("top") ? 1 : 0;
