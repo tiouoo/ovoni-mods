@@ -2,6 +2,17 @@
 
 ## 发布记录
 
+### v0.10.23.47
+
+基准提交 [552646f](https://github.com/tiouoo/ovoni-mods/commit/552646f38330d82fd5e19093eed1021a0f91dfa1)
+
+- feat(command): 添加 Steam 和 GitHub 正式发布命令 ([552646f](https://github.com/tiouoo/ovoni-mods/commit/552646f38330d82fd5e19093eed1021a0f91dfa1))
+- feat(tests): 添加 combined.ps1 测试脚本以支持 Steam 发布流程 ([c50ec0c](https://github.com/tiouoo/ovoni-mods/commit/c50ec0ccc6acf75193d9f7b694a40b67236bc604))
+- feat(publish): 添加批量发布功能和构建缓存支持 ([27c937d](https://github.com/tiouoo/ovoni-mods/commit/27c937df120688d0743fb284465008bc39392d45))
+- docs(publishing): 更新发布文档，增加双平台发布说明 ([d9358f1](https://github.com/tiouoo/ovoni-mods/commit/d9358f1575e4ae69fb23ebd6b1e4425b3c0e72a6))
+- feat(pi-tweak): 增加装饰块的可见性和排序检查 ([760a084](https://github.com/tiouoo/ovoni-mods/commit/760a084f3a70e1ce2bc0d0a3905bf2a010898ec6))
+- fix(pi-tweak): 修复层级描述，明确隐藏地砖中段的装饰 ([6649ea3](https://github.com/tiouoo/ovoni-mods/commit/6649ea3c45b6b7527da38098520e0a94518d29fb))
+
 ### v0.10.20.40
 
 基准提交 [de67f1a](https://github.com/tiouoo/ovoni-mods/commit/de67f1aedaabfc29cae0bb744673266959a9477e)
