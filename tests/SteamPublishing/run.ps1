@@ -9,6 +9,15 @@ $sample = ConvertTo-SteamDescription "1. **中文**`r`n---`r`n- English" "反馈
 if ($sample -cne "[olist]`n[*][b]中文[/b]`n[/olist]`n`n反馈`n`n[list]`n[*]English`n[/list]`n`nFeedback") {
     throw 'Expected each language to end with its own feedback section'
 }
+$body = "中文`n---`nEnglish"
+$suffix = "反馈`n---`nFeedback"
+$padding = 'x' * (7999 - [Text.Encoding]::UTF8.GetByteCount((ConvertTo-SteamDescription $body $suffix)))
+$null = ConvertTo-SteamDescription ($body + $padding) $suffix
+try { ConvertTo-SteamDescription ($body + $padding + 'x') $suffix; throw 'Expected an oversized description' }
+catch { if ($_.Exception.Message -notlike '*8000*7999*') { throw } }
+try { ConvertTo-SteamDescription ($body + [char]0) $suffix; throw 'Expected an invalid character' }
+catch { if ($_.Exception.Message -notlike '*NUL*') { throw } }
+
 foreach ($invalid in "中文", "中文`n---`n ", "中文`n---`nEnglish`n---`nExtra") {
     try { ConvertTo-SteamDescription $invalid "反馈`n---`nFeedback"; throw 'Expected invalid README' }
     catch { if ($_.Exception.Message -notlike '*---*') { throw } }
@@ -125,6 +134,18 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload, $Public) {
         'connect', 'create', 'Private Content,Description,Preview,Title',
         'connect', 'Private Content,Description,Preview,Title'
     ) -join [Environment]::NewLine)) { throw 'Private visibility not preserved' }
+    # An invalid later entry must stop the batch before Steam sees an earlier change.
+    $invalidMod = Join-Path $testRoot 'src/Mods/zz-invalid'
+    $null = New-Item -ItemType Directory -Path $invalidMod
+    Set-Content "$invalidMod/Invalid.csproj" '<Project />'
+    Set-Content "$invalidMod/mod.yaml" "title: `"Invalid`"`nstaticID: `"OvoniInvalid`""
+    Set-Content "$invalidMod/README.md" ($body + ('中' * 3000))
+    Add-Content "$source/README.md" 'Pending change'
+    Remove-Item -LiteralPath $calls
+    $before = Get-Content $state -Raw
+    try { & $publish -All -Create -Publish; throw 'Expected batch validation to fail' }
+    catch { if ($_.Exception.Message -notmatch '^\[zz-invalid\].*UTF-8') { throw } }
+    if ((Test-Path $calls) -or (Get-Content $state -Raw) -cne $before) { throw 'Invalid batch reached Steam' }
     Write-Host 'Steam publishing tests passed.'
 }
 finally {
