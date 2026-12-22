@@ -4,7 +4,7 @@
 
 ## 模组列表
 
-- [![调校台](src/Mods/pi-tweak/icon.png)](src/Mods/pi-tweak/preview.png) [殖民地调校台 (PiTweak)](src/Mods/pi-tweak/README.md)（独立调节建筑、电力、喷泉、复制人、生产、科研和打印舱规则）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/pi-tweak.zip)
+- [![调校台](src/Mods/pi-tweak/icon.png)](src/Mods/pi-tweak/preview.png) [殖民地调校台 (PiTweak)](src/Mods/pi-tweak/README.md)（按需调节界面、倍速、建筑、电力、自动化、野生种植、复制人和打印舱等规则）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/pi-tweak.zip)
 - [电线增容](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039455)（分别设置电线、线桥和接合板的额定功率）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/better-wires.zip)
 - [相机缩放](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039572)（自定义最大和最小缩放，拉到最远可看当前星球全貌）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/camera-zoom.zip)
 - [方向可调自动清扫器](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039841)（分方向调整清扫范围，可穿墙作业）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/directional-transfer-arm.zip)
