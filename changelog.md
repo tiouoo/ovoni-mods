@@ -2,6 +2,12 @@
 
 ## 发布记录
 
+### v0.10.20.30
+
+基准提交 [7bd0ea8](https://github.com/tiouoo/ovoni-mods/commit/7bd0ea8e5180462fb9b87784f15ae0eb56960b83)
+
+- feat(pi-tweak): 添加快捷键功能以增强用户体验 ([7bd0ea8](https://github.com/tiouoo/ovoni-mods/commit/7bd0ea8e5180462fb9b87784f15ae0eb56960b83))
+
 ### v0.10.19.58
 
 基准提交 [fe61af1](https://github.com/tiouoo/ovoni-mods/commit/fe61af16811ce78b4c56a3c3b673f1bf7cdf4a0a)
