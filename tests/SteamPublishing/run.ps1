@@ -4,6 +4,17 @@ param([string]$GameDir)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
+. "$root/scripts/steam-package.ps1"
+$sample = ConvertTo-SteamDescription "1. **中文**`r`n---`r`n- English" "反馈`n---`nFeedback"
+if ($sample -cne "[olist]`n[*][b]中文[/b]`n[/olist]`n`n反馈`n`n[list]`n[*]English`n[/list]`n`nFeedback") {
+    throw 'Expected each language to end with its own feedback section'
+}
+foreach ($invalid in "中文", "中文`n---`n ", "中文`n---`nEnglish`n---`nExtra") {
+    try { ConvertTo-SteamDescription $invalid "反馈`n---`nFeedback"; throw 'Expected invalid README' }
+    catch { if ($_.Exception.Message -notlike '*---*') { throw } }
+    try { ConvertTo-SteamDescription "中文`n---`nEnglish" $invalid; throw 'Expected invalid suffix' }
+    catch { if ($_.Exception.Message -notlike '*---*') { throw } }
+}
 $GameDir = & "$root/scripts/game-dir.ps1" -GameDir $GameDir
 $testRoot = [IO.Directory]::CreateTempSubdirectory('ovoni-steam-').FullName
 try {
@@ -54,9 +65,12 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload, $Public) {
     $calls = "$testRoot/calls"
     & $describe -Mod "$source/"
     $preview = Get-Content "$testRoot/dist/steam/better-wires.bbcode" -Raw
-    if ($preview -notmatch '\[olist\]' -or $preview -notmatch '\[b\]100 kW\[/b\]' -or
-        ([regex]::Matches($preview, '\[url=https://github.com/tiouoo/ovoni-mods/issues\]')).Count -ne 1 -or
-        (Test-Path $calls)) { throw 'Invalid preview' }
+    $sections = $preview -split '(?m)(?=^\[h1\])' | Where-Object { $_ }
+    if ($sections.Count -ne 2 -or (Test-Path $calls)) { throw 'Invalid preview' }
+    foreach ($section in $sections) {
+        if (([regex]::Matches($section, '\[url=https://github\.com/tiouoo/ovoni-mods/issues\]')).Count -ne 1 -or
+            ([regex]::Matches($section, 'tiouo@qq\.com')).Count -ne 1) { throw 'Missing or duplicate feedback contact' }
+    }
 
     $null = New-Item -ItemType File "$testRoot/fail"
     try { & $publish @options -Create; throw 'Expected a failed upload' }
