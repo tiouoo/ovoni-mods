@@ -52,10 +52,13 @@ Get-Content -Raw ./dist/steam/better-wires.bbcode
 
 ### 更新工坊描述
 
-[update-steam-description.ps1](../../scripts/update-steam-description.ps1) 与完整发布共用描述生成逻辑。每个模组的 `README.md` 后追加 [steam-suffix.md](../steam-suffix.md)，再将标题、粗体、链接和单层列表转为 BBCode。预览保存在 `dist/steam/<模组目录>.bbcode`。当前游戏自带的 Steamworks 库要求描述少于 8000 个 UTF-8 字节，超限时脚本停止，不会截断。
+[update-steam-description.ps1](../../scripts/update-steam-description.ps1) 与完整发布共用描述生成逻辑. 模组 `README.md` 和公共反馈文案 [steam-suffix.md](../steam-suffix.md) 均为中文在前, 英文在后, 中间用独占一行的 `---` 分隔一次. 缺少分隔线, 重复分隔或任一段为空时脚本会报错
+
+脚本在每段正文末尾加入对应语言的反馈文案, 再将标题, 粗体, 链接和单层列表转为 BBCode. 预览保存在 `dist/steam/<模组目录>.bbcode`. 合并后的描述须少于 8000 个 UTF-8 字节, 超限时脚本停止, 不会截断
 
 ```powershell
 ./scripts/update-steam-description.ps1 -Mod ./src/Mods/better-wires
+./scripts/update-steam-description.ps1 -All
 ./scripts/update-steam-description.ps1 -Mod better-wires -Publish
 
 # 修改公共后缀后，批量更新已绑定条目的描述
