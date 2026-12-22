@@ -129,7 +129,8 @@ public sealed class PiProbe : KMod.UserMod2
             $"Single list with {scroll.content.childCount} collapsed groups and {count} options");
         Require(Section("WireWatts").gameObject.activeSelf == (Enabled && !Standalone), "Initial wire visibility");
         foreach (string feature in new[] { "NoVignette", "TallJobs", "SmallJuicer", "DrywallCover" })
-            Require(Row(feature).GetComponent<CanvasGroup>().interactable != Coexist, "Workshop ownership " + feature);
+            Require((Row(feature).GetComponent<CanvasGroup>()?.interactable ?? true) != Coexist,
+                "Workshop ownership " + feature);
         var header = (RectTransform)Section("SolarSafe").Find("Header");
         var title = header.GetComponentInChildren<TextMeshProUGUI>();
         var arrow = (RectTransform)header.Find("Arrow");
@@ -311,6 +312,7 @@ public sealed class PiProbe : KMod.UserMod2
         Log("Telepad " + (pad != null) + ", live Duplicants " + Components.LiveMinionIdentities.Items.Count);
         if (File.Exists(Path.Combine(folder, "reload")))
         {
+            Require(!SaveGame.Instance.sandboxEnabled && !Game.Instance.debugWasUsed, "Cleared sandbox and debug flags on disk");
             var history = SaveGame.Instance.GetComponent("PackageHistory");
             Require(history != null && Traverse.Create(history).Field("id").GetValue<string>() == "Algae",
                 "Package history restored from save");
@@ -350,7 +352,17 @@ public sealed class PiProbe : KMod.UserMod2
             Require((config.GetYearOffDuration() == 0f && config.GetOffDuration() == 0f) == Enabled &&
                 config.GetEmitRate() > 0 && !float.IsInfinity(config.GetEmitRate()), "Vent " + id);
         }
-        if (!Enabled) yield break;
+        TimeOfDay.Instance.SetEclipse(true);
+        Require(Traverse.Create(TimeOfDay.Instance).Field("isEclipse").GetValue<bool>() != Enabled, "Eclipse event switch");
+        TimeOfDay.Instance.SetEclipse(false);
+        if (!Enabled)
+        {
+            Require(Assets.GetBuildingDef(JuicerConfig.ID).PlacementOffsets.Length == 12, "Original juicer footprint");
+            Require(!TUNING.BUILDINGS.PLANORDER.Any(p => p.buildingAndSubcategoryData != null &&
+                p.buildingAndSubcategoryData.Any(b => b.Key == "OvoniWildPlant" || b.Key.StartsWith("OvoniFrame"))),
+                "Additional buildings hidden by default");
+            yield break;
+        }
         var tile = Assets.GetBuildingDef(TileConfig.ID);
         Require(tile.DecorBlockTileInfo.decor.Where(d => d.name.StartsWith("inside_"))
             .All(d => d.variants == null && d.sortOrder == -2), "Trim visibility and sorting");
@@ -463,6 +475,42 @@ public sealed class PiProbe : KMod.UserMod2
         var world = ClusterManager.Instance.activeWorld;
         Require(world.currentSunlightIntensity == world.sunlight * 1.25f, "Fixed daylight");
         Require(Traverse.Create(Game.Instance.liquidConduitFlow).Field("MaxMass").GetValue<float>() == 10000, "Pipe capacity");
+        var gasSensor = Build(LogicPressureSensorGasConfig.ID);
+        var timer = Build(LogicTimerSensorConfig.ID);
+        var loader = Build(SolidConduitInboxConfig.ID);
+        yield return new WaitForSecondsRealtime(0.3f);
+        SelectTool.Instance.Select(gasSensor.GetComponent<KSelectable>());
+        yield return new WaitForSecondsRealtime(0.3f);
+        var threshold = Object.FindFirstObjectByType<ThresholdSwitchSideScreen>();
+        Require(threshold != null && Traverse.Create(threshold).Field("numberInput").GetValue<KNumberInputField>()
+            .maxValue == 999999, "Expanded threshold input");
+        Traverse.Create(threshold).Method("ReceiveValueFromInput", 345000f).GetValue();
+        var pressure = gasSensor.GetComponent<LogicPressureSensor>();
+        Require(Mathf.Approximately(pressure.Threshold, 345f) && pressure.RangeMax == 20f,
+            "Mass conversion and original slider range");
+        SelectTool.Instance.Select(timer.GetComponent<KSelectable>());
+        yield return new WaitForSecondsRealtime(0.3f);
+        var timing = Object.FindFirstObjectByType<TimerSideScreen>();
+        Require(timing != null && Traverse.Create(timing).Field("maxCycles").GetValue<float>() == 100,
+            "100 cycle timer");
+        SelectTool.Instance.Select(null);
+        var loaderOp = loader.GetComponent<Operational>();
+        var storage = Traverse.Create(loader.GetComponent<SolidConduitInbox>()).Field("filteredStorage").GetValue<FilteredStorage>();
+        loaderOp.SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        Require(!Traverse.Create(storage).Method("IsFunctional").GetValue<bool>(), "Red disables loader input");
+        loaderOp.SetFlag(LogicOperationalController.LogicOperationalFlag, true);
+        Require(Traverse.Create(storage).Method("IsFunctional").GetValue<bool>(), "Green restores loader input");
+        Change("WideSensors", false);
+        Change("LongTimers", false);
+        Change("LargeDrainer", false);
+        Require((bool)save.Invoke(null, new[] { draft }) && drainer.GetComponent<Storage>().capacityKg == 200,
+            "Live capacity reset");
+        timing.SetTarget(timer);
+        threshold.SetTarget(gasSensor);
+        Require(Traverse.Create(timing).Field("maxCycles").GetValue<float>() == 10 &&
+            Traverse.Create(threshold).Field("numberInput").GetValue<KNumberInputField>().maxValue == 20000,
+            "Restored timer and pressure limits");
+        Require((bool)save.Invoke(null, new[] { savedOptions }), "Restore test options");
         var terrain = Assets.GetBuildingDef("OvoniNaturalTile");
         var wild = Assets.GetBuildingDef("OvoniWildPlant");
         Tag mealwood = BasicSingleHarvestPlantConfig.SEED_ID;
@@ -555,7 +603,14 @@ public sealed class PiProbe : KMod.UserMod2
         var printed = card.Info;
         Traverse.Create(screen).Method("OnProceed").GetValue();
         yield return new WaitForSecondsRealtime(0.5f);
+        Change("CleanSave", true);
+        Require((bool)save.Invoke(null, new[] { draft }), "Enable clean save");
+        bool priorSandbox = SaveGame.Instance.sandboxEnabled, priorDebug = Game.Instance.debugWasUsed;
+        SaveGame.Instance.sandboxEnabled = Game.Instance.debugWasUsed = true;
         SaveLoader.Instance.Save(Path.Combine(folder, "printed.sav"), false, false);
+        Require(SaveGame.Instance.sandboxEnabled && Game.Instance.debugWasUsed, "Running sandbox and debug state preserved");
+        SaveGame.Instance.sandboxEnabled = priorSandbox;
+        Game.Instance.debugWasUsed = priorDebug;
         yield return new WaitForSecondsRealtime(1f);
         ImmigrantScreen.InitializeImmigrantScreen(pad);
         yield return new WaitForSecondsRealtime(0.5f);
