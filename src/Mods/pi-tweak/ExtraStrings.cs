@@ -72,6 +72,21 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.NoOuter), "Hide outside corners", "隐藏外角装饰");
             Add(nameof(PiOptions.SortTrim), "Draw inside corners below floor trim", "内角装饰显示在顶部装饰下方");
 
+            builder.Section(L("Construction menu", "建造菜单"));
+            Add(nameof(PiOptions.TallMenu), "Show more building rows", "增加建造菜单行数");
+            Add(nameof(PiOptions.BuildRows), "Maximum rows", "建造菜单最大行数",
+                L("Limited by screen height. Subcategory mode uses twice as many rows", "受屏幕高度限制, 子分类布局的行数为此值的两倍"),
+                o => o.TallMenu && !PiOptions.Managed(nameof(PiOptions.TallMenu)));
+            Add(nameof(PiOptions.SplitPanel), "Split overflowing building details into two columns", "建筑详情超出屏幕时分成两栏");
+            builder.Section(L("Duplicant screens", "复制人面板"));
+            Add(nameof(PiOptions.TallVitals), "Expand vitals", "扩大生命体征面板");
+            Add(nameof(PiOptions.TallFood), "Expand consumables", "扩大消耗品面板");
+            Add(nameof(PiOptions.TallSchedule), "Expand schedules", "扩大日程面板");
+            Add(nameof(PiOptions.TallJobs), "Expand priorities", "扩大优先级面板");
+            Add(nameof(PiOptions.TableHeight), "Panel height (%)", "面板高度 (%)",
+                L("Percentage of available screen height", "占可用屏幕高度的百分比, 重新打开面板生效"),
+                o => !PiOptions.Managed(nameof(PiOptions.TallJobs)) && (o.TallJobs || o.TallFood || o.TallSchedule || o.TallVitals));
+
             builder.Section(L("Game speed", "游戏速度"));
             Add(nameof(PiOptions.CustomSpeed), "Customize the three speeds", "自定义三档游戏速度",
                 L("Very high speeds may disrupt simulation", "过高的速度可能导致模拟异常, 建议不超过 15 倍"));

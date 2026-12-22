@@ -342,15 +342,48 @@ public sealed class PiProbe : KMod.UserMod2
         }
         if (!Enabled) yield break;
         var tile = Assets.GetBuildingDef(TileConfig.ID);
-        foreach (var d in tile.DecorBlockTileInfo.decor)
-            Log($"Decor {d.name}: {d.requiredConnections}, {d.forbiddenConnections}, {d.sortOrder}");
-        var info = Object.FindFirstObjectByType<ProductInfoScreen>(FindObjectsInactive.Include);
-        if (info != null)
-            foreach (var rect in info.GetComponentsInChildren<RectTransform>(true))
-                if (rect.parent == info.transform || rect.parent == info.BGPanel ||
-                    rect == info.ProductDescriptionPane.transform || rect == info.ProductEffectsPane.transform ||
-                    rect == info.materialSelectionPanel?.transform)
-                    Log($"Product {rect.name} parent {rect.parent.name} size {rect.rect}");
+        Require(tile.DecorBlockTileInfo.decor.Where(d => d.name.StartsWith("inside_"))
+            .All(d => d.variants == null && d.sortOrder == -2), "Trim visibility and sorting");
+        var plan = PlanScreen.Instance;
+        plan.OpenCategoryByName("Food");
+        yield return null;
+        var grill = Assets.GetBuildingDef(CookingStationConfig.ID);
+        plan.OnSelectBuilding(plan.activeCategoryBuildingToggles[grill].gameObject, grill);
+        var info = plan.ProductInfoScreen;
+        info.ToggleExpandedInfo(true);
+        yield return new WaitForSecondsRealtime(0.4f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "build.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        var details = info.BGPanel.Find("PiDetails");
+        if (details != null)
+            Require(info.ProductDescriptionPane.transform.IsChildOf(details) &&
+                info.ProductEffectsPane.transform.IsChildOf(details), "Split building details");
+        info.ToggleExpandedInfo(false);
+        Require(details == null || !info.ProductDescriptionPane.transform.IsChildOf(details),
+            "Restored building details");
+        plan.CloseCategoryPanel(false);
+        foreach (string name in new[] { "jobsInfo", "consumablesInfo", "vitalsInfo", "scheduleInfo" })
+        {
+            var menu = ManagementMenu.Instance;
+            menu.OnButtonClick(Traverse.Create(menu).Field(name).GetValue<ManagementMenu.ManagementMenuToggleInfo>());
+            yield return new WaitForSecondsRealtime(0.5f);
+            var table = name == "jobsInfo" ? (TableScreen)Object.FindFirstObjectByType<JobsTableScreen>() :
+                name == "vitalsInfo" ? (TableScreen)Object.FindFirstObjectByType<VitalsTableScreen>() :
+                Object.FindFirstObjectByType<ConsumablesTableScreen>();
+            if (name != "scheduleInfo")
+            {
+                Require(table != null && ((RectTransform)table.transform).rect.height >= 0.7f *
+                    Screen.height / table.GetComponentInParent<Canvas>().rootCanvas.scaleFactor &&
+                    LayoutUtility.GetFlexibleHeight((RectTransform)table.header_content_transform) == 0,
+                    "Expanded list with compact header " + name);
+            }
+            else Require(Object.FindFirstObjectByType<ScheduleScreen>().GetComponent<LayoutElement>()
+                .preferredHeight > 604, "Expanded schedule");
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
+            yield return new WaitForSecondsRealtime(0.3f);
+            menu.CloseAll();
+            yield return null;
+        }
         foreach (string kind in new[] { "Wire", "Conductive", "Liquid", "Gas" })
             foreach (int span in new[] { 2, 3 })
             {

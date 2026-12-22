@@ -54,6 +54,8 @@ try {
             'LoaderGate','LoaderFlush','WideSensors','LongTimers','MoreCritters','DigWalls','DigNeutronium','DigFallen') {
             $settings[$name] = $true
         }
+        foreach ($name in 'TallMenu','SplitPanel','TallVitals','TallFood','TallSchedule','TallJobs',
+            'CleanFloor','NoInner','NoOuter','SortTrim') { $settings[$name] = $true }
         $settings.Sun = 125
         $settings.Move = 100
         $settings.Work = 100
@@ -81,7 +83,10 @@ try {
     if ($Workshop -and !(Select-String -Path "$run/Player.log" -Pattern 'Loading MOD dll: SelectLastCarePackage.dll' -Quiet)) {
         throw 'Workshop printing mod was not loaded.'
     }
-    if (Select-String -Path "$run/Player.log" -Pattern '\[ERROR\]|Exception:' -Quiet) {
+    $errors = Select-String -Path "$run/Player.log" -Pattern '\[ERROR\]|Exception:' |
+        Where-Object { $_.Line -notmatch '^\[engine\] update check: no answer \(HttpRequestException: .*403 \(rate limit exceeded\)\.\)$' }
+    if ($errors) {
+        $errors | Write-Host
         throw "Game logged errors. Check $run/Player.log"
     }
     if ((Get-Content "$run/result.log" -Tail 1) -ne 'PASS') { throw 'Game test failed.' }

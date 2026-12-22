@@ -48,6 +48,16 @@ namespace Ovoni.Mods.PiTweak
         public bool NoOuter { get; set; }
         public bool SortTrim { get; set; }
 
+        public bool TallMenu { get; set; }
+        public bool SplitPanel { get; set; }
+        public bool TallVitals { get; set; }
+        public bool TallFood { get; set; }
+        public bool TallSchedule { get; set; }
+        public bool TallJobs { get; set; }
+        private int buildRows = 8, tableHeight = 85;
+        [Option(4, 20)] public int BuildRows { get => buildRows; set => buildRows = Clamp(value, 4, 20); }
+        [Option(40, 95)] public int TableHeight { get => tableHeight; set => tableHeight = Clamp(value, 40, 95); }
+
         // A matching active Workshop mod owns its feature. Keep the user's saved value intact.
         private static readonly Dictionary<string, string> Sources = new()
         {
@@ -80,6 +90,12 @@ namespace Ovoni.Mods.PiTweak
             [nameof(NoInner)] = "1937854017",
             [nameof(NoOuter)] = "1937854017",
             [nameof(SortTrim)] = "1937854017",
+            [nameof(TallMenu)] = "1703611962",
+            [nameof(SplitPanel)] = "3847957399",
+            [nameof(TallVitals)] = "3406758275",
+            [nameof(TallFood)] = "3406758275",
+            [nameof(TallSchedule)] = "3406758275",
+            [nameof(TallJobs)] = "3406758275",
             [nameof(CustomSpeed)] = "2002421412"
         };
 
@@ -107,6 +123,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(AutoGene), nameof(AutoWarp), nameof(MiniPod), nameof(LargeDrainer), nameof(SandboxToggle), nameof(CleanSave),
             nameof(WideSensors), nameof(LongTimers), nameof(MoreCritters), nameof(LoaderGate), nameof(LoaderFlush),
             nameof(DigWalls), nameof(DigNeutronium), nameof(DigFallen),
+            nameof(TallMenu), nameof(SplitPanel), nameof(TallVitals), nameof(TallFood), nameof(TallSchedule), nameof(TallJobs), nameof(BuildRows), nameof(TableHeight),
             nameof(TubeTurns),
             nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(FixedSun), nameof(Sun)
         };
