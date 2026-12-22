@@ -1,87 +1,79 @@
-﻿# Ovoni 殖民地调校台 (PiTweak)
+﻿# 殖民地调校台
 
-想让一座火山持续喷发、在指定位置种野生植物，或随时切换屏幕暗角和游戏速度？调校台把 130 个开关和数值设置放在同一页，分成 40 个可折叠的小组。所有开关默认关闭，倍率默认不加成。
+**让火山持续喷发, 在指定位置种植野生植物, 为每种线路设定功率**. 40 组共 130 项设置, 默认关闭
 
-## 开始使用
+在 "暂停 > Ovoni 选项" 中设置, 保存后对所有存档生效. **星号项需重启**, 部分功能需 DLC
 
-1. 在游戏主菜单打开「模组」，启用「Ovoni 殖民地调校台 (PiTweak)」并重启。
-2. 点模组旁的「选项」，或在存档中打开「暂停 → Ovoni 选项」，在右上角切换到调校台。
-3. 用鼠标滚轮或右侧滚动条浏览。点击标题或箭头展开、收起一组，可以同时展开多组。悬停查看说明，拖动滑块或直接输入数值。收起分组会保留本次修改。
-4. 设置影响所有存档。**带星号的项目保存后需要重启游戏**，其余项目保存后生效。面板和侧栏重新打开时刷新，事件规则从下次触发开始适用。点「恢复默认值」后仍需保存。「取消」或 Esc 放弃本次修改。
+## 界面与操作
 
-**先备份常用存档。** 关闭规则不会撤销已经完成的建造、研究、技能学习或打印。相变和容量选项会影响整座基地，建议先在存档副本试用。
+- **速度与视野** 三档各设 1-30 倍. 可隐藏暗角, 保留警报颜色
+- **菜单与面板** 建造菜单 4-20 行, 过长的建筑详情分两栏. 生命体征, 消耗品, 日程和优先级面板可分别扩展, 高度占 40%-95%
+- **显示层级** 分别隐藏地砖中段, 内角和外角装饰, 或将内角置于顶部装饰下方. 干板和变温板可遮挡管线与轨道
+- **沙盒** 允许关闭沙盒, 保存时可清除沙盒和调试标记, 含自动存档
 
-**开关变灰时请先看悬停提示。** 如果对应的原工坊模组已启用，调校台让它接管，保留自己的设置。要在调校台里控制该项，请先停用对应的工坊模组并重启。原模组的跨越架、未完成蓝图和配置不会自动转换，切换前请先处理这些建筑。
+## 地形与建造
 
-## 显示与游戏速度
+- **挖掘** 隔砖挖自然背景墙, 开采中子质, 自动标记挖掘已探索区新落下的沙和雪
+- **野生种植** 在 "农业" 中建造自然砖和背景墙 (1-2,000 kg/格), 成品质量可翻倍. 指定播种位置和种子变异, 硬度上限 0-255, 建造和播种工时各 1-60 秒
+- **布局** 免费即时建造, 即时拆除, 榨汁机缩至 3x3 格. 运输管可穿砖, 与背景墙重叠, 急弯或紧邻桥接
+- **防护** 建筑可防过热, 低温, 腐蚀, 陨石, 其他环境损伤及淹没. 太阳能板可免全部耐久损伤, 单独防过热或陨石, 底座可透光
+- **设施** 神经振荡后自动释放复制人, 传送器就绪后自动传送. 迷你打印舱可拆, 液桶抽出器扩至 1,600 kg, 壁虎在痛苦状态下仍能生长鳞片
 
-- 「屏幕边缘」可随时去掉和恢复黑色暗角，红色、黄色警报仍然显示。打开「游戏速度」里的自定义开关，三档可分别设为 1 至 30 倍，初始值为 1、2、3。高倍速可能影响模拟，建议先试 15 倍以下。
-- 「建造菜单」可把最大行数设为 4 至 20 行，默认 8 行，子分类模式为两倍，受屏幕高度限制。另一个开关允许过高的建筑详情分成两栏，左边选材料，右边查看说明和效果，长列表可滚动。
-- 生命体征、消耗品、日程和优先级面板分别开关，目标高度为可用空间的 40% 至 95%，默认 85%，保留游戏原有最小高度。
-- 「地砖装饰」可分别隐藏地板中段、内角和外角装饰，或将内角移到顶部装饰下层。干板和变温板遮挡管线的开关位于「显示层级」。
+## 物流与电力
 
-## 挖掘与野生种植
+- **管线与轨道** 液管, 气管, 电线和导线可跨 2 或 3 格. 液管和气管可免相变损伤, 轨道可免温度损伤. 管道每格和轨道每包可达 10 吨
+- **储存** 食物保鲜. 储物箱, 储液库和储气库可分别扩至 1,000 吨. 装载器收到红信号时, 停收和继续出货可分别设置
+- **自动化** 非温度传感器输入值及小动物和鱼类放置上限可达 999,999, 计时传感器最长 100 周期
+- **线路** 解除过载限制, 或分别设定电线, 导线, 绝缘导线, 高负荷电线, 高负荷导线及配套的 3 种线桥和 2 种接合板功率 (500-1,000,000 W)
+- **供电** 电池扩至 100 MJ, 取消自然损耗. 建筑可零耗电, 常规燃料发电机可免燃料和原料
 
-- 挖掘工具选择自然背景墙筛选，可隔着前景砖挖墙。自动挖掘只标记已探索区域内新落下的沙和雪。**挖掘中子质可能打开世界边界**，请谨慎使用。
-- 启用后在「农业」菜单选「自然砖」或「自然背景墙」。背景墙需要水世界扩展包。每格默认消耗 100 千克材料，范围 1 至 2,000 千克，建造需 3 秒。自然地形按原版挖掘规则回收材料。选择质量翻倍后，挖掘可收回全部用料，熔化则产生双倍质量。
-- 在「农业 → 野生播种」选种子，放在天然地面上方、天花板下方或适用的背景墙处。默认每次消耗一粒种子，工时 5 秒。两种工时均可设为 1 至 60 秒。允许的地形硬度默认为 149，可设为 0 至 255，255 表示不限硬度。
-- 「眼冒金星！」可点击品种按钮，在任意、原始和已鉴定变异之间切换，送达前也可选中工地修改。种植会保留种子变异。空间或地形不合适会退种，温度等生长条件仍需自行满足。埋入地面的种植容器沿用驯化规则。
-- 停用调校台前请先完成或取消工地，并拆除调校台的跨越架。完工的自然地形和野生植物由游戏保管。
+## 环境与生产
 
-## 设施与自动化
+- **喷发** 蒸汽间歇泉, 液体喷泉, 其他气泉和火山均可分别取消休眠或持续喷发, 仍受超压限制
+- **环境** 分别禁止液体冻结, 挥发, 沸腾及气体凝华, 液化. 防止陨石破坏地形, 关闭流星雨, 忽略脚本触发的日食, 固定日光为当地正午的 0%-500%
+- **需求与健康** 取消饥饿, 耗氧, 仿生电量消耗, 睡眠需求和压力积累. 分别防止感染, 窒息, 烫伤, 冻伤和其他环境伤害
+- **能力与配方** 技能点不限. 可训练属性, 工作效率, 移速和配方产量各提升 0%-1,000%. 保留首批原料, 免燃料, 工时缩短 0%-99% 或瞬间完成
+- **科研与打印** 即时完成目标及前置研究, 研究站免耗材或自动工作. 保留上次补给包, 搜索并自选补给 (含未解锁项), 复制人和补给包可单独或全部重抽
 
-- 神经振荡器完成后自动放人、传送器就绪后自动传送、允许拆除迷你打印舱各自独立。后两项需要「眼冒金星！」。迷你打印舱重建后需重新激活。液桶抽出器可从 200 千克扩至 1,600 千克。
-- 毛鳞壁虎和滑鳞壁虎在痛苦状态下可继续生长鳞片，仍受代谢和繁殖惩罚。
-- 传感器数值输入上限可提高到 999999，滑块保留原范围，温度传感器除外。计时传感器最长可达 100 周期。小动物和鱼类放置上限可提高至 999999。
-- 运输装载器收到红信号时，可分别选择停止接收物品、继续将已有库存送上轨道。送出仍需供电和畅通的轨道。
-- 「沙盒模式」可允许在游戏选项中关闭沙盒。另一个开关会在保存时清除沙盒和调试标记，包括自动存档，重读后生效。此功能不会直接解锁成就。
+**请先备份**. 挖掘中子质可能破坏世界边界, 禁用相变会影响冷却. 停用前完成或取消施工, 拆除跨越架, 将物资和电量降至原版容量以内
 
-## 建筑与运输
+---
 
-- 「太阳能板」可单独选择全部耐久保护、免过热、免陨石或底座透光。底座仍能承重。
-- 全局保护分为过热、低温、腐蚀、陨石、其他环境伤害和防淹没。低温保护包括管内冻结，高温保护包括管内沸腾。其他环境保护覆盖液压等耐久损伤，保留过载、错误输入和复制人破坏。水下小动物公寓保留原规则。
-- 即时建造沿用游戏建造工具，放置时不消耗建材。即时拆除作用于手动下达的拆除命令。两项可分开使用。
-- 「建筑占地与放置」可将榨汁机缩至 3 × 3 格、允许运输管穿砖和与背景墙重叠、允许运输管急弯及紧邻桥接。改变占地前请检查现有建筑。
-- 「跨越架」可分别启用液管、气管、电线和导线的加长桥，每种都提供跨越中间 2 格或 3 格的版本。位于原管桥或线桥旁，无需科研。关闭开关后已建的跨越架仍保留。
-- 「液管与气管」和「运输轨道」可单独保护液管、气管和轨道。耐久保护不会阻止材料熔化或内容物相变。「食物与储存」中开启保鲜后，可食用食物停止腐烂，已有新鲜度保持不变。
+# Customize Your Colony
 
-大容量使用有限上限，以免无穷大干扰游戏计算。上限与实际吞吐量不同，泵、端口和下游设施仍有自己的速率和容量。
+**Keep volcanoes erupting, plant wild crops and set wire ratings**. Choose from 130 settings in 40 groups. All tweaks are off by default
 
-| 选项 | 启用后的上限 |
-| --- | --- |
-| 液管和气管 | 每格 10,000 kg |
-| 运输轨道 | 装载器每包 10,000 kg |
-| 普通和智能储物箱 | 1,000,000 kg，保留手动设置的限额 |
-| 储液库、储气库 | 各 1,000,000 kg，分别开关 |
-| 电池 | 100 MJ，不含变压器 |
+Open Pause > Ovoni Options. Save to apply across all colonies. **Starred settings require a restart**. Some features require DLC
 
-大量散装物品可能拖慢模拟，大包裹可能堵塞接收端。**停用前先排空超量管道和容器，降低电池存量。** 恢复原上限后，读档时可能损失超额物质或电量。依赖储量比例的自动化也要重新检查。
+## Interface and controls
 
-## 电力与线路
+- **Speed and view** Set three speeds independently (1-30x). Hide the vignette but retain alert colors
+- **Panels** Use 4-20 build rows and two columns for long details. Expand Vitals, Consumables, Schedule and Priorities separately to 40%-95% height
+- **Layers** Hide middle, inner or outer trim, or lower inner corners behind top trim. Drywall and Tempshift Plates can cover utilities and rails
+- **Sandbox** Turn sandbox off or clear sandbox and debug flags on save, including autosaves
 
-- 默认使用游戏额定功率。展开「线路负载」，开启「自定义导线和线桥功率」，下方就会出现「线路功率」。展开后可分别设置五类导线及其线桥或接合板。每项初始值 100,000 W，范围 500 至 1,000,000 W。混接线路取最低额定功率。
-- 「线路不限功率」优先级最高，阻止电力过载并锁定自定义开关。开启不限功率或关闭自定义功率时，整组「线路功率」隐藏，十项数值保留。逻辑线不受影响。
-- 可独立开启电池大容量、无自然损耗、用电建筑耗电为零和常规燃料发电机免原料。用电设备仍需接通电路。太阳能、蒸汽涡轮机、人力发电和火箭模块各自保留原有条件。
+## Terrain and construction
 
-**与电线增容同时使用时，请更新两款模组。** 启用调校台后，Ovoni 电线增容会显示禁用提示，原配置保留，调校台使用自己的配置。若要保留原来线路的承载能力，请在读档前设置好调校台功率。停用调校台并重启后，电线增容恢复自己的设置。避免另开其他改写线路功率的模组。
+- **Digging** Mine neutronium, dig back walls through tiles and auto-mark fallen sand and snow in explored areas
+- **Farming** Build natural tiles and back walls (1-2,000 kg/cell), optionally doubling mass. Choose wild planting sites, seed variants and hardness limit (0-255). Set build and planting times (1-60 s each)
+- **Layout** Build instantly for free, deconstruct instantly, shrink the Juicer to 3x3. Run transit tubes through tiles or over drywall. Allow tight bends and adjacent crossings
+- **Protection** Block heat, cold, corrosion, meteors, other environmental damage or flooding. Solar panels can resist all damage, heat or meteors and let light through their bases
+- **Facilities** Automate Neural Vacillator release and teleportation. Enable removable Mini-Pods, 1,600 kg Bottle Drainers and scale growth for miserable Dreckos
 
-## 喷泉与环境
+## Logistics and power
 
-- 蒸汽间歇泉、液体喷泉、其他气泉、火山各有「不休眠」和「持续喷发」两个开关。前者取消年度休眠，后者取消活跃期内的间隔并保留原喷发流量。超压仍会阻止排放。
-- 冻结、自然挥发、沸腾、气体直接凝华为固体和气体液化分别控制。自然挥发包括污染水放出污染氧。蒸汽凝结为水归入液化。改变相变可能使蒸汽发电、冷却和提纯设施停摆。
-- 「陨石不破坏地形」保护自然地块，建筑保护在「建筑」组。可单独关闭流星雨轰炸。「忽略脚本触发的日食遮光」仅影响游戏内置的日食事件，当前版本未发现常规地图配置日食季节。固定日光以各星球正午为 100%，可设 0% 至 500%，夜间也生效，仍有遮挡。
+- **Transport** Bridge liquid pipes, gas pipes, wires and conductive wires over 2 or 3 cells. Prevent phase-change damage to either pipe type and temperature damage to rails. Allow 10 t per pipe cell or rail packet
+- **Storage** Stop spoilage. Expand bins, liquid and gas reservoirs to 1,000 t each. Separate red signal controls let loaders block intake and ship remaining stock
+- **Automation** Raise sensor inputs (except temperature) and critter and fish limits to 999,999. Extend timers to 100 cycles
+- **Wiring** Remove limits or set 500-1,000,000 W each for standard, conductive, insulated conductive and both Heavi-Watt wires, three bridges and two joint plates
+- **Power** Enable 100 MJ batteries, zero runoff, zero building power draw and standard fuel generators that consume no fuel or materials
 
-## 复制人与生产
+## Environment and production
 
-- 「复制人需求」和「复制人健康」分别控制饥饿、耗氧、仿生电量、睡眠、压力、感染、窒息、烫伤、冻伤和其他生命值伤害。停止耗氧也会停止呼出二氧化碳，在真空中请另开防窒息。仿生电量只适用于仿生增幅包，已停机的复制人仍需先恢复运行。
-- 「复制人能力」可提高可训练属性、工作效率和移动速度。「生产速度与产量」可提高配方产出。各项增幅为 0% 至 1,000%，填 100 表示增加一倍。属性按现有值计算。技能点不限时可用点数至少为 999，仍需满足前置技能。
-- 配方生产时间可缩短 0% 至 99%。「配方瞬间完成」优先，开始工作后首个工作更新完成，仍需满足工人、技能和设备条件。
-- 配方免原料消耗会保留首批送达的材料。免燃料适用于燃气灶及配方中的煤、木材、天然气和石油。配方加成针对常规配方生产设备，脱水封装、特殊返还物、辐射粒子和连续转化设备不按普通成品倍增。
+- **Eruptions** Toggle dormancy and continuous flow per type (steam vents, liquid geysers, other vents, volcanoes). Pressure limits remain
+- **Environment** Block freezing, off-gassing, boiling, deposition or liquefaction. Protect terrain from meteors, stop showers, ignore scripted eclipses or fix light at 0%-500% of local noon
+- **Duplicants** Disable hunger, oxygen use, bionic drain, sleep needs and stress gain. Prevent infection, suffocation, scalding, cold injury and other environmental harm
+- **Skills and recipes** Unlock unlimited skill points. Raise trainable attributes, work speed, movement and yield by 0%-1,000% each. Reuse ingredients, skip fuel, cut time by 0%-99% or finish instantly
+- **Research and printing** Finish techs and prerequisites instantly, automate labs or waive materials. Keep the last package, search and pick even locked packages, or reroll one Duplicant, one package or all offers
 
-## 科研与打印
-
-- 即时科研完成选中的科技和所需的前置研究。免耗材和自动工作也可分别启用，适用于常规研究站及辐射粒子研究站，仍需设备可运行。辐射粒子研究仅在启用相应 DLC 时可用。
-- 打印舱可保留上次打印的补给包。记录随存档保存，下次生成候选时仍满足解锁条件才会出现。旧存档首次使用没有记录。
-- 「挑选补给」打开完整补给列表，支持按名称或英文标识搜索、右键清空和翻页。选择后替换该卡片，仍需选中并点击「打印」。手动选择允许使用尚未解锁的补给。
-- 可单独启用每张卡的重抽，或将「全部拒绝」改成「全部重抽」。需要在世界设置中允许补给包，才会有补给卡。
-- 启用工坊「最后的补给包-Fix」时，该模组接管打印舱，调校台的对应选项会变灰。若要使用调校台自带的打印功能，请停用该工坊模组并重启。检测到其他已知刷新模组时，调校台会让出重抽功能。
+**Back up first**. Mining neutronium risks breaching world edges. Blocking phase changes affects cooling. Before disabling, clear worksites, remove long bridges and drain excess stock and power

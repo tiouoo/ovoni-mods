@@ -1,17 +1,17 @@
-﻿# Ovoni 方向可调自动清扫器 (Directional Transfer Arm)
+﻿# 方向可调自动清扫器
 
-让自动清扫器够到走廊尽头的储物箱，同时避开隔壁生产线。每台清扫器都能单独设置上下左右的工作距离，也可以隔墙搬运。
+**将清扫范围延伸至走廊尽头, 同时避开相邻生产线**. 每台清扫器都能独立划定工作范围
 
-## 划定工作范围
+- 在侧栏分别调整上下左右的距离, 实时预览范围. 每个方向默认 7 格, 可调 0-128 格, 设为 0 即停止向该方向延伸
+- 勾选 "允许范围穿过墙壁" 即可隔墙取放物品, 默认关闭
+- 方向始终以地图为准. 设置随存档保存, 也可复制给朝向不同的清扫器
 
-1. 选中自动清扫器，在侧栏打开「自动清扫器范围设置」。
-2. 调整四个方向的滑块。每个方向默认 **7 格**，可设为 **0 至 128 格**。设为 0 时，范围不向该方向延伸。
-3. 需要隔墙取放物品时，勾选「允许范围穿过墙壁」。默认关闭，墙壁和其他固体格会挡住工作范围。
+---
 
-修改时可以直接查看范围预览。清扫器通电运行后，会在下一次扫描时按新范围工作。
+# Directional Transfer Arm
 
-## 旋转和复制
+**Reach the storage bin at the end of a corridor while leaving the next production line untouched**. Each Auto-Sweeper has its own work area
 
-方向始终以地图为准。例如，把「向右范围」设为 3 格，再按 O 旋转清扫器，工作范围仍从中心格向地图右侧延伸 3 格。
-
-设置随存档保存。使用「复制设置」可以把同一套范围应用到其他朝向的清扫器。请避免同时启用其他修改自动清扫器扫描范围的模组。
+- Preview the range as you adjust each side in the panel. Each direction defaults to 7 tiles and supports 0 to 128 tiles. Set a side to 0 to stop at the center tile
+- Enable "Reach through walls" to pick up and deliver items through solid tiles. This option starts disabled
+- Directions stay fixed on the map. Settings persist in your save and can be copied between sweepers facing different ways

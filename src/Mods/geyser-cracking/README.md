@@ -1,31 +1,21 @@
-﻿# Ovoni 喷泉压裂增强版 (Geyser Cracking)
+﻿# 喷泉压裂增强版
 
-用硫磺和研究员的工时提高喷泉产量。可以只增产一轮，也可以让复制人连续工作，直到达到你设定的上限。
+**使用硫磺压裂喷泉, 默认可将产量提升至同类喷泉天然上限的 4 倍**. 喷发周期, 休眠和超压条件保持不变
 
-## 开始压裂
+- 研究喷泉后, 由掌握 "实地研究" 的复制人执行 "单次压裂", 或选择 "一键加满至 400%" 连续压裂
+- 默认每轮消耗 100 kg 硫磺, 产量随机增加 15-30 个百分点. 单次任务可转为连续, 进度随存档保存. 取消时退回未用硫磺, 已完成的增幅保留
+- 在 "暂停 > Ovoni 选项" 中调整产量上限 (100%-1000%), 每轮用量 (1-10,000 kg) 和增幅范围 (0-100 个百分点)
 
-1. 先完成对喷泉的研究，准备硫磺，并确保有掌握「实地研究」技能的复制人。
-2. 选中喷泉，点击「单次压裂」或「一键加满至 400%」。后者会自动接着安排下一轮，每轮都要运料并完成研究工作。
-3. 默认每轮消耗 **100 kg 硫磺**，产量随机增加 **15 至 30 个百分点**。缺少硫磺或研究员时，任务会等待。
+**调低上限会立即削减超出部分的产量**, 重新调高后需手动启动已停止的任务
 
-进行中的单次任务可以转为连续压裂。点击「取消连续压裂」会停止当前工作，退回尚未消耗的硫磺，保留已经完成的增幅。连续压裂进度随存档保存。
+---
 
-## 400% 能产出多少？
+# Geyser Cracking
 
-**100% 以同类喷泉的天然最高每周期产量为准。** 假设同类喷泉天然最高每周期产出 500 kg，400% 就是每周期 2000 kg。喷发时长、活跃期、休眠期和超压条件保持不变。
+**Use sulfur to boost geyser output**. The default cap is four times the natural maximum for that geyser type. Eruption timing, dormancy and overpressure remain unchanged
 
-最后一轮仍消耗整份硫磺和工时，超出上限的增幅不计。
+- Analyze a geyser and assign a Duplicant with Field Research. Choose "Crack Once" or "Crack to 400%" for repeated work
+- Each round costs 100 kg of sulfur and adds 15-30 percentage points by default. Switch to repeat mode during a job or resume from a save. Cancel to recover unused sulfur and keep completed gains
+- In Pause > Ovoni Options, set the output cap (100%-1,000%), sulfur cost (1-10,000 kg) and gain range (0-100 percentage points)
 
-## 修改上限和消耗
-
-打开「暂停 → Ovoni 选项」，在右上角选择「喷泉压裂增强版」，也可以从主菜单进入「模组 → Ovoni 喷泉压裂增强版 → 选项」。保存后立即生效，切换模组前请先保存修改。
-
-- 「压裂上限」可设为 100% 至 1000%，输入 400 就是 400%。**调低上限会立即降低超出上限的喷泉产量，并停止已达上限的任务。** 调高上限后，需手动重新启动已停止的任务。
-- 「单次硫磺用量」可设为 1 至 10000 kg。已送达的硫磺仍计入用量。如果调高用量后硫磺不足，当前研究会中断，补齐后重新开始。
-- 最小和最大增幅各可设为 0 至 100，两者都为 0 时停止压裂并退回未消耗的硫磺。
-
-## 从其他版本切换
-
-先备份存档，停用 Geyser Cracking（1730968929）和 Song of the Moo Update 版（2874440740），再启用本模组并重启。检测到其中任一版本已启用时，本模组会关闭压裂功能。
-
-旧版选项需要重新设置。旧任务默认只执行一次，建议先在存档副本中核对产量和运料状态。
+**Lowering the cap immediately reduces output above it**. If you raise it again, restart any stopped jobs manually

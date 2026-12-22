@@ -1,23 +1,19 @@
-﻿# Ovoni 电线增容 (Better Wires)
+﻿# 电线增容
 
-一条主干线要带动整排机器，却总在经过线桥时过载？你可以分别调整电线、线桥和接合板的额定功率。默认每种部件都能承载 **100 kW**，已有线路也会生效，无需重铺。
+**无需重铺线路, 现有电网即可扩容**. 五种电线及配套的线桥和接合板默认均可承载 **100 kW**
 
-## 调整线路容量
+- 在 "暂停 > Ovoni 选项" 中分别设置 10 种部件的额定功率, 每项可调 500-1,000,000 W
+- 保存后立即生效, 旧版设置的统一功率会自动沿用. 发电机和变压器的输出保持不变
 
-1. 打开「暂停 → Ovoni 选项」，或从主菜单进入「模组 → Ovoni 电线增容 → 选项」。右上角可以切换模组，切换前请先保存修改。
-2. 分别设置电线、导线、绝缘导线和各自的线桥，以及两种高负荷线路和各自的接合板。每项可输入 **500 至 1,000,000 W** 的整数。100 kW 对应 100000 W。
-3. 点击「保存」，新值立即应用于所有存档。恢复默认值后也要保存。
+混接线路的安全负载取决于额定功率最低的部件. 例如, 一座 20 kW 的线桥就会将整条线路限制在 20 kW. 调低功率或停用前请先检查负载
 
-## 为什么仍会过载？
+---
 
-混接电路能承受的负载取决于额定功率最低的部件。例如，导线设为 100 kW，导线桥设为 20 kW，接入线桥后整条电路超过 20 kW 就可能过载。
+# Better Wires
 
-发电机和变压器的输出功率保持原值。瓦特传感器的量程上限为高负荷导线额定功率的 1.5 倍。
+**Upgrade your grid without rewiring your base**. All five wire types and their bridges and joint plates support **100 kW** each by default
 
-## 更换版本与停用
+- Set the 10 ratings independently in Pause > Ovoni Options, from 500 to 1,000,000 W per component
+- Changes apply as soon as you save. Upgrading preserves your previous shared rating. Generator and transformer output stays the same
 
-与 Ovoni 殖民地调校台 (PiTweak) 同时启用时，电线增容的设置页只显示提示，原配置保留。请在调校台展开「线路负载」，开启「自定义导线和线桥功率」，再展开下方的「线路功率」填写数值。若未开启自定义或不限功率，游戏会使用原版功率。停用调校台并重启后，本模组恢复自己的设置。
-
-从旧版升级时，原来的统一功率会作为各项的初始值。若同时启用了工坊条目 Better Wires（3505882053），本模组会让该版本控制功率。请只启用一个版本并重启游戏。
-
-**调低功率或停用前，请检查现有负载。** 恢复原版额定功率后，原本正常的线路可能过载。
+The lowest rating determines the safe load. A single 20 kW bridge limits the entire circuit to 20 kW. Check existing loads before reducing ratings or disabling the mod

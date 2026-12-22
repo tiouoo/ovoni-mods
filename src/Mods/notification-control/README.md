@@ -1,29 +1,21 @@
-﻿# Ovoni 通知管理 (Notification Control)
+﻿# 通知管理
 
-想隐藏某台闲置机器的提醒，又怕错过其他建筑的故障？可以只让这台机器静音。也可以一次调整所有存档的研究红点、教程卡片和各类预警。首次启用时，游戏原有的提醒都保留。
+**只隐藏一台机器的提醒, 保留其他设备的故障预警**. 初次启用时保留全部通知
 
-## 只隐藏一个对象的提醒
+- 选中建筑, 复制人, 物品或小动物, 点击 "禁用当前通知", 即可隐藏当前的通知, 图标和受损条, 以及以后重复出现的同类提醒
+- "一键禁用" 可同时隐藏该对象今后的所有提醒. 在 "禁用管理" 中可逐条恢复或全部清空
+- 在 "暂停 > Ovoni 选项" 中为所有存档管理操作按钮, 教程, 研究完成消息和各类预警. 研究红点可关闭, 也可在离开建造分类时自动清除
 
-选中建筑、喷泉、地上的物品、复制人等可选对象，在右下角操作栏中选择需要的范围。
+对象规则随存档保存, 复制建筑设置会覆盖目标规则, 小动物可将规则传给后代. 维修和自动化照常运行, 一次性消息不会重播
 
-- **禁用当前通知**会记录这个对象此刻显示的左上角通知、状态图标和受损条。以后同类提醒也会隐藏，新出现的其他类型照常显示。
-- **一键禁用**会隐藏这个对象现在和将来的全部上述提醒。即使它当前没有提醒，也能提前设置。
-- **禁用管理**可以逐条移除规则或全部清空。修改立即生效，点右上角的 × 或按 Esc 关闭。移除「全部当前和后续通知」后，以前单独禁用的项目仍会隐藏。
+---
 
-移除规则后，仍然有效的持续提醒会重新显示，一次性通知不会重播。**隐藏提醒不会修复故障。** 对象详情、维修任务和自动化信号照常工作。
+# Notification Control
 
-对象规则随存档保存。使用建筑的「复制设置」会覆盖目标的通知规则，来源没有规则时会清空目标规则。小动物的规则可通过产蛋、孵化和成长传给后代。
+**Silence one machine while keeping fault warnings for the rest of your base**. All alerts start enabled
 
-## 调整研究和全局提醒
+- Select a building, Duplicant, item or critter. "Mute current" hides visible alerts, icons and damage bars, including future repeats
+- "Mute all" covers new alerts on that object as well. Use "Manage alerts" to restore individual alerts or clear all rules
+- In Pause > Ovoni Options, choose which buttons, tutorials, research messages and warnings appear across all saves. Hide research badges or clear them when leaving a build category
 
-打开「暂停 → Ovoni 选项」，在右上角选择「通知管理」，也可以从主菜单进入「模组 → Ovoni 通知管理 → 选项」。点击「保存」后立即生效，切换模组前请先保存修改。恢复显示时，仍然有效的持续提醒会重新出现，已清除的研究红点和错过的一次性消息不会补发。
-
-- 在「按钮与研究」中，可以同时关闭研究红点和完成消息，也可以只关闭完成消息，或让刚离开的建造分类自动清除红点。研究进度和解锁照常进行。
-- 把「教程消息」切换为「已禁用」可隐藏教程卡片。氧气、食物等预警可以分别保留。
-- 在「殖民地通知」「建筑通知」「生活与消息」中，点击对应按钮切换「正常显示」和「已禁用」。例如，关闭通勤时间过长的提醒，同时保留电路过载和氧气生成不足的预警。
-
-全局选项影响所有存档。没有关联对象的消息只能在这里管理。恢复单个对象的提醒后如果仍然看不到，请检查全局选项和其他通知模组。
-
-## 找回管理按钮
-
-在「按钮与研究」中重新显示「禁用管理」即可编辑已有规则。隐藏按钮或恢复主菜单默认值都不会清除存档中的规则。切换游戏语言或其他模组更改通知标题后，部分提醒可能需要重新禁用。
+Object rules persist in your save. Copy Settings replaces the receiving building's rules. Critters can pass rules to offspring. Repairs and automation keep working, and one-time messages do not replay

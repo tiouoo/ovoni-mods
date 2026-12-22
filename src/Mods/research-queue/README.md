@@ -1,21 +1,21 @@
-﻿# Ovoni 研究队列 (Research Queue)
+﻿# 研究队列
 
-一次安排好几个分支的研究，复制人就能按顺序完成它们。缺少的前置科技会自动排在目标之前，共用的前置科技只研究一次。
+**一次规划多条科技路线, 让研究按顺序进行**. 缺少的前置科技会自动补齐, 共用的前置只排一次
 
-## 安排下一项研究
+- **按住 Shift 点击**可追加科技. 直接点击未排队的科技会替换当前队列
+- 在左侧 "队列" 中查看解锁内容, 悬停查看进度, 点击定位科技, 拖动调整顺序. 相关科技会高亮并随之移动
+- 再次点击已排队的科技或选择移除, 会同时取消依赖它的后续研究, 已投入的研究点仍会保留
 
-1. 在科技树上点击一个未排队的科技，开始一条新队列。
-2. **按住 Shift 再点击**其他未排队的科技，依次追加到队尾。直接点击未排队的科技会替换当前队列。
-3. 打开左侧「队列」，查看研究顺序和解锁内容。科技名称旁方括号里的数字表示排队次序。悬停可查看各类研究点的进度，点击一行可定位到对应科技。
+队列随存档保存. 缺少设备或技能时, 队列会等待当前研究完成
 
-## 调整顺序与取消
+---
 
-拖动队列中的一行即可排序。向上拖时，必要的前置科技会跟着提前。向下拖时，依赖它的研究会一起推后。联动的项目会高亮，拖到列表外松开可取消操作。
+# Research Queue
 
-在科技树里再次点击已排队的科技，或点击队列行的「×」，会同时移除依赖它的后续研究。其他分支和已经投入的研究点会保留。
+**Plan several branches of the tech tree in one session**. Research proceeds in order, with missing prerequisites added automatically and shared ones queued only once
 
-队列随存档保存。研究停住时，先检查队首科技需要的设备和技能，队列不会自动跳过它。搜索或套用筛选预设后，可从「分类」切回「队列」。
+- **Shift-click** to append a tech. A regular click on an unqueued tech replaces the current queue
+- In the Queue panel, review unlocks, hover for progress, click to locate a tech or drag to reorder. Linked techs are highlighted and move together
+- Click a queued tech again or use the remove button to cancel it and its dependents. Research points already spent are preserved
 
-## 旧存档与兼容性
-
-从 Research Queue（1893887916）切换时，请备份存档并先停用旧版。两个版本共用存档数据，请勿同时启用。其他修改研究队列、科技树点击操作或侧栏布局的模组也可能产生冲突。
+The queue persists in your save. If equipment or skills are missing, the queue waits for the current tech

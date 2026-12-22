@@ -1,23 +1,21 @@
-﻿# Ovoni 清扫纸箱 (Sweep Box)
+﻿# 清扫纸箱
 
-施工前想把一屋子杂物挪到同一格？放一个临时纸箱，等复制人把东西送到，再拆掉纸箱，物品就会集中落在原地。
+**把一整个房间的杂物集中到一格**. 放置纸箱, 框选清扫, 待复制人搬运完毕后拆箱, 物品便会落在原地
 
-## 放置、清扫和拆除
+- 在 "基地 > 存储" 中建造. 纸箱仅占一格, 无需研究, 材料, 地板或电力, 暂停时也能即时建造和拆除
+- 默认开启 "仅限清扫" 并全选已发现的可搬物品. 支持筛选和复制设置, 每箱默认 **1,000 吨**, 可调 1-10,000 吨. 拆箱后气液仍保留在瓶罐内
+- 点击左上角提醒, 可依次定位各星球的纸箱. 提醒默认开启, 可逐箱关闭, 复制设置不会覆盖提醒开关
 
-1. 在「基地 → 存储」中选择「清扫纸箱」，放到目标空格。纸箱只占一格，无需研究、材料、地板或电力。暂停时也能立即建造和拆除。
-2. 用清扫工具框选杂物。新纸箱默认勾选「仅限清扫」和所有已发现的可搬运物品。复制人仍需按正常搬运规则把东西送来。
-3. 搬运完毕后，点击「拆除纸箱」或用拆除工具框选。物品立即落地，液体和气体仍保留在瓶罐里。
+**停用前请拆除所有纸箱并保存**
 
-## 筛选和容量
+---
 
-选中纸箱可修改物品筛选、关闭「仅限清扫」，或把设置复制给其他纸箱。衣服、蛋、食物、易升华物和瓶罐都能收纳。纸箱无法直接抽取环境中的气液，也无法容纳活体小动物。地上的积水需要先擦拭装瓶。
+# Sweep Box
 
-每箱默认 **1000 吨**。在侧栏的「纸箱容量」输入 1 至 10000 的整数即可调整。调低容量时，已经存入的物品会留在箱内。
+**Gather a roomful of debris on a single tile**. Place a box, mark a sweep and let your Duplicants finish hauling. Remove the box to drop everything in place
 
-## 找回忘记拆的纸箱
+- Find it under Base > Storage. Each box occupies one tile and needs no research, materials, floor or power. Build and remove it instantly, even while paused
+- Sweep Only and all discovered haulable items start selected. Customize filters, copy settings and set each box to 1-10,000 tonnes (default **1,000**). Bottles and canisters stay sealed
+- Click the reminder to locate boxes across worlds in turn. Reminders start enabled and can be muted per box, independently of Copy Settings
 
-点击左上角的「别忘了拆除清扫纸箱」可定位纸箱。多个纸箱会合并计数，连续点击可在各星球的纸箱之间轮换。
-
-「显示拆除提醒」默认开启。取消勾选后，该箱立即退出计数和轮换。开关随存档保存，复制设置不会改变目标箱的提醒开关。
-
-**停用模组前，请先拆除所有纸箱并保存。**
+**Remove all boxes and save before disabling the mod**

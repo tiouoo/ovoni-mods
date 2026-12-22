@@ -1,18 +1,23 @@
-﻿# Ovoni 相机缩放 (Camera Zoom)
+﻿# 相机缩放
 
-用原来的滚轮或缩放快捷键，就能从一台机器的细节拉远到整颗小行星。默认拉到最近时，画面从上到下只显示 **2 格**。拉到最远时，相机会根据屏幕比例自动居中，显示当前星球全貌。
+**拉近观察建筑细节, 拉远俯瞰整颗星球**, 使用原有滚轮或快捷键即可自由缩放
 
-## 调整视野
+在 "暂停 > Ovoni 选项" 中调整视野范围, 保存后立即生效
 
-打开「暂停 → Ovoni 选项」，在右上角选择「相机缩放」，也可以从主菜单进入「模组 → Ovoni 相机缩放 → 选项」。拖动滑块或输入整数，点击「保存」后立即生效。设置对所有存档通用，切换模组前请先保存修改。
+- **最大缩放**默认 2000%, 画面纵向显示 2 格, 可调 200%-10000%
+- **最小缩放**默认 0, 拉到最远时自动居中显示当前星球. 设为 1%-100% 后, 缩放始终以光标为中心
 
-- **最大缩放**决定能拉多近。默认 2000%，可选 200% 至 10000%。数值越大，画面里的物体越大。
-- **最小缩放**决定能看多远。默认 0，自动适应当前星球。改为 1% 至 100% 后，滚轮围绕光标缩放，拉到最远也不会自动居中。
+拍摄基地全景时可将最小缩放设为 20%, 纵向约能容纳 200 格. 设为 100% 可恢复原版最远视野
 
-想把整座基地放进画面，又想保留光标的位置？试试把最小缩放设为 **20%**，画面纵向约能容纳 200 格。设为 **100%** 可恢复原版最远视角，纵向约 40 格。
+---
 
-## 使用提示
+# Camera Zoom
 
-全图模式只显示当前世界，未探索区域仍被遮挡。大型基地拉远后可能掉帧，可以适当提高最小缩放。
+**From a two-tile close-up to a full view of your asteroid**, use the same scroll wheel or zoom shortcuts you already know
 
-本模组调整普通相机的手动缩放。剧情运镜和调试自由相机的拉远限制仍由游戏控制。请先停用 Smaller Camera Zoom In 等修改缩放范围的模组，再启用本模组并重启游戏。
+Adjust both limits in Pause > Ovoni Options. Changes apply as soon as you save
+
+- **Maximum zoom** defaults to 2,000%, showing two tiles vertically. Choose 200% to 10,000%
+- **Minimum zoom** defaults to 0, centering the current world at full zoom-out. Set it to 1% to 100% to keep the view centered on your cursor
+
+For a base screenshot, try 20% to fit about 200 tiles vertically. Set 100% to restore the original zoom-out limit

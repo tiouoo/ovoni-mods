@@ -1,36 +1,23 @@
-﻿# Ovoni 配方库存控制 (Recipe Stock Control)
+﻿# 配方库存控制
 
-让制造台在库存不足时自动开工，补到目标数量就停。还可以给原料设一道下限，避免一条生产线用光其他建筑需要的材料。
+**按库存自动补货, 为其他生产线预留原料**. 例如, 可设为低于 100 kg 时开工, 补至 300 kg 后停产
 
-## 示例：低于 100 kg 开工，补到 300 kg 停止
+- 选定配方后, 打开 "库存控制 > 产物控制", 设置启停阈值并点击 "应用". 每个配方单独设置, 堆肥堆等连续生产建筑按整台控制. 规则随存档保存, 可复制给同类建筑
+- **多种产物**可分别设置启动和停止条件, 用 "且 / 或" 组合. 支持 kg, 吨, 件数, 也可按目标百分比重启. 条件冲突时优先停止
+- **原料保底**可单独开启. 所有选中原料都高于下限才开工. 保底不会锁住库存, 整批生产可能越过下限
+- 默认每 2 个游戏秒扫描一次 (全局可调 1-60 秒). 只统计本星球库存, 含气液储库, 排除管道和环境中的气液. 断电和红信号仍会停机
 
-1. 选中制造台，在原版列表中选好配方和原料组合，点击侧栏的「库存控制」。堆肥堆等连续生产建筑可以直接打开「库存控制」。
-2. 开启「产物控制」，把「低于时启动」设为 100 kg，把「达到时停止」设为 300 kg。
-3. 点击「应用」。点击「取消」、右上角的 × 或按 Esc 会放弃本次修改。
+直接修改排产数量会恢复手动控制. **卸载前关闭 "产物控制" 和 "原料保底" 并保存**, 以恢复原排产量
 
-假设库存从 90 kg 开始，补到 200 kg 时仍会继续生产。达到 300 kg 后停工，即使消耗到 200 kg 也不会重启，直到库存再次低于 100 kg。
+---
 
-默认使用手动排产。首次启用时，首行预填的启动量和停止量都是 100 kg。列表中的「自动」表示允许生产，「满停」表示已经达标，「待补」表示还没到重启条件，「缺料」表示原料未达到保底要求。断电和自动化红信号仍会阻止生产。
+# Recipe Stock Control
 
-## 同时判断多种产物
+**Restock automatically while reserving ingredients for other jobs**. For example, start production below 100 kg and stop at 300 kg
 
-启动和停止两列可分别选择「且」或「或」。例如，启动列选「且」，要求两种产物都不足才开工。停止列选「或」，任意一种达标就停。
+- Select a recipe, open **Stock control > Products**, enter both thresholds and click Apply. Set rules per recipe or per continuous producer, such as a compost heap. Rules persist in your save and copy between matching buildings
+- Combine multiple outputs with independent AND/OR rules for starting and stopping. Use kg, tonnes or item counts, or restart at a percentage of the target. Stopping takes priority if both conditions match
+- **Reserves** work independently. Every selected ingredient must exceed its minimum. Stock remains available to other jobs, and a batch can dip below the threshold
+- Scans run every 2 game seconds (1-60 across the save). Counts include local reservoirs and exclude pipes, ambient fluids and other worlds. Power loss and red signals still stop production
 
-- 点击比较符号可移除该条件，点击带加号的符号可恢复。每列至少保留一个条件。行末的「+」和「−」可为同一产物增删附加条件。
-- **同时满足启停条件时优先停止。** 都不满足时保持之前的补货状态，首次启用时等待启动条件。
-- 点击停止量旁的单位切换 kg 和 t。只有启动量或原料下限时，点击对应的单位即可。按件统计的物品使用游戏库存中的件数。
-- 同一行设有启停条件时，点击启动量的单位可改用百分比，范围为 0% 至 100%。例如目标为 300 t，使用默认的 80% 时，低于 240 t 才重新开工。
-
-## 给原料留库存
-
-「原料保底」可以单独开启。假设要留下 500 kg 原料，就将下限设为 500 kg。库存恰好为 500 kg 时也会暂停，只有所有选中原料都高于各自下限才会放行。原料补足后会恢复之前的补货需求。
-
-保底只在扫描时判断库存，无法锁住原料或撤销其他建筑的取料。批量生产和库存刷新也可能让实际数量短暂越过设定值。
-
-## 库存与存档
-
-- 只统计建筑所在星球的库存，补计游戏库存遗漏的气液储库。管道、环境中的散装气液和其他星球的库存不计入。熔融玻璃按冷却后的玻璃统计。
-- 「全局扫描」默认每 2 个游戏秒检查一次，可调为 1 至 60 秒，同一存档的所有建筑共用。点击「默认」会同时重置当前配方和扫描周期。
-- 制造台按配方分别控制，连续生产建筑按整台控制。部分采用自定义生产方式的模组建筑可能没有此选项。规则随存档保存，可在同类建筑之间复制。
-
-直接修改原版排产数量会把该配方切回手动。想恢复接管前的数量，请关闭「产物控制」和「原料保底」。**移除模组前，建议先关闭这两项并保存存档**，以免留下最后一次自动排产的数量。请避免让多个模组同时修改同一生产队列。
+Changing the order quantity returns the recipe to manual control. **Turn off Products and Reserves and save before uninstalling** to restore previous orders

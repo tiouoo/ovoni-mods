@@ -1,20 +1,23 @@
-﻿# Ovoni 大力擦拭 (Unlimited Mop)
+﻿# 大力擦拭
 
-水池太深，擦拭工具无法下单？启用后默认解除原版每格 **150 kg** 的限制。用擦拭工具框选池底有实体地面支撑的液体格，并给复制人留出能到达的工作位置。
+**单格积水超过 150 kg 也能直接擦拭**. 只需选中有实体地面支撑的液体格, 并为复制人留出可到达的工作位置
 
-## 调整擦拭速度
+在 "暂停 > Ovoni 选项" 中调整以下两项, 范围均为 0-10,000 kg, 保存后立即生效
 
-打开「暂停 → Ovoni 选项」，在右上角选择「大力擦拭」，也可以从主菜单进入「模组 → Ovoni 大力擦拭 → 选项」。两项都可以输入 0 至 10000 的整数，单位为 kg。点击「保存」后立即生效，设置对所有存档通用。切换模组前请先保存修改。
+- **每次每格擦拭量**默认 20 kg. 设为 0 可一次擦完整格, 超出单瓶容量时分次装瓶
+- **单格质量上限**默认 0, 不限质量. 设为 150 可恢复原版限制
 
-- **每次每格擦拭量**默认 20 kg。设为 0 时，一次擦完该格现有的液体。
-- **单格质量上限**默认 0，允许擦拭任意质量的液体。设为 150 可恢复原版限制，恰好 150 kg 仍可擦拭。
+复制人开工时擦拭一次, 之后每 0.2 游戏秒一次, 目标格和左右相邻格分别计算. 两项均设为 0 可加快深水清理
 
-想一次清空深水格，把两项都设为 **0**。想保留抽水工作量、只解除下单限制，沿用默认值即可。
+---
 
-## 一次能擦多少？
+# Unlimited Mop
 
-复制人开工时擦一次，之后每 0.2 游戏秒擦一次。目标格和左右相邻格分别计算，超过上限的格子会跳过。
+**Mop up liquid even when a tile holds more than 150 kg**. Select liquid above a solid floor and leave a reachable work spot for your Duplicant
 
-例如，擦拭量设为 100 kg、上限设为 0，一格 350 kg 的积水需要 4 次。周围不断有液体流入时会花更长时间。即使选择整格擦拭，超过单瓶容量 100000 kg 的部分也会分次装瓶。
+Both settings accept 0 to 10,000 kg in Pause > Ovoni Options and take effect when saved
 
-清扫机器人和调试模式的即时擦除不受影响。请避免同时启用其他修改擦拭规则的模组。停用后恢复原版限制，超出上限的旧任务可能取消。
+- **Amount per tile per stroke** defaults to 20 kg. Set it to 0 to clear the entire tile, with extra strokes for amounts larger than one bottle
+- **Mass limit per tile** defaults to 0 for unlimited mopping. Set it to 150 to restore the original limit
+
+Duplicants mop once at the start and every 0.2 game seconds after that. The target and its two neighbors count separately. Set both values to 0 for faster cleanup of deep pools

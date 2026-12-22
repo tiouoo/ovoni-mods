@@ -1,22 +1,21 @@
-﻿# Ovoni 清扫预设 (Sweep Presets)
+﻿# 清扫预设
 
-想把牧场里的蛋搬走，又不想动地上的饲料？把蛋存成一个清扫预设，以后选中它再框选整个牧场，就只会标记符合条件的物品。
+**框选整座牧场, 只收集蛋, 保留地上的饲料**. 将常用的物品筛选条件保存为预设, 下次选择即可复用
 
-## 建立第一个预设
+- 打开清扫工具, 点击 "+" 新建预设, 点击铅笔命名. 勾选物品或类别后照常框选, 空预设不会标记物品
+- 支持搜索物品和类别, 隐藏图标, 全选或清空. **勾选整类时, 搜索结果之外的物品也会被选中**
+- 切回 "全部选中" 可临时取消筛选, 已保存的预设仍会保留. 点击 "-" 可删除当前预设
 
-1. 打开清扫工具，点击「+」新建预设。新预设开始时是空的，尚未勾选物品前不会标记任何东西。
-2. 点击带铅笔的名称栏，输入「牧场收蛋」，按回车或点到别处保存。
-3. 展开类别，勾选要搬走的蛋。也可以按名称搜索物品或类别。左侧青绿色标出的就是当前预设，旁边的数字表示已选种类数。
-4. 照常框选清扫区域，优先级沿用游戏设置。下次直接在左侧选择「牧场收蛋」即可复用。
+预设和图标设置随存档保存, 重新读档后默认全选
 
-## 筛选和管理
+---
 
-- 点击类别可整类切换，方框里的圆点表示只选中了一部分。**搜索只改变显示范围**，勾选整类时也会影响搜索结果之外的物品。右键点击搜索框清空搜索。
-- 点击「全部」可勾选所有已发现类型，再点一次清空。想临时取消筛选，直接切换到置顶的「全部选中」，原预设会保留。
-- 取消勾选「图标」可隐藏物品图片。点击右上角的「−」并确认，可删除当前预设并回到「全部选中」。
+# Sweep Presets
 
-预设和图标开关随殖民地存档保存。同一次游戏中重新打开工具会保留当前选择，重新读档后默认使用「全部选中」。
+**Select the entire ranch and collect only the eggs, leaving the feed in place**. Save frequently used filters for the next sweep
 
-## 从其他版本切换
+- Open Sweep, click "+" to create a preset and use the pencil to name it. Select items or categories, then drag as usual. An empty preset marks nothing
+- Search items and categories, hide icons, select all or clear the list. **Selecting a category includes items hidden by the search**
+- Switch to "All items" to bypass filters without losing a preset. Click "-" to delete the current preset
 
-无需单独安装依赖。请停用 Sweep By Type 和其他替换清扫工具的模组。此前在 Sweep By Type 中保存的预设需要重新建立。升级本模组时，旧版自动生成的前四个预设中，仍未命名且没有勾选物品的空项会被移除。
+Presets and icon preferences stay in your save. Each reload starts on "All items"

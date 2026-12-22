@@ -1,25 +1,21 @@
-﻿# Ovoni 太空服自动补给 (Suit Restock)
+﻿# 太空服自动补给
 
-复制人从检查站穿走装备后，空柜会自动请求一件同类装备。适用于气压服、喷气服、铅服和氧气面罩存放柜。
+**复制人穿上装备后, 空柜自动请求补给**. 支持气压服, 喷气服, 铅服和氧气面罩
 
-## 让空柜自动补货
+- 首件装备照常请求, 手动取出不会触发补给. 已发出的请求可在侧栏取消
+- 等待补给的空柜仍可接收返程装备, 归还后自动撤销补给任务
+- 如需仅由自动清扫器送货, 在 "自动化存储" 中取消勾选 "允许人力操作". 该选项默认开启, 可逐柜设置并复制, 不影响穿脱和归还
 
-首次使用时，照常选择「运送太空服」，也可以让柜子留空。只有复制人穿走装备才会触发自动请求，手动取出不会触发。临时不想补货时，可在侧栏取消请求。
+没有空柜时, 装备仍会落地, 相关提醒会隐藏. 检查站设为 "空位" 时仍需预留空柜
 
-等待补给的空柜也能接收返程装备。装备一旦归还，未完成的补给任务就会撤销，其他存放柜也不会把这件装备调走。
+---
 
-## 只让自动清扫器送货
+# Suit Restock
 
-如果几个出口共用运输轨道，可以禁止复制人为了补货来回跑。
+**An empty dock requests a replacement as soon as a Duplicant suits up**. Supports Atmo Suits, Jet Suits, Lead Suits and Oxygen Masks
 
-1. 选中存放柜，展开「自动化存储」。
-2. 取消勾选「允许人力操作」。此后只有自动清扫器能执行补给任务，复制人仍可在检查站正常穿脱和归还装备。
-3. 用「复制设置」批量应用到同类存放柜。原有的请求设置也会一起复制。
+- Request the first delivery as usual. Manual removal does not trigger a refill. Pending requests can be canceled in the side panel
+- Duplicants can return gear while a delivery is pending. The return automatically cancels the request
+- Disable manual delivery to reserve restocking for Auto-Sweepers. The setting defaults to on, saves per dock and works with Copy Settings. Duplicants can still equip and return gear
 
-新建和旧存档中的存放柜默认都允许人力操作。每个柜子的选择随存档保存。
-
-## 返程时没有空柜
-
-装备仍会落地，游戏会隐藏「无存放柜可用」提醒。检查站的通行许可设为「空位」时，仍然要有空柜才能通行。
-
-本模组可独立使用，请避免同时启用其他接管存放柜穿装流程的模组。
+If all docks are full, gear still drops on the floor and the warning is hidden. Checkpoints set to Vacancy Only still require an empty dock

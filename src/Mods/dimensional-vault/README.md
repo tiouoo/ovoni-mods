@@ -1,69 +1,43 @@
-﻿# Ovoni 异空间仓库 (Dimensional Vault)
+﻿# 异空间仓库
 
-在主星存入材料、氧气、净水或电量，在另一颗小行星直接取用。同一存档的所有星球共用一份库存，无需建造中枢，也没有设定总容量上限。
+**在主星储存物资, 在另一颗星球直接取用**. 同一存档内的所有星球共享固体, 气体, 液体和电量, 无需中枢, 没有总容量上限
 
-**从旧版迁移前请备份存档。** 新版无法继承旧接口、库存和显示设置。请先用旧版取出资源、拆除接口并另存，再启用新版。读档时如果提示缺少模组，请勿覆盖原档。
+**旧版库存和接口无法继承**. 升级或卸载前请备份, 用当前版本取出全部资源, 拆除接口并另存. 只拆接口不会清空库存
 
-## 第一次跨星球运送材料
+## 跨星球调货
 
-1. 在主星的「基地 → 存储」菜单建造带向下箭头的「固体输入口」。保持「过滤」模式，勾选要运走的材料，例如砂岩，选择「自动搬运」。
-2. 等复制人把砂岩送入仓库。点击右侧「异空间库存 → 详情」，确认砂岩已有库存。
-3. 在另一颗星球建造带向上箭头的「固体输出口」，在「过滤」中勾选砂岩。当地复制人就能从输出口取料建造。
+在两地建造对应接口, **向下箭头存, 向上箭头取**. 接口无需接线即可使用, 接入自动化线后仅在绿信号下工作
 
-新建固体口默认没有勾选物品。**向下箭头存入，向上箭头取出。** 所有接口不接自动化线时正常工作，接线后只有绿信号允许存取。固体口的信号线接在上格，同格的接口共用该格信号。
-
-## 固体：长期收集或按量调拨
-
-固体口占 1 × 2 格，用橙色箱子标记。可存取材料、食物、种子、蛋和装备等已发现的可搬运物品。活体、复制人和瓶装流体无法通过固体口存入。
-
-**过滤模式**适合长期供应。搜索名称、拼音或首字母，展开类别选择物品，或点击类别名批量切换搜索匹配项。右键点击搜索框清空搜索，点击旁边的箭头切换升降序。「已选」只显示允许的物品。「全部允许」也会接收以后发现的类型。
-
-- 输入口选「自动搬运」会像储物箱一样收货。只想搬走指定的一堆材料，就选「仅限清扫」并用清扫工具标记。
-- 输出口对勾选的物品不限量供应。取消勾选、收到红信号、停用或拆除输出口时，尚未取走的物品会回到仓库。
-
-**精确模式**适合按批运送或限制领用。切换模式时，另一模式的选择和剩余额度会保留。
-
-- 在输入口点击「设置」，按物品标注的千克或件数下单。「单次」完成一批后停止，「连续」每轮都会检查本地是否够下一整批。数量不足时等待，足量后可以分趟送货。红信号会取消搬运任务，恢复后按剩余量继续。
-- 在输出口选择物品，点击「不限」或输入数量并点击「限额」。例如限额 100 kg，取走 80 kg 后再「追加」30 kg，还能取 50 kg。每种物品单独计量，用完后暂停。
-
-多个输出口分配同一份实物。暂放在输出口但尚未取走的物品仍计入总库存。输入口不会循环回收输出口供应的物品。食物在仓库内分份保鲜、隔热，分别保留温度和新鲜度。
-
-## 气体和液体：接通管道
-
-在「通风」中找黄色气泡标记的气体口，在「水管」中找蓝色波纹标记的液体口。每个接口占 1 格，可与普通建筑及不同类型的管道口同格。
-
-输入口默认接收全部，也可指定一种介质。**输出口默认关闭**，接好管道后选择已入库的元素才会输出。切换元素不会清空管道，换料前请先处理管内残留。
-
-断管、堵塞或库存不足时，输出会等待。多个出口取同一种元素时轮流供给。仓库按元素和病菌种类分批，同批按质量计算均温，取出时按比例带出病菌。存放期间不会换热、相变或增殖病菌。
-
-## 电力：充电和供电分开接线
-
-在「电力」菜单中选择绿色闪电标记的输入口和输出口，每个占 1 格。
-
-- **输入口会持续吸收电量，包括电池里已有的电量。** 建议单独布置充电线路，用智能电池的自动化信号控制输入。
-- 输出口按用电器、变压器和电池的实际需求供电。默认自动读取线路和线桥的安全功率，也可手动设置 0 至 1,000,000 W 的上限。设为 0 会停供，点击「自动」恢复默认。
-- 请把输入口与输出口接在不同电路上。同一电路存在可用输入口时，仓库不会向该电路放电。多个输出口共用线路安全功率，接入其他电源后仍要留意总负载。
+- 在 "基地 > 存储" 中建造**固体接口**. 两端勾选相同物品即可供货, 默认未选中任何物品. 输入可选自动搬运或仅限清扫. 食物入库保鲜, 活体和瓶装气液请另行处理
+- **精确模式**支持按重量或件数下单. 输入可单次或连续, 本地备齐整批物品后开始搬运. 输出可按物品设置限额, 追加额度或不限量供应. 切回过滤模式会保留额度
+- 在 "通风" 和 "水管" 中建造**气液接口**. 输入口默认全部接收, 也可限定一种. 输出默认关闭, 选中库存元素才供货, 多个出口轮流供应同一元素. 更换元素前请清空管道. 库内不换热, 不相变, 病菌随货带出
+- 请将**电力输入口和输出口**接入不同电路. 输入口会持续吸收电量, 可能耗尽电池储备, 建议用智能电池控制. 仓库不会向已有可用输入口的电路供电. 输出按需供电, 自动匹配线路安全功率, 也可限为 0-1,000,000 W, 0 为停供
 
 ## 查库存和固定常用物品
 
-按 **Caps Lock** 或点击「异空间库存 → 详情」打开终端，按 Esc 或点右上角的 × 关闭。打开终端或接口设置时，游戏会继续运行，库存会自动更新。如果已手动暂停，开关窗口都会保持暂停。
+按 **Caps Lock** 或点击 "异空间库存 > 详情". 按名称, 拼音或首字母搜索, 筛选有货或已固定项, 按存量, 名称或类型排序. 悬停查看精确数量, 均温, 病菌和新鲜度
 
-要改快捷键，点击「异空间库存」旁的齿轮，在「终端」页点击当前按键，再按一个未占用的键并保存。新键立即生效，按 Esc 可取消录入。Caps Lock 仍会切换系统大小写状态。
+点击卡片固定到侧栏, 拖动排序, 再次点击可取消固定. 固定项和排序随存档保留. 点击齿轮可调整快捷键, 窗口, 卡片信息, 字号, 背景和列表行数
 
-左键点击搜索框输入，右键点击框内清空。搜索芦苇纤维可以输入名称、全拼 luweixianwei 或首字母 lwxw。部分多音字可能需要改用汉字搜索。点击「有库存」可隐藏空项。
+---
 
-在右上角的下拉框选择「存量」「名称」或「类型」，点击旁边的箭头切换顺序。横条从上到下由短变长表示升序，由长变短表示降序。
+# Dimensional Vault
 
-鼠标停在卡片上，提示会持续更新，并显示「已固定」或「未固定」。卡片保留简写，提示里的电量以焦耳显示到小数点后三位，质量以千克显示到小数点后六位，还可查看均温、病菌和食物新鲜度范围。
+**Store supplies on one asteroid and use them on another**. All worlds in a save share solids, gases, liquids and power with no central building or total capacity limit
 
-点击卡片即可固定到右侧列表，再点一次取消固定。已固定的卡片显示青绿色底，点击「固定」可只看这些物品。按住右侧固定行上下拖动可排序。排序和固定结果随存档保存。
+**Legacy ports and stock cannot be migrated**. Before upgrading or uninstalling, back up, withdraw everything with the current version, dismantle the ports and save separately. Removing ports alone leaves stock in the vault
 
-点击「异空间库存」旁的齿轮，或打开「暂停 → Ovoni 选项」，在右上角选择「异空间仓库」。主菜单的「模组 → Ovoni 异空间仓库 → 选项」也能打开同一页。切换模组前请先保存修改。
+## Move resources between worlds
 
-可以调整窗口、卡片、字号和背景，或让名称、温度和病菌数直接显示。固定列表行数设为 0 时自动适应屏幕。与其他资源列表重叠时，可尝试打开「按行测量资源列表」。保存后固定列表立即更新，终端下次打开时更新。
+Build matching ports at each end. **Down arrows mark inlets, up arrows mark outlets**. Ports work unwired and require green when connected to automation
 
-「遮罩 → 终端背后暗度」默认与游戏设置菜单一致（约 63%），可调范围为 0% 到 100%。旧版的 0% 会改用游戏默认值，其他暗度保持不变。想完全透明时可重新设为 0% 并保存。
+- **Solids** are under Base > Storage. Select items at both ends. Filters start empty. Choose Auto-store or Sweep only. Food stays fresh. Live creatures and bottled fluids need other transport
+- **Exact mode** takes orders by mass or count. Send one batch or repeat as full batches become available. Set, extend or remove withdrawal limits per item. Switching to Filter keeps your quotas
+- **Gas and liquid** ports are under Ventilation and Plumbing. Inlets accept everything or one element. Outlets start off. Select a stored element to begin. Matching outlets take turns. Clear pipes before switching. Stored fluids retain germs without exchanging heat or changing phase
+- Connect **power** inlets and outlets to separate circuits. Inlets can drain batteries, so consider a Smart Battery for control. An active inlet blocks vault output on that circuit. Outlets follow demand and safe wire ratings. Set a limit of 0-1,000,000 W or use 0 to stop
 
-## 停用前
+## Find and pin stock
 
-拆掉所有接口后，库存仍会保留。**卸载前请先取出全部资源，再拆除接口并保存。**
+Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin or initials, filter by availability or pins, and sort by amount, name or type. Hover for precise quantities, average temperature, germs and freshness
+
+Click a card to pin or unpin it. Drag to reorder the sidebar. Pins and order persist in your save. Use the gear to customize the hotkey, window, card details, fonts, backgrounds and row count
