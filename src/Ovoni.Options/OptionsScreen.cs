@@ -128,7 +128,7 @@ namespace Ovoni.Options
                 return;
             bool grouped = entries.Count > 0 && entries[0].Section != null;
             var canvas = ((RectTransform)parentCanvas).rect;
-            int width = grouped ? Mathf.Clamp(Mathf.RoundToInt(canvas.width * 0.85f), 820, 1420) : 740;
+            int width = grouped ? Mathf.Max(820, Mathf.RoundToInt(canvas.width * 0.94f)) : 740;
             int available = width - 2 * Margin;
             bool showHint = Game.Instance != null && (requiresReload || requiresRestart);
             int viewHeight = Mathf.Max(448, Mathf.RoundToInt(canvas.height * 0.94f)
