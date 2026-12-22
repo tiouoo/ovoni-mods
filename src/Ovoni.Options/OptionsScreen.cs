@@ -11,6 +11,12 @@ using static Ovoni.UI.Widgets;
 
 namespace Ovoni.Options
 {
+    internal interface IToggleShortcuts
+    {
+        KeyCode Shortcut(string property);
+        void Bind(string property, KeyCode key);
+    }
+
     public sealed partial class OptionsScreen : KScreen
     {
         internal sealed class Section
@@ -30,9 +36,9 @@ namespace Ovoni.Options
             internal System.Func<object, bool> EnabledWhen;
         }
 
-        private System.Action<KeyCode> captureKey;
+        private System.Action<KeyCode?> captureKey;
 
-        internal static string KeyName(KeyCode key) => key == KeyCode.CapsLock ? "Caps Lock" : key.ToString();
+        internal static string KeyName(KeyCode key) => key == KeyCode.None ? "" : key == KeyCode.CapsLock ? "Caps Lock" : key.ToString();
 
         public override bool IsModal() => true;
         public override float GetSortKey() => MODAL_SCREEN_SORT_KEY;
@@ -63,7 +69,7 @@ namespace Ovoni.Options
                 }
         }
 
-        private void FinishCapture(KeyCode key)
+        private void FinishCapture(KeyCode? key = null)
         {
             captureKey?.Invoke(key);
             captureKey = null;
@@ -157,7 +163,7 @@ namespace Ovoni.Options
             if (grouped)
             {
                 var list = new FoldoutList(ui, Box(panel, "Options", Margin, TabTop, available, viewHeight),
-                    () => screen.FinishCapture(KeyCode.None));
+                    () => screen.FinishCapture());
                 rowWidth = list.Width - FoldoutList.Indent - 4;
                 foreach (var group in entries.GroupBy(entry => entry.Section))
                     sections.Add(group.Key, list.Add(group.Key.Title, group.Count() * RowHeight));
@@ -167,7 +173,7 @@ namespace Ovoni.Options
             List<Image> tabImages = null;
             void SelectPage(int index)
             {
-                screen.FinishCapture(KeyCode.None);
+                screen.FinishCapture();
                 for (int i = 0; i < pages.Count; i++)
                 {
                     pages[i].gameObject.SetActive(i == index);
@@ -210,10 +216,41 @@ namespace Ovoni.Options
                 }
             }
 
+            var shortcuts = draft as IToggleShortcuts;
+            TextMeshProUGUI message = null;
+            KeyCode GetKey(T settings, Entry entry) => entry.Property.PropertyType == typeof(KeyCode)
+                ? (KeyCode)entry.Property.GetValue(settings)
+                : ((IToggleShortcuts)settings).Shortcut(entry.Property.Name);
+
             void SetKey(Entry entry, KeyCode key)
             {
-                entry.Property.SetValue(draft, key);
+                if (entry.Property.PropertyType == typeof(KeyCode))
+                    entry.Property.SetValue(draft, key);
+                else
+                    shortcuts.Bind(entry.Property.Name, key);
                 keys[entry].text = KeyName(key);
+            }
+
+            void Capture(Entry entry)
+            {
+                screen.FinishCapture();
+                message.text = "";
+                keys[entry].text = Current.Text("Press key (Esc clears)", ("zh", "请按键 (Esc 清空)"));
+                screen.captureKey = key =>
+                {
+                    keys[entry].text = KeyName(GetKey(draft, entry));
+                    if (!key.HasValue)
+                        return;
+                    if (key.Value != KeyCode.None)
+                        foreach (var other in keys.Keys)
+                            if (other != entry && GetKey(draft, other) == key.Value)
+                            {
+                                message.text = string.Format(Current.Text("{0} is assigned to {1}",
+                                    ("zh", "{0} 已分配给 {1}")), KeyName(key.Value), other.Title);
+                                return;
+                            }
+                    SetKey(entry, key.Value);
+                };
             }
             string category = null;
             int y = grouped ? TabTop + viewHeight + 6 : tabs ? ListTop : TabTop;
@@ -234,21 +271,24 @@ namespace Ovoni.Options
                     conditional.Add(entry, row.gameObject.AddComponent<CanvasGroup>());
                 bool toggle = entry.Property.PropertyType == typeof(bool);
                 bool keyBinding = entry.Property.PropertyType == typeof(KeyCode);
-                ui.Label(row, entry.Title, 0, 0, rowWidth - (keyBinding ? 232 : toggle ? 136 : 420), RowHeight, 16, true);
-                if (keyBinding)
+                bool shortcut = toggle && shortcuts != null;
+                int controls = shortcut ? 420 : keyBinding ? 232 : toggle ? 136 : 420;
+                ui.Label(row, entry.Title, 0, 0, rowWidth - controls, RowHeight, 16, true);
+                if (keyBinding || shortcut)
                 {
-                    var button = ui.Button(row, "Bind", "", rowWidth - 216, ControlTop, 216, FieldHeight, () =>
-                    {
-                        screen.FinishCapture(KeyCode.None);
-                        keys[entry].text = Current.Text("Press a key (Esc cancels)", ("zh", "请按键 (Esc 取消)"));
-                        screen.captureKey = key => SetKey(entry, key == KeyCode.None ? (KeyCode)entry.Property.GetValue(draft) : key);
-                    });
-                    keys.Add(entry, button.GetComponentInChildren<TextMeshProUGUI>());
+                    if (shortcut)
+                        ui.Label(row, Current.Text("Shortcut", ("zh", "快捷键")), rowWidth - 406, 0, 80, RowHeight).color = Muted;
+                    var bind = ui.Button(row, "Bind", "", rowWidth - (shortcut ? 322 : 216), ControlTop,
+                        shortcut ? 188 : 216, FieldHeight, () => Capture(entry));
+                    bind.gameObject.AddComponent<ToolTip>().toolTip = Current.Text("Click and press a key. Esc clears it",
+                        ("zh", "点击后按键, Esc 清空快捷键"));
+                    keys.Add(entry, bind.GetComponentInChildren<TextMeshProUGUI>());
                 }
-                else if (toggle)
+                if (toggle)
                 {
                     var button = ui.Button(row, "Toggle", "", rowWidth - 120, ControlTop, 120, FieldHeight, () =>
                     {
+                        screen.FinishCapture();
                         bool value = !(bool)entry.Property.GetValue(draft);
                         entry.Property.SetValue(draft, value);
                         SetToggle(entry, value);
@@ -256,7 +296,7 @@ namespace Ovoni.Options
                     });
                     toggles.Add(entry, button.GetComponent<Button>());
                 }
-                else
+                else if (!keyBinding)
                 {
                     var slot = Box(row, "Value", rowWidth - 120, ControlTop, 120, FieldHeight);
                     var field = grouped
@@ -283,14 +323,14 @@ namespace Ovoni.Options
             int footer = y + 36;
             panel.sizeDelta = new Vector2(width, footer + 36 + Margin);
             Paint(Box(panel, "Divider", Margin, y + 2, available, 1), Slate);
-            var message = ui.Label(panel, "", Margin, y + 4, available, 30);
+            message = ui.Label(panel, "", Margin, y + 4, available, 30);
             message.color = new Color32(255, 170, 160, 255);
 
             void Fill(T settings)
             {
-                screen.FinishCapture(KeyCode.None);
+                screen.FinishCapture();
                 foreach (var entry in keys.Keys)
-                    SetKey(entry, (KeyCode)entry.Property.GetValue(settings));
+                    SetKey(entry, GetKey(settings, entry));
                 foreach (var pair in inputs)
                     pair.Value.text = pair.Key.Property.GetValue(settings).ToString();
                 foreach (var pair in toggles)
@@ -344,7 +384,8 @@ namespace Ovoni.Options
             ui.Button(panel, "Save", Current.Text("Save", ("zh", "保存")), width - Margin - 120, footer, 120, 36, Save, true);
             bool Edited() => entries.Any(e => inputs.TryGetValue(e, out var input)
                 ? input.text != e.Property.GetValue(OvoniOptions<T>.Instance).ToString()
-                : !Equals(e.Property.GetValue(draft), e.Property.GetValue(OvoniOptions<T>.Instance)));
+                : !Equals(e.Property.GetValue(draft), e.Property.GetValue(OvoniOptions<T>.Instance))) ||
+                keys.Keys.Any(e => GetKey(draft, e) != GetKey(OvoniOptions<T>.Instance, e));
             screen.BuildNavigation(ui, panel, font, menu, pausePanel, Edited);
             screen.Activate();
         }

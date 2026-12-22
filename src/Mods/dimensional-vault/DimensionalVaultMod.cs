@@ -22,6 +22,10 @@ namespace Ovoni.Mods.DimensionalVault
         {
             AddPort("Base", SolidInConfig.ID, StorageLockerConfig.ID, "storage");
             AddPort("Base", SolidOutConfig.ID, SolidInConfig.ID, "storage");
+            AddPort("Base", LiquidDepositConfig.ID, SolidOutConfig.ID, "storage");
+            AddPort("Base", LiquidWithdrawConfig.ID, LiquidDepositConfig.ID, "storage");
+            AddPort("Base", GasDepositConfig.ID, LiquidWithdrawConfig.ID, "storage");
+            AddPort("Base", GasWithdrawConfig.ID, GasDepositConfig.ID, "storage");
             AddPort("Power", PowerInConfig.ID, BatteryConfig.ID, "batteries");
             AddPort("Power", PowerOutConfig.ID, PowerInConfig.ID, "batteries");
             AddPort("HVAC", GasInConfig.ID, GasVentConfig.ID);

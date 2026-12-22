@@ -15,6 +15,30 @@ namespace Ovoni.Mods.DimensionalVault
         public SolidOutConfig() : base(ID, false, true) { }
     }
 
+    public sealed class LiquidDepositConfig : VaultDeviceConfig
+    {
+        public const string ID = "OvoniDimensionalVaultLiquidDeposit";
+        public LiquidDepositConfig() : base(ID, false, false) { }
+    }
+
+    public sealed class LiquidWithdrawConfig : VaultDeviceConfig
+    {
+        public const string ID = "OvoniDimensionalVaultLiquidWithdraw";
+        public LiquidWithdrawConfig() : base(ID, false, true) { }
+    }
+
+    public sealed class GasDepositConfig : VaultDeviceConfig
+    {
+        public const string ID = "OvoniDimensionalVaultGasDeposit";
+        public GasDepositConfig() : base(ID, false, false) { }
+    }
+
+    public sealed class GasWithdrawConfig : VaultDeviceConfig
+    {
+        public const string ID = "OvoniDimensionalVaultGasWithdraw";
+        public GasWithdrawConfig() : base(ID, false, true) { }
+    }
+
     public sealed class PowerInConfig : VaultDeviceConfig
     {
         public const string ID = "OvoniDimensionalVaultPowerIn";

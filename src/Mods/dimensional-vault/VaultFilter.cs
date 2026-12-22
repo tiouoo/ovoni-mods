@@ -15,7 +15,16 @@ namespace Ovoni.Mods.DimensionalVault
         private FetchList2 filterFetch;
         private int discoveryCount = -1;
 
-        internal static bool IsSolidItem(Tag tag)
+        internal bool Accepts(Tag tag)
+        {
+            if (Kind == VaultKind.Solid)
+                return IsSolidItem(tag);
+            var element = ElementLoader.GetElement(tag);
+            return element != null && !element.disabled &&
+                (Kind == VaultKind.Liquid ? element.IsLiquid : element.IsGas);
+        }
+
+        private static bool IsSolidItem(Tag tag)
         {
             var prefab = Assets.TryGetPrefab(tag);
             if (prefab == null || prefab.GetComponent<Pickupable>() == null ||
@@ -34,7 +43,7 @@ namespace Ovoni.Mods.DimensionalVault
             Reset();
             FilterMode = filtered;
             ApplyFetchMode();
-            inventory.Redistribute = true;
+            RequestDistribution();
         }
 
         internal void ToggleSweep()
@@ -72,12 +81,9 @@ namespace Ovoni.Mods.DimensionalVault
                 {
                     var item = Store.items[i];
                     if (item != null && !Allows(item.PrefabID()))
-                    {
-                        item.GetComponent<KPrefabID>().RemoveTag(VaultStorage.Offered);
-                        Store.Transfer(item, inventory.Reserve, hide_popups: true);
-                    }
+                        ReturnItem(item);
                 }
-                inventory.Redistribute = true;
+                RequestDistribution();
             }
             else
                 StopFilter();
@@ -99,7 +105,7 @@ namespace Ovoni.Mods.DimensionalVault
             discoveryCount = discovered.Count;
             var allowed = new HashSet<Tag>();
             foreach (var tag in FilterAll ? discovered : exceptions)
-                if (Allows(tag) && IsSolidItem(tag))
+                if (Allows(tag))
                     allowed.Add(tag);
             if (allowed.Count == 0)
                 return;

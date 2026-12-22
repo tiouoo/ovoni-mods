@@ -15,6 +15,26 @@ public sealed class PiProbe : KMod.UserMod2
 {
     private static string folder;
     private static bool started;
+    private static KeyCode pressedKey;
+
+    [HarmonyPatch]
+    private static class ShortcutInput
+    {
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            var assembly = AccessTools.TypeByName("Ovoni.Mods.PiTweak.PiOptions").Assembly;
+            yield return AccessTools.Method(assembly.GetType("Ovoni.Options.OptionsScreen"), "ScreenUpdate");
+            yield return AccessTools.Method(assembly.GetType("Ovoni.Mods.PiTweak.PiShortcuts"), "Update");
+        }
+
+        private static bool AnyKeyDown() => pressedKey != KeyCode.None;
+        private static bool KeyDown(KeyCode key) => key == pressedKey;
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+            instructions.MethodReplacer(AccessTools.PropertyGetter(typeof(Input), nameof(Input.anyKeyDown)),
+                AccessTools.Method(typeof(ShortcutInput), nameof(AnyKeyDown)))
+                .MethodReplacer(AccessTools.Method(typeof(Input), nameof(Input.GetKeyDown), new[] { typeof(KeyCode) }),
+                    AccessTools.Method(typeof(ShortcutInput), nameof(KeyDown)));
+    }
 
     public override void OnLoad(Harmony harmony)
     {
@@ -122,6 +142,10 @@ public sealed class PiProbe : KMod.UserMod2
         var bar = scroll.verticalScrollbar;
         var savePosition = panel.Find("Save").position;
         var options = AccessTools.TypeByName("Ovoni.Mods.PiTweak.PiOptions");
+        var switches = options.GetProperties().Where(p => p.CanWrite && p.PropertyType == typeof(bool)).ToArray();
+        string Key(string name) => Row(name).Find("Bind/Label").GetComponent<TextMeshProUGUI>().text;
+        Require(switches.All(p => Key(p.Name) == "") && Row("Speed1").Find("Bind") == null,
+            $"All {switches.Length} switches have blank shortcuts");
         int count = options.GetProperties().Count(p => p.CanRead && p.CanWrite);
         Require(panel.Find("Tab0") == null && scroll.content.childCount >= 25 &&
             scroll.content.Cast<Transform>().Sum(t => t.Find("Body").childCount) == count &&
@@ -156,6 +180,19 @@ public sealed class PiProbe : KMod.UserMod2
             scroll.content.rect.height > collapsed, "Two independent foldouts");
         Fold("NoHeat");
         yield return null;
+        Row("SolarSafe").Find("Bind").GetComponent<Button>().onClick.Invoke();
+        pressedKey = KeyCode.F11;
+        yield return null;
+        pressedKey = KeyCode.None;
+        Require(Key("SolarSafe") == "F11", "Capture shortcut");
+        Row("SolarHeat").Find("Bind").GetComponent<Button>().onClick.Invoke();
+        pressedKey = KeyCode.F11;
+        yield return null;
+        pressedKey = KeyCode.None;
+        Require(Key("SolarSafe") == "F11" && Key("SolarHeat") == "", "Reject duplicate key");
+        Row("SolarSafe").Find("Bind").GetComponent<Button>().onClick.Invoke();
+        KScreenManager.Instance.OnKeyDown(new KButtonEvent(null, InputEventType.KeyDown, Action.Escape));
+        Require(Key("SolarSafe") == "" && panel.gameObject.activeInHierarchy, "Escape clears only the shortcut");
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "options.png"));
         yield return new WaitForSecondsRealtime(0.3f);
         Fold("SolarSafe");
@@ -224,9 +261,25 @@ public sealed class PiProbe : KMod.UserMod2
         Require(Section("WireWatts").gameObject.activeSelf == (Enabled && !Standalone) &&
             Row("WireWatts").Find("Value").GetComponent<TMP_InputField>().text == (Enabled ? "43210" : "100000"),
             "Cancel preserves saved settings");
+        Fold("SolarSafe");
+        foreach (var pair in new[] { ("SolarSafe", KeyCode.F11), ("SolarHeat", KeyCode.F10), ("SolarClear", KeyCode.F9) })
+        {
+            Row(pair.Item1).Find("Bind").GetComponent<Button>().onClick.Invoke();
+            pressedKey = pair.Item2;
+            yield return null;
+            pressedKey = KeyCode.None;
+        }
         Click("Save");
         yield return null;
         Require(panel == null || !panel.gameObject.activeInHierarchy, "Save closes grouped options");
+        panel = Open("OvoniPiTweak");
+        yield return null;
+        Require(Key("SolarSafe") == "F11" && Key("SolarHeat") == "F10" && Key("SolarClear") == "F9",
+            "Bindings survive reopening");
+        Click("Reset");
+        Require(switches.All(p => Key(p.Name) == ""), "Defaults clear all bindings");
+        Click("Cancel");
+        yield return null;
         menu.Deactivate();
         yield return null;
     }
@@ -296,6 +349,58 @@ public sealed class PiProbe : KMod.UserMod2
                 Require(!(bool)options.GetProperty(feature).GetValue(current), "Delegated " + feature);
             yield break;
         }
+        object Saved() => AccessTools.Property(settings, "Instance").GetValue(null);
+        object Active() => AccessTools.Property(options, "Active").GetValue(null);
+        bool Value(object owner, string name) => (bool)options.GetProperty(name).GetValue(owner);
+        var canvas = GameScreenManager.Instance.ssOverlayCanvas.transform;
+        CanvasGroup[] Notices() => canvas.Cast<Transform>().Where(t => t.name == "PiShortcutNotice" && t.gameObject.activeSelf)
+            .Select(t => t.GetComponent<CanvasGroup>()).OrderByDescending(g => g.transform.position.y).ToArray();
+        var initial = Value(savedOptions, "SolarSafe");
+        pressedKey = KeyCode.F11;
+        yield return null;
+        pressedKey = KeyCode.None;
+        Require(Value(Saved(), "SolarSafe") != initial && Value(Active(), "SolarSafe") != initial,
+            "Shortcut toggles saved and live setting");
+        var first = Notices().Single();
+        var focus = new GameObject("PiProbeFocus", typeof(RectTransform));
+        focus.SetActive(false);
+        focus.AddComponent<TMP_InputField>();
+        var events = UnityEngine.EventSystems.EventSystem.current;
+        var previousFocus = events.currentSelectedGameObject;
+        events.SetSelectedGameObject(focus);
+        pressedKey = KeyCode.F11;
+        yield return null;
+        pressedKey = KeyCode.None;
+        events.SetSelectedGameObject(previousFocus);
+        Object.Destroy(focus);
+        Require(Value(Saved(), "SolarSafe") != initial && Notices().Length == 1, "Text entry suppresses shortcuts");
+        foreach (var key in new[] { KeyCode.F9, KeyCode.F10, KeyCode.F11 })
+        {
+            pressedKey = key;
+            yield return null;
+            pressedKey = KeyCode.None;
+        }
+        yield return null;
+        var pile = Notices();
+        Require(first == null && pile.Length == 3 && pile.All(n => n.alpha == 1 && !n.blocksRaycasts) &&
+            pile[0].transform.position.y > pile[1].transform.position.y && pile[1].transform.position.y > pile[2].transform.position.y,
+            "Fourth notice evicts oldest, three non-blocking notices remain");
+        string Caption(int i) => pile[i].GetComponentInChildren<TextMeshProUGUI>().text;
+        Log(string.Join(" | ", Enumerable.Range(0, 3).Select(Caption)));
+        Require(Value(Saved(), "SolarSafe") == initial && Value(Active(), "SolarSafe") == initial &&
+            Value(Saved(), "SolarClear") != Value(Active(), "SolarClear") &&
+            (Caption(2).Contains("重启") || Caption(2).Contains("restart")), "Second press restores state, restart-only switch saved");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "shortcuts.png"));
+        yield return new WaitForSecondsRealtime(4f);
+        Require(Notices().Length == 3 && pile[0].alpha == 1, "Notices hold while paused");
+        bool fading = false;
+        for (float end = Time.unscaledTime + 2f; Time.unscaledTime < end && pile[0] != null;)
+        {
+            fading |= pile[0].alpha > 0 && pile[0].alpha < 1;
+            yield return null;
+        }
+        Require(fading && Notices().Length == 0 && pile.All(g => g == null), "Fade and destroy notices");
+        Require((bool)save.Invoke(null, new[] { savedOptions }), "Restore switches");
         var draft = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);
         var screenSpeed = SpeedControlScreen.Instance;
         var tint = Vignette.Instance.defaultColor;

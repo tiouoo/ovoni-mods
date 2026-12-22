@@ -73,7 +73,11 @@ namespace Ovoni.Mods.DimensionalVault
             FitLabel(details);
             details.SetText(VaultStrings.BUILDINGS.DETAILS);
             VaultEntry.AttachTooltip(details.transform.parent.gameObject, () =>
-                $"{VaultStrings.BUILDINGS.WINDOW}  ({Options.OptionsScreen.KeyName(VaultOptions.Instance.TerminalKey)})");
+            {
+                var key = VaultOptions.Instance.TerminalKey;
+                return key == KeyCode.None ? VaultStrings.BUILDINGS.WINDOW.ToString() :
+                    $"{VaultStrings.BUILDINGS.WINDOW}  ({Options.OptionsScreen.KeyName(key)})";
+            });
 
             viewport = Widgets.Box(root, "Viewport", 0, HeaderHeight + TopMargin + RowGap, Width, 0);
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -97,7 +101,8 @@ namespace Ovoni.Mods.DimensionalVault
 
         public override void ScreenUpdate(bool topLevel)
         {
-            if (!Input.GetKeyDown(VaultOptions.Instance.TerminalKey) ||
+            var key = VaultOptions.Instance.TerminalKey;
+            if (key == KeyCode.None || !Input.GetKeyDown(key) ||
                 Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
                 Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ||
                 Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt))

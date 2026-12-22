@@ -18,6 +18,10 @@ namespace Ovoni.Mods.PiTweak
                 public static LocString PREVIOUS = L("Previous", "上一页");
                 public static LocString NEXT = L("Next", "下一页");
                 public static LocString EMPTY = L("No matching packages", "没有匹配的补给包");
+                public static LocString ENABLED = L("{0} enabled", "{0} 功能已开启");
+                public static LocString DISABLED = L("{0} disabled", "{0} 功能已关闭");
+                public static LocString RESTART = L(" (restart required)", " (重启后生效)");
+                public static LocString SAVE_FAILED = L("Could not save {0}", "无法保存 {0}");
                 public static LocString BONUS = L("PiTweak bonus", "殖民地调校台加成");
             }
         }
@@ -232,6 +236,7 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.Shuffle), "Reroll individual offers", "单独重抽候选复制人和补给包",
                 Pod.External || Pod.ExternalRefresh ? external : null, _ => !Pod.External && !Pod.ExternalRefresh);
 
+            PiShortcuts.Register(builder.Entries);
             builder.Register(mod, requiresRestart: true, live: PiOptions.IsLive);
         }
     }

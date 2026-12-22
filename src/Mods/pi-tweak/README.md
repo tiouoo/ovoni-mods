@@ -4,6 +4,12 @@
 
 在 "暂停 > Ovoni 选项" 中设置, 保存后对所有存档生效. **星号项需重启**, 部分功能需 DLC
 
+## 开关快捷键
+
+每个开关旁都可以单独绑定一个按键, 默认留空. 点击快捷键框后按键, 按 Esc 可立即清空, 保存后生效. 同一按键只能绑定本模组的一个开关, 建议避开游戏和其他模组的常用键
+
+在殖民地中按快捷键会切换并保存对应开关. 输入文字、打开模态窗口或按住 Ctrl、Shift、Alt 时不会触发. 灰色不可用的开关也不会触发. 屏幕上方最多显示 3 条提示, 最新的在上, 每条停留 5 秒后淡出. 带星号的项目会提示是否需要重启
+
 ## 界面与操作
 
 - **速度与视野** 三档各设 1-30 倍. 可隐藏暗角, 保留警报颜色
@@ -44,6 +50,12 @@
 **Keep volcanoes erupting, plant wild crops and set wire ratings**. Choose from 130 settings in 40 groups. All tweaks are off by default
 
 Open Pause > Ovoni Options. Save to apply across all colonies. **Starred settings require a restart**. Some features require DLC
+
+## Toggle shortcuts
+
+Each switch has an optional single-key shortcut, blank by default. Click its shortcut field and press a key. Press Esc during capture to clear the field, then save. Assign each key to only one switch and avoid existing game or mod shortcuts
+
+In a colony, press the key to toggle and save the setting. Disabled options, text input, modal screens and Ctrl, Shift or Alt suppress shortcuts. Up to three notices appear at the top center, newest first. Each fades after five seconds. Starred settings show when a restart is needed
 
 ## Interface and controls
 

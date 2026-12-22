@@ -54,15 +54,16 @@ namespace Ovoni.Mods.DimensionalVault
                 foreach (var batch in pair.Value.Batches)
                     if (batch.Mass > 0)
                         entry.Add(batch.Mass, batch.Mass, batch.Temperature, batch.Germs, batch.Disease);
-                entry.Finish();
             }
             foreach (var entry in solidEntries.Values)
                 entry.Reset();
             Count(Reserve);
             foreach (var port in Ports)
                 if (port.Output)
-                    Count(port.Store);
+                    Count(port.Store, port.Kind);
             foreach (var entry in solidEntries.Values)
+                entry.Finish();
+            foreach (var entry in fluids.Values)
                 entry.Finish();
             return entries;
         }
@@ -85,22 +86,29 @@ namespace Ovoni.Mods.DimensionalVault
             return entry;
         }
 
-        private void Count(Storage store)
+        private void Count(Storage store, VaultKind kind = VaultKind.Solid)
         {
             foreach (var item in store.items)
             {
                 if (item == null)
                     continue;
                 var element = item.GetComponent<PrimaryElement>();
+                if (kind != VaultKind.Solid)
+                {
+                    if (fluids.TryGetValue((int)element.ElementID, out var fluid))
+                        fluid.Add(element.Mass, element.Mass, element.Temperature, element.DiseaseCount, DiseaseName(element));
+                    continue;
+                }
                 var entry = SolidEntry(item.PrefabID());
-                byte index = element.DiseaseIdx;
-                string disease = index < Db.Get().Diseases.resources.Count ? Db.Get().Diseases.resources[index].Id : "";
-                entry.Add(element.Units, element.Mass, element.Temperature, element.DiseaseCount, disease);
+                entry.Add(element.Units, element.Mass, element.Temperature, element.DiseaseCount, DiseaseName(element));
                 var food = item.GetSMI<Rottable.Instance>();
                 if (food != null)
                     entry.Freshness(food.RotConstitutionPercentage);
             }
         }
+
+        internal static string DiseaseName(PrimaryElement element) =>
+            element.DiseaseIdx < Db.Get().Diseases.resources.Count ? Db.Get().Diseases.resources[element.DiseaseIdx].Id : "";
 
         internal IEnumerable<VaultEntry> Pinned()
         {
@@ -191,13 +199,19 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal bool Matches(string query) => search.Contains(query);
 
+        // Category tabs use the enum order independently of the terminal's type sort.
+        private int TypeRank => Kind switch
+        {
+            VaultKind.Energy => 3,
+            VaultKind.Liquid => 2,
+            VaultKind.Gas => 1,
+            _ => 0
+        };
+
         internal static int Compare(VaultEntry a, VaultEntry b, VaultSort sort, bool descending)
         {
-            if (sort == VaultSort.Type && a.Kind != b.Kind &&
-                (a.Kind == VaultKind.Energy || b.Kind == VaultKind.Energy))
-                return a.Kind == VaultKind.Energy ? -1 : 1;
             int result = sort == VaultSort.Amount ? a.Quantity.CompareTo(b.Quantity) :
-                sort == VaultSort.Type ? a.Kind.CompareTo(b.Kind) : 0;
+                sort == VaultSort.Type ? a.TypeRank.CompareTo(b.TypeRank) : 0;
             if (result == 0 && sort == VaultSort.Type)
                 result = string.CompareOrdinal(a.category, b.category);
             if (result == 0)

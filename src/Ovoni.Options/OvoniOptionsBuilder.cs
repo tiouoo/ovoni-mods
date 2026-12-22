@@ -23,6 +23,7 @@ namespace Ovoni.Options
     public sealed class OvoniOptionsBuilder<T> where T : OvoniOptions<T>, new()
     {
         private readonly List<OptionsScreen.Entry> entries = new();
+        internal IReadOnlyList<OptionsScreen.Entry> Entries => entries;
         private OptionsScreen.Section section;
         private bool restart, reload;
 

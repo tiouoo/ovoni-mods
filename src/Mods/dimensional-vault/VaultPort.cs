@@ -205,8 +205,6 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void Dispense(float dt)
         {
-            if (stock.Mass <= 0)
-                return;
             int index = nextPort % ports.Count;
             for (int i = 0; i < ports.Count; i++)
             {
@@ -214,6 +212,8 @@ namespace Ovoni.Mods.DimensionalVault
                 index = (index + 1) % ports.Count;
                 if (!port.Ready || !flow.HasConduit(port.Cell) || flow.GetContents(port.Cell).mass > 0f)
                     continue;
+                if (stock.Mass <= 0)
+                    SaveGame.Instance.GetComponent<VaultInventory>().ReclaimFluid(element);
                 FluidBatch batch = stock.NextBatch(out byte disease);
                 if (batch == null)
                     return;

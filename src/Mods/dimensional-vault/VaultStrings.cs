@@ -53,7 +53,7 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString VAULT_DISPLAY = Current.Text("Vault Display Settings", ("zh", "库存显示设置"));
             public static LocString WINDOW = Current.Text("Terminal", ("zh", "终端"));
             public static LocString OPT_KEY = Current.Text("Toggle terminal", ("zh", "终端开关快捷键"));
-            public static LocString KEY_HINT = Current.Text("Click and press an unused key. Esc cancels", ("zh", "点击后按一个未占用的键, Esc 取消"));
+            public static LocString KEY_HINT = Current.Text("Click and press an unused key. Esc clears it", ("zh", "点击后按一个未占用的键, Esc 清空"));
             public static LocString SORT_BY = Current.Text("Sort by", ("zh", "排序方式"));
             public static LocString OPT_WINDOWWIDTH = Current.Text("Window width", ("zh", "窗口宽度"));
             public static LocString OPT_WINDOWHEIGHT = Current.Text("Window height", ("zh", "窗口高度"));
@@ -114,16 +114,44 @@ namespace Ovoni.Mods.DimensionalVault
 
                 public static class OVONIDIMENSIONALVAULTSOLIDIN
                 {
-                    public static LocString NAME = Current.Text("Solid Inlet", ("zh", "固体输入口"));
+                    public static LocString NAME = Current.Text("Solid Deposit Station", ("zh", "固体存入台"));
                     public static LocString DESC = Shared;
                     public static LocString EFFECT = Current.Text("Collect selected items or request exact amounts", ("zh", "按过滤条件自动搬运, 或指定数量送入异空间"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTSOLIDOUT
                 {
-                    public static LocString NAME = Current.Text("Solid Outlet", ("zh", "固体输出口"));
+                    public static LocString NAME = Current.Text("Solid Withdrawal Station", ("zh", "固体取出台"));
                     public static LocString DESC = Shared;
                     public static LocString EFFECT = Current.Text("Make selected items available for pickup", ("zh", "供复制人取用选定的物品"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTLIQUIDDEPOSIT
+                {
+                    public static LocString NAME = Current.Text("Liquid Deposit Station", ("zh", "液体存入台"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text("Collect selected bottled liquids or request exact amounts", ("zh", "由复制人按过滤条件或指定重量送入瓶装液体"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTLIQUIDWITHDRAW
+                {
+                    public static LocString NAME = Current.Text("Liquid Withdrawal Station", ("zh", "液体取出台"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text("Make selected bottled liquids available for pickup", ("zh", "供复制人取用选定的瓶装液体"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTGASDEPOSIT
+                {
+                    public static LocString NAME = Current.Text("Gas Deposit Station", ("zh", "气体存入台"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text("Collect selected gas canisters or request exact amounts", ("zh", "由复制人按过滤条件或指定重量送入罐装气体"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTGASWITHDRAW
+                {
+                    public static LocString NAME = Current.Text("Gas Withdrawal Station", ("zh", "气体取出台"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text("Make selected gas canisters available for pickup", ("zh", "供复制人取用选定的罐装气体"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTPOWERIN

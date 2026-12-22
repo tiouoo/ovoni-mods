@@ -155,7 +155,8 @@ public sealed class VaultProbe : KMod.UserMod2
             ClusterManager.Instance.activeWorldId).OrderBy(c => Math.Abs(Grid.CellColumn(c) - Grid.CellColumn(origin)) + Math.Abs(Grid.CellRow(c) - Grid.CellRow(origin))))
         {
             bool power = id == PowerInConfig.ID || id == PowerOutConfig.ID;
-            if (id == SolidInConfig.ID && !MinionGroupProber.Get().IsReachable(cell)) continue;
+            if (def.BuildingComplete.GetComponent<VaultSolidPort>() != null &&
+                !MinionGroupProber.Get().IsReachable(cell)) continue;
             if (id == PowerOutConfig.ID && Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == PowerInConfig.ID &&
                 Math.Abs(Grid.PosToCell(b) - cell) == 1)) continue;
             if (Grid.WorldIdx[cell] != ClusterManager.Instance.activeWorldId || Grid.Visible[cell] == 0 ||
@@ -189,6 +190,60 @@ public sealed class VaultProbe : KMod.UserMod2
         Traverse.Create(port).Method("Configure", tag, true, amount, repeat).GetValue();
     private static Traverse Rule(VaultSolidPort port, Tag tag) => Traverse.Create(
         Traverse.Create(port).Method("Rule", tag).GetValue());
+
+    private static string[] VisibleKeys() =>
+        Traverse.Create(Terminal().parent.GetComponent<VaultTerminal>()).Field("visible").GetValue<IEnumerable>()
+            .Cast<object>().Select(e => Traverse.Create(e).Field("Key").GetValue<string>()).ToArray();
+
+    private static void CheckBottles(VaultInventory inventory, VaultSolidPort deposit, VaultSolidPort withdraw, SimHashes id)
+    {
+        var tag = id.CreateTag();
+        var input = deposit.GetComponent<VaultStorage>();
+        var output = withdraw.GetComponent<VaultStorage>();
+        var stock = Traverse.Create(Traverse.Create(inventory).Method("GetStock", id).GetValue());
+        double Mass() => stock.Property("Mass").GetValue<double>();
+        double start = Mass();
+        bool liquid = ElementLoader.FindElementByHash(id).IsLiquid;
+        Require(!Traverse.Create(deposit).Method("Allows", tag).GetValue<bool>() &&
+            deposit.GetComponent<VaultPort>() == null && withdraw.GetComponent<VaultPort>() == null,
+            "Manual stations start empty and have no pipe component " + id);
+        Traverse.Create(deposit).Method("SetFilter", new Tag[] { tag }, true).GetValue();
+        if (liquid)
+            input.AddLiquid(id, 12, 300, 0, 120, false, false);
+        else
+            input.AddGasChunk(id, 12, 300, 0, 120, false, false);
+        deposit.Sim1000ms(1);
+        Require(input.Count == 0 && Mass() == start + 12, "Deposit into shared stock " + id);
+        var fetch = Traverse.Create(deposit).Field("filterFetch").GetValue<FetchList2>();
+        Require(fetch.FetchOrders.Single().ForbiddenTags.Length > 0, "Exclude vault offers " + id);
+        Traverse.Create(withdraw).Method("SetFilter", new Tag[] { tag }, true).GetValue();
+        inventory.Sim1000ms(1);
+        var offered = output.FindPrimaryElement(id);
+        Require(offered != null && offered.Mass == 12 && offered.Temperature == 300 && offered.DiseaseCount == 120 &&
+            Mass() == start, "Filter offers native containers with temperature and germs " + id);
+        var entries = Traverse.Create(inventory).Method("GetEntries", true).GetValue<IEnumerable>();
+        var entry = entries.Cast<object>().Single(e => Traverse.Create(e).Field("Tag").GetValue<Tag>() == tag);
+        Require(Traverse.Create(entry).Property("Quantity").GetValue<double>() == start + 12 &&
+            Traverse.Create(entry).Field("Kind").GetValue().ToString() == (liquid ? "Liquid" : "Gas"),
+            "Count staged stock once under the correct type " + id);
+        Traverse.Create(withdraw).Method("SetFilter", new Tag[] { tag }, false).GetValue();
+        Require(output.Count == 0 && Mass() == start + 12, "Filter reclaims containers " + id);
+        Traverse.Create(withdraw).Method("SetMode", false).GetValue();
+        Configure(withdraw, tag, 6);
+        inventory.Sim1000ms(1);
+        var portion = output.FindPrimaryElement(id).GetComponent<Pickupable>().TakeUnit(2);
+        input.Store(portion.gameObject, true, do_disease_transfer: false);
+        deposit.Sim1000ms(1);
+        withdraw.Sim1000ms(1);
+        Require(Rule(withdraw, tag).Field("Left").GetValue<float>() == 4 && Mass() == start + 8,
+            "Only actual pickup reduces quota " + id);
+        var op = withdraw.GetComponent<Operational>();
+        op.SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        Require(output.Count == 0 && Mass() == start + 12, "Red returns uncollected containers " + id);
+        op.SetFlag(LogicOperationalController.LogicOperationalFlag, true);
+        inventory.Sim1000ms(1);
+        Require(output.GetMassAvailable(id) == 4 && Mass() == start + 8, "Green restores remaining quota " + id);
+    }
 
     private sealed class LoadDevice : IEnergyConsumer
     {
@@ -328,6 +383,14 @@ public sealed class VaultProbe : KMod.UserMod2
                 meals.Min(m => m.GetSMI<Rottable.Instance>().RotConstitutionPercentage) < 0.61f, "Food instances reloaded");
             Require(Rule(SavedPort(SolidOutConfig.ID, 1), "BasicFabric").Field("Left").GetValue<float>() == 1,
                 "Remaining output persisted");
+            foreach (var item in new[] { (LiquidWithdrawConfig.ID, SimHashes.Ethanol), (GasWithdrawConfig.ID, SimHashes.SourGas) })
+            {
+                var station = Components.BuildingCompletes.Items.First(b => b.Def.PrefabID == item.Item1)
+                    .GetComponent<VaultSolidPort>();
+                Require(Rule(station, item.Item2.CreateTag()).Field("Left").GetValue<float>() == 4 &&
+                    station.GetComponent<VaultStorage>().GetMassAvailable(item.Item2) == 4,
+                    "Staged container and remaining quota persisted " + item.Item2);
+            }
             yield break;
         }
         var panel = PinnedResourcesPanel.Instance;
@@ -355,8 +418,16 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(Terminal() == null, "Settings block terminal shortcut");
         Press(options, "Page0/TerminalKey/Bind");
         KScreenManager.Instance.OnKeyDown(new KButtonEvent(null, InputEventType.KeyDown, Action.Escape));
-        Require(options.Find("Page0/TerminalKey/Bind/Label").GetComponent<TextMeshProUGUI>().text == "Caps Lock",
-            "Escape cancels key capture");
+        Require(options.Find("Page0/TerminalKey/Bind/Label").GetComponent<TextMeshProUGUI>().text == "",
+            "Escape clears key capture");
+        Press(options, "Save");
+        yield return null;
+        Require(VaultOptions.Instance.TerminalKey == KeyCode.None, "Empty shortcut saved");
+        pressedKey = KeyCode.CapsLock;
+        yield return null;
+        pressedKey = KeyCode.None;
+        Require(Terminal() == null, "Cleared shortcut cannot open terminal");
+        options = Options();
         Press(options, "Page0/TerminalKey/Bind");
         pressedKey = KeyCode.F11;
         yield return null;
@@ -633,11 +704,16 @@ public sealed class VaultProbe : KMod.UserMod2
         yield return new WaitForSecondsRealtime(0.25f);
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "dropdown.png"));
         yield return new WaitForSecondsRealtime(0.25f);
+        Press(terminal, "Direction");
         Press(terminal, "SortMenu/Type");
         Require(!terminal.Find("SortMenu").gameObject.activeSelf &&
             terminal.Find("Direction/Icon").GetComponent<Image>().sprite.name == "Descending", "Sort by type descending");
+        var descendingKeys = VisibleKeys();
+        Require(descendingKeys.Select(key => key.Split('/')[0]).Distinct().SequenceEqual(
+            new[] { "Energy", "Liquid", "Gas", "Solid" }), "Type order from highest to lowest");
         Press(terminal, "Direction");
-        Require(terminal.Find("Direction/Icon").GetComponent<Image>().sprite.name == "Ascending", "Ascending arrow");
+        Require(VisibleKeys().SequenceEqual(descendingKeys.Reverse()), "Ascending puts energy last");
+        Press(terminal, "Direction");
         var grid = terminal.Find("View/Grid");
         var tile = (RectTransform)grid.GetChild(0);
         Require(tile.rect.width < 90 && tile.rect.height < 70 &&
@@ -654,7 +730,9 @@ public sealed class VaultProbe : KMod.UserMod2
         yield return new WaitForSecondsRealtime(0.2f);
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "pinned.png"));
         yield return new WaitForSecondsRealtime(0.2f);
-        Require(Pins(inventoryRoot)[0].StartsWith("Energy/"), "Energy first");
+        Press(terminal, "Direction");
+        Require(VisibleKeys()[0].StartsWith("Energy/") && VisibleKeys()[1].StartsWith("Solid/"),
+            "Pinned energy precedes ascending solids");
         search.text = "luweixianwei";
         if (fiber.ProperNameStripLink().Contains("纤维"))
         {
@@ -664,6 +742,16 @@ public sealed class VaultProbe : KMod.UserMod2
         }
         else search.text = fiber.Name;
         Press(terminal, "View/Grid/Item0");
+        search.text = "";
+        Require(VisibleKeys()[0].Contains("BasicFabric") && VisibleKeys()[1].StartsWith("Energy/"),
+            "Ascending type within pinned cards");
+        foreach (string fieldName in new[] { "Amount", "Name", "Type" })
+        {
+            Press(terminal, "Sort");
+            Press(terminal, "SortMenu/" + fieldName);
+            Require(VisibleKeys().Take(2).All(Pins(inventoryRoot).Contains), "Pins first by " + fieldName);
+        }
+        Press(terminal, "Direction");
         Press(terminal, "Close");
         yield return null;
         Click("Details");
@@ -819,6 +907,35 @@ public sealed class VaultProbe : KMod.UserMod2
         Log($"Pipes {air.GetContents(signalCell).mass}, {water.GetContents(signalCell).mass}");
         Require(air.GetContents(signalCell).mass == 0 && water.GetContents(signalCell).mass > 0,
             "Green receives gas and dispenses water");
+        var liquidDeposit = Build(LiquidDepositConfig.ID).GetComponent<VaultSolidPort>();
+        var liquidWithdraw = Build(LiquidWithdrawConfig.ID).GetComponent<VaultSolidPort>();
+        var gasDeposit = Build(GasDepositConfig.ID).GetComponent<VaultSolidPort>();
+        var gasWithdraw = Build(GasWithdrawConfig.ID).GetComponent<VaultSolidPort>();
+        yield return new WaitForSecondsRealtime(0.4f);
+        CheckBottles(inventoryRoot, liquidDeposit, liquidWithdraw, SimHashes.Ethanol);
+        CheckBottles(inventoryRoot, gasDeposit, gasWithdraw, SimHashes.SourGas);
+        foreach (var station in new[] { liquidDeposit, gasDeposit })
+        {
+            SelectTool.Instance.Select(station.GetComponent<KSelectable>());
+            yield return new WaitForSecondsRealtime(0.25f);
+            var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>(true);
+            var filter = side.transform.Find("Controls/Filter");
+            var id = station == liquidDeposit ? SimHashes.Ethanol : SimHashes.SourGas;
+            filter.Find("Search").GetComponent<TMP_InputField>().text = id.CreateTag().Name;
+            yield return null;
+            Require(filter.gameObject.activeInHierarchy && filter.Find("View/List/" + id.CreateTag().Name) != null,
+                "Search embedded filter " + id);
+            Press(side.transform, "Controls/Modes/Exact");
+            Press(side.transform, "Controls/Open");
+            yield return null;
+            string prefix = station == liquidDeposit ? "Liquid/" : "Gas/";
+            Require(VisibleKeys().Length > 0 && VisibleKeys().All(key => key.StartsWith(prefix)),
+                "Exact editor lists only the station type " + id);
+            Press(Terminal(), "Close");
+            Press(side.transform, "Controls/Modes/Filter");
+            yield return null;
+        }
+        SelectTool.Instance.Select(null);
         Mode(inlet, true);
         // Existing charging ports may have changed the balance since setup.
         energy.SetValue(15042d);
@@ -892,6 +1009,38 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(reserve.GetUnitsAvailable(dirt) > previousDirt && unmarked != null && !reserve.items.Contains(unmarked),
             "Sweep delivers marked polluted dirt and leaves unmarked dirt");
         Mode(inlet, false);
+        foreach (var source in new[] { liquidWithdraw, gasWithdraw })
+        {
+            var target = source == liquidWithdraw ? liquidDeposit : gasDeposit;
+            var id = source == liquidWithdraw ? SimHashes.Ethanol : SimHashes.SourGas;
+            var tag = id.CreateTag();
+            target.GetComponent<Prioritizable>().SetMasterPriority(new PrioritySetting(PriorityScreen.PriorityClass.basic, 9));
+            Mode(target, false);
+            var position = Components.LiveMinionIdentities.Items.First().transform.position;
+            if (source == liquidWithdraw)
+                LiquidSourceManager.Instance.CreateChunk(id, 2, 300, byte.MaxValue, 0, position);
+            else
+                GasSourceManager.Instance.CreateChunk(id, 2, 300, byte.MaxValue, 0, position);
+            Configure(target, tag, 2);
+            ResumeSimulation();
+            for (int i = 0; i < 100 && Rule(target, tag).Field("Enabled").GetValue<bool>(); i++)
+                yield return new WaitForSecondsRealtime(0.25f);
+            SpeedControlScreen.Instance.Pause(false);
+            Require(!Rule(target, tag).Field("Enabled").GetValue<bool>() &&
+                source.GetComponent<Storage>().GetMassAvailable(id) == 4, "Duplicant deposits a loose container " + id);
+            // A separate consumer chore has no vault exclusion, unlike the station's own orders.
+            var consumer = new FetchList2(target.GetComponent<Storage>(), Db.Get().ChoreTypes.FetchCritical);
+            consumer.Add(tag, null, 2);
+            bool received = false;
+            consumer.Submit(() => received = true, false);
+            ResumeSimulation();
+            for (int i = 0; i < 100 && !received; i++)
+                yield return new WaitForSecondsRealtime(0.25f);
+            SpeedControlScreen.Instance.Pause(false);
+            source.Sim1000ms(1);
+            Require(received && Rule(source, tag).Field("Left").GetValue<float>() == 2,
+                "Duplicant collects a container from the station " + id);
+        }
         WireAt(powerIn.GetComponent<VaultCharger>().PowerCell);
         WireAt(powerOut.GetComponent<VaultGenerator>().PowerCell);
         yield return new WaitForSecondsRealtime(0.6f);

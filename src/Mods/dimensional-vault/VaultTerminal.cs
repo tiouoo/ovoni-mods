@@ -19,6 +19,7 @@ namespace Ovoni.Mods.DimensionalVault
         private int knownStock, knownDiscoveries;
         private float nextRefresh;
         private readonly List<VaultEntry> visible = new List<VaultEntry>();
+        private readonly HashSet<string> pinned = new HashSet<string>();
         private readonly List<Tile> tiles = new List<Tile>();
         private List<Image> tabs;
         private Widgets ui;
@@ -192,6 +193,8 @@ namespace Ovoni.Mods.DimensionalVault
                 var key = (VaultSort)i;
                 ui.Button(sortMenu, key.ToString(), labels[i], 4, 4 + i * step, width - 8, FieldHeight, () =>
                 {
+                    if (key == VaultSort.Type && sort != key)
+                        descending = true;
                     sort = key;
                     sortMenu.gameObject.SetActive(false);
                     Refresh();
@@ -218,7 +221,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void ReadInventory()
         {
-            // Limit the local pickupable scan to the solid port's one-second cadence.
+            // Limit the local pickupable scan to the station's one-second cadence.
             nextRefresh = Time.unscaledTime + (HasStats ? 0.4f : 1f);
             var stock = vault.GetEntries(true);
             // The vault updates existing entries in place and appends newly stored types.
@@ -227,7 +230,7 @@ namespace Ovoni.Mods.DimensionalVault
                 var entry = stock[knownStock];
                 if (Overview)
                     entries.Add(entry);
-                else if (entry.Kind == (pipe != null ? pipe.Kind : VaultKind.Solid))
+                else if (entry.Kind == (pipe != null ? pipe.Kind : solid.Kind))
                     AddStock(entry);
             }
             if (solid != null || (pipe != null && !pipe.Output))
@@ -276,10 +279,10 @@ namespace Ovoni.Mods.DimensionalVault
                 }
                 else
                 {
-                    if (!VaultSolidPort.IsSolidItem(tag))
+                    if (!solid.Accepts(tag))
                         continue;
                 }
-                var entry = new VaultEntry(tag, pipe == null ? VaultKind.Solid : pipe.Kind);
+                var entry = new VaultEntry(tag, pipe == null ? solid.Kind : pipe.Kind);
                 entry.Finish();
                 portIndices.Add(tag, entries.Count);
                 entries.Add(entry);
@@ -310,7 +313,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
         }
 
-        private bool IsMarked(VaultEntry entry) => Overview ? vault.Pins.Contains(entry.Key) :
+        private bool IsMarked(VaultEntry entry) => Overview ? pinned.Contains(entry.Key) :
             pipe != null ? pipe.Selected == entry.Tag : solid.Allows(entry.Tag);
 
         private bool Include(VaultEntry entry)
@@ -344,11 +347,20 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void RefreshList(bool reset)
         {
+            if (Overview)
+            {
+                pinned.Clear();
+                pinned.UnionWith(vault.Pins);
+            }
             visible.Clear();
             foreach (var entry in entries)
                 if (Include(entry))
                     visible.Add(entry);
-            visible.Sort((a, b) => VaultEntry.Compare(a, b, sort, descending));
+            visible.Sort((a, b) =>
+            {
+                int group = Overview ? pinned.Contains(b.Key).CompareTo(pinned.Contains(a.Key)) : 0;
+                return group != 0 ? group : VaultEntry.Compare(a, b, sort, descending);
+            });
             count.text = visible.Count + " / " + entries.Count;
             empty.gameObject.SetActive(visible.Count == 0);
             int lines = (visible.Count + columns - 1) / columns;

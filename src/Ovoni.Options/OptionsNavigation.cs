@@ -153,7 +153,7 @@ namespace Ovoni.Options
             var field = Box(panel, "SwitchMod", right - SwitchWidth, FieldTop, SwitchWidth, FieldHeight);
             ui.AddButton(field, null, () =>
             {
-                FinishCapture(KeyCode.None);
+                FinishCapture();
                 bool warn = pages.Count > 1 && edited();
                 warning.gameObject.SetActive(warn);
                 list.sizeDelta = new Vector2(menuWidth, height + (warn ? FieldHeight : 0));

@@ -46,7 +46,8 @@ namespace Ovoni.Mods.DimensionalVault
         private static bool Prefix(Pickupable __instance)
         {
             return !(__instance.storage is VaultStorage) ||
-                (!__instance.HasTag(GameTags.Edible) && !__instance.HasTag(GameTags.CookingIngredient) &&
+                (!__instance.HasTag(GameTags.Liquid) && !__instance.HasTag(GameTags.Gas) &&
+                 !__instance.HasTag(GameTags.Edible) && !__instance.HasTag(GameTags.CookingIngredient) &&
                  __instance.GetSMI<Rottable.Instance>() == null);
         }
     }
@@ -87,6 +88,8 @@ namespace Ovoni.Mods.DimensionalVault
         private VaultInventory inventory;
         private Operational operational;
         internal VaultStorage Store;
+        // Keep the original component and rule names so existing solid stations load unchanged.
+        internal VaultKind Kind { get; private set; }
         internal bool Output => Store.allowItemRemoval;
         internal bool Ready => operational.IsOperational;
         internal WorldInventory World => this.GetMyWorld().worldInventory;
@@ -95,6 +98,12 @@ namespace Ovoni.Mods.DimensionalVault
         {
             base.OnSpawn();
             Store = GetComponent<VaultStorage>();
+            Kind = GetComponent<Building>().Def.PrefabID switch
+            {
+                LiquidDepositConfig.ID or LiquidWithdrawConfig.ID => VaultKind.Liquid,
+                GasDepositConfig.ID or GasWithdrawConfig.ID => VaultKind.Gas,
+                _ => VaultKind.Solid
+            };
             operational = GetComponent<Operational>();
             inventory = SaveGame.Instance.GetComponent<VaultInventory>();
             inventory.Ports.Add(this);
@@ -110,17 +119,17 @@ namespace Ovoni.Mods.DimensionalVault
                     go.GetComponent<KPrefabID>().AddTag(VaultStorage.Offered);
             Subscribe((int)GameHashes.OperationalChanged, OnSignal);
             Subscribe((int)GameHashes.CopySettings, Copy);
-            inventory.Redistribute = true;
+            RequestDistribution();
         }
 
         private void Copy(object data)
         {
             var other = ((GameObject)data).GetComponent<VaultSolidPort>();
-            if (other == null || other == this || other.Output != Output)
+            if (other == null || other == this || other.Output != Output || other.Kind != Kind)
                 return;
             Reset();
             rules.Clear();
-            inventory.Redistribute = true;
+            RequestDistribution();
             FilterMode = other.FilterMode;
             FilterAll = other.FilterAll;
             SweepOnly = other.SweepOnly;
@@ -135,13 +144,21 @@ namespace Ovoni.Mods.DimensionalVault
             }
         }
 
+        private void RequestDistribution()
+        {
+            if (Kind == VaultKind.Solid)
+                inventory.Redistribute = true;
+            else
+                inventory.RedistributeFluids = true;
+        }
+
         private void OnSignal(object data)
         {
             if (inventory == null)
                 return;
             if (!Ready)
                 Reset();
-            inventory.Redistribute = true;
+            RequestDistribution();
         }
 
         private void Reset()
@@ -159,7 +176,7 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             Reset();
             inventory.Ports.Remove(this);
-            inventory.Redistribute = true;
+            RequestDistribution();
             inventory = null;
         }
 
@@ -200,16 +217,19 @@ namespace Ovoni.Mods.DimensionalVault
             return rule;
         }
 
-        internal bool Allows(Tag tag) => FilterMode ? FilterAll != exceptions.Contains(tag) : Rule(tag)?.Enabled ?? All;
+        internal bool Allows(Tag tag) => Accepts(tag) &&
+            (FilterMode ? FilterAll != exceptions.Contains(tag) : Rule(tag)?.Enabled ?? All);
 
         internal void Configure(Tag tag, bool enabled, float amount, bool repeat)
         {
+            if (!Accepts(tag))
+                return;
             if (Output)
                 ReturnItems(true, tag);
             Rule(tag)?.Cancel();
             rules[tag] = new SolidRule { Enabled = enabled, Left = amount, Batch = amount, Repeat = repeat };
             if (Output)
-                inventory.Redistribute = true;
+                RequestDistribution();
         }
 
         internal void SelectAll(bool enabled)
@@ -219,7 +239,7 @@ namespace Ovoni.Mods.DimensionalVault
                 r.Enabled = enabled;
             if (!enabled)
                 ReturnItems(true);
-            inventory.Redistribute = true;
+            RequestDistribution();
         }
 
         internal float Available(Tag tag)
@@ -241,7 +261,7 @@ namespace Ovoni.Mods.DimensionalVault
             double uncommitted = Math.Min(total, World.GetAmount(tag, false));
             foreach (var port in inventory.Ports)
             {
-                if (port.Output || port.World != World)
+                if (port.Output || port.Kind != Kind || port.World != World)
                     continue;
                 var rule = port.Rule(tag);
                 if (rule?.Fetch != null)
@@ -266,17 +286,22 @@ namespace Ovoni.Mods.DimensionalVault
                 if (item == null)
                     continue;
                 var rule = Rule(item.PrefabID());
-                if (FilterMode ? !Allows(item.PrefabID()) : rule == null || !rule.Enabled)
+                if (!Allows(item.PrefabID()) || (!FilterMode && rule == null))
                 {
                     Store.Drop(item);
                     continue;
                 }
                 float units = item.GetComponent<PrimaryElement>().Units;
                 Tag delivered = item.PrefabID();
-                if (!Store.Transfer(item, inventory.Reserve, hide_popups: true))
+                if (Kind == VaultKind.Solid)
+                {
+                    if (!Store.Transfer(item, inventory.Reserve, hide_popups: true))
+                        continue;
+                    inventory.NoticeSolid(delivered);
+                    inventory.PendingStock = true;
+                }
+                else if (!DepositFluid(item))
                     continue;
-                inventory.NoticeSolid(delivered);
-                inventory.PendingStock = true;
                 if (FilterMode)
                     continue;
                 rule.Left = Mathf.Max(0, rule.Left - units);
@@ -348,9 +373,19 @@ namespace Ovoni.Mods.DimensionalVault
                 var rule = Rule(item.PrefabID());
                 if (!FilterMode && rule != null)
                     rule.Staged = Mathf.Max(0, rule.Staged - pickup.TotalAmount);
-                pickup.KPrefabID.RemoveTag(VaultStorage.Offered);
+                ReturnItem(item);
+            }
+        }
+
+        private void ReturnItem(GameObject item)
+        {
+            if (Kind == VaultKind.Solid)
+            {
+                item.GetComponent<KPrefabID>().RemoveTag(VaultStorage.Offered);
                 Store.Transfer(item, inventory.Reserve, hide_popups: true);
             }
+            else if (!DepositFluid(item))
+                Store.Drop(item);
         }
 
         internal float Room(Tag tag)
@@ -361,6 +396,15 @@ namespace Ovoni.Mods.DimensionalVault
                 return float.MaxValue;
             var rule = Rule(tag);
             return rule == null || rule.Left < 0 ? float.MaxValue : Mathf.Max(0, rule.Left - rule.Staged);
+        }
+
+        private void RecordOffer(Tag tag, float units)
+        {
+            if (FilterMode)
+                return;
+            if (!rules.TryGetValue(tag, out var rule))
+                rules[tag] = rule = new SolidRule { Enabled = true };
+            rule.Staged += units;
         }
 
         internal bool Offer(Pickupable item, float units)
@@ -376,12 +420,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
             else
                 inventory.Reserve.Remove(item.gameObject, false);
-            if (!FilterMode)
-            {
-                if (!rules.TryGetValue(tag, out var rule))
-                    rules[tag] = rule = new SolidRule { Enabled = true };
-                rule.Staged += item.TotalAmount;
-            }
+            RecordOffer(tag, item.TotalAmount);
             item.KPrefabID.AddTag(VaultStorage.Offered);
             Store.Store(item.gameObject, true);
             return true;
@@ -399,11 +438,12 @@ namespace Ovoni.Mods.DimensionalVault
 
         public void Sim1000ms(float dt)
         {
+            DistributeFluids();
             if (!Redistribute && !PendingStock)
                 return;
             foreach (var port in Ports)
             {
-                if (!port.Output)
+                if (!port.Output || port.Kind != VaultKind.Solid)
                     continue;
                 if (Redistribute)
                     port.ReturnItems(!port.Ready);
@@ -423,7 +463,7 @@ namespace Ovoni.Mods.DimensionalVault
                 for (int n = 0; n < Ports.Count; n++)
                 {
                     var port = Ports[(nextOutput + n) % Ports.Count];
-                    if (port.Room(tag) > 0)
+                    if (port.Kind == VaultKind.Solid && port.Room(tag) > 0)
                         candidates.Add(port);
                 }
                 // Fill small quotas first so they cannot strand the remainder of a stack.

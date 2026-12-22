@@ -115,11 +115,11 @@ namespace Ovoni.Mods.DimensionalVault
             knownCount = tags.Count;
             var items = new Dictionary<Tag, VaultEntry>();
             foreach (var entry in SaveGame.Instance.GetComponent<VaultInventory>().GetEntries(true))
-                if (entry.Kind == VaultKind.Solid)
+                if (entry.Kind == solid.Kind)
                     items[entry.Tag] = entry;
             foreach (var tag in tags)
-                if (!items.ContainsKey(tag) && VaultSolidPort.IsSolidItem(tag))
-                    items.Add(tag, new VaultEntry(tag, VaultKind.Solid));
+                if (!items.ContainsKey(tag) && solid.Accepts(tag))
+                    items.Add(tag, new VaultEntry(tag, solid.Kind));
             groups.Clear();
             foreach (var group in items.Values.GroupBy(e => DiscoveredResources.GetCategoryForEntity(
                 Assets.GetPrefab(e.Tag).GetComponent<KPrefabID>())))
