@@ -58,6 +58,11 @@ namespace Ovoni.Mods.PiTweak
             go.GetComponent<Deconstructable>().allowDeconstruction = false;
             go.AddOrGet<FinishSite>();
         }
+
+        public override void DoPostConfigureUnderConstruction(GameObject go)
+        {
+            if (id == Plant) go.AddOrGet<SeedOrder>();
+        }
     }
 
     [HarmonyPatch]
@@ -140,19 +145,15 @@ namespace Ovoni.Mods.PiTweak
     {
         [Serialize] internal Tag seed;
         [Serialize] internal List<string> mutations;
-        private bool ready;
-
-        protected override void OnSpawn()
-        {
-            base.OnSpawn();
-            ready = true;
-        }
 
         private void LateUpdate()
         {
             // Scripts may run LateUpdate before the game has spawned the building and registered it.
-            if (!ready) return;
-            ready = false;
+            var inventory = BuildingInventory.Instance;
+            var tag = this.PrefabID();
+            if (inventory == null || inventory.BuildingCount(tag) == 0 ||
+                !inventory.GetBuildings(tag).Contains(GetComponent<BuildingComplete>())) return;
+            enabled = false;
             int cell = Grid.PosToCell(this);
             var material = GetComponent<PrimaryElement>();
             if (this.PrefabID() == NaturalSite.Plant)

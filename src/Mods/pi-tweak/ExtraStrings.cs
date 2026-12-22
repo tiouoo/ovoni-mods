@@ -16,6 +16,11 @@ namespace Ovoni.Mods.PiTweak
 
         internal static string InvalidSoil => L("Check terrain, hardness and space. Seed returned",
             "请检查地形、硬度和生长空间, 已退回种子");
+        internal static string SeedFilter => L("Seed · ", "种子 · ");
+        internal static string AnySeed => L("Any", "任意品种");
+        internal static string OriginalSeed => L("Original", "原始品种");
+        internal static string SeedTip => L("Cycle through any, original and identified variants",
+            "点击切换任意、原始及已鉴定的变异品种");
 
         private static void RegisterExtras(OvoniOptionsBuilder<PiOptions> builder)
         {
