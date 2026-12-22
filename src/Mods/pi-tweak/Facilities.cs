@@ -20,7 +20,7 @@ namespace Ovoni.Mods.PiTweak
             if (Active.AutoWarp && __instance.ReadyToWarp) __instance.StartWarpSequence();
         }
 
-        [HarmonyPostfix, HarmonyPatch(typeof(Telepad), "OnPrefabInit")]
+        [HarmonyPostfix, HarmonyPatch(typeof(Telepad), "OnSpawn")]
         private static void Pod(Telepad __instance)
         {
             if (Active.MiniPod) SetPod(__instance, true);

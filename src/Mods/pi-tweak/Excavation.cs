@@ -24,6 +24,11 @@ namespace Ovoni.Mods.PiTweak
                 existing.SetDigTypeFlags((int)type, true);
                 return existing.gameObject;
             }
+            for (int layer = 0; layer < (int)ObjectLayer.NumLayers; layer++)
+            {
+                var obj = Grid.Objects[cell, layer];
+                if (obj != null && obj.GetComponent<Constructable>() != null) return null;
+            }
             var marker = Util.KInstantiate(Assets.GetPrefab("DigPlacer"));
             marker.GetComponent<Diggable>().digTypeFlags = (int)type;
             marker.transform.SetPosition(Grid.CellToPosCBC(cell, Grid.SceneLayer.FXFront));
@@ -51,7 +56,8 @@ namespace Ovoni.Mods.PiTweak
         [HarmonyPostfix, HarmonyPatch(typeof(Diggable), "OnSolidChanged")]
         private static void Perk(Diggable __instance)
         {
-            if (!Active.DigNeutronium || __instance.chore == null) return;
+            if (!Active.DigNeutronium || __instance.chore == null ||
+                __instance.GetTargetElement().id != SimHashes.Unobtanium) return;
             var perk = Db.Get().SkillPerks.CanDigUnobtanium;
             __instance.chore.GetPreconditions().RemoveAll(p => ReferenceEquals(p.data, perk));
         }
