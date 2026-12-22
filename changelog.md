@@ -2,6 +2,16 @@
 
 ## 发布记录
 
+### v0.10.20.40
+
+基准提交 [de67f1a](https://github.com/tiouoo/ovoni-mods/commit/de67f1aedaabfc29cae0bb744673266959a9477e)
+
+- feat(steam): 更新 Steam 描述，增加新版本和内容哈希 ([de67f1a](https://github.com/tiouoo/ovoni-mods/commit/de67f1aedaabfc29cae0bb744673266959a9477e))
+- test(steam): 增加 Steam 描述生成的边界测试用例 ([fcc01f7](https://github.com/tiouoo/ovoni-mods/commit/fcc01f704e4b896fa49d6ab0036c44661111ac1c))
+- docs(pi-tweak): 更新 README.md，优化描述和格式 ([71e4215](https://github.com/tiouoo/ovoni-mods/commit/71e42155b5a98ea229280ae4fa37ab638b3507df))
+- feat(steam): 增强 Steam 描述生成逻辑，添加字节数检查 ([5df9bec](https://github.com/tiouoo/ovoni-mods/commit/5df9becf91f44102d27387b700c0202d5840c32a))
+- fix(docs): 更新 Steam 描述生成逻辑，增加字节数检查 ([72b45d8](https://github.com/tiouoo/ovoni-mods/commit/72b45d8bb26db05d7ecbc4e34aef66449f0b462b))
+
 ### v0.10.20.30
 
 基准提交 [7bd0ea8](https://github.com/tiouoo/ovoni-mods/commit/7bd0ea8e5180462fb9b87784f15ae0eb56960b83)
