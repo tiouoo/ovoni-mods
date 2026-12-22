@@ -27,8 +27,10 @@
     if ($list) { $lines += "[/$list]" }
     $description = $lines -join [char]10
     # Steamworks.NET 20.1.0 limits include the terminating NUL byte.
-    if ([Text.Encoding]::UTF8.GetByteCount($description) -ge 8000 -or $description.Contains([char]0)) {
-        throw '工坊描述必须少于 8000 个 UTF-8 字节且不含 NUL，请缩短 README 或后缀。'
+    if ($description.Contains([char]0)) { throw '工坊描述含 NUL 字符，请检查 README 和后缀。' }
+    $bytes = [Text.Encoding]::UTF8.GetByteCount($description)
+    if ($bytes -ge 8000) {
+        throw "工坊描述含后缀和 BBCode 共 $bytes 个 UTF-8 字节，最多 7999 字节，请至少缩短 $($bytes - 7999) 字节。"
     }
     return $description
 }

@@ -35,18 +35,15 @@ function Save-SteamState {
     [IO.File]::Move($temp, $stateFile, $true)
 }
 
-function Get-SteamPlan($Project, [string]$StaticId, [string]$Title) {
+function Get-SteamPlan($Project, [string]$StaticId, [string]$Title, [string]$Description) {
     $name = $Project.Directory.Name
-    $source = $Project.Directory.FullName
     $record = $state[$StaticId]
     $changes = @{}
     $values = @{}
-    $readme = [IO.File]::ReadAllText((Join-Path $source 'README.md'), $utf8)
-    $description = ConvertTo-SteamDescription $readme $suffix
-    [IO.File]::WriteAllText((Join-Path $previewRoot "$name.bbcode"), $description, $utf8)
-    $hash = Get-SteamTextHash $description
+    [IO.File]::WriteAllText((Join-Path $previewRoot "$name.bbcode"), $Description, $utf8)
+    $hash = Get-SteamTextHash $Description
     if ($record.descriptionSha256 -ne $hash) {
-        $changes.Description = $description
+        $changes.Description = $Description
         $values.descriptionSha256 = $hash
     }
     if (!$DescriptionOnly) {
@@ -79,10 +76,10 @@ function Get-SteamPlan($Project, [string]$StaticId, [string]$Title) {
     return @{ Changes = $changes; Values = $values }
 }
 
-function Invoke-SteamPublication($Project, [string]$StaticId, [string]$Title) {
+function Invoke-SteamPublication($Project, [string]$StaticId, [string]$Title, [string]$Description) {
     $name = $Project.Directory.Name
     $record = $state[$StaticId]
-    $plan = Get-SteamPlan $Project $StaticId $Title
+    $plan = Get-SteamPlan $Project $StaticId $Title $Description
     if (!$record -and (!$Create -or $DescriptionOnly)) {
         Write-Host "[$name] 未绑定工坊条目。首次发布请用 -Create -Publish。"
         if (!$All -and $Publish) { throw "$name 没有工坊 ID。" }
@@ -174,7 +171,14 @@ try {
         $seen[$staticId] = $true
         if (!$All -and $project.Directory.Name -ne $Mod -and $project.Directory.FullName -ne $directory) { continue }
         if ($header -cnotmatch '(?m)^title: "([^"\r\n]+)"\r?$') { throw "$project 缺少标题。" }
-        @{ Project = $project; StaticId = $staticId; Title = $Matches[1] }
+        # Validate the whole batch before building or submitting the first item.
+        $title = $Matches[1]
+        try {
+            $readme = [IO.File]::ReadAllText((Join-Path $project.Directory.FullName 'README.md'), $utf8)
+            $description = ConvertTo-SteamDescription $readme $suffix
+        }
+        catch { throw "[$($project.Directory.Name)] $($_.Exception.Message)" }
+        @{ Project = $project; StaticId = $staticId; Title = $title; Description = $description }
     }
     if (!$items) { throw "未找到模组，请用 ./scripts/build.ps1 -List 查看目录名。" }
     if (!$DescriptionOnly -or $Publish) {
