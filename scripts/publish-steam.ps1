@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Single')][string]$Mod,
     [Parameter(Mandatory, ParameterSetName = 'Batch')][switch]$All,
     [string]$GameDir,
+    [Parameter(DontShow, ParameterSetName = 'Batch')][hashtable]$Batch,
     [switch]$Publish,
     [switch]$Create,
     [switch]$Public,
@@ -24,7 +25,7 @@ $root = (Resolve-Path "$PSScriptRoot/..").Path
 $mods = Join-Path $root 'src/Mods'
 $stateFile = Join-Path $root 'docs/steam-hashes.json'
 $previewRoot = Join-Path $root 'dist/steam'
-$version = & "$PSScriptRoot/release-version.ps1" -BuildTime ([DateTimeOffset]::UtcNow)
+$version = $Batch.Version ?? (& "$PSScriptRoot/release-version.ps1" -BuildTime ([DateTimeOffset]::UtcNow))
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
 $suffix = [IO.File]::ReadAllText((Join-Path $root 'docs/steam-suffix.md'), $utf8)
 
@@ -53,10 +54,11 @@ function Get-SteamPlan($Project, [string]$StaticId, [string]$Title, [string]$Des
             $values.title = $Title
         }
         # Compare with the last published version first. A clock tick must not change the DLL.
-        $compareVersion = $record.version ?? $version
-        $content = New-SteamContent $Project $GameDir "$staging/compare" $compareVersion
+        $compareVersion = if ($Batch) { $version } else { $record.version ?? $version }
+        $content = New-SteamContent $Project $GameDir "$staging/compare" $compareVersion $Batch.Output
         $contentHash = Get-SteamContentHash $content
-        if ($record.contentSha256 -ne $contentHash) {
+        $comparison = $previousHashes[$name] ?? $contentHash
+        if ($record.contentSha256 -ne $comparison) {
             if ($compareVersion -ne $version) {
                 $content = New-SteamContent $Project $GameDir "$staging/release" $version
                 $contentHash = Get-SteamContentHash $content
@@ -128,6 +130,9 @@ function Invoke-SteamPublication($Project, [string]$StaticId, [string]$Title, [s
     $record.Remove('pending')
     $record.Remove('pendingPublic')
     Save-SteamState
+    if ($Batch -and $plan.Changes.Content) {
+        Set-Content -LiteralPath (Join-Path $Batch.Cache "$name.steam.txt") -Value "$($Batch.Inputs[$name]) $version", $record.contentSha256
+    }
     $url = "https://steamcommunity.com/sharedfiles/filedetails/?id=$($record.itemId)"
     Write-Host "[$name] 已提交 $url"
     if ($result.m_bUserNeedsToAcceptWorkshopLegalAgreement) {
@@ -148,7 +153,10 @@ if (!$All) {
 }
 
 $null = New-Item -ItemType Directory -Path $previewRoot -Force
-$lock = [IO.File]::Open((Join-Path $root 'dist/publish.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+$lock = $null
+if (!$Batch.Lock) {
+    $lock = [IO.File]::Open((Join-Path $root 'dist/publish.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+}
 $connected = $false
 $staging = Join-Path $previewRoot ([guid]::NewGuid().ToString('N'))
 try {
@@ -185,11 +193,17 @@ try {
         $GameDir = & "$PSScriptRoot/game-dir.ps1" -GameDir $GameDir
     }
     if (!$Publish) { Write-Host "仅预览，不连接 Steam。描述输出到 $previewRoot" }
+    $previousHashes = @{}
+    if ($Batch) {
+        . "$PSScriptRoot/release-cache.ps1"
+        $previousHashes = Get-PreviousSteamHashes $Batch $items $state $GameDir $staging
+        if ($Publish -and (Assert-PushedBranch) -ne $Batch.Commit) { throw '构建期间提交发生变化，请重新发布。' }
+    }
     foreach ($item in $items) { Invoke-SteamPublication @item }
 }
 finally {
     if ($connected) { Disconnect-SteamWorkshop }
-    $lock.Dispose()
+    if ($lock) { $lock.Dispose() }
     if ((Split-Path -Parent ([IO.Path]::GetFullPath($staging))) -eq $previewRoot -and (Test-Path -LiteralPath $staging)) {
         Remove-Item -LiteralPath $staging -Recurse -Force
     }

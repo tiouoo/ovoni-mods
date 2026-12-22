@@ -7,6 +7,7 @@ param(
     [ValidateRange(1, 64)]
     [int]$MaxParallel = [Math]::Min(4, [Environment]::ProcessorCount),
     [switch]$PackageOnly,
+    [Parameter(DontShow)][hashtable]$Batch,
     [DateTimeOffset]$BuildTime = [DateTimeOffset]::UtcNow
 )
 
@@ -189,19 +190,35 @@ try {
     $logRoot = Join-Path $releaseRoot 'logs'
     New-Item -ItemType Directory -Path $outputRoot, $assetRoot, $logRoot -Force | Out-Null
     $buildScript = Join-Path $PSScriptRoot 'build.ps1'
+    $cacheScript = Join-Path $PSScriptRoot 'release-cache.ps1'
+    if ($Batch) {
+        . $cacheScript
+        $BuildTime = Initialize-ReleaseCache $Batch $repositoryRoot $GameDir $projects $BuildTime
+        $releaseVersion = & "$PSScriptRoot/release-version.ps1" -BuildTime $BuildTime
+        $Batch.Version = $releaseVersion
+        $Batch.Output = $outputRoot
+        $Batch.Lock = $publishLock
+    }
 
     Write-Host "Build time $($BuildTime.ToOffset([TimeSpan]::FromHours(8)).ToString('o')), version $releaseVersion."
-    Write-Host "Rebuilding $($projects.Count) mod(s), parallel limit $MaxParallel."
+    Write-Host "Packaging $($projects.Count) mod(s), parallel limit $MaxParallel."
     $results = @($projects | ForEach-Object -Parallel {
         $ErrorActionPreference = 'Stop'
         $project = $_
         $name = $project.Directory.Name
         $logFile = Join-Path $using:logRoot "$name.log"
         try {
-            & $using:buildScript -GameDir $using:GameDir -Mod $name -Rebuild -OutputRoot $using:outputRoot -Version $using:releaseVersion -Detailed *>&1 |
-                Out-File -LiteralPath $logFile -Encoding utf8BOM -Width 4096
-            if ($LASTEXITCODE -ne 0) {
-                throw "Build exited with code $LASTEXITCODE."
+            $cached = $false
+            if ($using:Batch) {
+                . $using:cacheScript
+                $cached = Copy-ReleaseBuild $using:Batch $project $using:GameDir $using:releaseVersion $using:outputRoot $logFile
+            }
+            else {
+                & $using:buildScript -GameDir $using:GameDir -Mod $name -Rebuild -OutputRoot $using:outputRoot -Version $using:releaseVersion -Detailed *>&1 |
+                    Out-File -LiteralPath $logFile -Encoding utf8BOM -Width 4096
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Build exited with code $LASTEXITCODE."
+                }
             }
 
             $modOutput = Join-Path $using:outputRoot $name
@@ -249,13 +266,14 @@ try {
             finally {
                 $archive.Dispose()
             }
-            [pscustomobject]@{ Mod = $name; ZipName = $zipName; Success = $true; Error = ''; Log = $logFile }
+            [pscustomobject]@{ Mod = $name; ZipName = $zipName; Success = $true; Cached = $cached; Error = ''; Log = $logFile }
         }
         catch {
             [pscustomobject]@{ Mod = $name; Success = $false; Error = $_.Exception.Message; Log = $logFile }
         }
     } -ThrottleLimit $MaxParallel)
     $results | Format-Table Mod, Success, Error, Log -AutoSize | Out-Host
+    if ($Batch) { Write-Host "构建缓存命中 $(@($results | Where-Object Cached).Count)/$($projects.Count)" }
     if (@($results | Where-Object { -not $_.Success }).Count -gt 0) {
         throw "Some mods failed. See build logs in '$logRoot'."
     }
@@ -276,11 +294,14 @@ try {
     $notesFile = Join-Path $releaseRoot 'RELEASE_CHANGELOG.md'
     [System.IO.File]::WriteAllLines($notesFile, $notes, [System.Text.UTF8Encoding]::new($false))
     Write-Host "Packages and release notes are ready in '$releaseRoot'."
-    if ($PackageOnly) {
-        return
+    if (!$PackageOnly) {
+        $archive = New-ChangelogArchive -Repository $Repository -Version $releaseVersion -Notes @(New-ReleaseNotes @noteParams -Archive)
     }
-
-    $archive = New-ChangelogArchive -Repository $Repository -Version $releaseVersion -Notes @(New-ReleaseNotes @noteParams -Archive)
+    if ($Batch) {
+        & "$PSScriptRoot/publish-steam.ps1" -All -GameDir $GameDir -Batch $Batch -Create:$Batch.Create -Publish:(!$PackageOnly)
+        if (!$PackageOnly -and (Assert-PushedBranch) -ne $commit) { throw 'Steam 发布期间提交发生变化，已停止 GitHub 发布。' }
+    }
+    if ($PackageOnly) { return }
     Publish-ModRelease -Packages $results -NotesFile $notesFile -PreviousId $existingRelease
     if ($archive) {
         Publish-ChangelogArchive -Archive $archive -Version $releaseVersion -OutputDirectory $releaseRoot

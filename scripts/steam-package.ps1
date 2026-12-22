@@ -51,12 +51,18 @@ function Get-SteamContentHash([string]$Directory) {
     Get-SteamTextHash ($entries -join [char]10)
 }
 
-function New-SteamContent($Project, [string]$GameDir, [string]$OutputRoot, [string]$Version) {
+function New-SteamContent($Project, [string]$GameDir, [string]$OutputRoot, [string]$Version, [string]$BuiltRoot) {
     $name = $Project.Directory.Name
     $content = Join-Path $OutputRoot $name
     if (Test-Path -LiteralPath $content) { throw "需要空的构建目录：$content" }
-    & "$PSScriptRoot/build.ps1" -Mod $name -GameDir $GameDir -Rebuild -Version $Version -NoSourceRevision -OutputRoot $OutputRoot | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "$name 构建失败。" }
+    if ($BuiltRoot) {
+        $null = New-Item -ItemType Directory -Path $OutputRoot -Force
+        Copy-Item -LiteralPath (Join-Path $BuiltRoot $name) -Destination $content -Recurse
+    }
+    else {
+        & "$PSScriptRoot/build.ps1" -Mod $name -GameDir $GameDir -Rebuild -Version $Version -NoSourceRevision -OutputRoot $OutputRoot | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "$name 构建失败。" }
+    }
 
     [xml]$xml = [IO.File]::ReadAllText($Project.FullName)
     $dll = "$($xml.Project.PropertyGroup.AssemblyName).dll"
