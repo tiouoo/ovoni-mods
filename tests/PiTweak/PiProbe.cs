@@ -571,6 +571,35 @@ public sealed class PiProbe : KMod.UserMod2
         yield return new WaitForSecondsRealtime(0.4f);
         Require(Components.PlantableSeeds.Items.Any(p => Grid.PosToCell(p) == empty && p.PrefabID() == mealwood),
             "Seed refunded on invalid terrain");
+        GameObject Place(string id, int cell)
+        {
+            var def = Assets.GetBuildingDef(id);
+            return def.Build(cell, Orientation.Neutral, null, def.DefaultElements(), 295f, false);
+        }
+        int rail = loader.GetComponent<Building>().GetUtilityOutputCell();
+        Place(SolidConduitConfig.ID, rail);
+        var bridge = Build("OvoniFrameLiquid3").GetComponent<Building>();
+        int inlet = bridge.GetUtilityInputCell(), outlet = bridge.GetUtilityOutputCell();
+        Place(LiquidConduitConfig.ID, inlet);
+        Place(LiquidConduitConfig.ID, outlet);
+        screenSpeed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1.2f);
+        screenSpeed.Pause(false);
+        var pipes = Game.Instance.liquidConduitFlow;
+        Require(outlet - inlet == 4 && pipes.AddElement(inlet, SimHashes.Water, 4f, 295, byte.MaxValue, 0) == 4f,
+            "Three-cell crossing inlet");
+        Traverse.Create(bridge.GetComponent<ConduitBridge>()).Method("ConduitUpdate", 0.2f).GetValue();
+        Require(pipes.GetContents(inlet).mass == 0 && pipes.GetContents(outlet).mass == 4f, "Water crossed bridge");
+        var dispenser = loader.GetComponent<SolidConduitDispenser>();
+        var freight = Util.KInstantiate(Assets.GetPrefab("Dirt"), loader.transform.position);
+        freight.GetComponent<PrimaryElement>().Mass = 1;
+        freight.SetActive(true);
+        dispenser.storage.Store(freight);
+        foreach (var flag in loaderOp.Flags.Keys.ToArray()) loaderOp.SetFlag(flag, true);
+        loaderOp.SetFlag(LogicOperationalController.LogicOperationalFlag, false);
+        Traverse.Create(dispenser).Method("ConduitUpdate", 0.2f).GetValue();
+        Require(dispenser.IsDispensing && !dispenser.alwaysDispense && !Game.Instance.solidConduitFlow.IsConduitEmpty(rail),
+            "Red flushes inventory to rail and restores dispenser mode");
         ImmigrantScreen.InitializeImmigrantScreen(pad);
         yield return new WaitForSecondsRealtime(1f);
         var screen = ImmigrantScreen.instance;
