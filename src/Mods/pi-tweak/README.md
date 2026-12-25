@@ -1,6 +1,6 @@
 ﻿# 殖民地调校台
 
-自定义喷发、野生种植、线路功率等规则. **40 组 130 项设置**, 默认关闭. 在 "暂停 > Ovoni 选项" 中保存, 对所有存档生效. **星号项需重启**, 部分功能需 DLC
+自定义喷发、野生种植、线路功率等规则. **40 组 130 项设置**, 默认关闭. 在主菜单或暂停菜单的 "Ovoni 选项" 中保存, 对所有存档生效. **星号项需重启**, 部分功能需 DLC
 
 ## 开关快捷键
 
@@ -42,7 +42,7 @@
 
 # Customize Your Colony
 
-Customize eruptions, wild planting and wire ratings. **130 settings in 40 groups**, all off by default. Save under Pause > Ovoni Options for all colonies. **Starred changes require a restart**. Some features need DLC
+Customize eruptions, wild planting and wire ratings. **130 settings in 40 groups**, all off by default. Save in Ovoni Options on the main or pause menu. Changes apply to all colonies. **Starred changes require a restart**. Some features need DLC
 
 ## Toggle shortcuts
 

@@ -24,7 +24,7 @@
 
 按 **Caps Lock** 或点击 "异空间库存 > 详情". 按名称, 拼音或首字母搜索, 筛选有货或已固定项, 按存量, 名称或类型排序. 悬停查看精确数量, 均温, 病菌和新鲜度
 
-点击卡片固定到侧栏, 再次点击取消固定. 终端先显示固定项, 固定和未固定两组各自按所选方式排序. 切到类型排序时默认降序, 依次为电量、液体、气体、固体, 点击方向箭头可反转. 侧栏可单独拖动排序. 固定项和排序随存档保留. 录入快捷键时按 Esc 可清空, 保存后仍可从 "详情" 打开终端. 点击齿轮可调整快捷键, 窗口, 卡片信息, 字号, 背景和列表行数
+点击卡片固定到侧栏, 再次点击取消固定. 终端先显示固定项, 固定和未固定两组各自按所选方式排序. 切到类型排序时默认降序, 依次为电量、液体、气体、固体, 点击方向箭头可反转. 侧栏可单独拖动排序. 固定项和排序随存档保留. 录入快捷键时按 Esc 可清空, 保存后仍可从 "详情" 打开终端. 点击齿轮或打开主菜单、暂停菜单中的 "Ovoni 选项", 可调整快捷键, 窗口, 卡片信息, 字号, 背景和列表行数
 
 ---
 
@@ -56,4 +56,4 @@ Build a **Vault Sensor** under Automation > Sensors and connect automation wire.
 
 Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin or initials, filter by availability or pins, and sort by amount, name or type. Hover for precise quantities, average temperature, germs and freshness
 
-Click a card to pin or unpin it. Pinned cards appear first in the terminal. Both groups follow the selected sort. Selecting Type defaults to descending order, from power to liquids, gases and solids. Click the arrow to reverse it. Drag to reorder the sidebar independently. Pins and order persist in your save. Press Esc while binding to clear the shortcut. After saving, Details still opens the terminal. Use the gear to customize the hotkey, window, card details, fonts, backgrounds and row count
+Click a card to pin or unpin it. Pinned cards appear first in the terminal. Both groups follow the selected sort. Selecting Type defaults to descending order, from power to liquids, gases and solids. Click the arrow to reverse it. Drag to reorder the sidebar independently. Pins and order persist in your save. Press Esc while binding to clear the shortcut. After saving, Details still opens the terminal. Use the gear or open Ovoni Options on the main or pause menu to customize the hotkey, window, card details, fonts, backgrounds and row count

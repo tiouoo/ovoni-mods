@@ -4,7 +4,7 @@
 
 - 研究喷泉后, 由掌握 "实地研究" 的复制人执行 "单次压裂", 或选择 "一键加满至 400%" 连续压裂
 - 默认每轮消耗 100 kg 硫磺, 产量随机增加 15-30 个百分点. 单次任务可转为连续, 进度随存档保存. 取消时退回未用硫磺, 已完成的增幅保留
-- 在 "暂停 > Ovoni 选项" 中调整产量上限 (100%-1000%), 每轮用量 (1-10,000 kg) 和增幅范围 (0-100 个百分点)
+- 在主菜单或暂停菜单的 "Ovoni 选项" 中调整产量上限 (100%-1000%), 每轮用量 (1-10,000 kg) 和增幅范围 (0-100 个百分点)
 
 **调低上限会立即削减超出部分的产量**, 重新调高后需手动启动已停止的任务
 
@@ -16,6 +16,6 @@
 
 - Analyze a geyser and assign a Duplicant with Field Research. Choose "Crack Once" or "Crack to 400%" for repeated work
 - Each round costs 100 kg of sulfur and adds 15-30 percentage points by default. Switch to repeat mode during a job or resume from a save. Cancel to recover unused sulfur and keep completed gains
-- In Pause > Ovoni Options, set the output cap (100%-1,000%), sulfur cost (1-10,000 kg) and gain range (0-100 percentage points)
+- In Ovoni Options on the main or pause menu, set the output cap (100%-1,000%), sulfur cost (1-10,000 kg) and gain range (0-100 percentage points)
 
 **Lowering the cap immediately reduces output above it**. If you raise it again, restart any stopped jobs manually
