@@ -44,7 +44,8 @@ public sealed class OptionsProbe : KMod.UserMod2
         {
             if (started) return;
             started = true;
-            __instance.StartCoroutine(Run(Edit(__instance), true));
+            bool restart = File.Exists(Path.Combine(folder, "restart"));
+            __instance.StartCoroutine(Run(Edit(__instance, restart), !restart));
         }
     }
 
@@ -102,6 +103,9 @@ public sealed class OptionsProbe : KMod.UserMod2
     {
         public bool Enabled { get; set; }
     }
+    private const string LastPage = "Ovoni.Options.LastMod";
+    private const string PiTweak = "OvoniPiTweak";
+    private static IDictionary Registry => (IDictionary)AppDomain.CurrentDomain.GetData("Ovoni.Options.Pages.v1");
     private const string Pages = "ModDropdown/List/View/Pages/";
     private static Transform Panel => Object.FindObjectsByType<KScreen>(FindObjectsSortMode.None)
         .Single(s => s.name == "OvoniDialog" && s.IsActive()).transform.Find("Panel");
@@ -115,8 +119,46 @@ public sealed class OptionsProbe : KMod.UserMod2
         Click(Pages + Ids[index]);
     }
 
-    private static IEnumerator Edit(MainMenu main)
+    private static IEnumerator Edit(MainMenu main, bool restart)
     {
+        var column = Traverse.Create(main).Field("buttonParent").GetValue<GameObject>().transform;
+        var buttons = column.Cast<Transform>().Where(t => t.GetComponent<KButton>() != null).ToArray();
+        LocText Label(Transform t) => t.GetComponentInChildren<LocText>(true);
+        var mods = buttons.Single(t => Label(t)?.text == STRINGS.UI.FRONTEND.MODS.TITLE.ToString());
+        var entry = buttons.Single(t => t.name == "OvoniOptions");
+        Require(entry.GetSiblingIndex() == mods.GetSiblingIndex() + 1 &&
+            (Label(entry).text == "Ovoni 选项" || Label(entry).text == "Ovoni Options"), "Unique entry below Mods");
+        Require(((RectTransform)entry).rect.size == ((RectTransform)mods).rect.size &&
+            entry.GetComponent<KImage>().colorStyleSetting == mods.GetComponent<KImage>().colorStyleSetting &&
+            Label(entry).fontSize == Label(mods).fontSize && Label(entry).font == Label(mods).font,
+            "Native main menu size, style and font");
+        CheckHit(entry);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "main.png"));
+        yield return null;
+        void Open() => entry.GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
+        if (restart)
+        {
+            Open();
+            yield return null;
+            Require(Panel.Find("AmountKg") != null && KPlayerPrefs.GetString(LastPage) == Ids[5],
+                "Main menu restores the last in-game selection after process restart");
+            Click("Cancel");
+            yield break;
+        }
+        KPlayerPrefs.SetString(LastPage, "MissingMod");
+        Open();
+        yield return null;
+        Require(Panel.Find("WireWatts") != null || (Registry.Contains(PiTweak) && Panel.Find("Save") == null),
+            "Missing page falls back to first registration");
+        Switch(5);
+        Click("Cancel");
+        yield return null;
+        Open();
+        yield return null;
+        Require(Panel.Find("AmountKg") != null && KPlayerPrefs.GetString(LastPage) == Ids[5],
+            "Main menu restores the selected page after cancel");
+        Escape();
+        yield return null;
         Traverse.Create(main).Method("Mods").GetValue();
         yield return null;
         var menu = Object.FindFirstObjectByType<ModsScreen>();
@@ -129,10 +171,12 @@ public sealed class OptionsProbe : KMod.UserMod2
             if (!id.StartsWith("Ovoni")) continue;
             var button = item.Field("rect_transform").GetValue<RectTransform>().GetComponentsInChildren<Button>(true)
                 .SingleOrDefault(b => b.name == "OvoniOptions");
-            Require((button != null) == Ids.Contains(id), "Mod entry " + id);
+            Require((button != null) == Registry.Contains(id), "Mod entry " + id);
             if (id == Ids[1]) camera = button;
         }
         camera.onClick.Invoke();
+        Require(Panel.Find("MaxZoomPercent") != null && KPlayerPrefs.GetString(LastPage) == Ids[5],
+            "Direct entry opens its own page without overriding selection");
         string initial = Field("MaxZoomPercent").text;
         Field("MaxZoomPercent").text = "10001";
         Switch(5);
@@ -186,11 +230,11 @@ public sealed class OptionsProbe : KMod.UserMod2
         void Open(int page)
         {
             entry.GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
-            if (page != 0) Switch(page);
+            Switch(page);
         }
-        Open(0);
+        entry.GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
         yield return null;
-        Require(Panel.Find("WireWatts") != null, "First registered page");
+        Require(Panel.Find("MaxZoomPercent") != null, "Pause menu restores selection from front end");
         scaler.SetUserScale(1.6f);
         yield return null;
         yield return null;
@@ -203,16 +247,25 @@ public sealed class OptionsProbe : KMod.UserMod2
         Click("SwitchMod");
         yield return null;
         var list = Panel.Find(Pages.TrimEnd('/'));
-        Require(list.Cast<Transform>().Select(t => t.name).SequenceEqual(Ids), "Six ordered pages");
+        Require(list.Cast<Transform>().Select(t => t.name).SequenceEqual(Registry.Keys.Cast<string>()), "Ordered pages");
         CheckHit(list.GetChild(5));
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "switch.png"));
         yield return null;
         Escape();
         Require(!Panel.Find("ModDropdown").gameObject.activeSelf, "Escape only closes dropdown");
-        Field("WireWatts").text = "12345";
-        Click("Save");
+        Switch(0);
+        if (Registry.Contains(PiTweak))
+        {
+            Require(Panel.Find("Save") == null, "PiTweak manages wire limits");
+            Click("Cancel");
+        }
+        else
+        {
+            Field("WireWatts").text = "12345";
+            Click("Save");
+            Require(Wire.GetMaxWattageAsFloat(Wire.WattageRating.Max1000) == 12345, "Live wire limit");
+        }
         yield return null;
-        Require(Wire.GetMaxWattageAsFloat(Wire.WattageRating.Max1000) == 12345, "Live wire limit");
         Open(1);
         yield return null;
         var camera = CameraController.Instance;
@@ -227,6 +280,11 @@ public sealed class OptionsProbe : KMod.UserMod2
         Click("Save");
         yield return null;
         Require(camera.minOrthographicSize == 4 && camera.targetOrthographicSize == 20, "Live zoom range");
+        entry.GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
+        yield return null;
+        Require(Panel.Find("MaxZoomPercent") != null, "Pause menu restores selected page after save");
+        Click("Cancel");
+        yield return null;
         Open(2);
         yield return null;
         Click("Tab2");
@@ -317,8 +375,8 @@ public sealed class OptionsProbe : KMod.UserMod2
         yield return null;
         Require(pause.buttonObjects.Count(b => b.name.StartsWith("Ovoni ")) == 1, "Native refresh without duplicate");
         // Exercise registration boundaries without changing the player's enabled mods.
-        var registry = (IDictionary)AppDomain.CurrentDomain.GetData("Ovoni.Options.Pages.v1");
-        var original = Ids.ToDictionary(id => id, id => registry[id]);
+        var registry = Registry;
+        var original = registry.Keys.Cast<string>().ToDictionary(id => id, id => registry[id]);
         try
         {
             registry.Clear();

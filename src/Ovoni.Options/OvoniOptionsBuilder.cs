@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using HarmonyLib;
 using KMod;
 using UnityEngine;
 
@@ -92,38 +90,6 @@ namespace Ovoni.Options
             OptionsMenu.Pages[OptionsMenu.OwnerId] = (mod.mod.title, (parent, font, menu, pausePanel) =>
                 OptionsScreen.ShowOptions<T>(parent, font, mod.mod.title, entries, categoryTabs,
                     menu, pausePanel, restart, reload, disabledMessage?.Invoke()));
-        }
-    }
-
-    [HarmonyPatch(typeof(ModsScreen), "BuildDisplay")]
-    internal static partial class OptionsMenu
-    {
-        internal static string OwnerId;
-
-        // DisplayedMod is private. Its index refers to the full list, including hidden mods.
-        private static readonly Type Row = AccessTools.Inner(typeof(ModsScreen), "DisplayedMod");
-        private static readonly FieldInfo Index = AccessTools.Field(Row, "mod_index");
-        private static readonly FieldInfo Rect = AccessTools.Field(Row, "rect_transform");
-
-        private static void Postfix(ModsScreen __instance, IEnumerable ___displayedMods)
-        {
-            if (OwnerId == null || Index == null || Rect == null || !Pages.TryGetValue(OwnerId, out var page))
-                return;
-
-            var mods = Global.Instance.modManager.mods;
-            foreach (object row in ___displayedMods)
-            {
-                int index = (int)Index.GetValue(row);
-                if (index < 0 || index >= mods.Count || mods[index].staticID != OwnerId)
-                    continue;
-
-                var rect = (RectTransform)Rect.GetValue(row);
-                var refs = rect.GetComponent<HierarchyReferences>();
-                var manage = refs.GetReference<KButton>("ManageButton");
-                var title = refs.GetReference<LocText>("Title");
-                OptionsScreen.AddButton(manage, title, () => page.Open(__instance.transform.parent, title, __instance, null));
-                break;
-            }
         }
     }
 }

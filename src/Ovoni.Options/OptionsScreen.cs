@@ -373,8 +373,8 @@ namespace Ovoni.Options
                 }
 
                 screen.Deactivate();
-                if (requiresRestart && menu != null && changed)
-                    PromptRestart(menu, title);
+                if (requiresRestart && changed && Game.Instance == null)
+                    PromptRestart(menu != null ? menu.gameObject : MainMenu.Instance.gameObject, title);
             }
 
             Fill(OvoniOptions<T>.Instance);
@@ -390,9 +390,9 @@ namespace Ovoni.Options
             screen.Activate();
         }
 
-        private static void PromptRestart(ModsScreen menu, string title)
+        private static void PromptRestart(GameObject menu, string title)
         {
-            KMod.Manager.Dialog(menu.gameObject, title,
+            KMod.Manager.Dialog(menu, title,
                 Current.Text("Settings saved. Restart the game now to apply the changes?",
                     ("zh", "设置已保存, 重启游戏后生效. 现在重启吗?")),
                 Current.Text("Restart", ("zh", "重启")), () =>

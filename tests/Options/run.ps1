@@ -1,5 +1,5 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save)
+param([Parameter(Mandatory)][string]$Save, [switch]$CheckRestart)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -13,7 +13,7 @@ $mod = Join-Path $root 'mods/Local/camera-zoom'
 $probe = Join-Path $mod 'OptionsProbe.dll'
 $marker = Join-Path $mod 'OptionsProbe.run'
 if ((Test-Path $probe) -or (Test-Path $marker)) { throw 'Check the previous probe installation.' }
-# Run with all six local options mods enabled and a test colony containing a geyser.
+# Enable the six mods below, optionally PiTweak, and use a test colony containing a geyser.
 $ids = 'OvoniBetterWires','OvoniCameraZoom','OvoniDimensionalVault','OvoniGeyserCracking','OvoniNotificationControl','OvoniUnlimitedMop'
 foreach ($id in $ids) {
     if (!(Test-Path "$root/mods/Local/*/$id.dll")) { throw "Install $id first." }
@@ -30,8 +30,7 @@ foreach ($id in $ids) {
     $config = "$root/mods/config/$id/config.json"
     if (Test-Path $config) { Copy-Item $config "$run/$id.json" }
 }
-try {
-    Copy-Item "$PSScriptRoot/bin/Release/net48/OptionsProbe.dll" $probe
+function Invoke-OptionsProbe {
     Set-Content -LiteralPath $marker -Value $run -Encoding utf8NoBOM
     Start-Process -FilePath $steam -ArgumentList '-applaunch 457140' -WindowStyle Hidden
     $deadline = (Get-Date).AddMinutes(5)
@@ -41,6 +40,16 @@ try {
     } while ((Test-GameRunning) -or !(Test-Path "$run/result.log"))
     Get-Content "$run/result.log"
     if ((Get-Content "$run/result.log" -Tail 1) -ne 'PASS') { throw 'Game test failed.' }
+}
+
+try {
+    Copy-Item "$PSScriptRoot/bin/Release/net48/OptionsProbe.dll" $probe
+    Invoke-OptionsProbe
+    if ($CheckRestart) {
+        Move-Item -LiteralPath "$run/result.log" -Destination "$run/first.log"
+        New-Item -ItemType File -Path "$run/restart" | Out-Null
+        Invoke-OptionsProbe
+    }
     if ((Get-FileHash -LiteralPath $Save).Hash -ne (Get-FileHash "$run/input.sav").Hash) {
         throw 'Save file hash mismatch.'
     }

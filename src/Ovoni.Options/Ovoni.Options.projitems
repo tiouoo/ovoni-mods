@@ -3,6 +3,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)OvoniOptions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OvoniOptionsBuilder.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OptionsScreen.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)OptionsMenu.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OptionsNavigation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OptionSlider.cs" />
     <Reference Include="Newtonsoft.Json;UnityEngine.InputLegacyModule"

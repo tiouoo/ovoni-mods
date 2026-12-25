@@ -1,64 +1,12 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using HarmonyLib;
 using Ovoni.UI;
 using UnityEngine;
 using UnityEngine.UI;
 using static Ovoni.Common.OvoniLanguage;
 using static Ovoni.UI.Widgets;
-using OpenPage = System.Action<UnityEngine.Transform, LocText, ModsScreen, UnityEngine.Transform>;
 
 namespace Ovoni.Options
 {
-    internal static partial class OptionsMenu
-    {
-        // The shared sources are compiled into separate DLLs. Only framework and game
-        // types can cross that boundary. The owner keeps its own entries and save logic.
-        internal static readonly SortedDictionary<string, (string Title, OpenPage Open)> Pages = GetPages();
-
-        private static SortedDictionary<string, (string, OpenPage)> GetPages()
-        {
-            const string key = "Ovoni.Options.Pages.v1";
-            var domain = AppDomain.CurrentDomain;
-            if (domain.GetData(key) is SortedDictionary<string, (string, OpenPage)> pages)
-                return pages;
-
-            pages = new SortedDictionary<string, (string, OpenPage)>(StringComparer.Ordinal);
-            domain.SetData(key, pages);
-            return pages;
-        }
-    }
-
-    [HarmonyPatch(typeof(PauseScreen), "ConfigureButtonInfos")]
-    internal static class PauseOptions
-    {
-        // RefreshButtons instantiates the same native prefab for every entry, including
-        // ours. ConfigureButtonInfos runs again on show and after a successful save.
-        private static void Postfix(PauseScreen __instance, ref IList<KButtonMenu.ButtonInfo> ___buttons,
-            LocText ___title, GameObject ___panelRoot)
-        {
-            var pages = OptionsMenu.Pages;
-            if (pages.Count == 0 || pages.First().Key != OptionsMenu.OwnerId)
-                return;
-
-            var buttons = new List<KButtonMenu.ButtonInfo>(___buttons);
-            string caption = Current.Text("Ovoni Options", ("zh", "Ovoni 选项"));
-            int index = buttons.FindIndex(b => b.text == STRINGS.UI.FRONTEND.PAUSE_SCREEN.OPTIONS.ToString());
-            if (index < 0 || buttons.Exists(b => b.text == caption))
-                return;
-
-            // panelRoot can be just the button column. Hide its whole layout, leaving
-            // the PauseScreen background and pause state intact.
-            var layout = ___panelRoot.transform;
-            while (layout.parent != null && layout.parent != __instance.transform && layout != __instance.transform)
-                layout = layout.parent;
-            buttons.Insert(index + 1, new KButtonMenu.ButtonInfo(caption, Action.NumActions, () =>
-                pages.First().Value.Open(__instance.transform.parent, ___title, null, layout)));
-            ___buttons = buttons;
-        }
-    }
-
     public sealed partial class OptionsScreen
     {
         private const int SwitchWidth = 176;
@@ -139,6 +87,7 @@ namespace Ovoni.Options
                 ui.AddButton(row, page.Value.Title, () =>
                 {
                     dropdown.SetActive(false);
+                    OptionsMenu.Select(page.Key);
                     if (current) return;
                     var parent = transform.parent;
                     Deactivate();
