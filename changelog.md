@@ -2,6 +2,16 @@
 
 ## 发布记录
 
+### v0.13.19.35
+
+基准提交 [abbd357](https://github.com/tiouoo/ovoni-mods/commit/abbd357c80c2d3de2412426d27286f8fa7309034)
+
+- feat(dimensional-vault): 更新图像资源，添加新图片并替换现有图片 ([abbd357](https://github.com/tiouoo/ovoni-mods/commit/abbd357c80c2d3de2412426d27286f8fa7309034))
+- feat(recipe-stock-control): 增加嵌套条件以分别控制开始与停止制作，支持原料保底 ([2bf5896](https://github.com/tiouoo/ovoni-mods/commit/2bf589634ed6b4451a4652c9410d1148564ce825))
+- docs(README): 移除旧版库存和接口无法继承的说明 ([ff77158](https://github.com/tiouoo/ovoni-mods/commit/ff77158e85a504534e4672ceeb1aa0f48292acab))
+- docs(README): 更新 Steam 创意工坊链接 ([fe8ada4](https://github.com/tiouoo/ovoni-mods/commit/fe8ada443f7136602a68e2db6d0ea12b007d7106))
+- fix(steam-hashes): 更新 OvoniDimensionalVault 的内容哈希和版本号 ([0e25c54](https://github.com/tiouoo/ovoni-mods/commit/0e25c546c6bfabaddd765c879cf2b60580fe6c26))
+
 ### v0.13.19.7
 
 基准提交 [e31cfd7](https://github.com/tiouoo/ovoni-mods/commit/e31cfd7110654427838eab7072884ec5a5ad453d)
