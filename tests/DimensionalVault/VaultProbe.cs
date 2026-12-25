@@ -157,8 +157,8 @@ public sealed class VaultProbe : KMod.UserMod2
             bool power = reservePower || id == PowerInConfig.ID || id == PowerOutConfig.ID;
             if (def.BuildingComplete.GetComponent<VaultSolidPort>() != null &&
                 !MinionGroupProber.Get().IsReachable(cell)) continue;
-            if (power && (Grid.Objects[cell, (int)ObjectLayer.WireConnectors] != null ||
-                Math.Abs(cell - avoidCell) <= 1)) continue;
+            if (Math.Abs(cell - avoidCell) <= 1 ||
+                power && Grid.Objects[cell, (int)ObjectLayer.WireConnectors] != null) continue;
             if (id == PowerOutConfig.ID && Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == PowerInConfig.ID &&
                 Math.Abs(Grid.PosToCell(b) - cell) == 1)) continue;
             if (Grid.WorldIdx[cell] != ClusterManager.Instance.activeWorldId || Grid.Visible[cell] == 0 ||
@@ -462,6 +462,90 @@ public sealed class VaultProbe : KMod.UserMod2
         SelectTool.Instance.Select(null);
     }
 
+    private static void CheckPipeCapacity(VaultInventory inventory, GameObject outlet, ConduitType type, SimHashes id)
+    {
+        int cell = Grid.PosToCell(outlet);
+        var flow = Conduit.GetFlowManager(type);
+        var capacity = Traverse.Create(flow).Field("MaxMass");
+        float normal = capacity.GetValue<float>();
+        var stock = Traverse.Create(Traverse.Create(inventory).Method("GetStock", id).GetValue());
+        var dispense = Traverse.Create(stock.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
+        var filter = outlet.GetComponent<Filterable>();
+        var previous = filter.SelectedTag;
+        flow.RemoveElement(cell, float.MaxValue);
+        filter.SelectedTag = id.CreateTag();
+        try
+        {
+            // Change capacity after binding the outlet to catch cached vanilla packet sizes.
+            foreach (float size in new[] { normal, normal * 4, normal / 2 })
+            {
+                capacity.SetValue(size);
+                double before = stock.Property("Mass").GetValue<double>();
+                dispense.GetValue();
+                dispense.GetValue();
+                Require(flow.RemoveElement(cell, float.MaxValue).mass == size &&
+                    Math.Abs(before - stock.Property("Mass").GetValue<double>() - size) < 0.00001,
+                    $"{type} accepts {size} kg once and debits only accepted mass");
+            }
+        }
+        finally
+        {
+            capacity.SetValue(normal);
+            filter.SelectedTag = previous;
+        }
+    }
+
+    private static IEnumerator CheckRails(VaultInventory inventory, VaultSolidPort station, GameObject inlet, GameObject outlet)
+    {
+        int source = Grid.PosToCell(inlet), target = Grid.PosToCell(outlet);
+        var rails = Game.Instance.solidConduitFlow;
+        var reserve = inventory.GetComponent<VaultStorage>();
+        var input = Traverse.Create(inlet.GetComponent<VaultPort>());
+        var output = Traverse.Create(outlet.GetComponent<VaultPort>());
+        var signal = Traverse.Create(Game.Instance.logicCircuitManager.GetNetworkForCell(source)).Field("outputValue");
+        Require(rails.HasConduit(source) && rails.HasConduit(target) &&
+            OverlayScreen.SolidConveyorIDs.Contains(RailInConfig.ID) && OverlayScreen.SolidConveyorIDs.Contains(RailOutConfig.ID),
+            "Rail ports connected and registered in shipping overlay");
+        Tag tag = SimHashes.Tungsten.CreateTag();
+        var cargo = Spawn(tag.Name, 43, 299).GetComponent<Pickupable>();
+        yield return null;
+        rails.AddPickupable(source, cargo);
+        signal.SetValue(0);
+        input.Method("UpdateRail", 1f).GetValue();
+        Require(!rails.IsConduitEmpty(source), "Red signal holds cargo on rail");
+        signal.SetValue(1);
+        input.Property("Selected").SetValue((Tag)"BasicFabric");
+        input.Method("UpdateRail", 1f).GetValue();
+        Require(!rails.IsConduitEmpty(source), "Rail filter leaves mismatched cargo in place");
+        input.Property("Selected").SetValue(GameTags.Void);
+        input.Method("UpdateRail", 1f).GetValue();
+        output.Method("UpdateRail", 1f).GetValue();
+        Require(rails.IsConduitEmpty(source) && rails.IsConduitEmpty(target) && reserve.GetUnitsAvailable(tag) == 43,
+            "Rail accepts all solids and outlet starts off");
+        Configure(station, tag, 43);
+        inventory.Sim1000ms(1);
+        Require(station.GetComponent<Storage>().GetUnitsAvailable(tag) == 43, "Station sees rail deposit");
+        Open(outlet);
+        Terminal().Find("Search").GetComponent<TMP_InputField>().text = tag.Name;
+        int index = Array.IndexOf(VisibleKeys(), "Solid/" + tag.Name);
+        Require(index >= 0 && VisibleKeys().All(k => k.StartsWith("Solid/")), "Rail terminal lists solids");
+        Press(Terminal(), "View/Grid/Item" + index);
+        yield return null;
+        foreach (float mass in new[] { 20f, 20f, 3f })
+        {
+            output.Method("UpdateRail", 1f).GetValue();
+            output.Method("UpdateRail", 1f).GetValue();
+            var packet = rails.RemovePickupable(target);
+            Require(packet != null && packet.PrefabID() == tag && packet.PrimaryElement.Mass == mass,
+                $"Rail sends {mass} kg and waits on blockage");
+            Util.KDestroyGameObject(packet.gameObject);
+        }
+        station.Sim1000ms(1);
+        Require(Rule(station, tag).Field("Left").GetValue<float>() == 43 && reserve.GetUnitsAvailable(tag) == 0,
+            "Rail reclaims staged stock without charging pickup quota");
+        input.Property("Selected").SetValue((Tag)"BasicFabric");
+    }
+
     private static IEnumerator CheckMapAndLayout()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -490,6 +574,10 @@ public sealed class VaultProbe : KMod.UserMod2
                 .GetComponent<VaultSolidPort>();
             var savedInlet = SavedPort(SolidInConfig.ID, 0);
             var savedOutlet = SavedPort(SolidOutConfig.ID, 1);
+            foreach (var pair in new[] { (RailInConfig.ID, (Tag)"BasicFabric"), (RailOutConfig.ID, SimHashes.Tungsten.CreateTag()) })
+                Require(Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == pair.Item1 &&
+                    Traverse.Create(b.GetComponent<VaultPort>()).Property("Selected").GetValue<Tag>() == pair.Item2),
+                    "Saved rail selection " + pair.Item1);
             var savedCharger = Grid.Objects[Grid.PosToCell(savedInlet), (int)ObjectLayer.WireConnectors];
             CheckPowerLayers(savedCharger, savedInlet);
             var savedPower = Grid.Objects[Grid.PosToCell(savedOutlet), (int)ObjectLayer.WireConnectors];
@@ -520,7 +608,7 @@ public sealed class VaultProbe : KMod.UserMod2
                     station.GetComponent<VaultStorage>().GetMassAvailable(item.Item2) == 4,
                     "Staged container and remaining quota persisted " + item.Item2);
             }
-            foreach (string category in new[] { "Base", "Automation" })
+            foreach (string category in new[] { "Base", "Automation", "Conveyance" })
             {
                 PlanScreen.Instance.OpenCategoryByName(category);
                 yield return new WaitForSecondsRealtime(0.6f);
@@ -531,6 +619,7 @@ public sealed class VaultProbe : KMod.UserMod2
                 foreach (string id in category == "Base"
                     ? new[] { SolidInConfig.ID, SolidOutConfig.ID, GasDepositConfig.ID,
                         GasWithdrawConfig.ID, LiquidDepositConfig.ID, LiquidWithdrawConfig.ID }
+                    : category == "Conveyance" ? new[] { RailInConfig.ID, RailOutConfig.ID }
                     : new[] { VaultSensorConfig.ID })
                 {
                     var toggle = toggles[Assets.GetBuildingDef(id)];
@@ -552,6 +641,12 @@ public sealed class VaultProbe : KMod.UserMod2
             yield return new WaitForSecondsRealtime(0.3f);
             OverlayScreen.Instance.ToggleOverlay(OverlayModes.None.ID, false);
             var sender = restored.First().gameObject;
+            var rail = Components.BuildingCompletes.Items.First(b => b.Def.PrefabID == RailOutConfig.ID &&
+                Traverse.Create(b.GetComponent<VaultPort>()).Property("Selected").GetValue<Tag>() == SimHashes.Tungsten.CreateTag());
+            var shipment = Spawn(SimHashes.Tungsten.CreateTag().Name, 7, 300);
+            yield return null;
+            reserve.Store(shipment, true);
+            Traverse.Create(inventoryRoot).Field("PendingStock").SetValue(true);
             int cell = Grid.PosToCell(sender);
             var wire = Assets.GetBuildingDef(LogicWireConfig.ID).Build(cell, Orientation.Neutral, null,
                 new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
@@ -574,6 +669,10 @@ public sealed class VaultProbe : KMod.UserMod2
             yield return new WaitForSecondsRealtime(1f);
             Require(circuit.IsBitActive(0), "Simulation detects changed balance without opening editor");
             SpeedControlScreen.Instance.Pause(false);
+            var rails = Game.Instance.solidConduitFlow;
+            var shipped = rails.GetPickupable(rails.GetContents(Grid.PosToCell(rail)).pickupableHandle);
+            Require(shipped != null && shipped.gameObject == shipment && shipped.PrimaryElement.Mass == 7,
+                "Reloaded rail sends the original stack during simulation");
             foreach (string kind in new[] { "Liquid", "Gas" })
             {
                 var entries = Traverse.Create(inventoryRoot).Method("GetEntries", true).GetValue<IEnumerable>();
@@ -788,16 +887,21 @@ public sealed class VaultProbe : KMod.UserMod2
         var powerOut = BuildPowerOn(PowerOutConfig.ID, outlet);
         var liquid = Build(LiquidOutConfig.ID);
         var gas = Build(GasInConfig.ID);
+        var railIn = Build(RailInConfig.ID);
         int pipeCell = Grid.PosToCell(gas);
-        Require(pipeCell == Grid.PosToCell(liquid), "Shared fluid port cell");
-        foreach (var pipeId in new[] { GasConduitConfig.ID, LiquidConduitConfig.ID })
+        var railOut = Build(RailOutConfig.ID, avoidCell: pipeCell);
+        var gasOut = Build(GasOutConfig.ID, avoidCell: pipeCell);
+        Require(pipeCell == Grid.PosToCell(liquid) && pipeCell == Grid.PosToCell(railIn), "Shared pipe and rail cell");
+        foreach (var (pipeId, cell) in new[] { (GasConduitConfig.ID, pipeCell), (LiquidConduitConfig.ID, pipeCell),
+            (GasConduitConfig.ID, Grid.PosToCell(gasOut)), (SolidConduitConfig.ID, pipeCell),
+            (SolidConduitConfig.ID, Grid.PosToCell(railOut)) })
         {
-            var tube = Assets.GetBuildingDef(pipeId).Build(pipeCell, Orientation.Neutral, null,
-                new List<Tag> { SimHashes.SandStone.CreateTag() }, 295f, false);
+            var tube = Assets.GetBuildingDef(pipeId).Build(cell, Orientation.Neutral, null,
+                new List<Tag> { (pipeId == SolidConduitConfig.ID ? SimHashes.Cuprite : SimHashes.SandStone).CreateTag() }, 295f, false);
             tube.SetActive(true);
         }
         foreach (string id in new[] { SolidInConfig.ID, SolidOutConfig.ID, PowerInConfig.ID, PowerOutConfig.ID,
-            LiquidInConfig.ID, LiquidOutConfig.ID, GasInConfig.ID, GasOutConfig.ID })
+            LiquidInConfig.ID, LiquidOutConfig.ID, GasInConfig.ID, GasOutConfig.ID, RailInConfig.ID, RailOutConfig.ID })
         {
             var def = Assets.GetBuildingDef(id);
             Require(def.LogicInputPorts.Count == 1 && def.BuildingComplete.GetComponent<LogicOperationalController>() != null,
@@ -1123,6 +1227,11 @@ public sealed class VaultProbe : KMod.UserMod2
         Log($"Pipes {air.GetContents(signalCell).mass}, {water.GetContents(signalCell).mass}");
         Require(air.GetContents(signalCell).mass == 0 && water.GetContents(signalCell).mass > 0,
             "Green receives gas and dispenses water");
+        CheckPipeCapacity(inventoryRoot, liquid, ConduitType.Liquid, SimHashes.Water);
+        CheckPipeCapacity(inventoryRoot, gasOut, ConduitType.Gas, SimHashes.Hydrogen);
+        var railChecks = CheckRails(inventoryRoot, outlet, railIn, railOut);
+        while (railChecks.MoveNext())
+            yield return railChecks.Current;
         var liquidDeposit = Build(LiquidDepositConfig.ID).GetComponent<VaultSolidPort>();
         var liquidWithdraw = Build(LiquidWithdrawConfig.ID).GetComponent<VaultSolidPort>();
         var gasDeposit = Build(GasDepositConfig.ID).GetComponent<VaultSolidPort>();
