@@ -50,6 +50,7 @@
 | [异空间仓库](../../assets/dimensional-vault.svg) | 橙色存储终端上方有空间涡旋，蓝色方块正在穿过入口 | `#C09AE7` |
 | [喷泉压裂增强版](../../assets/geyser-cracking.svg) | 裂开的岩层向上喷出蓝色水柱，底部露出黄色硫磺 | `#FF9D77` |
 | [通知管理](../../assets/notification-control.svg) | 黄铜警铃还在晃动，前方压一条珊瑚红静音斜杠 | `#F191A9` |
+| [植物自动收获](../../assets/plant-auto-harvest.svg) | 红果从枝头落向金属收集斗，右侧薄荷绿向下箭头 | `#91E4BE` |
 | [配方库存控制](../../assets/recipe-stock-control.svg) | 三块金属锭叠在红黄绿分区的指针表前，表现库存阈值 | `#86D6B1` |
 | [研究队列](../../assets/research-queue.svg) | 冒泡的绿色烧瓶叠在多张研究单上，右侧有连续箭头 | `#8CBDE5` |
 | [太空服自动补给](../../assets/suit-restock.svg) | 带蓝色面罩的空太空服，薄荷绿回转箭头指向胸前 | `#95DDB6` |

@@ -1,0 +1,24 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#91e4be" stroke-linecap="round" stroke-linejoin="round">
+    <title>植物自动收获</title>
+    <g stroke="#292236" stroke-width="7">
+        <path fill="#58546f" d="M25 148Q100 124 219 145L200 177 71 189Z"/>
+        <path fill="#ff6562" d="M92 65C59 42 30 74 48 111Q71 158 110 141C151 124 162 62 117 61Q105 61 92 65Z"/>
+        <path fill="#a44858" stroke="none" d="M55 116Q117 149 135 74C149 96 127 141 97 141Q70 145 55 116Z"/>
+        <path fill="#37b898" d="M89 62Q51 69 31 28Q76 19 89 54Q97 28 139 25Q133 61 100 63L114 78 92 73 79 86 77 71 61 69Z"/>
+        <path fill="#a1efbc" stroke="none" d="M39 31Q68 27 80 47L59 39 68 49Z M129 31L102 47Q109 35 129 31Z"/>
+        <path fill="none" stroke="#fff4d4" d="M57 97Q54 87 61 81"/>
+        <path fill="none" stroke-width="5" d="M25 82L31 101M35 114L38 118M150 117L142 131"/>
+        <path fill="#a1efbc" d="M178 42L211 47 203 94 233 96 178 146 149 86 173 90Z"/>
+        <path fill="#37b898" stroke="none" d="M204 51L198 97 224 99 179 139 172 124 193 114 197 49Z"/>
+        <path fill="none" stroke="#fffdf0" stroke-width="5" d="M185 54L182 74"/>
+        <path fill="#9fa4b5" d="M42 167L193 169 160 209 158 229 87 232 85 212Z"/>
+        <path fill="#58546f" stroke="none" d="M83 193L173 184 156 207 155 226 132 227 135 206Z"/>
+        <path fill="#ffca52" d="M24 148Q113 174 219 145L214 171Q113 202 29 174Z"/>
+        <path fill="#ea8046" stroke="none" d="M34 168Q109 185 211 158L211 168Q117 196 34 172Z"/>
+        <path fill="none" stroke="#fff4d4" stroke-width="5" d="M40 159L81 166"/>
+        <path fill="#9fa4b5" d="M99 155L142 154 147 189 99 193Z"/>
+        <circle fill="#fff4d4" cx="122" cy="174" r="8" stroke-width="5"/>
+        <path fill="none" stroke-width="4" d="M118 178L126 170M90 214L109 214M142 213L157 212"/>
+    </g>
+</svg>

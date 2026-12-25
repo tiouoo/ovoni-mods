@@ -1,0 +1,8 @@
+title: "Ovoni 植物自动收获 (Plant Auto Harvest)"
+description: "植物成熟时自动收获, 可按种类和单株设置, 支持复制设置和掉落倍率 / Harvest ripe plants automatically with per-species defaults, individual overrides, copy settings and drop multipliers"
+staticID: "OvoniPlantAutoHarvest"
+---
+supportedContent: ALL
+minimumSupportedBuild: 766861
+version: 20261225
+APIVersion: 2

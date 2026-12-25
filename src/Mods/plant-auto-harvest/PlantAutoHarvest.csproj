@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OvoniMod>true</OvoniMod>
+    <ModDirectory>plant-auto-harvest</ModDirectory>
+    <AssemblyName>OvoniPlantAutoHarvest</AssemblyName>
+    <RootNamespace>Ovoni.Mods.PlantAutoHarvest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="..\..\Ovoni.Common\Ovoni.Common.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.UI\Ovoni.UI.projitems" Label="Shared" />
+  <Import Project="..\..\Ovoni.Options\Ovoni.Options.projitems" Label="Shared" />
+</Project>
