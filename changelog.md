@@ -2,6 +2,15 @@
 
 ## 发布记录
 
+### v0.13.19.51
+
+基准提交 [6c3128e](https://github.com/tiouoo/ovoni-mods/commit/6c3128ee6173b2a9e3b40e67c7b4d6dc84ab92dd)
+
+- feat(options): 添加选项菜单和导航功能，优化用户界面 ([6c3128e](https://github.com/tiouoo/ovoni-mods/commit/6c3128ee6173b2a9e3b40e67c7b4d6dc84ab92dd))
+- docs(README): 更新 Ovoni 选项描述，统一主菜单和暂停菜单的表述 ([a0f1333](https://github.com/tiouoo/ovoni-mods/commit/a0f133334ce7ed63f3ca00b8f5c7e0d206877111))
+- fix(ui-spec): 修正共享选项页和暂停菜单的描述，更新相关类名 ([456542a](https://github.com/tiouoo/ovoni-mods/commit/456542a14d9ac55c484e2a0c69534897b25e8be1))
+- fix(steam-hashes): 更新 OvoniDimensionalVault 和 OvoniRecipeStockControl 的内容哈希和版本号 ([9116195](https://github.com/tiouoo/ovoni-mods/commit/911619570bce324c6da70c0b037debd7afe4e322))
+
 ### v0.13.19.35
 
 基准提交 [abbd357](https://github.com/tiouoo/ovoni-mods/commit/abbd357c80c2d3de2412426d27286f8fa7309034)
