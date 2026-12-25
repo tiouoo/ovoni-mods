@@ -2,6 +2,15 @@
 
 ## 发布记录
 
+### v0.13.22.59
+
+基准提交 [2578c01](https://github.com/tiouoo/ovoni-mods/commit/2578c01c79d743154c1b94982dea5855f7214adf)
+
+- test(harvest-probe): 添加对默认展开和独立折叠功能的测试 ([2578c01](https://github.com/tiouoo/ovoni-mods/commit/2578c01c79d743154c1b94982dea5855f7214adf))
+- refactor(options): 优化选项界面布局和控件自适应 ([16c1761](https://github.com/tiouoo/ovoni-mods/commit/16c1761a3ba29ce083a27654043cfa8920fcf665))
+- docs(mod-ui): 更新共享选项页描述，添加植物自动收获模组信息 ([80d00f3](https://github.com/tiouoo/ovoni-mods/commit/80d00f316627ad5c42a4bc3201da5422d889e077))
+- feat(steam-hashes): 更新多个模组的版本和内容哈希，并添加植物自动收获模组 ([5eb383e](https://github.com/tiouoo/ovoni-mods/commit/5eb383e6778f1cc4e3b6c8273a02cfd83eda0aef))
+
 ### v0.13.22.32
 
 基准提交 [6a5fe8c](https://github.com/tiouoo/ovoni-mods/commit/6a5fe8cc6528bf20e7155e5a598bec17f54d5493)
