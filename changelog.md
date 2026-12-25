@@ -2,6 +2,17 @@
 
 ## 发布记录
 
+### v0.13.22.32
+
+基准提交 [6a5fe8c](https://github.com/tiouoo/ovoni-mods/commit/6a5fe8cc6528bf20e7155e5a598bec17f54d5493)
+
+- test(options): 覆盖长菜单滚动、滑块拖动和末行点击 ([6a5fe8c](https://github.com/tiouoo/ovoni-mods/commit/6a5fe8cc6528bf20e7155e5a598bec17f54d5493))
+- fix(options): 让模组切换菜单自适应屏幕并在溢出时显示细滚动条 ([a940bd9](https://github.com/tiouoo/ovoni-mods/commit/a940bd9a29a4f4bbe162df681db320fac2bbbd78))
+- test(plant-auto-harvest): 验证自动收获、掉落倍率和读档后的单株设置 ([5cfddcb](https://github.com/tiouoo/ovoni-mods/commit/5cfddcb3573c1d5dc8c6a996705a1f0ec91424ec))
+- feat(plant-auto-harvest): 添加植物自动收获、单株设置复制和掉落倍率 ([fc7f8f6](https://github.com/tiouoo/ovoni-mods/commit/fc7f8f6d395fa80a816d6d75114abc9b6b3ef15a))
+- feat(options): 支持动态复选框和自定义配置草稿 ([0bc8a19](https://github.com/tiouoo/ovoni-mods/commit/0bc8a19c4576907d19f57658ac72ddd9cebbc704))
+- fix(steam-hashes): 更新异空间仓库内容哈希和版本号 ([a8d7203](https://github.com/tiouoo/ovoni-mods/commit/a8d7203ab7777329d1334ff44b30aea3e0001fe6))
+
 ### v0.13.20.42
 
 基准提交 [388fe02](https://github.com/tiouoo/ovoni-mods/commit/388fe02d781444a743a15f99420e95e430f84013)
