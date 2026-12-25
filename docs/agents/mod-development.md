@@ -50,7 +50,7 @@ new OvoniOptionsBuilder<MyOptions>()
     .Register(this);
 ```
 
-可连续调用 `Add`, 第四个参数为可选的分组名. 共享界面提供工具提示、整数滑块和精确输入. 注册非空选项页后, 主菜单、暂停菜单和右上角切换菜单共用同一页. 各程序集通过 [OptionsNavigation](../../src/Ovoni.Options/OptionsNavigation.cs) 共享注册表, 跨程序集回调只使用框架和游戏类型
+可连续调用 `Add`, 第四个参数为可选的分组名. 共享界面提供工具提示、整数滑块和精确输入. 注册非空选项页后, 主菜单、暂停菜单和右上角切换菜单共用同一页. 各程序集通过 [OptionsMenu](../../src/Ovoni.Options/OptionsMenu.cs) 共享注册表, 跨程序集回调只使用框架和游戏类型. [OptionsNavigation](../../src/Ovoni.Options/OptionsNavigation.cs) 在选择时通过 KPlayerPrefs 保存静态标识到 `Ovoni.Options.LastMod`, 主菜单和暂停菜单共用, 无需保存选项草稿
 
 默认在保存后立即生效. 玩法逻辑可直接读取 `MyOptions.Instance`, 缓存旧配置的对象在 `OnSaved(MyOptions previous)` 中刷新, 注意主菜单中没有存档对象. 如需重新读档, 使用 `.Register(this, requiresReload: true)`. 如需重启游戏, 使用 `.Register(this, requiresRestart: true)`. 游戏内在选项下方显示对应提示, 主菜单只有数值变化且保存成功才提示重启
 
