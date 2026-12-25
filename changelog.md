@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.13.20.42
+
+基准提交 [388fe02](https://github.com/tiouoo/ovoni-mods/commit/388fe02d781444a743a15f99420e95e430f84013)
+
+- fix(vault-config): 修正电源连接逻辑，优化建筑构建功能 ([388fe02](https://github.com/tiouoo/ovoni-mods/commit/388fe02d781444a743a15f99420e95e430f84013))
+- fix(steam-hashes): 更新内容哈希和版本号，修正多个模块的描述信息 ([33590e9](https://github.com/tiouoo/ovoni-mods/commit/33590e9178a1f580d6e2a62f5ac628aaf2c530cc))
+
 ### v0.13.19.51
 
 基准提交 [6c3128e](https://github.com/tiouoo/ovoni-mods/commit/6c3128ee6173b2a9e3b40e67c7b4d6dc84ab92dd)
