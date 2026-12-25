@@ -2,6 +2,14 @@
 
 ## 发布记录
 
+### v0.14.0.26
+
+基准提交 [f11bc41](https://github.com/tiouoo/ovoni-mods/commit/f11bc41c6597e76ef97b8905e4c21853d24ff5bc)
+
+- feat(vault): 添加疾病过滤功能以支持不同菌株的库存管理 ([f11bc41](https://github.com/tiouoo/ovoni-mods/commit/f11bc41c6597e76ef97b8905e4c21853d24ff5bc))
+- docs(agents): 更新模组说明 ([d28a04b](https://github.com/tiouoo/ovoni-mods/commit/d28a04b46394c9ac1c8a717c99da2deebb80aa83))
+- fix(steam-hashes): 更新异空间仓库的内容哈希、描述哈希和版本号 ([763deb1](https://github.com/tiouoo/ovoni-mods/commit/763deb14513d460cca7c8d562349d1f434cd63fd))
+
 ### v0.13.23.27
 
 基准提交 [c6e6a13](https://github.com/tiouoo/ovoni-mods/commit/c6e6a138c86ebb5f7836c1871e3199ed80d692c5)
