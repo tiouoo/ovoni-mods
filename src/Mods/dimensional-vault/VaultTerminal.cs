@@ -13,6 +13,7 @@ namespace Ovoni.Mods.DimensionalVault
     {
         private readonly VaultOptions options = VaultOptions.Instance;
         private int columns, cellWidth, cellHeight;
+        private int nameHeight;
         private bool HasStats => solid == null || solid.Output;
         private readonly List<VaultEntry> entries = new List<VaultEntry>();
         private readonly Dictionary<Tag, int> portIndices = new Dictionary<Tag, int>();
@@ -140,6 +141,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (pipe != null)
                 ui.Button(panel, "Reset", pipe.Output ? Text.VAULT_CLEAR : Text.VAULT_ALL, width - 248, TabTop, 134, TabHeight, () =>
                 {
+                    pipe.Disease = VaultGerms.Legacy;
                     pipe.Selected = GameTags.Void;
                     Deactivate();
                 });
@@ -148,8 +150,9 @@ namespace Ovoni.Mods.DimensionalVault
             int viewWidth = width - 2 * Margin;
             columns = (viewWidth - 6 + options.Gap) / (options.TileWidth + options.Gap);
             cellWidth = (viewWidth - 6 + options.Gap) / columns;
+            nameHeight = options.ShowName ? 19 : 0;
             cellHeight = options.IconSize + options.AmountSize + 11 + options.Gap +
-                (options.ShowName ? 19 : 0) + (HasStats && options.ShowTemp ? 17 : 0) +
+                nameHeight + (HasStats && options.ShowTemp ? 17 : 0) +
                 (HasStats && options.ShowGerms ? 17 : 0);
             var view = Box(panel, "View", Margin, ListTop, viewWidth, viewHeight);
             Paint(view, Color.clear);
@@ -236,25 +239,46 @@ namespace Ovoni.Mods.DimensionalVault
                     entries.Add(entry);
                 else if (sensor != null ? entry.Kind != VaultKind.Energy :
                     entry.Kind == (pipe != null ? pipe.Kind : solid.Kind))
+                {
                     AddStock(entry);
+                    if (entry.Disease.Length > 0)
+                        AddVariant(VaultGerms.Key(entry.Tag, ""), entry.Kind);
+                }
             }
             if (solid != null || sensor != null || (pipe != null && !pipe.Output))
                 AddDiscovered();
+            if (pipe != null && !pipe.Output && pipe.IncomingVariant() is Tag incoming)
+                AddVariant(incoming, pipe.Kind);
+            if (solid != null)
+                foreach (var key in solid.ConfiguredKeys)
+                    AddVariant(key, solid.Kind);
             if (!HasStats)
                 foreach (var entry in entries)
                 {
                     entry.Reset();
-                    entry.Add(solid.Available(entry.Tag), 0, 0, 0, "");
+                    entry.Add(solid.Available(entry.Variant), 0, 0, 0);
                     entry.Finish();
                 }
+            // Identical sprites must remain distinguishable even with hover-only names.
+            if (nameHeight < 34 && entries.Exists(e => e.Disease.Length > 0))
+            {
+                cellHeight += 34 - nameHeight;
+                nameHeight = 34;
+                foreach (var tile in tiles)
+                {
+                    tile.Root.gameObject.SetActive(false);
+                    Destroy(tile.Root.gameObject);
+                }
+                tiles.Clear();
+            }
         }
 
         private void AddStock(VaultEntry entry)
         {
-            if (!portIndices.TryGetValue(entry.Tag, out int index))
+            if (!portIndices.TryGetValue(entry.Variant, out int index))
             {
-                portIndices.Add(entry.Tag, entries.Count);
-                entries.Add(HasStats ? entry : new VaultEntry(entry.Tag, entry.Kind));
+                portIndices.Add(entry.Variant, entries.Count);
+                entries.Add(HasStats ? entry : new VaultEntry(entry.Tag, entry.Kind, entry.Disease));
             }
             else if (HasStats)
             {
@@ -265,6 +289,19 @@ namespace Ovoni.Mods.DimensionalVault
             }
         }
 
+        private void AddVariant(Tag key, VaultKind kind)
+        {
+            if (portIndices.ContainsKey(key))
+                return;
+            var (tag, disease) = VaultGerms.Split(key);
+            if (disease == VaultGerms.Legacy || !VaultSolidPort.AcceptsKind(kind, tag))
+                return;
+            var entry = new VaultEntry(tag, kind, disease);
+            entry.Finish();
+            portIndices.Add(key, entries.Count);
+            entries.Add(entry);
+        }
+
         private void AddDiscovered()
         {
             var discovered = DiscoveredResources.Instance.GetDiscovered();
@@ -273,8 +310,6 @@ namespace Ovoni.Mods.DimensionalVault
             knownDiscoveries = discovered.Count;
             foreach (var tag in discovered)
             {
-                if (portIndices.ContainsKey(tag))
-                    continue;
                 VaultKind kind;
                 if (sensor != null)
                 {
@@ -286,10 +321,10 @@ namespace Ovoni.Mods.DimensionalVault
                     kind = pipe == null ? solid.Kind : pipe.Kind;
                 if (!VaultSolidPort.AcceptsKind(kind, tag))
                     continue;
-                var entry = new VaultEntry(tag, kind);
-                entry.Finish();
-                portIndices.Add(tag, entries.Count);
-                entries.Add(entry);
+                AddVariant(VaultGerms.Key(tag, ""), kind);
+                if (solid != null && !solid.Output)
+                    foreach (var key in solid.Variants(tag))
+                        AddVariant(key, kind);
             }
         }
 
@@ -318,8 +353,8 @@ namespace Ovoni.Mods.DimensionalVault
         }
 
         private bool IsMarked(VaultEntry entry) => Overview ? pinned.Contains(entry.Key) :
-            sensor != null ? entry.Tag == sensorItem && entry.Kind == sensorKind :
-            pipe != null ? pipe.Selected == entry.Tag : solid.Allows(entry.Tag);
+            sensor != null ? entry.Tag == sensorItem && entry.Kind == sensorKind && VaultGerms.Matches(sensorDisease, entry.Disease) :
+            pipe != null ? pipe.Selected == entry.Tag && VaultGerms.Matches(pipe.Disease, entry.Disease) : solid.Allows(entry.Variant);
 
         private bool Include(VaultEntry entry)
         {
@@ -398,6 +433,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (pipe != null)
             {
+                pipe.Disease = entry.Disease;
                 pipe.Selected = entry.Tag;
                 Deactivate();
                 return;
@@ -406,12 +442,13 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 sensorKind = entry.Kind;
                 sensorItem = entry.Tag;
+                sensorDisease = entry.Disease;
             }
             else if (solid != null)
             {
                 chosen = entry;
                 invalidAmount = false;
-                var rule = solid.Rule(entry.Tag);
+                var rule = solid.Rule(entry.Variant);
                 repeat = rule?.Repeat ?? false;
                 amount.text = rule != null && rule.Batch > 0 ? rule.Batch.ToString("0.###") : "";
                 editor.gameObject.SetActive(true);
@@ -453,7 +490,7 @@ namespace Ovoni.Mods.DimensionalVault
                 ui.Button(editor, "Order", Text.ORDER, 562, 23, 174, 34, () => Submit(false), true);
             }
             stop = ui.Button(editor, "Stop", Text.STOP, 744, 23, 110, 34, () =>
-                Save(false, solid.Rule(chosen.Tag)?.Left ?? -1));
+                Save(false, solid.Rule(chosen.Variant)?.Left ?? -1));
             foreach (RectTransform control in editor)
                 control.anchoredPosition += Vector2.right * offset;
             editor.gameObject.SetActive(false);
@@ -461,10 +498,10 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void UpdateEditor()
         {
-            var rule = solid.Rule(chosen.Tag);
+            var rule = solid.Rule(chosen.Variant);
             selection.text = chosen.Name;
             unit.text = chosen.Countable ? Text.UNIT : Text.KG;
-            bool on = solid.Allows(chosen.Tag);
+            bool on = solid.Allows(chosen.Variant);
             stop.GetComponent<Button>().interactable = on;
             state.text = !on ? Text.VAULT_IDLE.ToString() :
                 rule == null || rule.Left < 0 ? Text.FREE.ToString() :
@@ -494,14 +531,14 @@ namespace Ovoni.Mods.DimensionalVault
             if (add)
             {
                 solid.Account();
-                n += Mathf.Max(0, solid.Rule(chosen.Tag)?.Left ?? 0);
+                n += Mathf.Max(0, solid.Rule(chosen.Variant)?.Left ?? 0);
             }
             Save(true, n);
         }
 
         private void Save(bool enabled, float value)
         {
-            solid.Configure(chosen.Tag, enabled, value, repeat);
+            solid.Configure(chosen.Variant, enabled, value, repeat);
             invalidAmount = false;
             Refresh(false);
         }
@@ -534,8 +571,8 @@ namespace Ovoni.Mods.DimensionalVault
                     y += height;
                     return label;
                 }
-                if (prefs.ShowName)
-                    name = Line(19, 14);
+                if (screen.nameHeight > 0)
+                    name = Line(screen.nameHeight, 14);
                 value = Line(prefs.AmountSize + 5, prefs.AmountSize);
                 if (screen.HasStats && prefs.ShowTemp)
                     temperature = Line(17, 13);
@@ -555,7 +592,7 @@ namespace Ovoni.Mods.DimensionalVault
                     return text + "\n" + (screen.IsMarked(current) ? Text.IS_PINNED : Text.NOT_PINNED);
                 if (screen.solid == null || !screen.IsMarked(current))
                     return text;
-                var rule = screen.solid.Rule(current.Tag);
+                var rule = screen.solid.Rule(current.Variant);
                 if (rule == null || rule.Left < 0)
                     return text + "\n" + Text.FREE;
                 if (!screen.solid.Output)
@@ -574,7 +611,7 @@ namespace Ovoni.Mods.DimensionalVault
                     icon.sprite = sprite.first;
                     icon.color = sprite.second;
                     if (name != null)
-                        name.text = entry.Name;
+                        name.text = entry.CardName;
                 }
                 value.text = entry.Amount;
                 value.color = entry.Quantity > 0 ? Gold : Muted;

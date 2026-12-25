@@ -44,6 +44,7 @@ namespace Ovoni.Mods.DimensionalVault
     {
         [Serialize] internal VaultKind Kind = VaultKind.Solid;
         [Serialize] internal Tag Item = Tag.Invalid;
+        [Serialize] internal string Disease = VaultGerms.Legacy;
         [Serialize] internal VaultComparison Comparison;
         [Serialize] internal double Threshold;
         private VaultInventory inventory;
@@ -69,7 +70,7 @@ namespace Ovoni.Mods.DimensionalVault
             _ => "="
         };
 
-        internal string Summary => (Item.IsValid ? Item.ProperNameStripLink() : TotalName(Kind)) +
+        internal string Summary => (Item.IsValid ? VaultGerms.Name(Item, Disease) : TotalName(Kind)) +
             $"\n{Symbol(Comparison)} {Threshold:R} {Unit(Kind, Item)}";
 
         protected override void OnSpawn()
@@ -91,13 +92,14 @@ namespace Ovoni.Mods.DimensionalVault
         {
             var other = ((GameObject)data).GetComponent<VaultSensor>();
             if (other != null)
-                Configure(other.Kind, other.Item, other.Comparison, other.Threshold);
+                Configure(other.Kind, other.Item, other.Comparison, other.Threshold, other.Disease);
         }
 
-        internal void Configure(VaultKind kind, Tag item, VaultComparison comparison, double threshold)
+        internal void Configure(VaultKind kind, Tag item, VaultComparison comparison, double threshold, string disease)
         {
             Kind = kind;
             Item = item;
+            Disease = disease;
             Comparison = comparison;
             Threshold = threshold;
             if (kind != VaultKind.Energy)
@@ -107,7 +109,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal void UpdateSignal()
         {
-            double value = inventory.Reading(Kind, Item);
+            double value = inventory.Reading(Kind, Item, Disease);
             bool green = Comparison switch
             {
                 VaultComparison.Greater => value > Threshold,
@@ -161,13 +163,13 @@ namespace Ovoni.Mods.DimensionalVault
                 sensor.UpdateSignal();
         }
 
-        internal double Reading(VaultKind kind, Tag item)
+        internal double Reading(VaultKind kind, Tag item, string disease)
         {
             if (kind == VaultKind.Energy)
                 return Joules;
             if (!item.IsValid)
                 return masses[(int)kind];
-            return quantities.TryGetValue(item, out double amount) ? amount : 0;
+            return quantities.TryGetValue(VaultGerms.Key(item, disease), out double amount) ? amount : 0;
         }
 
         internal void SampleStock()
@@ -182,7 +184,9 @@ namespace Ovoni.Mods.DimensionalVault
                 var element = ElementLoader.FindElementByHash((SimHashes)pair.Key);
                 if (element == null || element.disabled)
                     continue;
-                quantities[element.tag] = mass;
+                foreach (var batch in pair.Value.Batches)
+                    if (batch.Mass > 0)
+                        CountQuantity(element.tag, batch.Strain, batch.Mass);
                 masses[(int)(element.IsGas ? VaultKind.Gas : VaultKind.Liquid)] += mass;
             }
             // A withdrawal only leaves the vault when picked up, not when staged.
@@ -202,10 +206,19 @@ namespace Ovoni.Mods.DimensionalVault
                 bool solid = kind == VaultKind.Solid;
                 Tag tag = solid ? item.PrefabID() : element.Element.tag;
                 masses[(int)kind] += element.Mass;
-                quantities.TryGetValue(tag, out double prior);
                 double amount = solid && Assets.IsTagCountable(tag) ? element.Units : element.Mass;
-                quantities[tag] = prior + amount;
+                CountQuantity(tag, VaultGerms.Of(element), amount);
             }
+        }
+
+        private void CountQuantity(Tag tag, string disease, double amount)
+        {
+            // Original single-item sensors continue to read the sum across strains.
+            quantities.TryGetValue(tag, out double prior);
+            quantities[tag] = prior + amount;
+            var key = VaultGerms.Key(tag, disease);
+            quantities.TryGetValue(key, out prior);
+            quantities[key] = prior + amount;
         }
     }
 }

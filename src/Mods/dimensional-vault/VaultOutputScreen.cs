@@ -88,14 +88,15 @@ namespace Ovoni.Mods.DimensionalVault
             if (pipe != null)
             {
                 Tag selected = pipe.Selected;
-                summary.text = selected.IsValid && selected != GameTags.Void ? selected.ProperNameStripLink() :
+                summary.text = selected.IsValid && selected != GameTags.Void ? VaultGerms.Name(selected, pipe.Disease) :
                     (pipe.Output ? Text.VAULT_IDLE : Text.VAULT_ALL).ToString();
             }
             else if (solid != null)
             {
                 if (solid.FilterMode)
                 {
-                    if (knownCount != DiscoveredResources.Instance.GetDiscovered().Count)
+                    if (knownCount != DiscoveredResources.Instance.GetDiscovered().Count ||
+                        knownStock != SaveGame.Instance.GetComponent<VaultInventory>().GetEntries().Count)
                         LoadMaterials();
                     else
                         RefreshChecks();

@@ -1,9 +1,69 @@
 ﻿using System.Collections.Generic;
+using HarmonyLib;
 using KSerialization;
 using UnityEngine;
 
 namespace Ovoni.Mods.DimensionalVault
 {
+    // Only the vault's own fetch orders use this exclusion array. Unrelated chores
+    // can still take items from withdrawal stations.
+    [HarmonyPatch(typeof(FetchManager), nameof(FetchManager.IsFetchablePickup))]
+    internal static class VaultDeliveryFilter
+    {
+        private static void Postfix(FetchChore chore, Pickupable pickup, ref bool __result)
+        {
+            if (__result && ReferenceEquals(chore.forbiddenTags, VaultStorage.Excluded) &&
+                chore.destination is VaultStorage store)
+                __result = store.GetComponent<VaultSolidPort>().MatchesOrder(chore, pickup);
+        }
+    }
+
+    // The game keeps only the closest pickup per priority and tag hash. Keep one
+    // candidate per strain for materials currently filtered by a vault inlet.
+    [HarmonyPatch(typeof(FetchManager), nameof(FetchManager.UpdatePickups))]
+    internal static class VaultPickupGroups
+    {
+        private static readonly HashSet<Tag> filtered = new HashSet<Tag>();
+
+        private static void Prefix()
+        {
+            filtered.Clear();
+            var inventory = SaveGame.Instance?.GetComponent<VaultInventory>();
+            if (inventory == null)
+                return;
+            foreach (var port in inventory.Ports)
+                if (!port.Output && port.Ready)
+                    foreach (var key in port.ConfiguredKeys)
+                    {
+                        var (tag, disease) = VaultGerms.Split(key);
+                        if (disease != VaultGerms.Legacy)
+                            filtered.Add(tag);
+                    }
+        }
+
+        // UpdatePickups starts and joins the worker jobs. They only read the set,
+        // and operate on their own temporary list, never the item's actual tags.
+        [HarmonyPatch(typeof(FetchManager.FetchablesByPrefabId), "GatherReachablePickups")]
+        internal static class SeparateCandidates
+        {
+            private static void Postfix(FetchManager.FetchablesByPrefabId __instance)
+            {
+                var list = __instance.finalPickups;
+                if (list.Count < 2 || !filtered.Contains(__instance.prefabId))
+                    return;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var candidate = list[i];
+                    var element = candidate.pickupable.PrimaryElement;
+                    if (element.DiseaseCount <= 0)
+                        continue;
+                    candidate.tagBitsHash ^= unchecked((element.DiseaseIdx + 1) * 16777619);
+                    list[i] = candidate;
+                }
+            }
+        }
+    }
+
     public sealed partial class VaultSolidPort
     {
         [Serialize] private bool modeSet;
@@ -64,6 +124,42 @@ namespace Ovoni.Mods.DimensionalVault
             Store.SetOnlyFetchMarkedItems(FilterMode && SweepOnly);
         }
 
+        internal bool MatchesOrder(FetchChore chore, Pickupable pickup)
+        {
+            var key = VaultGerms.Key(pickup);
+            if (FilterMode)
+                return FilterAllows(key);
+            var rule = Rule(key);
+            if (rule?.Fetch == null)
+                return false;
+            foreach (var order in rule.Fetch.FetchOrders)
+                if (order.Chores.Contains(chore))
+                    return true;
+            return false;
+        }
+
+        // A plain exception from a previous save applies to all variants. Each
+        // variant may independently override that inherited state.
+        private bool FilterAllows(Tag key)
+        {
+            Tag tag = VaultGerms.Split(key).Tag;
+            bool inherited = FilterAll != exceptions.Contains(tag);
+            return key == tag ? inherited : inherited != exceptions.Contains(key);
+        }
+
+        internal IEnumerable<Tag> Variants(Tag tag)
+        {
+            if (Output)
+                yield break;
+            var local = World.GetPickupables(tag);
+            if (local != null)
+                foreach (var item in local)
+                    if (item != null && item.PrefabID() == tag && item.PrimaryElement.DiseaseCount > 0)
+                        yield return VaultGerms.Key(item);
+        }
+
+        internal IEnumerable<Tag> ConfiguredKeys => FilterMode ? (IEnumerable<Tag>)exceptions : rules.Keys;
+
         internal void SetFilter(IEnumerable<Tag> tags, bool allow)
         {
             if (tags == null)
@@ -71,10 +167,10 @@ namespace Ovoni.Mods.DimensionalVault
                 FilterAll = allow;
                 exceptions.Clear();
             }
-            else if (allow == FilterAll)
-                exceptions.ExceptWith(tags);
             else
-                exceptions.UnionWith(tags);
+                foreach (Tag key in tags)
+                    if (FilterAllows(key) != allow && !exceptions.Remove(key))
+                        exceptions.Add(key);
             if (!FilterMode)
                 return;
             if (Output)
@@ -82,7 +178,7 @@ namespace Ovoni.Mods.DimensionalVault
                 for (int i = Store.items.Count - 1; i >= 0; i--)
                 {
                     var item = Store.items[i];
-                    if (item != null && !Allows(item.PrefabID()))
+                    if (item != null && !Allows(VaultGerms.Key(item.GetComponent<Pickupable>())))
                         ReturnItem(item);
                 }
                 RequestDistribution();
@@ -106,9 +202,16 @@ namespace Ovoni.Mods.DimensionalVault
             StopFilter();
             discoveryCount = discovered.Count;
             var allowed = new HashSet<Tag>();
-            foreach (var tag in FilterAll ? discovered : exceptions)
-                if (Allows(tag))
+            foreach (var key in FilterAll ? discovered : exceptions)
+            {
+                Tag tag = VaultGerms.Split(key).Tag;
+                if (Accepts(tag) && (FilterAllows(tag) || FilterAllows(key)))
                     allowed.Add(tag);
+            }
+            if (FilterAll)
+                foreach (var key in exceptions)
+                    if (FilterAllows(key))
+                        allowed.Add(VaultGerms.Split(key).Tag);
             if (allowed.Count == 0)
                 return;
 

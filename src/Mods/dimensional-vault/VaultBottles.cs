@@ -12,8 +12,8 @@ namespace Ovoni.Mods.DimensionalVault
             var element = item.GetComponent<PrimaryElement>();
             if (element.Mass <= 0 || !Accepts(item.PrefabID()) || element.Element.tag != item.PrefabID())
                 return false;
-            string disease = element.DiseaseCount > 0 ? VaultInventory.DiseaseName(element) : "";
-            if (element.DiseaseCount > 0 && disease.Length == 0)
+            string disease = VaultGerms.Of(element);
+            if (element.DiseaseCount > 0 && element.DiseaseIdx >= Db.Get().Diseases.Count)
                 return false;
             inventory.GetStock(element.ElementID).GetBatch(disease)
                 .Deposit(element.Mass, element.Temperature, element.DiseaseCount);
@@ -21,18 +21,30 @@ namespace Ovoni.Mods.DimensionalVault
             return true;
         }
 
-        internal void OfferFluid(Element element, FluidStock stock, float share)
+        internal void OfferFluid(Element element, FluidBatch batch, float share)
         {
-            var batch = stock.NextBatch(out byte disease);
-            if (batch == null)
+            string strain = batch.Strain;
+            byte disease = strain.Length == 0 ? byte.MaxValue : Db.Get().Diseases.GetIndex(new HashedString(strain));
+            if (strain.Length != 0 && disease == byte.MaxValue)
                 return;
-            var current = Store.FindPrimaryElement(element.id);
-            if (current != null && current.DiseaseCount > 0 && current.DiseaseIdx != disease)
-                return;
+            // Storage.AddLiquid/AddGasChunk always top up the first matching element,
+            // even when that bottle is clean or carries another strain.
+            PrimaryElement current = null;
+            foreach (var item in Store.items)
+            {
+                if (item == null || item.PrefabID() != element.tag)
+                    continue;
+                var candidate = item.GetComponent<PrimaryElement>();
+                if (VaultGerms.Of(candidate) == strain)
+                {
+                    current = candidate;
+                    break;
+                }
+            }
 
             // Cap a single pickup stack, not the order. Refill it as duplicants take supplies.
             float present = current == null ? 0 : current.Mass;
-            float mass = batch.PacketMass(Math.Min(share, 20000f - present));
+            float mass = Math.Min(batch.FlowMass(), Math.Min(share, 20000f - present));
             if (mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
                 return;
             // Only debit an increment representable by the existing float stack.
@@ -44,14 +56,27 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             int germs = batch.PacketGerms(added);
             float temperature = (float)batch.Temperature;
-            var bottle = Kind == VaultKind.Liquid
-                ? Store.AddLiquid(element.id, added, temperature, disease, germs, keep_zero_mass: false, do_disease_transfer: false)
-                : Store.AddGasChunk(element.id, added, temperature, disease, germs, keep_zero_mass: false, do_disease_transfer: false);
-            if (bottle == null)
-                return;
-            bottle.GetComponent<KPrefabID>().AddTag(VaultStorage.Offered);
-            batch.Withdraw(added, added, germs);
-            RecordOffer(element.tag, added);
+            if (current == null || current.DiseaseCount > int.MaxValue - germs)
+            {
+                var position = transform.GetPosition();
+                var chunk = Kind == VaultKind.Liquid
+                    ? LiquidSourceManager.Instance.CreateChunk(element.id, added, temperature, disease, germs, position)
+                    : GasSourceManager.Instance.CreateChunk(element.id, added, temperature, disease, germs, position);
+                if (chunk == null)
+                    return;
+                Store.Store(chunk.gameObject, hide_popups: true, do_disease_transfer: false);
+                chunk.GetComponent<KPrefabID>().AddTag(VaultStorage.Offered);
+            }
+            else
+            {
+                float final = GameUtil.GetFinalTemperature(current.Temperature, present, temperature, added);
+                current.SetMassTemperature(total, final);
+                current.AddDisease(disease, germs, nameof(VaultSolidPort));
+                Store.Trigger((int)GameHashes.OnStorageChange, current.gameObject);
+                Store.OnStorageChange?.Invoke(current.gameObject);
+            }
+            batch.Withdraw(added, germs);
+            RecordOffer(VaultGerms.Key(element.tag, strain), added);
         }
     }
 
@@ -84,33 +109,26 @@ namespace Ovoni.Mods.DimensionalVault
                 var element = ElementLoader.FindElementByHash((SimHashes)pair.Key);
                 if (element == null || element.disabled)
                     continue;
-                candidates.Clear();
-                foreach (var port in Ports)
-                    if (port.Kind != VaultKind.Solid && port.Room(element.tag) > 0)
-                        candidates.Add(port);
-                if (candidates.Count > 1)
-                    candidates.Sort((a, b) => a.Room(element.tag).CompareTo(b.Room(element.tag)));
-                int remaining = candidates.Count;
-                foreach (var port in candidates)
+                foreach (var batch in stock.Batches)
                 {
-                    float share = Math.Max(PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT, (float)(stock.Mass / remaining--));
-                    port.OfferFluid(element, stock, Math.Min(port.Room(element.tag), share));
+                    if (batch.Mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
+                        continue;
+                    Tag key = VaultGerms.Key(element.tag, batch.Strain);
+                    candidates.Clear();
+                    foreach (var port in Ports)
+                        if (port.Kind != VaultKind.Solid && port.Room(key) > 0)
+                            candidates.Add(port);
+                    if (candidates.Count > 1)
+                        candidates.Sort((a, b) => a.Room(key).CompareTo(b.Room(key)));
+                    int remaining = candidates.Count;
+                    foreach (var port in candidates)
+                    {
+                        if (batch.Mass <= 0 || VaultGerms.Key(element.tag, batch.Strain) != key)
+                            break;
+                        float share = Math.Max(PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT, (float)(batch.Mass / remaining--));
+                        port.OfferFluid(element, batch, Math.Min(port.Room(key), share));
+                    }
                 }
-            }
-        }
-
-        // A waiting pipe can still use the last bottle, unless a duplicant reserved it.
-        internal void ReclaimFluid(SimHashes id)
-        {
-            foreach (var port in Ports)
-            {
-                if (!port.Output || port.Kind == VaultKind.Solid)
-                    continue;
-                var bottle = port.Store.FindPrimaryElement(id);
-                if (bottle == null || bottle.GetComponent<Pickupable>().ReservedAmount > 0)
-                    continue;
-                port.ReturnItems(false, bottle.Element.tag);
-                return;
             }
         }
     }

@@ -12,6 +12,7 @@ namespace Ovoni.Mods.DimensionalVault
         private VaultSensor sensor;
         private VaultKind sensorKind;
         private Tag sensorItem;
+        private string sensorDisease;
         private VaultComparison comparison;
         private Image[] totals, comparisons;
 
@@ -19,6 +20,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             sensorKind = sensor.Kind;
             sensorItem = sensor.Item;
+            sensorDisease = sensor.Disease;
             comparison = sensor.Comparison;
             int width = options.WindowWidth;
             totals = new Image[4];
@@ -66,12 +68,12 @@ namespace Ovoni.Mods.DimensionalVault
                 totals[i].color = !sensorItem.IsValid && (int)sensorKind == i ? Selected : Slate;
             for (int i = 0; i < comparisons.Length; i++)
                 comparisons[i].color = (int)comparison == i ? Selected : Slate;
-            selection.text = sensorItem.IsValid ? sensorItem.ProperNameStripLink() : VaultSensor.TotalName(sensorKind);
+            selection.text = sensorItem.IsValid ? VaultGerms.Name(sensorItem, sensorDisease) : VaultSensor.TotalName(sensorKind);
             unit.text = VaultSensor.Unit(sensorKind, sensorItem);
             if (sensorKind != VaultKind.Energy)
                 vault.SampleStock();
             state.text = invalidAmount ? Text.INVALID.ToString() :
-                string.Format(Text.READING, vault.Reading(sensorKind, sensorItem), unit.text);
+                string.Format(Text.READING, vault.Reading(sensorKind, sensorItem, sensorDisease), unit.text);
         }
 
         private void ApplySensor()
@@ -85,7 +87,7 @@ namespace Ovoni.Mods.DimensionalVault
                 state.text = Text.INVALID;
                 return;
             }
-            sensor.Configure(sensorKind, sensorItem, comparison, n);
+            sensor.Configure(sensorKind, sensorItem, comparison, n, sensorDisease);
             Deactivate();
         }
     }

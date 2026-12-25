@@ -12,6 +12,20 @@ namespace Ovoni.Mods.DimensionalVault
     {
         internal static readonly Tag Offered = TagManager.Create("OvoniDimensionalVaultOffered");
         internal static readonly Tag[] Excluded = { Offered };
+
+        internal Pickupable FindAvailable(Tag tag, string filter)
+        {
+            foreach (var item in items)
+            {
+                if (item == null || item.PrefabID() != tag)
+                    continue;
+                var pickup = item.GetComponent<Pickupable>();
+                if (pickup != null && pickup.ReservedAmount <= 0 && VaultGerms.Matches(filter, VaultGerms.Of(pickup.PrimaryElement)))
+                    return pickup;
+            }
+            return null;
+        }
+
         protected override void OnSpawn()
         {
             base.OnSpawn();
@@ -41,15 +55,24 @@ namespace Ovoni.Mods.DimensionalVault
     }
 
     [HarmonyPatch(typeof(Pickupable), nameof(Pickupable.TryAbsorb))]
-    internal static class SeparateMeals
+    internal static class SeparateVaultStacks
     {
-        private static bool Prefix(Pickupable __instance)
+        private static bool Prefix(Pickupable __instance, Pickupable other)
         {
-            return !(__instance.storage is VaultStorage) ||
-                (!__instance.HasTag(GameTags.Liquid) && !__instance.HasTag(GameTags.Gas) &&
+            if (!(__instance.storage is VaultStorage))
+                return true;
+            return other != null && !__instance.HasTag(GameTags.Liquid) && !__instance.HasTag(GameTags.Gas) &&
                  !__instance.HasTag(GameTags.Edible) && !__instance.HasTag(GameTags.CookingIngredient) &&
-                 __instance.GetSMI<Rottable.Instance>() == null);
+                 __instance.GetSMI<Rottable.Instance>() == null &&
+                 VaultGerms.Of(__instance.PrimaryElement) == VaultGerms.Of(other.PrimaryElement);
         }
+    }
+
+    // The optimized partial delivery path merges by element without calling TryAbsorb.
+    [HarmonyPatch(typeof(Storage), "TryTransferPartialChunkByMerge")]
+    internal static class SeparateVaultDeliveries
+    {
+        private static bool Prefix(Storage dest_storage) => !(dest_storage is VaultStorage);
     }
 
     // Return staged stock before Storage's normal demolition handler can scatter it.
@@ -208,26 +231,40 @@ namespace Ovoni.Mods.DimensionalVault
                 return VaultStrings.BUILDINGS.ALL_ON + "  −" + (rules.Count - count);
             if (count == 0)
                 return VaultStrings.BUILDINGS.VAULT_IDLE;
-            return count == 1 ? first.ProperNameStripLink() : VaultStrings.BUILDINGS.CONFIGURED + "  " + count;
+            var (tag, disease) = VaultGerms.Split(first);
+            return count == 1 ? VaultGerms.Name(tag, disease) : VaultStrings.BUILDINGS.CONFIGURED + "  " + count;
         }
 
         internal SolidRule Rule(Tag tag)
         {
-            rules.TryGetValue(tag, out var rule);
+            rules.TryGetValue(RuleKey(tag), out var rule);
             return rule;
         }
 
-        internal bool Allows(Tag tag) => Accepts(tag) &&
-            (FilterMode ? FilterAll != exceptions.Contains(tag) : Rule(tag)?.Enabled ?? All);
-
-        internal void Configure(Tag tag, bool enabled, float amount, bool repeat)
+        // A legacy quota is shared by the variants until the player gives one its own rule.
+        private Tag RuleKey(Tag key)
         {
+            if (rules.ContainsKey(key))
+                return key;
+            Tag tag = VaultGerms.Split(key).Tag;
+            return rules.ContainsKey(tag) ? tag : key;
+        }
+
+        internal bool Allows(Tag key)
+        {
+            Tag tag = VaultGerms.Split(key).Tag;
+            return Accepts(tag) && (FilterMode ? FilterAllows(key) : Rule(key)?.Enabled ?? All);
+        }
+
+        internal void Configure(Tag key, bool enabled, float amount, bool repeat)
+        {
+            Tag tag = VaultGerms.Split(key).Tag;
             if (!Accepts(tag))
                 return;
             if (Output)
                 ReturnItems(true, tag);
-            Rule(tag)?.Cancel();
-            rules[tag] = new SolidRule { Enabled = enabled, Left = amount, Batch = amount, Repeat = repeat };
+            Rule(key)?.Cancel();
+            rules[key] = new SolidRule { Enabled = enabled, Left = amount, Batch = amount, Repeat = repeat };
             if (Output)
                 RequestDistribution();
         }
@@ -242,14 +279,17 @@ namespace Ovoni.Mods.DimensionalVault
             RequestDistribution();
         }
 
-        internal float Available(Tag tag)
+        internal float Available(Tag key)
         {
+            var (tag, disease) = VaultGerms.Split(key);
             var items = World.GetPickupables(tag);
             if (items == null)
                 return 0;
             double available = 0, total = 0;
             foreach (var item in items)
                 if (item != null && item.PrefabID() == tag && !(item.storage is VaultStorage) &&
+                    (disease == VaultGerms.Legacy ? !rules.ContainsKey(VaultGerms.Key(item)) :
+                        disease == VaultGerms.Of(item.PrimaryElement)) &&
                     !item.HasTag(GameTags.StoredPrivate) && !item.HasTag(GameTags.MarkedForMove) &&
                     item.isChoreAllowedToPickup(Db.Get().ChoreTypes.FetchCritical) && World.IsReachable(item))
                 {
@@ -263,7 +303,7 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 if (port.Output || port.Kind != Kind || port.World != World)
                     continue;
-                var rule = port.Rule(tag);
+                var rule = port.Rule(key);
                 if (rule?.Fetch != null)
                     uncommitted -= rule.Left;
             }
@@ -285,19 +325,22 @@ namespace Ovoni.Mods.DimensionalVault
                 var item = Store.items[i];
                 if (item == null)
                     continue;
-                var rule = Rule(item.PrefabID());
-                if (!Allows(item.PrefabID()) || (!FilterMode && rule == null))
+                var element = item.GetComponent<PrimaryElement>();
+                string disease = VaultGerms.Of(element);
+                var key = VaultGerms.Key(item.PrefabID(), disease);
+                var rule = Rule(key);
+                if (!Allows(key) || (!FilterMode && rule == null))
                 {
                     Store.Drop(item);
                     continue;
                 }
-                float units = item.GetComponent<PrimaryElement>().Units;
+                float units = element.Units;
                 Tag delivered = item.PrefabID();
                 if (Kind == VaultKind.Solid)
                 {
                     if (!Store.Transfer(item, inventory.Reserve, hide_popups: true))
                         continue;
-                    inventory.NoticeSolid(delivered);
+                    inventory.NoticeSolid(delivered, disease);
                     inventory.PendingStock = true;
                 }
                 else if (!DepositFluid(item))
@@ -323,9 +366,10 @@ namespace Ovoni.Mods.DimensionalVault
                 var r = pair.Value;
                 if (!r.Enabled || r.Left <= 0 || r.Fetch != null || Available(pair.Key) < r.Left)
                     continue;
-                float mass = r.Left * FetchChore.GetMassPerUnit(pair.Key);
+                Tag tag = VaultGerms.Split(pair.Key).Tag;
+                float mass = r.Left * FetchChore.GetMassPerUnit(tag);
                 r.Fetch = new FetchList2(Store, Db.Get().ChoreTypes.FetchCritical);
-                r.Fetch.Add(pair.Key, VaultStorage.Excluded, mass, Operational.State.Operational);
+                r.Fetch.Add(tag, VaultStorage.Excluded, mass, Operational.State.Operational);
                 r.Fetch.Submit(() => r.Fetch = null, false);
             }
         }
@@ -343,7 +387,7 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 if (item == null)
                     continue;
-                var tag = item.PrefabID();
+                var tag = RuleKey(VaultGerms.Key(item.GetComponent<Pickupable>()));
                 remaining.TryGetValue(tag, out float units);
                 remaining[tag] = units + item.GetComponent<PrimaryElement>().Units;
             }
@@ -359,7 +403,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
         }
 
-        internal void ReturnItems(bool force, Tag only = default)
+        internal void ReturnItems(bool force, Tag only = default, string filter = VaultGerms.Legacy)
         {
             Account();
             for (int i = Store.items.Count - 1; i >= 0; i--)
@@ -368,9 +412,9 @@ namespace Ovoni.Mods.DimensionalVault
                 if (item == null || (only.IsValid && only != item.PrefabID()))
                     continue;
                 var pickup = item.GetComponent<Pickupable>();
-                if (!force && pickup.ReservedAmount > 0)
+                if ((!force && pickup.ReservedAmount > 0) || !VaultGerms.Matches(filter, VaultGerms.Of(pickup.PrimaryElement)))
                     continue;
-                var rule = Rule(item.PrefabID());
+                var rule = Rule(VaultGerms.Key(pickup));
                 if (!FilterMode && rule != null)
                     rule.Staged = Mathf.Max(0, rule.Staged - pickup.TotalAmount);
                 ReturnItem(item);
@@ -398,10 +442,11 @@ namespace Ovoni.Mods.DimensionalVault
             return rule == null || rule.Left < 0 ? float.MaxValue : Mathf.Max(0, rule.Left - rule.Staged);
         }
 
-        private void RecordOffer(Tag tag, float units)
+        private void RecordOffer(Tag key, float units)
         {
             if (FilterMode)
                 return;
+            Tag tag = RuleKey(key);
             if (!rules.TryGetValue(tag, out var rule))
                 rules[tag] = rule = new SolidRule { Enabled = true };
             rule.Staged += units;
@@ -409,12 +454,12 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal bool Offer(Pickupable item, float units)
         {
-            var tag = item.PrefabID();
+            var tag = VaultGerms.Key(item);
             if (units < item.TotalAmount)
             {
                 if (item.OnTake == null)
                     return false;
-                item = item.TakeUnit(units);
+                item = VaultGerms.Take(item, units * item.PrimaryElement.MassPerUnit);
                 if (item == null)
                     return false;
             }
@@ -435,6 +480,22 @@ namespace Ovoni.Mods.DimensionalVault
         internal bool PendingStock;
         private int nextOutput;
         private readonly List<VaultSolidPort> candidates = new List<VaultSolidPort>();
+
+        // Match the requested batch even when other batches are still in the reserve.
+        // ReturnItems accounts for staged quotas and leaves duplicant reservations alone.
+        internal bool ReclaimStock(VaultKind kind, Tag tag, string filter)
+        {
+            foreach (var port in Ports)
+            {
+                if (!port.Output || port.Kind != kind || port.Store.FindAvailable(tag, filter) == null)
+                    continue;
+                port.ReturnItems(false, tag, filter);
+                if (kind == VaultKind.Solid)
+                    PendingStock = true;
+                return true;
+            }
+            return false;
+        }
 
         public void Sim1000ms(float dt)
         {
@@ -457,8 +518,8 @@ namespace Ovoni.Mods.DimensionalVault
                 var go = reserve.items[i];
                 if (go == null)
                     continue;
-                var tag = go.PrefabID();
                 var item = go.GetComponent<Pickupable>();
+                var tag = VaultGerms.Key(item);
                 candidates.Clear();
                 for (int n = 0; n < Ports.Count; n++)
                 {
@@ -479,7 +540,7 @@ namespace Ovoni.Mods.DimensionalVault
                     float share = item.TotalAmount / count--;
                     if (item.OnTake == null || item.HasTag(GameTags.Edible) || item.HasTag(GameTags.CookingIngredient))
                         share = item.TotalAmount;
-                    else if (Assets.IsTagCountable(tag) || item.PrimaryElement.MassPerUnit != 1)
+                    else if (Assets.IsTagCountable(item.PrefabID()) || item.PrimaryElement.MassPerUnit != 1)
                         share = Mathf.Ceil(share);
                     float units = Mathf.Min(room, share);
                     if (units <= 0)
@@ -487,6 +548,11 @@ namespace Ovoni.Mods.DimensionalVault
                     bool last = units >= item.TotalAmount;
                     if (!port.Offer(item, units))
                         continue;
+                    if (!last && VaultGerms.Key(item) != tag)
+                    {
+                        PendingStock = true;
+                        break;
+                    }
                     if (last)
                     {
                         nextOutput = Ports.IndexOf(port) + 1;

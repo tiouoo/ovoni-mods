@@ -25,7 +25,7 @@ namespace Ovoni.Mods.DimensionalVault
         private Image order;
         private TMP_InputField query;
         private VaultScrollRect scroll;
-        private int knownCount;
+        private int knownCount, knownStock;
         private bool descending, selected;
         private VaultSolidPort displayed;
 
@@ -105,21 +105,45 @@ namespace Ovoni.Mods.DimensionalVault
                 displayed = solid;
                 selected = false;
                 query.SetTextWithoutNotify("");
-                LoadMaterials();
+                LoadMaterials(true);
             }
         }
 
-        private void LoadMaterials()
+        private void LoadMaterials(bool reset = false)
         {
+            var expanded = new HashSet<string>();
+            if (!reset)
+                foreach (var group in groups)
+                    if (group.Expanded)
+                        expanded.Add(group.Name);
             var tags = DiscoveredResources.Instance.GetDiscovered();
             knownCount = tags.Count;
             var items = new Dictionary<Tag, VaultEntry>();
-            foreach (var entry in SaveGame.Instance.GetComponent<VaultInventory>().GetEntries(true))
+            var stock = SaveGame.Instance.GetComponent<VaultInventory>().GetEntries(true);
+            knownStock = stock.Count;
+            foreach (var entry in stock)
                 if (entry.Kind == solid.Kind)
-                    items[entry.Tag] = entry;
+                {
+                    items[entry.Variant] = entry;
+                    if (entry.Disease.Length > 0)
+                        AddVariant(VaultGerms.Key(entry.Tag, ""));
+                }
+            void AddVariant(Tag key)
+            {
+                var (tag, disease) = VaultGerms.Split(key);
+                if (!items.ContainsKey(key) && disease != VaultGerms.Legacy && solid.Accepts(tag))
+                    items.Add(key, new VaultEntry(tag, solid.Kind, disease));
+            }
             foreach (var tag in tags)
-                if (!items.ContainsKey(tag) && solid.Accepts(tag))
-                    items.Add(tag, new VaultEntry(tag, solid.Kind));
+            {
+                if (!solid.Accepts(tag))
+                    continue;
+                AddVariant(VaultGerms.Key(tag, ""));
+                foreach (var key in solid.Variants(tag))
+                    AddVariant(key);
+            }
+            foreach (var key in solid.ConfiguredKeys)
+                AddVariant(key);
             groups.Clear();
             foreach (var group in items.Values.GroupBy(e => DiscoveredResources.GetCategoryForEntity(
                 Assets.GetPrefab(e.Tag).GetComponent<KPrefabID>())))
@@ -127,10 +151,11 @@ namespace Ovoni.Mods.DimensionalVault
                 string name = group.Key.IsValid ? group.Key.ProperNameStripLink() : "";
                 if (string.IsNullOrWhiteSpace(name) || group.Key == GameTags.MiscPickupable)
                     name = Text.OTHERS;
-                groups.Add(new Group { Name = name, Items = group.OrderBy(e => e.Name).ToList() });
+                groups.Add(new Group { Name = name, Expanded = expanded.Contains(name),
+                    Items = group.OrderBy(e => e.Name).ToList() });
             }
             groups.Sort((a, b) => string.Compare(a.Name, b.Name, System.StringComparison.CurrentCulture));
-            RenderList(true);
+            RenderList(reset);
         }
 
         private void Apply(IEnumerable<Tag> tags, bool enabled)
@@ -152,7 +177,7 @@ namespace Ovoni.Mods.DimensionalVault
             foreach (var group in groups)
             {
                 total += group.Items.Count;
-                on += group.Items.Count(e => solid.Allows(e.Tag));
+                on += group.Items.Count(e => solid.Allows(e.Variant));
             }
             count.text = $"{Text.CONFIGURED} {on}/{total}";
             selectedOnly.color = selected ? Selected : Slate;
@@ -177,11 +202,11 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 bool whole = group.Name.ToLowerInvariant().Contains(search);
                 var matches = group.Items.Where(e => (whole || e.Matches(search)) &&
-                    (!selected || solid.Allows(e.Tag))).ToList();
+                    (!selected || solid.Allows(e.Variant))).ToList();
                 if (matches.Count == 0)
                     continue;
                 bool open = search.Length != 0 || selected || group.Expanded;
-                var tags = matches.Select(e => e.Tag).ToList();
+                var tags = matches.Select(e => e.Variant).ToList();
                 ui.Button(list, "Expand", open ? "−" : "+", 0, y, 28, 27, () =>
                 {
                     group.Expanded = !group.Expanded;
@@ -203,8 +228,8 @@ namespace Ovoni.Mods.DimensionalVault
                     matches.Reverse();
                 foreach (var entry in matches)
                 {
-                    var item = ui.Button(list, entry.Tag.Name, null, 16, y, 240, 26,
-                        () => Apply(new[] { entry.Tag }, !solid.Allows(entry.Tag)));
+                    var item = ui.Button(list, entry.Disease.Length == 0 ? entry.Tag.Name : entry.Variant.Name, null, 16, y, 240, 26,
+                        () => Apply(new[] { entry.Variant }, !solid.Allows(entry.Variant)));
                     var sprite = Def.GetUISprite(entry.Tag);
                     var icon = Paint(Box(item, "Icon", 5, 2, 22, 22), sprite.second);
                     icon.sprite = sprite.first;
@@ -213,7 +238,7 @@ namespace Ovoni.Mods.DimensionalVault
                     var mark = ui.Label(item, "", 212, 0, 26, 26, 17);
                     checks.Add(() =>
                     {
-                        bool on = solid.Allows(entry.Tag);
+                        bool on = solid.Allows(entry.Variant);
                         item.GetComponent<Image>().color = on ? Selected : Slate;
                         mark.text = on ? "✓" : "";
                     });

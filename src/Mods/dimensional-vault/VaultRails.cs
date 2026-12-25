@@ -16,13 +16,15 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 if (!selected || !rails.IsConduitEmpty(Cell))
                     return;
-                var item = inventory.FindRailItem(Selected);
+                var item = inventory.Reserve.FindAvailable(Selected, Disease);
+                if (item == null && inventory.ReclaimStock(Kind, Selected, Disease))
+                    item = inventory.Reserve.FindAvailable(Selected, Disease);
                 if (item == null)
                     return;
                 // Match the native loader: never split a single heavy unit.
                 float capacity = Mathf.Max(RailCapacity.At(Cell), item.PrimaryElement.MassPerUnit);
                 if (item.PrimaryElement.Mass > capacity)
-                    item = item.Take(capacity);
+                    item = VaultGerms.Take(item, capacity);
                 // AddPickupable removes whole stacks from their source storage.
                 if (item != null)
                     rails.AddPickupable(Cell, item);
@@ -30,7 +32,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
 
             var incoming = rails.GetPickupable(rails.GetContents(Cell).pickupableHandle);
-            if (incoming == null)
+            if (incoming == null || !VaultGerms.Matches(Disease, VaultGerms.Of(incoming.PrimaryElement)))
                 return;
             Tag tag = incoming.PrefabID();
             if ((selected && tag != Selected) || !VaultSolidPort.AcceptsKind(VaultKind.Solid, tag))
@@ -38,34 +40,9 @@ namespace Ovoni.Mods.DimensionalVault
             var packet = rails.RemovePickupable(Cell);
             if (packet == null)
                 return;
+            inventory.NoticeSolid(tag, VaultGerms.Of(packet.PrimaryElement));
             inventory.Reserve.Store(packet.gameObject, hide_popups: true);
-            inventory.NoticeSolid(tag);
             inventory.PendingStock = true;
-        }
-    }
-
-    public sealed partial class VaultInventory
-    {
-        internal Pickupable FindRailItem(Tag tag)
-        {
-            var reserve = Reserve;
-            var item = reserve.FindFirst(tag);
-            if (item != null)
-                return item.GetComponent<Pickupable>();
-
-            // Reclaim only unreserved stock. Returning it first preserves the station's pickup quota.
-            foreach (var port in Ports)
-            {
-                if (!port.Output || port.Kind != VaultKind.Solid || port.Store.FindFirst(tag) == null)
-                    continue;
-                port.ReturnItems(false, tag);
-                item = reserve.FindFirst(tag);
-                if (item == null)
-                    continue;
-                PendingStock = true;
-                return item.GetComponent<Pickupable>();
-            }
-            return null;
         }
     }
 

@@ -16,10 +16,10 @@ namespace Ovoni.Mods.DimensionalVault
         [Serialize] internal VaultSort Sort;
         [Serialize] internal bool Descending = true;
         [Serialize] internal List<string> Pins = new List<string>();
+        [Serialize] private bool pinsByStrain;
         [Serialize] private List<Tag> seenSolids = new List<Tag>();
         private readonly List<VaultEntry> entries = new List<VaultEntry>();
-        private readonly Dictionary<Tag, VaultEntry> solidEntries = new Dictionary<Tag, VaultEntry>();
-        private readonly Dictionary<int, VaultEntry> fluids = new Dictionary<int, VaultEntry>();
+        private readonly Dictionary<Tag, VaultEntry> byVariant = new Dictionary<Tag, VaultEntry>();
         private readonly VaultEntry power = new VaultEntry();
         private float refreshAfter;
 
@@ -32,56 +32,74 @@ namespace Ovoni.Mods.DimensionalVault
             if (entries.Count == 0)
             {
                 entries.Add(power);
-                foreach (var tag in seenSolids)
+                for (int i = 0; i < seenSolids.Count; i++)
+                {
+                    var (tag, disease) = VaultGerms.Split(seenSolids[i]);
                     if (Assets.TryGetPrefab(tag) != null)
-                        SolidEntry(tag);
+                        Entry(tag, VaultKind.Solid, disease == VaultGerms.Legacy ? "" : disease);
+                }
             }
             power.UpdatePower(Joules);
+            foreach (var entry in byVariant.Values)
+                entry.Reset();
             foreach (var pair in stocks)
             {
-                if (pair.Value.Batches.Count == 0)
+                var element = ElementLoader.FindElementByHash((SimHashes)pair.Key);
+                if (element == null || element.disabled || (!element.IsLiquid && !element.IsGas))
                     continue;
-                if (!fluids.TryGetValue(pair.Key, out var entry))
-                {
-                    var element = ElementLoader.FindElementByHash((SimHashes)pair.Key);
-                    if (element == null || element.disabled || (!element.IsLiquid && !element.IsGas))
-                        continue;
-                    entry = new VaultEntry(element.tag, element.IsGas ? VaultKind.Gas : VaultKind.Liquid);
-                    fluids.Add(pair.Key, entry);
-                    entries.Add(entry);
-                }
-                entry.Reset();
+                var kind = element.IsGas ? VaultKind.Gas : VaultKind.Liquid;
                 foreach (var batch in pair.Value.Batches)
-                    if (batch.Mass > 0)
-                        entry.Add(batch.Mass, batch.Mass, batch.Temperature, batch.Germs, batch.Disease);
+                {
+                    var entry = Entry(element.tag, kind, batch.Disease);
+                    if (batch.Mass <= 0)
+                        continue;
+                    if (batch.Strain != batch.Disease)
+                        entry = Entry(element.tag, kind, batch.Strain);
+                    entry.Add(batch.Mass, batch.Mass, batch.Temperature, batch.Germs);
+                }
             }
-            foreach (var entry in solidEntries.Values)
-                entry.Reset();
             Count(Reserve);
             foreach (var port in Ports)
                 if (port.Output)
                     Count(port.Store, port.Kind);
-            foreach (var entry in solidEntries.Values)
+            foreach (var entry in byVariant.Values)
                 entry.Finish();
-            foreach (var entry in fluids.Values)
-                entry.Finish();
+            if (!pinsByStrain)
+            {
+                // Expand old whole-material pins once, preserving the sidebar order.
+                for (int i = Pins.Count - 1; i >= 0; i--)
+                {
+                    string prefix = Pins[i] + "/";
+                    var variants = entries.FindAll(e => e.Quantity > 0 && e.Key.StartsWith(prefix, StringComparison.Ordinal));
+                    if (variants.Count == 0)
+                        continue;
+                    bool keep = entries.Exists(e => e.Key == Pins[i] && e.Quantity > 0);
+                    if (!keep)
+                        Pins.RemoveAt(i);
+                    Pins.InsertRange(keep ? i + 1 : i, variants.ConvertAll(e => e.Key));
+                }
+                pinsByStrain = true;
+            }
             return entries;
         }
 
-        internal void NoticeSolid(Tag tag)
+        internal void NoticeSolid(Tag tag, string disease)
         {
-            if (!seenSolids.Contains(tag))
-                seenSolids.Add(tag);
+            var key = disease.Length == 0 ? tag : VaultGerms.Key(tag, disease);
+            if (!seenSolids.Contains(key))
+                seenSolids.Add(key);
         }
 
-        private VaultEntry SolidEntry(Tag tag)
+        private VaultEntry Entry(Tag tag, VaultKind kind, string disease)
         {
-            if (!solidEntries.TryGetValue(tag, out var entry))
+            Tag key = VaultGerms.Key(tag, disease);
+            if (!byVariant.TryGetValue(key, out var entry))
             {
-                entry = new VaultEntry(tag, VaultKind.Solid);
-                solidEntries.Add(tag, entry);
+                entry = new VaultEntry(tag, kind, disease);
+                byVariant.Add(key, entry);
                 entries.Add(entry);
-                NoticeSolid(tag);
+                if (kind == VaultKind.Solid)
+                    NoticeSolid(tag, disease);
             }
             return entry;
         }
@@ -93,22 +111,14 @@ namespace Ovoni.Mods.DimensionalVault
                 if (item == null)
                     continue;
                 var element = item.GetComponent<PrimaryElement>();
-                if (kind != VaultKind.Solid)
-                {
-                    if (fluids.TryGetValue((int)element.ElementID, out var fluid))
-                        fluid.Add(element.Mass, element.Mass, element.Temperature, element.DiseaseCount, DiseaseName(element));
-                    continue;
-                }
-                var entry = SolidEntry(item.PrefabID());
-                entry.Add(element.Units, element.Mass, element.Temperature, element.DiseaseCount, DiseaseName(element));
+                var entry = Entry(item.PrefabID(), kind, VaultGerms.Of(element));
+                entry.Add(kind == VaultKind.Solid ? element.Units : element.Mass,
+                    element.Mass, element.Temperature, element.DiseaseCount);
                 var food = item.GetSMI<Rottable.Instance>();
                 if (food != null)
                     entry.Freshness(food.RotConstitutionPercentage);
             }
         }
-
-        internal static string DiseaseName(PrimaryElement element) =>
-            element.DiseaseIdx < Db.Get().Diseases.resources.Count ? Db.Get().Diseases.resources[element.DiseaseIdx].Id : "";
 
         internal IEnumerable<VaultEntry> Pinned()
         {
@@ -136,7 +146,8 @@ namespace Ovoni.Mods.DimensionalVault
         private static readonly Dictionary<char, string> pinyin = LoadPinyin();
         internal readonly Tag Tag;
         internal readonly VaultKind Kind;
-        internal readonly string Key, Name;
+        internal readonly string Key, Name, CardName, Disease;
+        internal readonly Tag Variant;
         private readonly string search, category;
         internal double Quantity { get; private set; }
         internal string Amount { get; private set; }
@@ -147,17 +158,19 @@ namespace Ovoni.Mods.DimensionalVault
         private long germs;
         internal string GermCount => mass > 0 ? string.Format(Text.GERMS, germs) : "";
         private string tooltip;
-        private readonly Dictionary<string, long> diseases = new Dictionary<string, long>();
         internal bool Countable => Kind == VaultKind.Solid && Assets.IsTagCountable(Tag);
 
         internal VaultEntry() : this(PowerOutConfig.ID, VaultKind.Energy) { }
 
-        internal VaultEntry(Tag tag, VaultKind kind)
+        internal VaultEntry(Tag tag, VaultKind kind, string disease = "")
         {
             Tag = tag;
             Kind = kind;
-            Key = kind + "/" + tag.Name;
-            Name = kind == VaultKind.Energy ? Text.POWER.ToString() : tag.ProperNameStripLink();
+            Disease = disease;
+            Variant = VaultGerms.Key(tag, disease);
+            Key = kind + "/" + tag.Name + (disease.Length == 0 ? "" : "/" + disease);
+            Name = kind == VaultKind.Energy ? Text.POWER.ToString() : VaultGerms.Name(tag, disease);
+            CardName = disease.Length == 0 ? Name : Name.Insert(Name.LastIndexOf('('), "\n");
             if (kind == VaultKind.Solid)
             {
                 var prefab = Assets.TryGetPrefab(tag);
@@ -228,21 +241,15 @@ namespace Ovoni.Mods.DimensionalVault
             worst = 1;
             food = false;
             germs = 0;
-            diseases.Clear();
             tooltip = null;
         }
 
-        internal void Add(double amount, double weight, double temperature, long count, string disease)
+        internal void Add(double amount, double weight, double temperature, long count)
         {
             Quantity += amount;
             mass += weight;
             weighted += weight * temperature;
             germs += count;
-            if (count > 0)
-            {
-                diseases.TryGetValue(disease, out long previous);
-                diseases[disease] = previous + count;
-            }
         }
 
         internal void Freshness(float value)
@@ -287,12 +294,6 @@ namespace Ovoni.Mods.DimensionalVault
             var text = new StringBuilder(string.Format(Text.VAULT_DETAILS, Name, DetailedAmount(Quantity), Stats, germs));
             if (food)
                 text.Append("\n").AppendFormat(Text.FRESH, worst, best);
-            foreach (var pair in diseases)
-            {
-                byte index = Db.Get().Diseases.GetIndex(new HashedString(pair.Key));
-                string disease = index == byte.MaxValue ? pair.Key : GameUtil.GetFormattedDiseaseName(index);
-                text.AppendFormat("\n  {0}  {1:N0}", disease, pair.Value);
-            }
             return tooltip = text.ToString();
         }
 

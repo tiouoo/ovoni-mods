@@ -2,6 +2,8 @@
 
 **在主星储存物资, 在另一颗星球直接取用**. 同一存档内的所有星球共享固体, 气体, 液体和电量, 无需中枢, 没有总容量上限
 
+固体、气体和液体按菌种分开存放. 终端和过滤器中的 **污染水** 和 **污染水(食物中毒)** 可分别选择. 旧存档按现有病菌数据自动归类, 旧设置仍涵盖原物资的所有批次, 可重新点选指定菌种
+
 ## 跨星球调货
 
 在两地建造对应接口, **向下箭头存, 向上箭头取**. 接口无需接线即可使用, 接入自动化线后仅在绿信号下工作
@@ -9,7 +11,7 @@
 - 在 "基地 > 存储" 建造**存入台和取出台**, 勾选固体、瓶装液体或罐装气体 (默认全不选). 存入可选自动搬运或仅限清扫, 取出供复制人按需领取. 存取台无需接管, 与管道和轨道口共享库存. 食物保鲜, 不收活体
 - **精确模式**按重量下单, 部分固体可按件数. 存入可单次或连续, 本地备齐整批后开始搬运. 取出可逐项限额、追加或不限量, 仅实际领取才扣减额度. 切回过滤模式保留额度
 - 在 "运输" 建造**异空间固体输入口和输出口**, 接轨道自动存取. 输入默认全收, 可在 "设置" 中指定一种, 其余留在轨道上. 输出默认关闭, 选中库存物品后装载, 堵塞时暂停, 不取复制人已预约的物品
-- 在 "通风" 和 "水管" 建造**气液管道口**. 输入默认全收, 可限定一种. 输出默认关闭, 选中元素后供货, 同种元素轮流输出. 每包容量取决于出口格的管道, 高压管须铺到该格. 换元素前请清空管道. 库内不换热、不相变, 病菌随货带出
+- 在 "通风" 和 "水管" 建造**气液管道口**. 输入默认全收, 可限定一种. 输出默认关闭, 按所选卡片供货, 同种元素的出口轮流工作. 每包容量取决于出口格的管道, 高压管须铺到该格. 换元素前请清空管道. 库内不换热、不相变, 病菌随货带出
 - 请将**电力输入口和输出口**接入不同电路. 输入口会持续吸收电量, 可能耗尽电池储备, 建议用智能电池控制. 仓库不会向已有可用输入口的电路供电. 输出按需供电, 自动匹配线路安全功率, 也可限为 0-1,000,000 W, 0 为停供
 
 ## 按库存控制自动化
@@ -34,7 +36,7 @@
 
 **Store supplies on one asteroid and use them on another**. All worlds in a save share solids, gases, liquids and power with no central building or total capacity limit
 
-**Legacy ports and stock cannot be migrated**. Before upgrading or uninstalling, back up, withdraw everything with the current version, dismantle the ports and save separately. Removing ports alone leaves stock in the vault
+Solids, gases and liquids are stored separately by germ type. Select **Polluted Water** and **Polluted Water(Food Poisoning)** independently in the terminal and filters. Existing saves use the germs recorded on each stack. Old rules cover all variants until you select a specific one
 
 ## Move resources between worlds
 
@@ -43,7 +45,7 @@ Build matching ports at each end. **Down arrows mark inlets, up arrows mark outl
 - Under Base > Storage, build **Deposit and Withdrawal Stations** for solids, bottled liquids or gas canisters. Filters start empty. Choose Auto-store or Sweep only for deposits. Duplicants collect items as needed. Stations share stock with pipes and rails but need neither. Food stays fresh. No live creatures
 - **Exact mode** accepts orders by mass or unit count. Deposit one full batch or repeat. Set, extend or remove withdrawal limits per item. Only pickups use quota. Filter mode preserves limits
 - Under Shipping, connect **Vault Rail Inlets and Outlets** to conveyor rails. Inlets accept all solids by default. Choose one item to leave other cargo on the rail. Outlets start off. Select a stored item to load automatically. Blocked rails pause loading. Reserved items stay available to duplicants
-- **Gas and liquid ports** are under Ventilation and Plumbing. Inlets accept all or one element. Outlets start off. Select an element to begin. Matching outlets take turns. The pipe at the outlet sets packet size, so extend high-pressure pipes to that cell. Clear pipes before switching. Stored fluids retain germs, temperature and phase
+- **Gas and liquid ports** are under Ventilation and Plumbing. Inlets accept all or one element. Outlets start off. Select a stock card to begin. Matching outlets take turns. The pipe at the outlet sets packet size, so extend high-pressure pipes to that cell. Clear pipes before switching. Stored fluids retain germs, temperature and phase
 - Connect **power** inlets and outlets to separate circuits. Inlets can drain batteries, so consider a Smart Battery for control. An active inlet blocks vault output on that circuit. Outlets follow demand and safe wire ratings. Set a limit of 0-1,000,000 W or use 0 to stop
 
 ## Automate by stock level

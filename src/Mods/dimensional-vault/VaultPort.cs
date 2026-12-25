@@ -24,6 +24,7 @@ namespace Ovoni.Mods.DimensionalVault
     {
         // Keep the original inlet save field. Rail outlets also use it for non-element tags.
         [Serialize] private Tag receiveOnly = Tag.Invalid;
+        [Serialize] internal string Disease = VaultGerms.Legacy;
         internal bool Output { get; private set; }
         internal VaultKind Kind => type == ConduitType.Solid ? VaultKind.Solid :
             type == ConduitType.Gas ? VaultKind.Gas : VaultKind.Liquid;
@@ -71,7 +72,10 @@ namespace Ovoni.Mods.DimensionalVault
             Subscribe((int)GameHashes.CopySettings, data =>
             {
                 var other = ((UnityEngine.GameObject)data).GetComponent<VaultPort>();
-                if (other != null && filter == null && Output == other.Output && Kind == other.Kind)
+                if (other == null || Output != other.Output || Kind != other.Kind)
+                    return;
+                Disease = other.Disease;
+                if (filter == null)
                     receiveOnly = other.receiveOnly;
             });
             Cell = Output ? building.GetUtilityOutputCell() : building.GetUtilityInputCell();
@@ -120,6 +124,21 @@ namespace Ovoni.Mods.DimensionalVault
             return element != null && (type == ConduitType.Gas ? element.IsGas : element.IsLiquid);
         }
 
+        internal Tag? IncomingVariant()
+        {
+            if (type == ConduitType.Solid)
+            {
+                if (!rails.HasConduit(Cell))
+                    return null;
+                var item = rails.GetPickupable(rails.GetContents(Cell).pickupableHandle);
+                return item == null ? (Tag?)null : VaultGerms.Key(item);
+            }
+            var packet = flow.GetContents(Cell);
+            if (packet.mass <= 0 || packet.diseaseCount <= 0 || packet.diseaseIdx >= Db.Get().Diseases.Count)
+                return null;
+            return VaultGerms.Key(packet.element.CreateTag(), Db.Get().Diseases.resources[packet.diseaseIdx].Id);
+        }
+
         internal void Receive()
         {
             if (!Ready || !flow.HasConduit(Cell))
@@ -137,6 +156,8 @@ namespace Ovoni.Mods.DimensionalVault
                     return;
                 disease = Db.Get().Diseases.resources[packet.diseaseIdx].Id;
             }
+            if (!VaultGerms.Matches(Disease, disease))
+                return;
             packet = flow.RemoveElement(Cell, packet.mass);
             if (packet.mass > 0f)
                 inventory.GetStock(packet.element).GetBatch(disease).Deposit(packet.mass, packet.temperature, packet.diseaseCount);
@@ -219,20 +240,30 @@ namespace Ovoni.Mods.DimensionalVault
                 index = (index + 1) % ports.Count;
                 if (!port.Ready || !flow.HasConduit(port.Cell) || flow.GetContents(port.Cell).mass > 0f)
                     continue;
-                if (stock.Mass <= 0)
-                    SaveGame.Instance.GetComponent<VaultInventory>().ReclaimFluid(element);
-                FluidBatch batch = stock.NextBatch(out byte disease);
+                FluidBatch batch = stock.NextBatch(port.Disease, out byte disease);
+                if (batch == null && SaveGame.Instance.GetComponent<VaultInventory>()
+                    .ReclaimStock(port.Kind, element.CreateTag(), port.Disease))
+                    batch = stock.NextBatch(port.Disease, out disease);
                 if (batch == null)
-                    return;
+                    continue;
                 // AddElement applies the capacity of this cell, including high-pressure pipe patches.
                 float requested = batch.FlowMass();
                 if (requested <= 0f)
                     continue;
-                int germs = batch.PacketGerms(requested);
-                float accepted = flow.AddElement(port.Cell, element, requested, (float)batch.Temperature, disease, germs);
+                // AddElement truncates fractional germs. Allocate from the actual accepted mass
+                // after it has applied this cell's capacity. The destination was empty.
+                float accepted = flow.AddElement(port.Cell, element, requested, (float)batch.Temperature, byte.MaxValue, 0);
                 if (accepted > 0f)
                 {
-                    batch.Withdraw(requested, accepted, germs);
+                    int germs = batch.PacketGerms(accepted);
+                    if (germs > 0)
+                    {
+                        var packet = flow.GetContents(port.Cell);
+                        packet.diseaseIdx = disease;
+                        packet.diseaseCount = germs;
+                        flow.SetContents(port.Cell, packet);
+                    }
+                    batch.Withdraw(accepted, germs);
                     nextPort = index;
                 }
             }

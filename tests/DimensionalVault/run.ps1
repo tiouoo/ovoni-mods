@@ -34,6 +34,7 @@ try {
     }
     if ($Reload) {
         $previous = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $Save) 'result.log')
+        if ($previous -contains 'Variant checks complete') { New-Item -ItemType File "$run/variants" | Out-Null }
         $cells = foreach ($port in 'SolidIn','SolidOut') {
             $built = $previous | Select-String "^Built OvoniDimensionalVault$port at (\d+)$" | Select-Object -First 1
             if (!$built) { throw "Cannot locate the original test $port in result.log." }
