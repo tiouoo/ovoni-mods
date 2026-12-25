@@ -52,6 +52,9 @@ namespace Ovoni.Options
             return true;
         }
 
+        // Option rows fill the visible fields. A dynamic list can also retain unlisted keys.
+        protected internal virtual T CreateDraft() => new T();
+
         protected virtual void OnSaved(T previous) { }
 
         protected static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));

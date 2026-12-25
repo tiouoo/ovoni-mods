@@ -55,6 +55,19 @@ namespace Ovoni.Options
             return this;
         }
 
+        // Some option lists (e.g. species added by DLC) are only known after prefab registration.
+        public OvoniOptionsBuilder<T> AddCheckbox(string name, string title, string tooltip,
+            Func<T, bool> read, Action<T, bool> write)
+        {
+            entries.Add(new OptionsScreen.Entry
+            {
+                CheckName = name, Title = title, Tooltip = tooltip, Section = section,
+                ReadCheck = draft => read((T)draft),
+                WriteCheck = (draft, value) => write((T)draft, value)
+            });
+            return this;
+        }
+
         public OvoniOptionsBuilder<T> AddToggle(string property, string title, string category,
             (string Label, string Tooltip) whenFalse, (string Label, string Tooltip) whenTrue)
         {
@@ -81,7 +94,7 @@ namespace Ovoni.Options
             if (requiresRestart && live != null)
                 foreach (var entry in entries)
                 {
-                    entry.Live = live(entry.Property.Name);
+                    entry.Live = live(entry.Name);
                     if (!entry.Live) entry.Title += " *";
                 }
             restart = requiresRestart;

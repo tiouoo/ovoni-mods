@@ -28,6 +28,14 @@ namespace Ovoni.Options
         internal sealed class Entry
         {
             internal PropertyInfo Property;
+            internal string CheckName;
+            internal System.Func<object, bool> ReadCheck;
+            internal System.Action<object, bool> WriteCheck;
+
+            internal string Name => CheckName ?? Property.Name;
+            internal object Value(object settings) =>
+                ReadCheck == null ? Property.GetValue(settings) : ReadCheck(settings);
+
             internal Section Section;
             internal string Title, Tooltip, Category;
             internal System.Func<bool, (string Label, string Tooltip)> ToggleText;
@@ -155,6 +163,7 @@ namespace Ovoni.Options
             }
             var conditional = new Dictionary<Entry, CanvasGroup>();
             var inputs = new Dictionary<Entry, TMP_InputField>();
+            var checks = new Dictionary<Entry, Toggle>();
             var toggles = new Dictionary<Entry, Button>();
             var keys = new Dictionary<Entry, TextMeshProUGUI>();
             var categories = entries.Select(entry => entry.Category).Distinct().ToList();
@@ -203,9 +212,17 @@ namespace Ovoni.Options
                 }
                 button.image.color = value ? Selected : Inactive;
             }
-            var draft = new T();
+            var draft = OvoniOptions<T>.Instance.CreateDraft();
             void RefreshAvailability()
             {
+                // A single checkbox can change the whole group. Refresh without firing callbacks.
+                foreach (var pair in checks)
+                {
+                    bool value = pair.Key.ReadCheck(draft);
+                    pair.Value.SetIsOnWithoutNotify(value);
+                    pair.Value.graphic.gameObject.SetActive(value);
+                    pair.Value.targetGraphic.color = value ? Selected : Slate;
+                }
                 foreach (var pair in sections)
                     pair.Value.Show(pair.Key.VisibleWhen?.Invoke(draft) != false);
                 foreach (var pair in conditional)
@@ -264,11 +281,26 @@ namespace Ovoni.Options
                 category = entry.Category;
                 var parent = grouped ? sections[entry.Section].Body : tabs ? pages[categories.IndexOf(category)] : panel;
                 int top = grouped || tabs ? parent.childCount * RowHeight : y;
-                var row = Box(parent, entry.Property.Name, grouped ? FoldoutList.Indent : Margin, top, rowWidth, RowHeight);
+                if (!grouped)
+                    y = tabs ? Mathf.Max(y, ListTop + top + RowHeight) : y + RowHeight;
+                var row = Box(parent, entry.Name, grouped ? FoldoutList.Indent : Margin, top, rowWidth, RowHeight);
                 row.gameObject.AddComponent<Image>().color = Color.clear;
                 row.gameObject.AddComponent<ToolTip>().toolTip = entry.Tooltip;
                 if (entry.EnabledWhen != null)
                     conditional.Add(entry, row.gameObject.AddComponent<CanvasGroup>());
+                if (entry.ReadCheck != null)
+                {
+                    ui.Label(row, entry.Title, 40, 0, rowWidth - 44, RowHeight, 16, true);
+                    var check = Checkbox(row);
+                    check.onValueChanged.AddListener(value =>
+                    {
+                        screen.FinishCapture();
+                        entry.WriteCheck(draft, value);
+                        RefreshAvailability();
+                    });
+                    checks.Add(entry, check);
+                    continue;
+                }
                 bool toggle = entry.Property.PropertyType == typeof(bool);
                 bool keyBinding = entry.Property.PropertyType == typeof(KeyCode);
                 bool shortcut = toggle && shortcuts != null;
@@ -305,8 +337,6 @@ namespace Ovoni.Options
                     inputs.Add(entry, field);
                     SliderRow(ui, row, field, entry.Range, rowWidth);
                 }
-                if (!grouped)
-                    y = tabs ? Mathf.Max(y, ListTop + top + RowHeight) : y + RowHeight;
             }
 
             if (showHint)
@@ -329,6 +359,9 @@ namespace Ovoni.Options
             void Fill(T settings)
             {
                 screen.FinishCapture();
+                foreach (var entry in entries)
+                    if (entry.ReadCheck != null)
+                        entry.WriteCheck(draft, entry.ReadCheck(settings));
                 foreach (var entry in keys.Keys)
                     SetKey(entry, GetKey(settings, entry));
                 foreach (var pair in inputs)
@@ -365,7 +398,7 @@ namespace Ovoni.Options
                     entry.Property.SetValue(draft, value);
                 }
                 bool changed = entries.Any(e => !e.Live &&
-                    !Equals(e.Property.GetValue(draft), e.Property.GetValue(OvoniOptions<T>.Instance)));
+                    !Equals(e.Value(draft), e.Value(OvoniOptions<T>.Instance)));
                 if (!OvoniOptions<T>.Save(draft))
                 {
                     message.text = Current.Text("Could not save settings. Check the game log", ("zh", "保存失败, 请检查游戏日志"));
@@ -384,7 +417,7 @@ namespace Ovoni.Options
             ui.Button(panel, "Save", Current.Text("Save", ("zh", "保存")), width - Margin - 120, footer, 120, 36, Save, true);
             bool Edited() => entries.Any(e => inputs.TryGetValue(e, out var input)
                 ? input.text != e.Property.GetValue(OvoniOptions<T>.Instance).ToString()
-                : !Equals(e.Property.GetValue(draft), e.Property.GetValue(OvoniOptions<T>.Instance))) ||
+                : !Equals(e.Value(draft), e.Value(OvoniOptions<T>.Instance))) ||
                 keys.Keys.Any(e => GetKey(draft, e) != GetKey(OvoniOptions<T>.Instance, e));
             screen.BuildNavigation(ui, panel, font, menu, pausePanel, Edited);
             screen.Activate();

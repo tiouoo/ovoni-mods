@@ -155,6 +155,24 @@ namespace Ovoni.UI
             return image;
         }
 
+        internal static Toggle Checkbox(RectTransform row)
+        {
+            var toggle = row.gameObject.AddComponent<Toggle>();
+            var box = Paint(Box(row, "Box", 4, 8, 24, 24), Slate);
+            Round(box, 5);
+            toggle.targetGraphic = box;
+            toggle.toggleTransition = Toggle.ToggleTransition.None;
+            // Draw the tick from two strokes so it works with every game font.
+            var tick = Box(box.transform, "Tick", 10, 18, 15, 3);
+            tick.pivot = new Vector2(0, 0.5f);
+            tick.localRotation = Quaternion.Euler(0, 0, 48);
+            toggle.graphic = Paint(tick, Color.white);
+            var tail = Box(tick, "Tail", 0, 0, 3, 9);
+            tail.pivot = Vector2.zero;
+            Paint(tail, Color.white);
+            return toggle;
+        }
+
         internal enum Glyph { Ascending, Descending, Close }
         private static readonly Sprite[] icons = new Sprite[3];
 
