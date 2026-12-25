@@ -141,22 +141,24 @@ namespace Ovoni.Options
             if (screen == null)
                 return;
             bool grouped = entries.Count > 0 && entries[0].Section != null;
-            var canvas = ((RectTransform)parentCanvas).rect;
-            int width = grouped ? Mathf.Max(820, Mathf.RoundToInt(canvas.width * 0.94f)) : 740;
-            int available = width - 2 * Margin;
+            const int width = MinWidth, available = width - 2 * Margin;
+            const int footer = MinHeight - Margin - 36;
+            const int divider = footer - 36;
             bool showHint = Game.Instance != null && (requiresReload || requiresRestart);
-            int viewHeight = Mathf.Max(448, Mathf.RoundToInt(canvas.height * 0.94f)
-                - TabTop - 6 - 72 - Margin - (showHint ? 30 : 0));
+            int hintHeight = showHint ? 30 : 0;
             // The footer already offers Cancel. Esc also discards the draft.
-            var panel = ui.Window(screen.transform, "Panel", title, width, 0,
+            var panel = ui.Window(screen.transform, "Panel", title, width, MinHeight,
                 titleWidth: width - 3 * Margin - SwitchWidth - 10);
             screen.ConsumeMouseScroll = true;
             if (!string.IsNullOrEmpty(disabledMessage))
             {
-                ui.Label(panel, disabledMessage, Margin, TabTop, available, 52, 16, true).color = Gold;
-                ui.Button(panel, "Cancel", Current.Text("Close", ("zh", "关闭")), width - Margin - 120,
-                    TabTop + 64, 120, 36, screen.Deactivate);
-                panel.sizeDelta = new Vector2(width, TabTop + 100 + Margin);
+                var notice = ui.Label(panel, disabledMessage, Margin, TabTop, available, 52, 16, true);
+                SpanWidth(notice.rectTransform);
+                notice.color = Gold;
+                var close = ui.Button(panel, "Cancel", Current.Text("Close", ("zh", "关闭")), width - Margin - 120,
+                    footer, 120, 36, screen.Deactivate);
+                PinRight(close);
+                PinBottom(close);
                 screen.BuildNavigation(ui, panel, font, menu, pausePanel, () => false);
                 screen.Activate();
                 return;
@@ -171,11 +173,12 @@ namespace Ovoni.Options
             int rowWidth = available;
             if (grouped)
             {
-                var list = new FoldoutList(ui, Box(panel, "Options", Margin, TabTop, available, viewHeight),
+                var list = new FoldoutList(ui, Stretch(panel, "Options", Margin, TabTop, Margin, MinHeight - divider + hintHeight + 6),
                     () => screen.FinishCapture());
                 rowWidth = list.Width - FoldoutList.Indent - 4;
-                foreach (var group in entries.GroupBy(entry => entry.Section))
-                    sections.Add(group.Key, list.Add(group.Key.Title, group.Count() * RowHeight));
+                var groups = entries.ToLookup(entry => entry.Section);
+                foreach (var group in groups)
+                    sections.Add(group.Key, list.Add(group.Key.Title, group.Count() * RowHeight, expanded: groups.Count <= 3));
             }
             bool tabs = !grouped && categoryTabs && categories.Count > 1 && !categories.Contains(null);
             var pages = new List<RectTransform>();
@@ -193,7 +196,7 @@ namespace Ovoni.Options
             {
                 tabImages = ui.Tabs(panel, categories, available, SelectPage);
                 for (int i = 0; i < categories.Count; i++)
-                    pages.Add(Box(panel, "Page" + i, 0, ListTop, width, 0));
+                    pages.Add(Strip(panel, "Page" + i, ListTop, 0));
             }
 
             void SetToggle(Entry entry, bool value)
@@ -270,27 +273,29 @@ namespace Ovoni.Options
                 };
             }
             string category = null;
-            int y = grouped ? TabTop + viewHeight + 6 : tabs ? ListTop : TabTop;
+            int y = TabTop;
             foreach (Entry entry in entries)
             {
                 if (!grouped && !tabs && entry.Category != category && entry.Category != null)
                 {
-                    ui.Label(panel, entry.Category, Margin, y, available, 30, 16, true).color = Mint;
+                    var heading = ui.Label(panel, entry.Category, Margin, y, available, 30, 16, true);
+                    SpanWidth(heading.rectTransform);
+                    heading.color = Mint;
                     y += 34;
                 }
                 category = entry.Category;
                 var parent = grouped ? sections[entry.Section].Body : tabs ? pages[categories.IndexOf(category)] : panel;
                 int top = grouped || tabs ? parent.childCount * RowHeight : y;
-                if (!grouped)
-                    y = tabs ? Mathf.Max(y, ListTop + top + RowHeight) : y + RowHeight;
+                if (!grouped && !tabs) y += RowHeight;
                 var row = Box(parent, entry.Name, grouped ? FoldoutList.Indent : Margin, top, rowWidth, RowHeight);
+                SpanWidth(row);
                 row.gameObject.AddComponent<Image>().color = Color.clear;
                 row.gameObject.AddComponent<ToolTip>().toolTip = entry.Tooltip;
                 if (entry.EnabledWhen != null)
                     conditional.Add(entry, row.gameObject.AddComponent<CanvasGroup>());
                 if (entry.ReadCheck != null)
                 {
-                    ui.Label(row, entry.Title, 40, 0, rowWidth - 44, RowHeight, 16, true);
+                    SpanWidth(ui.Label(row, entry.Title, 40, 0, rowWidth - 44, RowHeight, 16, true).rectTransform);
                     var check = Checkbox(row);
                     check.onValueChanged.AddListener(value =>
                     {
@@ -305,13 +310,18 @@ namespace Ovoni.Options
                 bool keyBinding = entry.Property.PropertyType == typeof(KeyCode);
                 bool shortcut = toggle && shortcuts != null;
                 int controls = shortcut ? 420 : keyBinding ? 232 : toggle ? 136 : 420;
-                ui.Label(row, entry.Title, 0, 0, rowWidth - controls, RowHeight, 16, true);
+                SpanWidth(ui.Label(row, entry.Title, 0, 0, rowWidth - controls, RowHeight, 16, true).rectTransform);
                 if (keyBinding || shortcut)
                 {
                     if (shortcut)
-                        ui.Label(row, Current.Text("Shortcut", ("zh", "快捷键")), rowWidth - 406, 0, 80, RowHeight).color = Muted;
+                    {
+                        var caption = ui.Label(row, Current.Text("Shortcut", ("zh", "快捷键")), rowWidth - 406, 0, 80, RowHeight);
+                        PinRight(caption.rectTransform);
+                        caption.color = Muted;
+                    }
                     var bind = ui.Button(row, "Bind", "", rowWidth - (shortcut ? 322 : 216), ControlTop,
                         shortcut ? 188 : 216, FieldHeight, () => Capture(entry));
+                    PinRight(bind);
                     bind.gameObject.AddComponent<ToolTip>().toolTip = Current.Text("Click and press a key. Esc clears it",
                         ("zh", "点击后按键, Esc 清空快捷键"));
                     keys.Add(entry, bind.GetComponentInChildren<TextMeshProUGUI>());
@@ -326,11 +336,13 @@ namespace Ovoni.Options
                         SetToggle(entry, value);
                         RefreshAvailability();
                     });
+                    PinRight(button);
                     toggles.Add(entry, button.GetComponent<Button>());
                 }
                 else if (!keyBinding)
                 {
                     var slot = Box(row, "Value", rowWidth - 120, ControlTop, 120, FieldHeight);
+                    PinRight(slot);
                     var field = grouped
                         ? ui.Field<OptionInput>(slot, "", TMP_InputField.ContentType.IntegerNumber, 10)
                         : ui.Field(slot, "", TMP_InputField.ContentType.IntegerNumber, 10);
@@ -347,13 +359,18 @@ namespace Ovoni.Options
                     : requiresRestart
                     ? Current.Text("Restart the game to apply this mod's settings", ("zh", "此模组的选项需重启游戏后生效"))
                     : Current.Text("Reload your save to apply this mod's settings", ("zh", "此模组的选项需重新载入存档后生效"));
-                ui.Label(panel, hint, Margin, y, available, 30, 15, true).color = Gold;
-                y += 30;
+                var note = ui.Label(panel, hint, Margin, divider - hintHeight, available, hintHeight, 15, true);
+                SpanWidth(note.rectTransform);
+                PinBottom(note.rectTransform);
+                note.color = Gold;
             }
-            int footer = y + 36;
-            panel.sizeDelta = new Vector2(width, footer + 36 + Margin);
-            Paint(Box(panel, "Divider", Margin, y + 2, available, 1), Slate);
-            message = ui.Label(panel, "", Margin, y + 4, available, 30);
+            var line = Box(panel, "Divider", Margin, divider + 2, available, 1);
+            SpanWidth(line);
+            PinBottom(line);
+            Paint(line, Slate);
+            message = ui.Label(panel, "", Margin, divider + 4, available, 30);
+            SpanWidth(message.rectTransform);
+            PinBottom(message.rectTransform);
             message.color = new Color32(255, 170, 160, 255);
 
             void Fill(T settings)
@@ -412,9 +429,14 @@ namespace Ovoni.Options
 
             Fill(OvoniOptions<T>.Instance);
             SelectPage(0);
-            ui.Button(panel, "Reset", Current.Text("Defaults", ("zh", "恢复默认值")), Margin, footer, 150, 36, () => Fill(new T()));
-            ui.Button(panel, "Cancel", Current.Text("Cancel", ("zh", "取消")), width - Margin - 252, footer, 120, 36, screen.Deactivate);
-            ui.Button(panel, "Save", Current.Text("Save", ("zh", "保存")), width - Margin - 120, footer, 120, 36, Save, true);
+            var resetButton = ui.Button(panel, "Reset", Current.Text("Defaults", ("zh", "恢复默认值")), Margin, footer, 150, 36, () => Fill(new T()));
+            PinBottom(resetButton);
+            var cancelButton = ui.Button(panel, "Cancel", Current.Text("Cancel", ("zh", "取消")), width - Margin - 252, footer, 120, 36, screen.Deactivate);
+            PinRight(cancelButton);
+            PinBottom(cancelButton);
+            var saveButton = ui.Button(panel, "Save", Current.Text("Save", ("zh", "保存")), width - Margin - 120, footer, 120, 36, Save, true);
+            PinRight(saveButton);
+            PinBottom(saveButton);
             bool Edited() => entries.Any(e => inputs.TryGetValue(e, out var input)
                 ? input.text != e.Property.GetValue(OvoniOptions<T>.Instance).ToString()
                 : !Equals(e.Value(draft), e.Value(OvoniOptions<T>.Instance))) ||
@@ -438,6 +460,7 @@ namespace Ovoni.Options
         private static void SliderRow(Widgets ui, Transform row, TMP_InputField field, OptionAttribute range, int rowWidth)
         {
             var rect = Box(row, "Slider", rowWidth - 406, 0, 270, RowHeight);
+            PinRight(rect);
             AddSlider<OptionSlider>(rect, 12, Selected).Bind(field, range);
             ui.Label(rect, range.Min.ToString(), 0, 21, 125, 18, 13, true).color = Muted;
             var maximum = ui.Label(rect, range.Max.ToString(), 145, 21, 125, 18, 13);

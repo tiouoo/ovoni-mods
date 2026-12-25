@@ -27,13 +27,15 @@ namespace Ovoni.UI
             view.gameObject.AddComponent<RectMask2D>();
             scroll = root.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = view;
-            scroll.content = Box(view, "Sections", 0, 0, Width, 0);
+            scroll.content = Strip(view, "Sections", 0, 0);
             scroll.horizontal = false;
             scroll.inertia = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 2 * (Header + Gap);
 
-            var track = Stretch(root, "Scrollbar", Width + 8);
+            var track = Stretch(root, "Scrollbar");
+            track.anchorMin = Vector2.right;
+            track.offsetMin = new Vector2(8 - Gutter, 0);
             Round(Paint(track, InputColor), 6);
             var thumb = Paint(Stretch(Stretch(track, "Area", 2, 2, 2, 2), "Thumb"), Muted);
             Round(thumb, 4);
@@ -45,13 +47,13 @@ namespace Ovoni.UI
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         }
 
-        internal Foldout Add(string title, int bodyHeight)
+        internal Foldout Add(string title, int bodyHeight, bool expanded = false)
         {
-            var section = new Foldout(this, title, bodyHeight);
+            var section = new Foldout(this, title, bodyHeight, expanded);
             sections.Add(section);
             float top = sections.Count == 1 ? 0 : scroll.content.rect.height + Gap;
             section.Root.anchoredPosition = Vector2.down * top;
-            scroll.content.sizeDelta = new Vector2(Width, top + Header);
+            scroll.content.sizeDelta = new Vector2(0, top + section.Root.rect.height);
             return section;
         }
 
@@ -64,7 +66,7 @@ namespace Ovoni.UI
                 section.Root.anchoredPosition = Vector2.down * y;
                 y += section.Root.rect.height + Gap;
             }
-            scroll.content.sizeDelta = new Vector2(Width, Mathf.Max(0, y - Gap));
+            scroll.content.sizeDelta = new Vector2(0, Mathf.Max(0, y - Gap));
             SetOffset(scroll.content.anchoredPosition.y);
         }
 
@@ -81,11 +83,11 @@ namespace Ovoni.UI
             private readonly TMPro.TextMeshProUGUI label;
             private readonly Image arrow;
 
-            internal Foldout(FoldoutList list, string title, int bodyHeight)
+            internal Foldout(FoldoutList list, string title, int bodyHeight, bool expanded)
             {
                 this.list = list;
                 int width = list.Width;
-                Root = Box(list.scroll.content, "Section", 0, 0, width, Header);
+                Root = Strip(list.scroll.content, "Section", 0, Header);
                 const int left = 30;
                 var header = Box(Root, "Header", 0, 0, width, Header);
                 Paint(header, Color.clear);
@@ -107,9 +109,8 @@ namespace Ovoni.UI
                     list.beforeToggle?.Invoke();
                     Expand(!Body.gameObject.activeSelf);
                 });
-                Body = Box(Root, "Body", 0, Header, width, bodyHeight);
-                arrow.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
-                Body.gameObject.SetActive(false);
+                Body = Strip(Root, "Body", Header, bodyHeight);
+                SetOpen(expanded);
             }
 
             internal void Show(bool visible)
@@ -119,12 +120,17 @@ namespace Ovoni.UI
                 Expand(false);
             }
 
-            private void Expand(bool open)
+            private void SetOpen(bool open)
             {
                 Body.gameObject.SetActive(open);
                 label.color = open ? Mint : Color.white;
                 arrow.rectTransform.localRotation = Quaternion.Euler(0, 0, open ? 0 : 90);
-                Root.sizeDelta = new Vector2(list.Width, Header + (open ? Body.rect.height : 0));
+                Root.sizeDelta = new Vector2(0, Header + (open ? Body.rect.height : 0));
+            }
+
+            private void Expand(bool open)
+            {
+                SetOpen(open);
                 list.Layout();
                 if (open)
                 {

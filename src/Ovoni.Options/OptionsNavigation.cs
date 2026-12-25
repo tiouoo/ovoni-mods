@@ -9,7 +9,30 @@ namespace Ovoni.Options
 {
     public sealed partial class OptionsScreen
     {
+        // Lay out controls once at the smallest supported size. Anchors reflow the
+        // existing controls on resize, preserving focus, drafts and open sections.
+        private const int MinWidth = 820, MinHeight = 620;
         private const int SwitchWidth = 176;
+
+        private static void SpanWidth(RectTransform rect)
+        {
+            rect.anchorMax = Vector2.one;
+            rect.sizeDelta -= Vector2.right * ((RectTransform)rect.parent).rect.width;
+        }
+
+        private static void PinRight(RectTransform rect)
+        {
+            rect.anchorMin = rect.anchorMax = Vector2.one;
+            rect.anchoredPosition -= Vector2.right * ((RectTransform)rect.parent).rect.width;
+        }
+
+        private static void PinBottom(RectTransform rect)
+        {
+            rect.anchorMin = new Vector2(rect.anchorMin.x, 0);
+            rect.anchorMax = new Vector2(rect.anchorMax.x, 0);
+            rect.anchoredPosition += Vector2.up * ((RectTransform)rect.parent).rect.height;
+        }
+
         private GameObject dropdown;
         private RectTransform optionsPanel;
         private RectTransform dismiss;
@@ -27,9 +50,14 @@ namespace Ovoni.Options
         private void OnRectTransformDimensionsChange()
         {
             if (optionsPanel == null) return;
-            Fit(optionsPanel);
+            var canvas = ((RectTransform)transform).rect.size;
+            if (canvas.x <= 0 || canvas.y <= 0) return;
+            var target = canvas * 0.94f;
+            float scale = Mathf.Min(1f, Mathf.Min(target.x / MinWidth, target.y / MinHeight));
+            optionsPanel.sizeDelta = target / scale;
+            optionsPanel.localScale = Vector3.one * scale;
             if (dismiss == null) return;
-            var size = ((RectTransform)transform).rect.size / Mathf.Max(0.01f, optionsPanel.localScale.x);
+            var size = canvas / scale;
             dismiss.offsetMin = -size;
             dismiss.offsetMax = size;
             if (dropdown.activeSelf) layoutDropdown?.Invoke();
@@ -49,13 +77,14 @@ namespace Ovoni.Options
             }
 
             optionsPanel = panel;
-            int right = (int)panel.rect.width - Margin;
+            SpanWidth((RectTransform)panel.Find("Bar"));
+            SpanWidth((RectTransform)panel.Find("Label"));
             const int top = FieldTop + FieldHeight + 4, step = FieldHeight + 2;
             const int padding = 4, gutter = 22;
             var pages = OptionsMenu.Pages;
             if (pages.Count == 0)
             {
-                Fit(panel);
+                OnRectTransformDimensionsChange();
                 return;
             }
 
@@ -63,12 +92,11 @@ namespace Ovoni.Options
             var layer = Stretch(panel, "ModDropdown");
             dropdown = layer.gameObject;
             dismiss = Stretch(layer, "Dismiss");
-            OnRectTransformDimensionsChange();
             Paint(dismiss, Color.clear);
             dismiss.gameObject.AddComponent<Button>().onClick.AddListener(() => dropdown.SetActive(false));
 
-            var list = Box(layer, "List", right, top, 0, 0);
-            list.pivot = Vector2.one;
+            var list = Box(layer, "List", -Margin, top, 0, 0);
+            list.anchorMin = list.anchorMax = list.pivot = Vector2.one;
             Round(Paint(list, Widgets.Menu), 7);
             var view = Box(list, "View", padding, padding, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
@@ -129,7 +157,7 @@ namespace Ovoni.Options
                 int height = rows * step - 2;
                 bool overflow = rows < content.childCount;
                 int extra = overflow ? gutter : 0;
-                int width = Mathf.Min(right - Margin, preferredWidth + extra);
+                int width = Mathf.Min((int)panel.rect.width - 2 * Margin, preferredWidth + extra);
                 list.sizeDelta = new Vector2(width, height + 2 * padding + hint);
                 view.sizeDelta = new Vector2(width - 2 * padding - extra, height);
                 track.anchoredPosition = new Vector2(width - padding - track.rect.width, -padding);
@@ -142,7 +170,8 @@ namespace Ovoni.Options
             };
             dropdown.SetActive(false);
 
-            var field = Box(panel, "SwitchMod", right - SwitchWidth, FieldTop, SwitchWidth, FieldHeight);
+            var field = Box(panel, "SwitchMod", -Margin - SwitchWidth, FieldTop, SwitchWidth, FieldHeight);
+            field.anchorMin = field.anchorMax = Vector2.one;
             ui.AddButton(field, null, () =>
             {
                 FinishCapture();
@@ -160,6 +189,7 @@ namespace Ovoni.Options
             var arrow = Paint(Box(field, "Arrow", SwitchWidth - 25, 6, 18, 18), Muted);
             arrow.sprite = Assets.GetSprite("dash_arrow_down");
             arrow.raycastTarget = false;
+            OnRectTransformDimensionsChange();
         }
     }
 }
