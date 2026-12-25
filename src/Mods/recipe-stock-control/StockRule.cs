@@ -20,7 +20,6 @@ namespace Ovoni.Mods.RecipeStockControl
 
         internal const float MaxMass = 1000000000;
         internal static bool IsMass(float value) => value >= 0 && value <= MaxMass;
-        internal float Restart => Percent ? (float)((double)Target * Ratio / 100) : Below;
         internal StockLimit Copy() => (StockLimit)MemberwiseClone();
     }
 
@@ -28,7 +27,10 @@ namespace Ovoni.Mods.RecipeStockControl
     internal sealed class StockRule
     {
         [Serialize] internal string RecipeId;
+        // Retain the original field names for saves with paired product rows.
         [Serialize] internal List<StockLimit> Products = new List<StockLimit>();
+        [Serialize] internal StockCondition Start;
+        [Serialize] internal StockCondition Stop;
         [Serialize] internal List<StockLimit> Inputs = new List<StockLimit>();
         [Serialize] internal bool ControlProducts;
         [Serialize] internal bool Reserve;
@@ -40,9 +42,36 @@ namespace Ovoni.Mods.RecipeStockControl
 
         internal bool Enabled => ControlProducts || Reserve;
 
+        internal void Upgrade()
+        {
+            if (Start != null && Stop != null) return;
+            Start = StockCondition.Group(StartAll);
+            Stop = StockCondition.Group(StopAll);
+            foreach (var row in Products)
+            {
+                int id = Stop.Children.Count + 1;
+                if (row.Stop)
+                    Stop.Children.Add(new StockCondition
+                    {
+                        Material = row.Material, Tons = row.Tons, Comparison = Comparison.AtLeast,
+                        Value = row.Target, TargetId = id
+                    });
+                if (row.Start)
+                    Start.Children.Add(new StockCondition
+                    {
+                        Material = row.Material, Tons = row.Tons, Comparison = Comparison.Below,
+                        Value = row.Percent ? row.Ratio : row.Below, TargetId = row.Percent ? id : 0
+                    });
+            }
+            Products.Clear();
+        }
+
         internal StockRule Copy()
         {
+            Upgrade();
             var copy = (StockRule)MemberwiseClone();
+            copy.Start = Start.Copy();
+            copy.Stop = Stop.Copy();
             copy.Products = Products.ConvertAll(row => row.Copy());
             copy.Inputs = Inputs.ConvertAll(row => row.Copy());
             return copy;
@@ -54,17 +83,8 @@ namespace Ovoni.Mods.RecipeStockControl
                 Inputs.Exists(row => row.Start && (!row.Material.IsValid || !StockLimit.IsMass(row.Below)))))
                 return false;
             if (!ControlProducts) return true;
-            bool hasStart = false, hasStop = false;
-            foreach (StockLimit row in Products)
-            {
-                if ((row.Start || row.Stop) && !row.Material.IsValid) return false;
-                if (row.Stop && !StockLimit.IsMass(row.Target)) return false;
-                if (row.Start && !StockLimit.IsMass(row.Restart)) return false;
-                if (row.Start && row.Percent && (!row.Stop || row.Ratio < 0 || row.Ratio > 100)) return false;
-                hasStart |= row.Start;
-                hasStop |= row.Stop;
-            }
-            return hasStart && hasStop;
+            Upgrade();
+            return Start.Children != null && Stop.Children != null && Stop.Valid(null) && Start.Valid(Stop);
         }
 
         // Demand is independent of ingredient availability. A temporary shortage must not
@@ -75,18 +95,9 @@ namespace Ovoni.Mods.RecipeStockControl
             if (!Valid()) return StockState.Locked;
             if (ControlProducts)
             {
-                bool start = StartAll, stop = StopAll;
-                foreach (StockLimit row in Products)
-                {
-                    if (!row.Start && !row.Stop) continue;
-                    float stock = amount(row.Material);
-                    if (row.Start)
-                        start = StartAll ? start && stock < row.Restart : start || stock < row.Restart;
-                    if (row.Stop)
-                        stop = StopAll ? stop && stock >= row.Target : stop || stock >= row.Target;
-                }
+                bool stop = Stop.Matches(amount, null);
                 if (stop) Demand = false;
-                else if (start) Demand = true;
+                else if (!Demand && Start.Matches(amount, Stop)) Demand = true;
                 if (!Demand) return stop ? StockState.Full : StockState.Waiting;
             }
             if (Reserve)

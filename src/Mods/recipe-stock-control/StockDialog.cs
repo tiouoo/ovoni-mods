@@ -8,24 +8,34 @@ namespace Ovoni.Mods.RecipeStockControl
 {
     public sealed partial class StockDialog : KScreen, IRender1000ms
     {
-        private const int Width = 716;
+        private const int Width = 790;
+        private const int RowWidth = Width - 2 * Margin - 20;
+        private const int ViewHeight = 436;
         private const int ControlsTop = HeaderHeight + 6;
-        private const int Footer = ControlsTop + 390 + 12;
+        private const int Footer = ControlsTop + ViewHeight + 42;
         private const int Height = Footer + 36 + Margin;
         private StockControl machine;
         private ComplexRecipe recipe;
         private StockRule draft;
         private RectTransform panel, controls, content;
-        private TextMeshProUGUI status, intervalLabel;
+        private TextMeshProUGUI status, intervalLabel, hint;
+        private readonly List<(StockCondition target, TextMeshProUGUI label)> targets = new();
+        private readonly List<(StockCondition node, bool start, TextMeshProUGUI label)> previews = new();
+        private readonly Dictionary<Tag, float> amounts = new();
         private int interval;
-        private readonly List<(StockLimit row, TextMeshProUGUI label)> readings =
-            new List<(StockLimit, TextMeshProUGUI)>();
+        private List<Tag> materials;
+        private StockCondition picking;
+        private readonly List<(Tag material, TextMeshProUGUI label)> readings = new();
 
         public override bool IsModal() => true;
 
         public override void OnKeyDown(KButtonEvent e)
         {
-            if (e.TryConsume(Action.Escape)) Deactivate();
+            if (e.TryConsume(Action.Escape))
+            {
+                if (picking == null) Deactivate();
+                else { picking = null; Draw(); }
+            }
             e.Consumed = true;
         }
 
@@ -36,7 +46,8 @@ namespace Ovoni.Mods.RecipeStockControl
                 return;
             dialog.machine = machine;
             dialog.recipe = recipe;
-            dialog.draft = machine.Draft(recipe);
+            var defaults = machine.Defaults(recipe, out dialog.materials);
+            dialog.draft = machine.Find(recipe)?.Copy() ?? defaults;
             dialog.interval = StockMonitor.Instance.Interval;
             dialog.Build();
             dialog.Activate();
@@ -57,8 +68,8 @@ namespace Ovoni.Mods.RecipeStockControl
             intervalLabel = Label(panel, "", 154, Footer + 3, 60);
             Button(panel, "Faster", "+", 216, Footer + 3, 32, () => ChangeInterval(1));
             ChangeInterval(0);
-            ui.Button(panel, "Reset", StockText.RESET, 367, Footer, 100, 36, ResetDraft);
-            ui.Button(panel, "Cancel", StockText.CANCEL, 479, Footer, 100, 36, Deactivate);
+            ui.Button(panel, "Reset", StockText.RESET, Width - Margin - 336, Footer, 100, 36, ResetDraft);
+            ui.Button(panel, "Cancel", StockText.CANCEL, Width - Margin - 224, Footer, 100, 36, Deactivate);
             ui.Button(panel, "Apply", StockText.SAVE, Width - Margin - 112, Footer, 112, 36, Apply, true);
             Draw();
         }
@@ -71,6 +82,7 @@ namespace Ovoni.Mods.RecipeStockControl
 
         private void ResetDraft()
         {
+            picking = null;
             draft = machine.Defaults(recipe);
             interval = 2;
             ChangeInterval(0);
@@ -85,7 +97,7 @@ namespace Ovoni.Mods.RecipeStockControl
             Deactivate();
         }
 
-        private void Draw()
+        private void Draw(StockCondition reveal = null)
         {
             float offset = content == null ? 0 : content.anchoredPosition.y;
             if (controls != null)
@@ -93,36 +105,42 @@ namespace Ovoni.Mods.RecipeStockControl
                 controls.gameObject.SetActive(false);
                 Destroy(controls.gameObject);
             }
-            controls = Box(panel, "Controls", 0, ControlsTop, Width, 390);
+            controls = Box(panel, "Controls", Margin, ControlsTop, Width - 2 * Margin, ViewHeight);
             readings.Clear();
-            var view = Box(controls, "View", Margin, 0, Width - 2 * Margin, 350);
-            view.gameObject.AddComponent<Image>().color = Color.clear;
+            targets.Clear();
+            previews.Clear();
+            var view = Box(controls, "View", 0, 0, RowWidth, ViewHeight);
+            Paint(view, Color.clear);
             view.gameObject.AddComponent<RectMask2D>();
-            content = Box(view, "Rows", 0, 0, Width - 2 * Margin, 0);
-            var scroll = view.gameObject.AddComponent<KScrollRect>();
+            content = Box(view, "Rows", 0, 0, RowWidth, 0);
+            var scroll = controls.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = view;
             scroll.content = content;
             scroll.horizontal = false;
+            scroll.inertia = false;
+            scroll.scrollSensitivity = 60;
             scroll.movementType = ScrollRect.MovementType.Clamped;
-            int y = 6;
-            if (draft.Products.Count > 0)
+            var track = Stretch(controls, "Scrollbar", RowWidth + 8);
+            Round(Paint(track, InputColor), 6);
+            var thumb = Paint(Stretch(Stretch(track, "Area", 2, 2, 2, 2), "Thumb"), Muted);
+            Round(thumb, 4);
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = thumb.rectTransform;
+            bar.targetGraphic = thumb;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+
+            int y = 4;
+            if (materials.Count > 0)
             {
                 Switch("Products", StockText.PRODUCTS, draft.ControlProducts, y, () => draft.ControlProducts = !draft.ControlProducts);
-                Label(content, StockText.START, 228, y, 124).color = Mint;
-                Logic("StartLogic", 354, y, draft.StartAll, () => draft.StartAll = !draft.StartAll);
-                Label(content, StockText.STOP, 438, y, 124).color = Gold;
-                Logic("StopLogic", 564, y, draft.StopAll, () => draft.StopAll = !draft.StopAll);
-                y += 40;
-                var seen = new HashSet<Tag>();
-                foreach (StockLimit row in draft.Products)
-                {
-                    ProductRow(row, y, seen.Add(row.Material));
-                    y += 74;
-                }
+                y += 42;
+                y = GroupRow(draft.Start, null, true, "", 0, y, reveal, ref offset) + 10;
+                y = GroupRow(draft.Stop, null, false, "", 0, y, reveal, ref offset) + 10;
             }
             if (draft.Inputs.Count > 0)
             {
-                y += 8;
                 Switch("Reserve", StockText.INPUTS, draft.Reserve, y, () =>
                 {
                     draft.Reserve = !draft.Reserve;
@@ -131,25 +149,29 @@ namespace Ovoni.Mods.RecipeStockControl
                 if (draft.Reserve)
                 {
                     Label(content, StockText.RESERVE, 228, y, 128).color = Mint;
-                    Label(content, StockText.ALL, 354, y, 56).color = Muted;
+                    Label(content, StockText.ALL, 360, y, 96).color = Muted;
                     y += 40;
                     foreach (StockLimit input in draft.Inputs)
                     {
-                        var line = MaterialRow(input, y);
-                        Threshold(line, input, true, true);
+                        ReserveRow(input, y);
                         y += 74;
                     }
                 }
                 else y += 40;
             }
-            content.sizeDelta = new Vector2(Width - 2 * Margin, y);
-            content.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, Mathf.Max(0, y - 350)));
+            content.sizeDelta = new Vector2(RowWidth, y);
+            content.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, Mathf.Max(0, y - ViewHeight)));
+            hint = Label(controls, "", 0, ViewHeight + 5, RowWidth, 14);
+            ValidateDraft();
+            Render1000ms(0);
+        }
+
+        private void ValidateDraft()
+        {
             bool valid = draft.Valid();
             panel.Find("Apply").GetComponent<Button>().interactable = valid;
-            if (!valid) Label(controls, StockText.ERROR, 16, 354, 684, 14).color = Gold;
-            else if (draft.ControlProducts)
-                Label(controls, StockText.WARNING, 16, 354, 684, 14).color = Muted;
-            Render1000ms(0);
+            hint.text = !valid ? StockText.ERROR.ToString() : draft.ControlProducts ? StockText.WARNING.ToString() : "";
+            hint.color = valid ? Muted : Gold;
         }
 
         private void Switch(string name, string title, bool on, int y, System.Action click)
@@ -158,87 +180,36 @@ namespace Ovoni.Mods.RecipeStockControl
             Button(content, name, on ? StockText.ON : StockText.OFF, 132, y, 68, () => { click(); Draw(); }, on);
         }
 
-        private void Logic(string name, int x, int y, bool all, System.Action click)
+        private RectTransform MaterialRow(string name, Tag material, int x, int y, bool selectable)
         {
-            Button(content, name, all ? StockText.ALL : StockText.ANY, x, y, 56, () =>
-            {
-                click();
-                draft.ControlProducts = true;
-                Draw();
-            }, all);
-        }
-
-        private RectTransform MaterialRow(StockLimit row, int y)
-        {
-            var line = Box(content, row.Material.Name, 4, y, Width - 2 * Margin - 8, 70);
+            var line = Box(content, name, x, y, RowWidth - x, 70);
             Round(Paint(line, Inactive), 6);
-            var sprite = Def.GetUISprite(row.Material);
+            var sprite = Def.GetUISprite(material);
             var icon = Box(line, "Icon", 10, 17, 34, 34).gameObject.AddComponent<Image>();
             icon.sprite = sprite.first;
             icon.color = sprite.second;
             icon.preserveAspect = true;
-            Label(line, row.Material.ProperNameStripLink(), 52, 4, 150, 16, TextAlignmentOptions.MidlineLeft);
-            var stock = Label(line, "", 52, 31, 150, 14, TextAlignmentOptions.MidlineLeft);
+            if (!selectable)
+                Label(line, material.ProperNameStripLink(), 52, 4, 170, 16, TextAlignmentOptions.MidlineLeft);
+            var stock = Label(line, "", 56, 35, 170, 14, TextAlignmentOptions.MidlineLeft);
             stock.color = Muted;
-            readings.Add((row, stock));
+            readings.Add((material, stock));
             return line;
         }
 
-        private void ProductRow(StockLimit row, int y, bool first)
+        private void ReserveRow(StockLimit input, int y)
         {
-            var line = MaterialRow(row, y);
-            Threshold(line, row, true, false);
-            Threshold(line, row, false, false);
-            Button(line, "Repeat", first ? "+" : "-", 642, 18, 32, () =>
+            var line = MaterialRow(input.Material.Name, input.Material, 0, y, false);
+            Button(line, "Start", input.Start ? ">" : "+  >", 236, 7, input.Start ? 32 : 182, () =>
             {
-                if (first)
-                {
-                    var copy = row.Copy();
-                    copy.Start = true;
-                    copy.Stop = copy.Percent = false;
-                    copy.Below = row.Restart;
-                    draft.Products.Insert(draft.Products.IndexOf(row) + 1, copy);
-                }
-                else draft.Products.Remove(row);
-                draft.ControlProducts = true;
+                input.Start = !input.Start;
                 Draw();
-            }, false, first ? StockText.ADD.ToString() : null);
-        }
-
-        private void Threshold(RectTransform line, StockLimit row, bool start, bool input)
-        {
-            int x = start ? 216 : 426;
-            bool on = start ? row.Start : row.Stop;
-            string sign = input ? ">" : start ? "<" : "≥";
-            Button(line, start ? "Start" : "Stop", on ? sign : "+  " + sign, x, 7, on ? 32 : 182, () =>
-            {
-                if (start) row.Start = !row.Start;
-                else
-                {
-                    row.Stop = !row.Stop;
-                    if (!row.Stop && row.Percent) { row.Below = row.Restart; row.Percent = false; }
-                }
-                if (!input) draft.ControlProducts = true;
-                Draw();
-            }, on);
-            if (!on) return;
-            bool percent = start && row.Percent;
-            float scale = row.Tons && !percent ? 1000 : 1;
-            float value = percent ? row.Ratio : start ? row.Below : row.Target;
-            Number(line, x + 36, value / scale, percent, row.Tons, start ? Mint : Gold, number =>
-            {
-                if (percent) row.Ratio = number;
-                else if (start) row.Below = number * scale;
-                else row.Target = number * scale;
-            });
-            bool relative = start && !input && row.Stop;
-            Button(line, "Unit", percent ? StockText.RATIO : row.Tons ? StockText.TON : StockText.KG,
-                x + 142, 7, 40, () =>
-                {
-                    if (relative) row.Percent = !row.Percent;
-                    else row.Tons = !row.Tons;
-                    Draw();
-                }, percent, relative ? StockText.RELATIVE : StockText.UNIT);
+            }, input.Start);
+            if (!input.Start) return;
+            float scale = input.Tons ? 1000 : 1;
+            Number(line, 272, input.Below / scale, false, input.Tons, Mint, number => input.Below = number * scale);
+            Button(line, "Unit", input.Tons ? StockText.TON : StockText.KG, 378, 7, 40,
+                () => { input.Tons = !input.Tons; Draw(); }, false, StockText.UNIT);
         }
 
         public void Render1000ms(float dt)
@@ -246,12 +217,31 @@ namespace Ovoni.Mods.RecipeStockControl
             if (machine == null) { Deactivate(); return; }
             var world = machine.GetMyWorld();
             if (world == null || world.worldInventory == null) return;
+            amounts.Clear();
             foreach (var reading in readings)
             {
-                float amount = StockMonitor.Instance.Amount(world, reading.row.Material);
+                if (!amounts.TryGetValue(reading.material, out float amount))
+                    amounts.Add(reading.material, amount = StockMonitor.Instance.Amount(world, reading.material));
                 reading.label.text = GameUtil.GetFormattedMass(amount);
             }
+            RefreshPreview();
             status.text = StockText.Badge(machine.Find(recipe)?.State ?? StockState.Manual);
+        }
+
+        // Preview the draft against one inventory snapshot without updating production demand.
+        private void RefreshPreview()
+        {
+            foreach (var link in targets)
+                link.label.text = string.Format(StockText.TARGET, Format(link.target.Value));
+            float Amount(Tag tag) => amounts.TryGetValue(tag, out float value) ? value : 0;
+            foreach (var preview in previews)
+            {
+                var stops = preview.start ? draft.Stop : null;
+                bool valid = preview.node.Valid(stops);
+                bool met = valid && preview.node.Matches(Amount, stops);
+                preview.label.text = !valid ? StockText.INCOMPLETE : met ? StockText.MET : StockText.UNMET;
+                preview.label.color = !valid ? Gold : met ? Mint : Muted;
+            }
         }
     }
 }

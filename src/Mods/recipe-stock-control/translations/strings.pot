@@ -19,7 +19,7 @@ msgid "Auto"
 msgstr ""
 
 msgctxt "STRINGS.StockText.FULL"
-msgid "Full"
+msgid "Stopped"
 msgstr ""
 
 msgctxt "STRINGS.StockText.WAIT"
@@ -35,23 +35,79 @@ msgid "Locked"
 msgstr ""
 
 msgctxt "STRINGS.StockText.START"
-msgid "Start below"
+msgid "Start crafting"
 msgstr ""
 
 msgctxt "STRINGS.StockText.STOP"
-msgid "Stop at"
+msgid "Stop crafting"
 msgstr ""
 
 msgctxt "STRINGS.StockText.ALL"
-msgid "AND"
+msgid "Match all"
 msgstr ""
 
 msgctxt "STRINGS.StockText.ANY"
-msgid "OR"
+msgid "Match any"
 msgstr ""
 
 msgctxt "STRINGS.StockText.PRODUCTS"
-msgid "Products"
+msgid "Auto crafting"
+msgstr ""
+
+msgctxt "STRINGS.StockText.MET"
+msgid "Met"
+msgstr ""
+
+msgctxt "STRINGS.StockText.UNMET"
+msgid "Not met"
+msgstr ""
+
+msgctxt "STRINGS.StockText.INCOMPLETE"
+msgid "Incomplete"
+msgstr ""
+
+msgctxt "STRINGS.StockText.GROUP"
+msgid "Group {0}"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ADD"
+msgid "+ Condition"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ADD_GROUP"
+msgid "+ Group"
+msgstr ""
+
+msgctxt "STRINGS.StockText.REMOVE"
+msgid "Remove"
+msgstr ""
+
+msgctxt "STRINGS.StockText.MATERIAL"
+msgid "Choose a product or ingredient"
+msgstr ""
+
+msgctxt "STRINGS.StockText.BELOW"
+msgid "< Below"
+msgstr ""
+
+msgctxt "STRINGS.StockText.AT_LEAST"
+msgid "≥ At least"
+msgstr ""
+
+msgctxt "STRINGS.StockText.ABOVE"
+msgid "> Above"
+msgstr ""
+
+msgctxt "STRINGS.StockText.AT_MOST"
+msgid "≤ At most"
+msgstr ""
+
+msgctxt "STRINGS.StockText.COMPARE"
+msgid "Change comparison"
+msgstr ""
+
+msgctxt "STRINGS.StockText.TARGET"
+msgid "of {0} kg"
 msgstr ""
 
 msgctxt "STRINGS.StockText.INPUTS"
@@ -103,15 +159,11 @@ msgid "%"
 msgstr ""
 
 msgctxt "STRINGS.StockText.ERROR"
-msgid "Select start and stop thresholds or an ingredient reserve"
-msgstr ""
-
-msgctxt "STRINGS.StockText.ADD"
-msgid "Another condition for this product"
+msgid "Complete every group and select a reserve if enabled"
 msgstr ""
 
 msgctxt "STRINGS.StockText.WARNING"
-msgid "Stop takes priority if both conditions match"
+msgid "Stop takes priority. If neither matches, the current order stays unchanged"
 msgstr ""
 
 msgctxt "STRINGS.StockText.UNIT"
@@ -119,5 +171,5 @@ msgid "Switch kg / t"
 msgstr ""
 
 msgctxt "STRINGS.StockText.RELATIVE"
-msgid "Restart as a percentage of this row’s stop target"
+msgid "Switch kg / t / % of the matching stop threshold"
 msgstr ""

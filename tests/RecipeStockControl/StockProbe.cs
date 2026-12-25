@@ -107,6 +107,7 @@ public sealed class StockProbe : KMod.UserMod2
         var first = new StockLimit { Material = a, Start = true, Stop = true, Below = 100, Target = 300 };
         var second = new StockLimit { Material = b, Start = true, Stop = true, Below = 200, Target = 400 };
         var rule = new StockRule { ControlProducts = true, Products = { first, second } };
+        rule.Upgrade();
         StockState At(float x, float y) => rule.Evaluate(tag => tag == a ? x : y);
         int cases = 0;
         foreach (bool startAll in new[] { true, false })
@@ -115,8 +116,8 @@ public sealed class StockProbe : KMod.UserMod2
         foreach (int x in new[] { 99, 100, 299, 300, 301 })
         foreach (int y in new[] { 199, 200, 399, 400, 401 })
         {
-            rule.StartAll = startAll;
-            rule.StopAll = stopAll;
+            rule.Start.All = startAll;
+            rule.Stop.All = stopAll;
             rule.Demand = demand;
             int starts = (x < 100 ? 1 : 0) + (y < 200 ? 1 : 0);
             int stops = (x >= 300 ? 1 : 0) + (y >= 400 ? 1 : 0);
@@ -126,11 +127,13 @@ public sealed class StockProbe : KMod.UserMod2
             cases++;
         }
         Log($"AND/OR, equality, overlap, hysteresis: {cases}");
-        second.Material = a;
-        second.Stop = false;
+        rule.Start.Children[1].Material = a;
+        rule.Stop.Children.RemoveAt(1);
         Check(At(150, 0) == StockState.Running && At(300, 0) == StockState.Full, "Duplicate product");
-        second.Start = false;
-        first.Percent = true;
+        rule.Start.Children.RemoveAt(1);
+        var start = rule.Start.Children[0];
+        start.TargetId = 1;
+        start.Value = 80;
         Check(At(240, 0) == StockState.Waiting && At(239, 0) == StockState.Running, "80 percent");
         rule.Reserve = true;
         rule.Inputs.Add(new StockLimit { Material = b, Start = true, Below = 5 });
@@ -141,16 +144,81 @@ public sealed class StockProbe : KMod.UserMod2
         rule.ControlProducts = false;
         Check(At(999, 8) == StockState.Running && At(999, 5) == StockState.Low, "Reserves alone");
         rule.ControlProducts = true;
-        first.Stop = false;
+        var target = rule.Stop.Children[0];
+        rule.Stop.Children.Clear();
         Check(!rule.Valid() && At(1, 1) == StockState.Locked, "Empty stop group rejected");
-        first.Stop = true;
-        first.Target = float.NaN;
+        rule.Stop.Children.Add(target);
+        target.Value = float.NaN;
         Check(!rule.Valid(), "Invalid mass rejected");
-        first.Target = 100;
-        first.Ratio = 101;
+        target.Value = 100;
+        start.Value = 101;
         Check(!rule.Valid(), "Invalid percentage rejected");
         rule.Reserve = rule.ControlProducts = false;
         Check(At(1, 1) == StockState.Manual, "Disabled automation");
+        NestedConditions(a, b);
+    }
+
+    private static void NestedConditions(Tag a, Tag b)
+    {
+        Tag c = SimHashes.Water.CreateTag(), d = SimHashes.Methane.CreateTag();
+        StockCondition Leaf(Tag tag, Comparison comparison, float value) =>
+            new StockCondition { Material = tag, Comparison = comparison, Value = value };
+        StockCondition Group(bool all, params StockCondition[] children)
+        {
+            var group = StockCondition.Group(all);
+            group.Children.AddRange(children);
+            return group;
+        }
+
+        var rule = new StockRule
+        {
+            ControlProducts = true,
+            Start = Group(false,
+                Group(true, Leaf(a, Comparison.Below, 1), Leaf(b, Comparison.Above, 1)),
+                Group(false, Leaf(c, Comparison.AtMost, 1), Leaf(d, Comparison.AtLeast, 2))),
+            Stop = Group(true,
+                Group(false, Leaf(a, Comparison.AtLeast, 2), Leaf(b, Comparison.AtMost, 0)),
+                Group(true, Leaf(c, Comparison.Above, 0), Group(false,
+                    Leaf(d, Comparison.Below, 1), Leaf(b, Comparison.AtLeast, 2))))
+        };
+        int cases = 0;
+        foreach (bool demand in new[] { false, true })
+        for (int x = 0; x <= 2; x++)
+        for (int y = 0; y <= 2; y++)
+        for (int z = 0; z <= 2; z++)
+        for (int w = 0; w <= 2; w++)
+        {
+            bool start = (x < 1 && y > 1) || (z <= 1 || w >= 2);
+            bool stop = (x >= 2 || y <= 0) && (z > 0 && (w < 1 || y >= 2));
+            rule.Demand = demand;
+            var expected = stop ? StockState.Full : demand || start ? StockState.Running : StockState.Waiting;
+            if (rule.Evaluate(tag => tag == a ? x : tag == b ? y : tag == c ? z : w) != expected)
+                throw new Exception($"Nested case {x} {y} {z} {w} {demand}");
+            cases++;
+        }
+        Log($"Nested AND/OR, comparisons, overlap and hysteresis: {cases}");
+        var copy = rule.Copy();
+        copy.Stop.Children[1].Children[1].Children.Clear();
+        copy.Start.Children[0].Children[0].Value = 42;
+        Check(!copy.Valid() && copy.Evaluate(_ => 1) == StockState.Locked && rule.Valid() &&
+            rule.Start.Children[0].Children[0].Value == 1, "Empty nested group rejected and deep copy isolated");
+        var legacy = new StockRule
+        {
+            ControlProducts = true, StartAll = false, StopAll = true,
+            Products =
+            {
+                new StockLimit { Material = a, Stop = true, Target = 100 },
+                new StockLimit { Material = a, Stop = true, Start = true, Percent = true, Target = 300 }
+            }
+        };
+        Check(legacy.Evaluate(_ => 239) == StockState.Running && !legacy.Start.All && legacy.Stop.All,
+            "Legacy percentage links to the correct duplicate stop");
+        legacy.Stop.Children[1].Value = 400;
+        legacy.Demand = false;
+        Check(legacy.Evaluate(_ => 319) == StockState.Running, "Relative threshold follows the linked stop");
+        legacy.Start.Detach(legacy.Stop);
+        Check(legacy.Start.Children[0].TargetId == 0 && legacy.Start.Children[0].Value == 320,
+            "Removing a stop keeps the absolute threshold");
     }
 
     // Run in a separate PowerShell process. The game's directory belongs to the
@@ -168,8 +236,8 @@ public sealed class StockProbe : KMod.UserMod2
         var copy = new StockRule();
         Check(KSerialization.Deserializer.Deserialize(copy, new FastReader(data.ToArray())) &&
             copy.RecipeId == rule.RecipeId && copy.ManualCount == 17 && copy.Demand == rule.Demand &&
-            copy.Products.Count == 2 && copy.Products[0].Material == rule.Products[0].Material &&
-            copy.Products[0].Percent && copy.Products[0].Restart == 240 && copy.Inputs.Count == 2 &&
+            copy.Start.Children[0].Material == rule.Start.Children[0].Material &&
+            copy.Start.Children[0].RelativeTo(copy.Stop.Children[0]) == 240 && copy.Inputs.Count == 2 &&
             copy.Evaluate(tag => 250) == StockState.Running, "KSerialization round trip");
     }
 
@@ -187,11 +255,24 @@ public sealed class StockProbe : KMod.UserMod2
             "Hit " + rect.name + " " + string.Join(",", hits.Take(3).Select(hit => hit.gameObject.name)));
     }
 
+    private static void CheckNestedSettings(StockRule rule)
+    {
+        var start = rule.Start.Children[1];
+        var stop = rule.Stop.Children[1];
+        Check(rule.Valid() && rule.Reserve && rule.Start.All && rule.Stop.All && !start.All && !stop.All &&
+            start.Children.Count == 2 && stop.Children.Count == 2 &&
+            start.Children[0].Material == SimHashes.DirtyWater.CreateTag() && start.Children[0].Value == 200 &&
+            start.Children[1].Material == SimHashes.SlimeMold.CreateTag() && start.Children[1].Comparison == Comparison.Above &&
+            stop.Children[0].Value == 500 && stop.Children[1].Comparison == Comparison.AtMost && stop.Children[1].Value == 20 &&
+            rule.Stop.Children[0].Value == 300, "Independent subgroups, materials, comparison, thresholds and reserve");
+    }
+
     private static IEnumerator Verify()
     {
         for (int i = 0; i < 900 && !ClusterManager.Instance.activeWorld.worldInventory.HasValidCount; i++) yield return null;
         Check(ClusterManager.Instance.activeWorld.worldInventory.HasValidCount, "Inventory ready");
         Logic();
+        yield return new WaitForSecondsRealtime(0.5f);
         // Dismiss informational mod notices only. Leave any prompt with choices intact.
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
         {
@@ -199,7 +280,9 @@ public sealed class StockProbe : KMod.UserMod2
             string message = ui.Field("popupMessage").GetValue<LocText>().text;
             if (!ui.Field("cancelButton").GetValue<GameObject>().activeSelf &&
                 !ui.Field("configurableButton").GetValue<GameObject>().activeSelf &&
-                (message.Contains("Recipe Stock Control") || message.Contains("已卸载:") || message.Contains("Uninstalled:")))
+                (message.Contains("Recipe Stock Control") || message.Contains("已卸载:") || message.Contains("Uninstalled:") ||
+                 message.Contains("先前未启用:") || message.Contains("Previously disabled:") ||
+                 (message.Contains("版本更新:") && message.Contains("重启需求:"))))
                 notice.Deactivate();
         }
         yield return new WaitForSecondsRealtime(0.5f);
@@ -219,8 +302,13 @@ public sealed class StockProbe : KMod.UserMod2
             var distillery = UnityEngine.Object.FindObjectsByType<AlgaeDistillery>(FindObjectsSortMode.None)
                 .Select(f => f.GetComponent<StockControl>()).First(c => c.Find(null)?.Enabled == true);
             var loadedRule = distillery.Find(null);
-            Check(loadedRule.Products.Count == 3 && loadedRule.StopAll && loadedRule.StartAll && loadedRule.Reserve &&
-                loadedRule.Products[2].Below == 200 && loadedRule.Products[2].Target == 500, "Multi-output settings persisted");
+            Check(loadedRule.Start.All && loadedRule.Stop.All && loadedRule.Reserve && loadedRule.Valid(),
+                "Multi-output settings persisted");
+            if (loadedRule.Start.Children.Count == 3 && loadedRule.Start.Children[1].Children == null)
+                Check(loadedRule.Start.Children[2].Value == 200 && loadedRule.Stop.Children[1].Value == 500 &&
+                    loadedRule.Stop.Children[0].Value == 300, "Migrated previous paired product rows");
+            else
+                CheckNestedSettings(loadedRule);
             float start = GameClock.Instance.GetTime();
             // Pause is reference-counted. Loaded games can already carry a pause.
             for (int i = 0; i < 8 && SpeedControlScreen.Instance.IsPaused; i++)
@@ -233,7 +321,7 @@ public sealed class StockProbe : KMod.UserMod2
             Check(saved.Find(SalsaConfig.recipe).State == StockState.Full &&
                 saved.Find(MushroomWrapConfig.recipe).State == StockState.Running &&
                 loadedRule.State != StockState.Manual, "Automatic scan after reload");
-            Check(saved.Find(SalsaConfig.recipe).Products[0].Target == 0 &&
+            Check(saved.Find(SalsaConfig.recipe).Stop.Children[0].Value == 0 &&
                 saved.Find(MushroomWrapConfig.recipe).Demand && monitor.Interval == 3 &&
                 restored.GetRecipeQueueCount(SalsaConfig.recipe) == 0 &&
                 restored.GetRecipeQueueCount(MushroomWrapConfig.recipe) == ComplexFabricator.QUEUE_INFINITE, "Reloaded production settings");
@@ -259,7 +347,7 @@ public sealed class StockProbe : KMod.UserMod2
         var manual = gas.GetRecipe(SurfAndTurfConfig.recipe.id);
         Check(control.Find(a) == null && !control.Defaults(a).Enabled, "Manual by default");
         var glass = ComplexRecipeManager.Get().recipes.First(r => r.fabricators.Contains(GlassForgeConfig.ID));
-        Check(control.Defaults(glass).Products[0].Material == SimHashes.Glass.CreateTag(), "Molten glass maps to glass");
+        Check(control.Defaults(glass).Start.Children[0].Material == SimHashes.Glass.CreateTag(), "Molten glass maps to glass");
         gas.inStorage.AddGasChunk(SimHashes.Methane, 7, 295, 255, 0, false);
         gas.SetRecipeQueueCount(manual, 3);
         StockRule Auto(ComplexRecipe recipe)
@@ -272,7 +360,7 @@ public sealed class StockProbe : KMod.UserMod2
         Auto(a);
         Auto(b);
         var full = control.Draft(a);
-        full.Products[0].Target = 0;
+        full.Stop.Children[0].Value = 0;
         gas.keepAdditionalTag = Tag.Invalid;
         control.Apply(a, full);
         for (int i = 0; i < 20; i++) monitor.Sim1000ms(1);
@@ -294,7 +382,7 @@ public sealed class StockProbe : KMod.UserMod2
         Check(gas.GetAvailableFuel() == 7 && gas.CurrentWorkingOrder == null, "Other recipe completes without ejecting gas");
         var stop = compost.Defaults(null);
         stop.ControlProducts = true;
-        stop.Products[0].Target = 0;
+        stop.Stop.Children[0].Value = 0;
         compost.Apply(null, stop);
         copy.Trigger((int)GameHashes.CopySettings, compost.gameObject);
         Check(!copy.GetComponent<Operational>().IsOperational && copy.Find(null).Enabled, "Compost copy stops");
@@ -324,21 +412,24 @@ public sealed class StockProbe : KMod.UserMod2
             panel.Find("Close/Icon").GetComponent<Image>().sprite.name == "Close", "Compact header and close icon");
         CheckHit(panel.Find("Close"));
         panel.Find("Faster").GetComponent<Button>().onClick.Invoke();
+        panel.Find("Controls/View/Rows/Start/Group").GetComponent<Button>().onClick.Invoke();
+        yield return null;
         panel.Find("Close").GetComponent<Button>().onClick.Invoke();
         yield return null;
-        Check(monitor.Interval == 2 && UnityEngine.Object.FindFirstObjectByType<StockDialog>() == null,
+        Check(monitor.Interval == 2 && control.Find(b).Start.Children.Count == 1 &&
+            UnityEngine.Object.FindFirstObjectByType<StockDialog>() == null,
             "Close discards interval draft");
         edit.onClick.Invoke();
         yield return null;
         panel = (RectTransform)UnityEngine.Object.FindFirstObjectByType<StockDialog>().transform.Find("StockPanel");
         CheckHit(panel.Find("Apply"));
-        CheckHit(panel.Find("Controls/View/Rows/StartLogic"));
+        CheckHit(panel.Find("Controls/View/Rows/Start/Logic"));
         panel.Find("Faster").GetComponent<Button>().onClick.Invoke();
-        panel.Find("Controls/View/Rows/StartLogic").GetComponent<Button>().onClick.Invoke();
+        panel.Find("Controls/View/Rows/Start/Logic").GetComponent<Button>().onClick.Invoke();
         yield return null;
         panel.Find("Apply").GetComponent<Button>().onClick.Invoke();
         yield return null;
-        Check(!control.Find(b).StartAll && monitor.Interval == 3, "Logic and interval applied");
+        Check(!control.Find(b).Start.All && monitor.Interval == 3, "Logic and interval applied");
         var off = control.Draft(b);
         off.ControlProducts = false;
         control.Apply(b, off);
@@ -359,31 +450,73 @@ public sealed class StockProbe : KMod.UserMod2
         void Toggle(string name) => Rows().Find(name).GetComponent<Button>().onClick.Invoke();
         Toggle("Products");
         yield return null;
-        Toggle("DirtyWater/Start");
-        yield return null;
-        Toggle("DirtyWater/Stop");
-        yield return null;
         Toggle("Reserve");
         yield return null;
-        var water = Rows().Find("DirtyWater");
-        var amount = water.GetComponentsInChildren<TMP_InputField>()[0];
+        CheckHit(Rows().Find("Start/Group"));
+        Toggle("Start/Group");
+        yield return null;
+        Toggle("Start2.1/Remove");
+        yield return null;
+        Check(!panel.Find("Apply").GetComponent<Button>().interactable, "Empty subgroup blocks Apply");
+        Toggle("Start2/Add");
+        yield return null;
+        Toggle("Start2.1/Material");
+        yield return null;
+        CheckHit(Rows().Find("Start2.1Choice1"));
+        Toggle("Start2.1Choice1");
+        yield return null;
+        var amount = Rows().Find("Start2.1/Value").GetComponent<TMP_InputField>();
         CheckHit(amount.transform);
         amount.onEndEdit.Invoke("200");
-        water.GetComponentsInChildren<Slider>()[1].value = 500;
-        Rows().Find("Algae").GetComponentsInChildren<Slider>()[1].value = 300;
+        Toggle("Start2/Add");
+        yield return null;
+        Toggle("Start2.2/Material");
+        yield return null;
+        Toggle("Start2.2Choice2");
+        yield return null;
+        Toggle("Start2.2/Comparison");
+        yield return null;
+        Toggle("Start2.2/Comparison");
+        yield return null;
+        Rows().Find("Stop1/Slider").GetComponent<Slider>().value = 300;
+        Toggle("Stop/Logic");
+        yield return null;
+        Toggle("Stop/Group");
+        yield return null;
+        Toggle("Stop2/Add");
+        yield return null;
+        Toggle("Stop2.2/Material");
+        yield return null;
+        Toggle("Stop2.2Choice2");
+        yield return null;
+        Toggle("Stop2.2/Comparison");
+        yield return null;
+        Toggle("Stop2.2/Comparison");
+        yield return null;
+        Rows().Find("Stop2.2/Slider").GetComponent<Slider>().value = 20;
+        Rows().Find("Stop2.1/Slider").GetComponent<Slider>().value = 500;
         yield return new WaitForSecondsRealtime(0.4f);
+        CheckHit(Rows().Find("Stop2.2/Remove"));
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "products.png"));
         yield return new WaitForSecondsRealtime(0.3f);
-        Toggle("Algae/Repeat");
-        yield return null;
-        Toggle("StopLogic");
-        yield return null;
+        panel.Find("Controls").GetComponent<ScrollRect>().verticalNormalizedPosition = 1;
+        yield return new WaitForSecondsRealtime(0.3f);
+        CheckHit(Rows().Find("Start2/Add"));
+        bool Shows(string name, LocString label) => Rows().Find(name).GetComponentsInChildren<TextMeshProUGUI>()
+            .Any(text => text.text == label.ToString());
+        float algae = monitor.Amount(world, SimHashes.Algae.CreateTag());
+        float water = monitor.Amount(world, SimHashes.DirtyWater.CreateTag());
+        LocString Result(bool met) => met ? StockText.MET : StockText.UNMET;
+        float slime = monitor.Amount(world, SimHashes.SlimeMold.CreateTag());
+        bool subgroup = water < 200 || slime > 100;
+        Check(Shows("Start1", Result(algae < 100)) && Shows("Start2", Result(subgroup)) &&
+            Shows("Start", Result(algae < 100 && subgroup)) && Shows("Stop", Result(algae >= 300 && (water >= 500 || slime <= 20))),
+            "Live preview of thresholds and groups");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "groups.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
         panel.Find("Apply").GetComponent<Button>().onClick.Invoke();
         yield return null;
-        var multi = distiller.Find(null);
-        Check(multi.Products.Count == 3 && multi.Products[2].Below == 200 && multi.Products[2].Target == 500 &&
-            multi.Products[0].Target == 300 && multi.Reserve && multi.StopAll && multi.StartAll,
-            "Two outputs, duplicate row, input reserve, number entry, slider and stop logic");
+        CheckNestedSettings(distiller.Find(null));
         SelectTool.Instance.Select(null);
         SaveLoader.Instance.Save(Path.Combine(folder, "stock.sav"), false, false);
         yield return new WaitForSecondsRealtime(2f);

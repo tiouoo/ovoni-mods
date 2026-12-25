@@ -22,6 +22,7 @@ namespace Ovoni.Mods.RecipeStockControl
             monitor = StockMonitor.Instance;
             Fabricator = GetComponent<ComplexFabricator>();
             operational = GetComponent<Operational>();
+            foreach (var rule in rules) rule.Upgrade();
             Subscribe((int)GameHashes.CopySettings, CopyFrom);
             Track();
         }
@@ -53,9 +54,15 @@ namespace Ovoni.Mods.RecipeStockControl
 
         internal StockRule Draft(ComplexRecipe recipe) => Find(recipe)?.Copy() ?? Defaults(recipe);
 
-        internal StockRule Defaults(ComplexRecipe recipe)
+        internal StockRule Defaults(ComplexRecipe recipe) => Defaults(recipe, out _);
+
+        internal StockRule Defaults(ComplexRecipe recipe, out List<Tag> materials)
         {
-            var draft = new StockRule { RecipeId = recipe?.id ?? "" };
+            var draft = new StockRule
+            {
+                RecipeId = recipe?.id ?? "",
+                Start = StockCondition.Group(true), Stop = StockCondition.Group(false)
+            };
             var products = new List<Tag>();
             var inputs = new List<Tag>();
             void Output(Tag tag)
@@ -95,11 +102,18 @@ namespace Ovoni.Mods.RecipeStockControl
                         foreach (var input in generator.formula.inputs) inputs.Add(input.tag);
                 }
             }
-            foreach (Tag tag in products)
-                draft.Products.Add(new StockLimit { Material = tag, Start = draft.Products.Count == 0, Stop = draft.Products.Count == 0 });
+            if (products.Count > 0)
+            {
+                draft.Start.Children.Add(new StockCondition { Material = products[0], Comparison = Comparison.Below });
+                draft.Stop.Children.Add(new StockCondition { Material = products[0], Comparison = Comparison.AtLeast, TargetId = 1 });
+            }
+            materials = products;
             foreach (Tag tag in inputs)
-                if (tag.IsValid && !draft.Inputs.Exists(row => row.Material == tag))
-                    draft.Inputs.Add(new StockLimit { Material = tag, Below = 0 });
+            {
+                if (!tag.IsValid || draft.Inputs.Exists(row => row.Material == tag)) continue;
+                draft.Inputs.Add(new StockLimit { Material = tag, Below = 0 });
+                if (!materials.Contains(tag)) materials.Add(tag);
+            }
             return draft;
         }
 

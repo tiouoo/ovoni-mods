@@ -8,15 +8,29 @@ namespace Ovoni.Mods.RecipeStockControl
         public static LocString PICK = Current.Text("Select a recipe", ("zh", "请先选择配方"));
         public static LocString MANUAL = Current.Text("Manual", ("zh", "手动"));
         public static LocString RUN = Current.Text("Auto", ("zh", "自动"));
-        public static LocString FULL = Current.Text("Full", ("zh", "满停"));
-        public static LocString WAIT = Current.Text("Waiting", ("zh", "待补"));
+        public static LocString FULL = Current.Text("Stopped", ("zh", "已停止"));
+        public static LocString WAIT = Current.Text("Waiting", ("zh", "等待开始"));
         public static LocString LOW = Current.Text("Low input", ("zh", "缺料"));
         public static LocString LOCKED = Current.Text("Locked", ("zh", "未解锁"));
-        public static LocString START = Current.Text("Start below", ("zh", "低于时启动"));
-        public static LocString STOP = Current.Text("Stop at", ("zh", "达到时停止"));
-        public static LocString ALL = Current.Text("AND", ("zh", "且"));
-        public static LocString ANY = Current.Text("OR", ("zh", "或"));
-        public static LocString PRODUCTS = Current.Text("Products", ("zh", "产物控制"));
+        public static LocString START = Current.Text("Start crafting", ("zh", "开始制作"));
+        public static LocString STOP = Current.Text("Stop crafting", ("zh", "停止制作"));
+        public static LocString ALL = Current.Text("Match all", ("zh", "全部满足"));
+        public static LocString ANY = Current.Text("Match any", ("zh", "任一满足"));
+        public static LocString PRODUCTS = Current.Text("Auto crafting", ("zh", "自动制作"));
+        public static LocString MET = Current.Text("Met", ("zh", "已满足"));
+        public static LocString UNMET = Current.Text("Not met", ("zh", "未满足"));
+        public static LocString INCOMPLETE = Current.Text("Incomplete", ("zh", "待补全"));
+        public static LocString GROUP = Current.Text("Group {0}", ("zh", "条件组 {0}"));
+        public static LocString ADD = Current.Text("+ Condition", ("zh", "+ 条件"));
+        public static LocString ADD_GROUP = Current.Text("+ Group", ("zh", "+ 条件组"));
+        public static LocString REMOVE = Current.Text("Remove", ("zh", "删除"));
+        public static LocString MATERIAL = Current.Text("Choose a product or ingredient", ("zh", "选择产物或原料"));
+        public static LocString BELOW = Current.Text("< Below", ("zh", "< 低于"));
+        public static LocString AT_LEAST = Current.Text("≥ At least", ("zh", "≥ 不低于"));
+        public static LocString ABOVE = Current.Text("> Above", ("zh", "> 高于"));
+        public static LocString AT_MOST = Current.Text("≤ At most", ("zh", "≤ 不高于"));
+        public static LocString COMPARE = Current.Text("Change comparison", ("zh", "切换比较方式"));
+        public static LocString TARGET = Current.Text("of {0} kg", ("zh", "目标 {0} kg"));
         public static LocString INPUTS = Current.Text("Reserves", ("zh", "原料保底"));
         public static LocString RESERVE = Current.Text("Stock above", ("zh", "库存高于"));
         public static LocString ON = Current.Text("On", ("zh", "开"));
@@ -29,11 +43,10 @@ namespace Ovoni.Mods.RecipeStockControl
         public static LocString KG = Current.Text("kg", ("zh", "kg"));
         public static LocString TON = Current.Text("t", ("zh", "t"));
         public static LocString RATIO = Current.Text("%", ("zh", "%"));
-        public static LocString ERROR = Current.Text("Select start and stop thresholds or an ingredient reserve", ("zh", "请选齐启停条件或保底原料"));
-        public static LocString ADD = Current.Text("Another condition for this product", ("zh", "为此产物再加一行"));
-        public static LocString WARNING = Current.Text("Stop takes priority if both conditions match", ("zh", "启停条件重叠时优先停止"));
+        public static LocString ERROR = Current.Text("Complete every group and select a reserve if enabled", ("zh", "请补全所有启停条件组, 开启保底时需选择原料"));
+        public static LocString WARNING = Current.Text("Stop takes priority. If neither matches, the current order stays unchanged", ("zh", "同时满足时优先停止, 都不满足时保持原状态"));
         public static LocString UNIT = Current.Text("Switch kg / t", ("zh", "切换 kg / t"));
-        public static LocString RELATIVE = Current.Text("Restart as a percentage of this row’s stop target", ("zh", "按本行停止量的百分比启动"));
+        public static LocString RELATIVE = Current.Text("Switch kg / t / % of the matching stop threshold", ("zh", "切换 kg / t / 同种物品停止阈值的百分比"));
 
         internal static string Badge(StockState state)
         {
