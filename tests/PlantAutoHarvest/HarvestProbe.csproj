@@ -1,0 +1,10 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ModDir Condition="'$(ModDir)' == ''">$(MSBuildThisFileDirectory)..\..\dist\mods\plant-auto-harvest</ModDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp;Assembly-CSharp-firstpass;0Harmony;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro;UnityEngine.ScreenCaptureModule;netstandard"
+               HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
+    <Reference Include="OvoniPlantAutoHarvest" HintPath="$(ModDir)\OvoniPlantAutoHarvest.dll" Private="false" />
+  </ItemGroup>
+</Project>
