@@ -2,6 +2,16 @@
 
 ## 发布记录
 
+### v0.13.23.27
+
+基准提交 [c6e6a13](https://github.com/tiouoo/ovoni-mods/commit/c6e6a138c86ebb5f7836c1871e3199ed80d692c5)
+
+- docs(readme): 更新异空间仓库文档，优化存取台和管道口描述 ([c6e6a13](https://github.com/tiouoo/ovoni-mods/commit/c6e6a138c86ebb5f7836c1871e3199ed80d692c5))
+- feat(vault-probe): 添加管道容量检查和铁路连接验证逻辑 ([4dfc27a](https://github.com/tiouoo/ovoni-mods/commit/4dfc27adc209727021811eb714fd1b2f7d2cc83c))
+- feat(rail-port): 添加异空间固体输入输出口及相关逻辑 ([497cc12](https://github.com/tiouoo/ovoni-mods/commit/497cc12ecab30aff938430500de88730f5e235e7))
+- feat(rail-frames): 添加铁路框架生成逻辑并重命名构建 ([7c55904](https://github.com/tiouoo/ovoni-mods/commit/7c55904f18a361c4cf22af96ae73090b91c98dc8))
+- feat(steam-hashes): 更新多个模组的版本和内容哈希 ([3eb9fc8](https://github.com/tiouoo/ovoni-mods/commit/3eb9fc89aff4e79983a7bac508ccc3b7f9420d7b))
+
 ### v0.13.22.59
 
 基准提交 [2578c01](https://github.com/tiouoo/ovoni-mods/commit/2578c01c79d743154c1b94982dea5855f7214adf)
