@@ -147,16 +147,18 @@ public sealed class VaultProbe : KMod.UserMod2
         App.Quit();
     }
 
-    private static GameObject Build(string id)
+    private static GameObject Build(string id, bool reservePower = false, int avoidCell = -1)
     {
         BuildingDef def = Assets.GetBuildingDef(id);
         int origin = Grid.PosToCell(Components.LiveMinionIdentities.Items.First().gameObject);
         foreach (int cell in Enumerable.Range(0, Grid.CellCount).Where(c => Grid.Visible[c] > 0 && Grid.WorldIdx[c] ==
             ClusterManager.Instance.activeWorldId).OrderBy(c => Math.Abs(Grid.CellColumn(c) - Grid.CellColumn(origin)) + Math.Abs(Grid.CellRow(c) - Grid.CellRow(origin))))
         {
-            bool power = id == PowerInConfig.ID || id == PowerOutConfig.ID;
+            bool power = reservePower || id == PowerInConfig.ID || id == PowerOutConfig.ID;
             if (def.BuildingComplete.GetComponent<VaultSolidPort>() != null &&
                 !MinionGroupProber.Get().IsReachable(cell)) continue;
+            if (power && (Grid.Objects[cell, (int)ObjectLayer.WireConnectors] != null ||
+                Math.Abs(cell - avoidCell) <= 1)) continue;
             if (id == PowerOutConfig.ID && Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == PowerInConfig.ID &&
                 Math.Abs(Grid.PosToCell(b) - cell) == 1)) continue;
             if (Grid.WorldIdx[cell] != ClusterManager.Instance.activeWorldId || Grid.Visible[cell] == 0 ||
@@ -258,6 +260,35 @@ public sealed class VaultProbe : KMod.UserMod2
         public object VirtualCircuitKey => null;
         public void SetConnectionStatus(CircuitManager.ConnectionStatus status)
             => IsPowered = status == CircuitManager.ConnectionStatus.Powered;
+    }
+
+    private static GameObject BuildPowerOn(string id, VaultSolidPort station)
+    {
+        int cell = Grid.PosToCell(station);
+        var def = Assets.GetBuildingDef(id);
+        var preview = Util.KInstantiate(def.BuildingPreview, Grid.CellToPosCBC(cell, def.SceneLayer));
+        preview.SetActive(true);
+        Require(def.IsValidPlaceLocation(preview, cell, Orientation.Neutral, out string reason),
+            $"Place {id} over station at {cell}: {reason}");
+        Util.KDestroyGameObject(preview);
+        var port = def.Build(cell, Orientation.Neutral, null, new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
+        port.SetActive(true);
+        Log($"Built {id} at {cell}");
+        return port;
+    }
+
+    private static void CheckPowerLayers(GameObject port, VaultSolidPort station)
+    {
+        int cell = Grid.PosToCell(station);
+        var def = port.GetComponent<Building>().Def;
+        Require(Grid.Objects[cell, (int)ObjectLayer.Building] == station.gameObject &&
+            Grid.Objects[cell, (int)ObjectLayer.WireConnectors] == port &&
+            def.IsValidBuildLocation(port, cell, Orientation.Neutral, false, out _) &&
+            !port.HasTag(GameTags.HasInvalidPorts) && !station.HasTag(GameTags.HasInvalidPorts),
+            $"Independent building and power layers for {def.PrefabID}");
+        var other = Assets.GetBuildingDef(def.PrefabID == PowerInConfig.ID ? PowerOutConfig.ID : PowerInConfig.ID);
+        Require(!other.IsValidBuildLocation(other.BuildingPreview, cell, Orientation.Neutral, false, out _),
+            $"Reject a second power endpoint over {def.PrefabID}");
     }
 
     private static void WireAt(int cell)
@@ -458,6 +489,13 @@ public sealed class VaultProbe : KMod.UserMod2
                 .Single(x => x.Def.PrefabID == id && Grid.PosToCell(x) == int.Parse(cells[index]))
                 .GetComponent<VaultSolidPort>();
             var savedInlet = SavedPort(SolidInConfig.ID, 0);
+            var savedOutlet = SavedPort(SolidOutConfig.ID, 1);
+            var savedCharger = Grid.Objects[Grid.PosToCell(savedInlet), (int)ObjectLayer.WireConnectors];
+            CheckPowerLayers(savedCharger, savedInlet);
+            var savedPower = Grid.Objects[Grid.PosToCell(savedOutlet), (int)ObjectLayer.WireConnectors];
+            CheckPowerLayers(savedPower, savedOutlet);
+            Require(Traverse.Create(savedPower.GetComponent<VaultGenerator>()).Field("Limit").GetValue<int>() == 750,
+                "Overlapping outlet retains power limit");
             Require(Traverse.Create(savedInlet).Field("FilterMode").GetValue<bool>() &&
                 Traverse.Create(savedInlet).Field("SweepOnly").GetValue<bool>() &&
                 Traverse.Create(savedInlet).Method("Allows", (Tag)"BasicFabric").GetValue<bool>(), "Filter and sweep saved");
@@ -505,6 +543,14 @@ public sealed class VaultProbe : KMod.UserMod2
                 PlanScreen.Instance.CloseCategoryPanel(false);
                 yield return null;
             }
+            CameraController.Instance.CameraGoTo(savedPower.transform.position, 5f, false);
+            OverlayScreen.Instance.ToggleOverlay(OverlayModes.Power.ID, false);
+            yield return new WaitForSecondsRealtime(1f);
+            Require(OverlayScreen.WireIDs.Contains(PowerInConfig.ID) && OverlayScreen.WireIDs.Contains(PowerOutConfig.ID) &&
+                OverlayScreen.Instance.mode == OverlayModes.Power.ID, "Both ports registered for power overlay");
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "power.png"));
+            yield return new WaitForSecondsRealtime(0.3f);
+            OverlayScreen.Instance.ToggleOverlay(OverlayModes.None.ID, false);
             var sender = restored.First().gameObject;
             int cell = Grid.PosToCell(sender);
             var wire = Assets.GetBuildingDef(LogicWireConfig.ID).Build(cell, Orientation.Neutral, null,
@@ -542,6 +588,23 @@ public sealed class VaultProbe : KMod.UserMod2
                 yield return null;
                 Require(total > 12 && Signal(sender) == 1, $"{kind} total matches terminal {total:R}");
             }
+
+            // Removing one object must not clear the other object's layer.
+            int inputCell = Grid.PosToCell(savedInlet);
+            int outputCell = Grid.PosToCell(savedOutlet);
+            Util.KDestroyGameObject(savedInlet.gameObject);
+            Util.KDestroyGameObject(savedPower);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Require(Grid.Objects[outputCell, (int)ObjectLayer.Building] == savedOutlet.gameObject &&
+                Grid.Objects[outputCell, (int)ObjectLayer.WireConnectors] == null, "Removing outlet leaves station");
+            var locker = Assets.GetBuildingDef(StorageLockerConfig.ID);
+            var preview = Util.KInstantiate(locker.BuildingPreview, Grid.CellToPosCBC(inputCell, locker.SceneLayer));
+            preview.SetActive(true);
+            Require(Grid.Objects[inputCell, (int)ObjectLayer.WireConnectors] == savedCharger &&
+                Grid.Objects[inputCell, (int)ObjectLayer.Building] == null &&
+                locker.IsValidPlaceLocation(preview, inputCell, Orientation.Neutral, out _),
+                "Removing station leaves inlet and allows a storage bin over it");
+            Util.KDestroyGameObject(preview);
             yield break;
         }
         var panel = PinnedResourcesPanel.Instance;
@@ -719,10 +782,10 @@ public sealed class VaultProbe : KMod.UserMod2
         yield return new WaitForSecondsRealtime(1.2f);
         Require(!vault.Find("Viewport").gameObject.activeSelf, "No unpinned HUD rows");
         energy.SetValue(15042d);
-        var inlet = Build(SolidInConfig.ID).GetComponent<VaultSolidPort>();
-        var outlet = Build(SolidOutConfig.ID).GetComponent<VaultSolidPort>();
-        var powerIn = Build(PowerInConfig.ID);
-        var powerOut = Build(PowerOutConfig.ID);
+        var inlet = Build(SolidInConfig.ID, true).GetComponent<VaultSolidPort>();
+        var outlet = Build(SolidOutConfig.ID, true, Grid.PosToCell(inlet)).GetComponent<VaultSolidPort>();
+        var powerIn = BuildPowerOn(PowerInConfig.ID, inlet);
+        var powerOut = BuildPowerOn(PowerOutConfig.ID, outlet);
         var liquid = Build(LiquidOutConfig.ID);
         var gas = Build(GasInConfig.ID);
         int pipeCell = Grid.PosToCell(gas);
@@ -744,6 +807,8 @@ public sealed class VaultProbe : KMod.UserMod2
         ResumeSimulation();
         yield return new WaitForSecondsRealtime(2.0f);
         SpeedControlScreen.Instance.Pause(false);
+        CheckPowerLayers(powerIn, inlet);
+        CheckPowerLayers(powerOut, outlet);
         foreach (var port in new[] { inlet, outlet })
         {
             var active = port.GetComponent<Operational>();
@@ -1198,6 +1263,8 @@ public sealed class VaultProbe : KMod.UserMod2
         WireAt(powerIn.GetComponent<VaultCharger>().PowerCell);
         WireAt(powerOut.GetComponent<VaultGenerator>().PowerCell);
         yield return new WaitForSecondsRealtime(0.6f);
+        CheckPowerLayers(powerIn, inlet);
+        CheckPowerLayers(powerOut, outlet);
         energy.SetValue(15042d);
         CheckPower(powerIn, powerOut, energy);
         float before = header.position.y;

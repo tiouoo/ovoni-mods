@@ -67,7 +67,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             var def = BuildingTemplates.CreateBuildingDef(id, 1, power ? 1 : 2,
                 id.ToLowerInvariant() + "_kanim", 30, 10f, BUILDINGS.CONSTRUCTION_MASS_KG.TIER2,
-                MATERIALS.ALL_METALS, 1600f, power ? BuildLocationRule.Anywhere : BuildLocationRule.OnFloor,
+                MATERIALS.ALL_METALS, 1600f, power ? BuildLocationRule.Conduit : BuildLocationRule.OnFloor,
                 BUILDINGS.DECOR.NONE, NOISE_POLLUTION.NONE);
             def.AudioCategory = "Metal";
             def.Overheatable = def.Floodable = false;
@@ -75,6 +75,11 @@ namespace Ovoni.Mods.DimensionalVault
             def.LogicInputPorts = LogicOperationalController.CreateSingleInputPortList(new CellOffset(0, power ? 0 : 1));
             if (power)
             {
+                // Conduit reserves only the endpoint. WireBridge would require a two-ended network link.
+                def.ObjectLayer = ObjectLayer.WireConnectors;
+                def.SceneLayer = Grid.SceneLayer.WireBridges;
+                def.Entombable = false;
+                GeneratedBuildings.RegisterWithOverlay(OverlayScreen.WireIDs, id);
                 def.RequiresPowerInput = !output;
                 def.RequiresPowerOutput = output;
                 def.PowerInputOffset = def.PowerOutputOffset = CellOffset.none;
@@ -110,11 +115,15 @@ namespace Ovoni.Mods.DimensionalVault
             go.AddOrGet<LogicOperationalController>();
             if (!power)
                 go.AddOrGet<VaultSolidPort>();
-            else if (!output)
+            else
             {
-                Object.DestroyImmediate(go.GetComponent<RequireInputs>());
-                Object.DestroyImmediate(go.GetComponent<EnergyConsumer>());
-                go.AddOrGet<VaultCharger>();
+                go.GetComponent<KPrefabID>().AddTag(GameTags.OverlayInFrontOfConduits);
+                if (!output)
+                {
+                    Object.DestroyImmediate(go.GetComponent<RequireInputs>());
+                    Object.DestroyImmediate(go.GetComponent<EnergyConsumer>());
+                    go.AddOrGet<VaultCharger>();
+                }
             }
         }
     }
