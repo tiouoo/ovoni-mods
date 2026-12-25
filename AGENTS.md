@@ -2,7 +2,7 @@
 
 ## 开始工作
 
-修改已有模组时, 从 [README 的模组列表](README.md#模组列表)进入对应的玩家说明, 核对同目录下的 `.csproj`、`mod.yaml` 和源码. 新增模组时从项目规范开始
+修改已有模组时, 从 [README 的模组列表](README.md#模组列表)确认模组, 按下载文件名找到 `src/Mods/<模组目录>/README.md` 阅读玩家说明, 核对同目录下的 `.csproj`、`mod.yaml` 和源码. 新增模组时从项目规范开始
 
 ## 按任务查阅
 
@@ -18,7 +18,9 @@
 | 打包、发布或维护更新日志                   | [打包与发布](docs/agents/publishing.md)                                                                                |
 | 配置 IDE、维护文档或提交改动               | [贡献指南](CONTRIBUTING.md)                                                                                            |
 
-## README 下载链接
+## README 模组链接
+
+根 README 的模组名称只链接到对应的 Steam 创意工坊条目. 用 `mod.yaml` 的 `staticID` 在[工坊发布记录](docs/steam-hashes.json)中核对已发布条目的 `itemId`. 未取得或无法确认工坊链接时, 模组名称写纯文本, 保留说明和下载链接, 禁止用模组 README 路径或猜测的地址代替. 交付时列出缺少链接的模组, 首次发布后核对并补齐
 
 在根 README 的模组列表新增条目时, 即使尚未发布, 也要同时添加 `[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/<模组目录>.zip)`. 按 [发布脚本](scripts/publish.ps1) 核对仓库、标签和附件名, 其中 `<模组目录>` 取自 `src/Mods/` 下的实际目录名. 已发布的附件可对照 GitHub Release 的 `browser_download_url` 验证
 
