@@ -33,6 +33,8 @@ namespace Ovoni.Mods.DimensionalVault
             AddPort("HVAC", GasOutConfig.ID, GasInConfig.ID);
             AddPort("Plumbing", LiquidInConfig.ID, LiquidVentConfig.ID);
             AddPort("Plumbing", LiquidOutConfig.ID, LiquidInConfig.ID);
+            AddPort("Conveyance", RailInConfig.ID, SolidConduitOutboxConfig.ID, "conveyancestructures");
+            AddPort("Conveyance", RailOutConfig.ID, RailInConfig.ID, "conveyancestructures");
         }
 
         private static void AddPort(string category, string id, string after, string section = "pipes")
@@ -49,7 +51,8 @@ namespace Ovoni.Mods.DimensionalVault
         {
             // Leave room below the grid icon for two lines of translated building names.
             if (def.PrefabID is SolidInConfig.ID or SolidOutConfig.ID or LiquidDepositConfig.ID or
-                LiquidWithdrawConfig.ID or GasDepositConfig.ID or GasWithdrawConfig.ID or VaultSensorConfig.ID)
+                LiquidWithdrawConfig.ID or GasDepositConfig.ID or GasWithdrawConfig.ID or VaultSensorConfig.ID or
+                RailInConfig.ID or RailOutConfig.ID)
                 ___buildingIcon.rectTransform.pivot = new UnityEngine.Vector2(0.5f, 0.27f);
         }
     }

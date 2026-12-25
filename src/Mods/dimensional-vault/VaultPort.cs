@@ -4,7 +4,7 @@ using HarmonyLib;
 
 namespace Ovoni.Mods.DimensionalVault
 {
-    // Gas and liquid fittings can share a cell with each other or another building.
+    // Pipe and rail fittings can share a cell with each other or another building.
     // The game accepts only one physical logic endpoint there. Display the normal
     // input glyph, then sample the shared wire directly on each conduit update.
     [HarmonyPatch(typeof(LogicPorts), nameof(LogicPorts.CreatePhysicalPorts))]
@@ -20,17 +20,19 @@ namespace Ovoni.Mods.DimensionalVault
     }
 
     [SerializationConfig(MemberSerialization.OptIn)]
-    public sealed class VaultPort : KMonoBehaviour
+    public sealed partial class VaultPort : KMonoBehaviour
     {
+        // Keep the original inlet save field. Rail outlets also use it for non-element tags.
         [Serialize] private Tag receiveOnly = Tag.Invalid;
-        internal bool Output => filter != null;
-        internal VaultKind Kind => type == ConduitType.Gas ? VaultKind.Gas : VaultKind.Liquid;
+        internal bool Output { get; private set; }
+        internal VaultKind Kind => type == ConduitType.Solid ? VaultKind.Solid :
+            type == ConduitType.Gas ? VaultKind.Gas : VaultKind.Liquid;
         internal Tag Selected
         {
-            get => Output ? filter.SelectedTag : receiveOnly;
+            get => filter != null ? filter.SelectedTag : receiveOnly;
             set
             {
-                if (Output)
+                if (filter != null)
                     filter.SelectedTag = value;
                 else
                     receiveOnly = value;
@@ -64,17 +66,23 @@ namespace Ovoni.Mods.DimensionalVault
             Building building = GetComponent<Building>();
             operational = GetComponent<Operational>();
             filter = GetComponent<Filterable>();
-            bool output = filter != null;
-            type = output ? building.Def.OutputConduitType : building.Def.InputConduitType;
-            flow = Conduit.GetFlowManager(type);
+            Output = building.Def.OutputConduitType != ConduitType.None;
+            type = Output ? building.Def.OutputConduitType : building.Def.InputConduitType;
             Subscribe((int)GameHashes.CopySettings, data =>
             {
                 var other = ((UnityEngine.GameObject)data).GetComponent<VaultPort>();
-                if (other != null && !Output && !other.Output && Kind == other.Kind)
+                if (other != null && filter == null && Output == other.Output && Kind == other.Kind)
                     receiveOnly = other.receiveOnly;
             });
-            Cell = output ? building.GetUtilityOutputCell() : building.GetUtilityInputCell();
-            if (output)
+            Cell = Output ? building.GetUtilityOutputCell() : building.GetUtilityInputCell();
+            if (type == ConduitType.Solid)
+            {
+                rails = Game.Instance.solidConduitFlow;
+                rails.AddConduitUpdater(UpdateRail, Output ? ConduitFlowPriority.Dispense : ConduitFlowPriority.Default);
+                return;
+            }
+            flow = Conduit.GetFlowManager(type);
+            if (Output)
             {
                 filter.onFilterChanged += SelectElement;
                 SelectElement(filter.SelectedTag);
@@ -88,6 +96,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         protected override void OnCleanUp()
         {
+            rails?.RemoveConduitUpdater(UpdateRail);
             if (filter != null)
                 filter.onFilterChanged -= SelectElement;
             outlets?.Remove(this);
@@ -103,7 +112,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (!Matches(element) || element.disabled)
                 return;
             outlets = inventory.GetStock(element.id).Outlets;
-            outlets.Add(this, element.id, type, flow);
+            outlets.Add(this, element.id, flow);
         }
 
         private bool Matches(Element element)
@@ -173,7 +182,6 @@ namespace Ovoni.Mods.DimensionalVault
         private int nextPort;
         private readonly FluidStock stock;
         private SimHashes element;
-        private float packetSize;
         private ConduitFlow flow;
 
         internal OutletGroup(FluidStock stock)
@@ -181,12 +189,11 @@ namespace Ovoni.Mods.DimensionalVault
             this.stock = stock;
         }
 
-        internal void Add(VaultPort port, SimHashes id, ConduitType type, ConduitFlow manager)
+        internal void Add(VaultPort port, SimHashes id, ConduitFlow manager)
         {
             if (ports.Count == 0)
             {
                 element = id;
-                packetSize = type == ConduitType.Gas ? ConduitFlow.MAX_GAS_MASS : ConduitFlow.MAX_LIQUID_MASS;
                 flow = manager;
                 flow.AddConduitUpdater(Dispense, ConduitFlowPriority.Dispense);
             }
@@ -217,7 +224,10 @@ namespace Ovoni.Mods.DimensionalVault
                 FluidBatch batch = stock.NextBatch(out byte disease);
                 if (batch == null)
                     return;
-                float requested = batch.PacketMass(packetSize);
+                // AddElement applies the capacity of this cell, including high-pressure pipe patches.
+                float requested = batch.FlowMass();
+                if (requested <= 0f)
+                    continue;
                 int germs = batch.PacketGerms(requested);
                 float accepted = flow.AddElement(port.Cell, element, requested, (float)batch.Temperature, disease, germs);
                 if (accepted > 0f)

@@ -87,8 +87,8 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             if (pipe != null)
             {
-                var element = ElementLoader.GetElement(pipe.Selected);
-                summary.text = element != null ? element.tag.ProperNameStripLink() :
+                Tag selected = pipe.Selected;
+                summary.text = selected.IsValid && selected != GameTags.Void ? selected.ProperNameStripLink() :
                     (pipe.Output ? Text.VAULT_IDLE : Text.VAULT_ALL).ToString();
             }
             else if (solid != null)

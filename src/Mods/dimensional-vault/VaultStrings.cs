@@ -186,6 +186,22 @@ namespace Ovoni.Mods.DimensionalVault
                     public static LocString EFFECT = Current.Text("Supply a circuit up to its safe wattage", ("zh", "按电路负载供电, 可限制功率"));
                 }
 
+                public static class OVONIDIMENSIONALVAULTRAILIN
+                {
+                    public static LocString NAME = Current.Text("Vault Rail Inlet", ("zh", "异空间固体输入口"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text("Store all solids or one selected item from a conveyor rail. Other cargo stays on the rail",
+                        ("zh", "从运输轨道接收全部固体或一种指定物品. 不符合条件的货物留在轨道上"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTRAILOUT
+                {
+                    public static LocString NAME = Current.Text("Vault Rail Outlet", ("zh", "异空间固体输出口"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text("Choose a stored solid to send onto a conveyor rail. Waits when the rail is blocked",
+                        ("zh", "选择一种库存固体输出到运输轨道. 轨道堵塞时自动等待"));
+                }
+
                 public static class OVONIDIMENSIONALVAULTGASIN
                 {
                     public static LocString NAME = Current.Text("Vault Gas Inlet", ("zh", "异空间气体输入口"));

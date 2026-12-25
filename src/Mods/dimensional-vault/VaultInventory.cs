@@ -107,10 +107,19 @@ namespace Ovoni.Mods.DimensionalVault
             return amount > Mass ? (float)(Mass * (1.0 - 1.0 / 16777216)) : amount;
         }
 
+        internal float FlowMass()
+        {
+            // Offer a proportional slice if the full batch's germs cannot fit in AddElement's int.
+            double limit = Germs > MaxPacketGerms ? Mass * MaxPacketGerms / Germs : Mass;
+            return PacketMass((float)Math.Min(float.MaxValue, limit));
+        }
+
+        // Largest float below Int32.MaxValue. ConduitFlow scales the count using float arithmetic.
+        private const int MaxPacketGerms = 2147483520;
+
         internal int PacketGerms(float mass)
         {
-            // Largest float below Int32.MaxValue. ConduitFlow scales the count using float arithmetic.
-            return (int)Math.Min(2147483520, Math.Round(Germs * Math.Min(1, mass / Mass)));
+            return (int)Math.Min(MaxPacketGerms, Math.Round(Germs * Math.Min(1, mass / Mass)));
         }
 
         internal void Withdraw(float requested, float accepted, int packetGerms)

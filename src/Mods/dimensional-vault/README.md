@@ -9,7 +9,8 @@
 - 在 "基地 > 存储" 中建造**固体存入台、液体存入台、气体存入台**和对应的**取出台**. 默认不勾选任何物品. 存入台可选自动搬运或仅限清扫, 取出台勾选后供复制人按需取用. 食物入库保鲜, 不接收活体
 - **液体用瓶装, 气体用罐装**. 复制人可从手压泵取水送到液体存入台, 也可从液体取出台取水供其他建筑使用. 存取台无需接管, 与同类管道口共享库存
 - 六座台都支持**精确模式**. 气液按重量下单, 固体按重量或件数下单. 存入可单次或连续, 本地备齐整批物品后开始搬运. 取出可逐项限额、追加或不限量供应, 只有实际取走才扣减额度. 切回过滤模式会保留额度
-- 在 "通风" 和 "水管" 中建造**气液管道口**. 输入口默认全部接收, 也可限定一种. 输出默认关闭, 选中库存元素才供货, 多个出口轮流供应同一元素. 更换元素前请清空管道. 库内不换热, 不相变, 病菌随货带出
+- 在 "运输" 中建造**异空间固体输入口和输出口**, 直接连接运输轨道, 无需复制人搬运. 输入口默认接收全部固体, 也可在 "设置" 中指定一种, 不符合条件的货物留在轨道上. 输出口默认关闭, 选中一种库存物品后开始装载, 堵塞时暂停. 与固体存取台共享库存, 优先保留复制人已预约的物品
+- 在 "通风" 和 "水管" 中建造**气液管道口**. 输入口默认全部接收, 也可限定一种. 输出默认关闭, 选中库存元素才供货, 多个出口轮流供应同一元素. 每包按出口所在格的管道容量输出, 使用高压管道时请将高压管直接铺到出口格. 更换元素前请清空管道. 库内不换热, 不相变, 病菌随货带出
 - 请将**电力输入口和输出口**接入不同电路. 输入口会持续吸收电量, 可能耗尽电池储备, 建议用智能电池控制. 仓库不会向已有可用输入口的电路供电. 输出按需供电, 自动匹配线路安全功率, 也可限为 0-1,000,000 W, 0 为停供
 
 ## 按库存控制自动化
@@ -41,7 +42,8 @@ Build matching ports at each end. **Down arrows mark inlets, up arrows mark outl
 - Build **Deposit Stations** and **Withdrawal Stations** for solids, liquids and gases under Base > Storage. Filters start empty. Choose Auto-store or Sweep only for deposits. Duplicants collect selected supplies as needed. Food stays fresh. Live creatures are excluded
 - Duplicants carry **liquids in bottles and gases in canisters**. They can bring water from a Pitcher Pump to a Liquid Deposit Station or collect it from a Liquid Withdrawal Station for other buildings. Stations share stock with pipe ports and need no pipes
 - All six stations support **Exact mode**. Order by mass or, for countable solids, by count. Send one batch or repeat as full batches become available. Set, extend or remove withdrawal limits per item. Only actual pickups count toward a limit. Switching to Filter keeps your quotas
-- **Gas and liquid** ports are under Ventilation and Plumbing. Inlets accept everything or one element. Outlets start off. Select a stored element to begin. Matching outlets take turns. Clear pipes before switching. Stored fluids retain germs without exchanging heat or changing phase
+- Under Shipping, connect a **Vault Rail Inlet and Outlet** to conveyor rails to move solids without duplicants. Inlets accept all solids by default. Select one item in Configure to leave other cargo on the rail. Outlets start off. Select a stored item to begin loading. A blocked rail pauses output. Rails share stock with solid stations and leave reserved items for duplicants
+- **Gas and liquid** ports are under Ventilation and Plumbing. Inlets accept everything or one element. Outlets start off. Select a stored element to begin. Matching outlets take turns. Packet size follows the pipe at the outlet cell, so run high-pressure pipe all the way to the outlet. Clear pipes before switching. Stored fluids retain germs without exchanging heat or changing phase
 - Connect **power** inlets and outlets to separate circuits. Inlets can drain batteries, so consider a Smart Battery for control. An active inlet blocks vault output on that circuit. Outlets follow demand and safe wire ratings. Set a limit of 0-1,000,000 W or use 0 to stop
 
 ## Automate by stock level
