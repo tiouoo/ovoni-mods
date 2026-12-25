@@ -13,6 +13,7 @@ namespace Ovoni.Options
         private GameObject dropdown;
         private RectTransform optionsPanel;
         private RectTransform dismiss;
+        private System.Action layoutDropdown;
         private Transform pauseRoot;
         private Vector3 pauseScale;
 
@@ -31,6 +32,7 @@ namespace Ovoni.Options
             var size = ((RectTransform)transform).rect.size / Mathf.Max(0.01f, optionsPanel.localScale.x);
             dismiss.offsetMin = -size;
             dismiss.offsetMax = size;
+            if (dropdown.activeSelf) layoutDropdown?.Invoke();
         }
 
         private void BuildNavigation(Widgets ui, RectTransform panel, LocText font, ModsScreen menu,
@@ -48,7 +50,8 @@ namespace Ovoni.Options
 
             optionsPanel = panel;
             int right = (int)panel.rect.width - Margin;
-            const int menuWidth = 316, step = FieldHeight + 2;
+            const int top = FieldTop + FieldHeight + 4, step = FieldHeight + 2;
+            const int padding = 4, gutter = 22;
             var pages = OptionsMenu.Pages;
             if (pages.Count == 0)
             {
@@ -64,26 +67,41 @@ namespace Ovoni.Options
             Paint(dismiss, Color.clear);
             dismiss.gameObject.AddComponent<Button>().onClick.AddListener(() => dropdown.SetActive(false));
 
-            int height = 6 + Mathf.Min(6, pages.Count) * step;
-            var list = Box(layer, "List", right - menuWidth, FieldTop + FieldHeight + 4, menuWidth, height);
+            var list = Box(layer, "List", right, top, 0, 0);
+            list.pivot = Vector2.one;
             Round(Paint(list, Widgets.Menu), 7);
-            var view = Box(list, "View", 4, 4, menuWidth - 8, height - 8);
-            var content = Box(view, "Pages", 0, 0, menuWidth - 8, pages.Count * step - 2);
-            if (pages.Count > 6)
-            {
-                view.gameObject.AddComponent<RectMask2D>();
-                var scroll = view.gameObject.AddComponent<ScrollRect>();
-                scroll.viewport = view;
-                scroll.content = content;
-                scroll.horizontal = false;
-                scroll.scrollSensitivity = step;
-                scroll.movementType = ScrollRect.MovementType.Clamped;
-            }
-            int i = 0;
+            var view = Box(list, "View", padding, padding, 0, 0);
+            view.gameObject.AddComponent<RectMask2D>();
+            var content = Strip(view, "Pages", 0, pages.Count * step - 2);
+            var scroll = list.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = view;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.inertia = false;
+            scroll.scrollSensitivity = step;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+
+            var track = Box(list, "Scrollbar", 0, padding, 16, 0);
+            // Keep the full drag target while drawing a slimmer rail and thumb.
+            Paint(track, Color.clear);
+            Round(Paint(Stretch(track, "Rail", 3.5f, 0, 3.5f), InputColor), 4);
+            var handle = Stretch(Stretch(track, "Area", 1, 1, 1, 1), "Handle");
+            Paint(handle, Color.clear);
+            var thumb = Paint(Stretch(handle, "Thumb", 3.5f, 0, 3.5f), Mint);
+            Round(thumb, 3.5f);
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = handle;
+            bar.targetGraphic = thumb;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+
+            int i = 0, selected = 0, preferredWidth = 316;
             foreach (var page in pages)
             {
                 bool current = page.Key == OptionsMenu.OwnerId;
-                var row = Box(content, page.Key, 0, i++ * step, menuWidth - 8, FieldHeight);
+                if (current) selected = i;
+                var row = Strip(content, page.Key, i++ * step, FieldHeight);
                 ui.AddButton(row, page.Value.Title, () =>
                 {
                     dropdown.SetActive(false);
@@ -93,20 +111,50 @@ namespace Ovoni.Options
                     Deactivate();
                     page.Value.Open(parent, font, menu, pausePanel);
                 }, current ? Selected : Inactive);
+                var label = row.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+                preferredWidth = Mathf.Max(preferredWidth, Mathf.CeilToInt(label.GetPreferredValues(page.Value.Title).x) + 28);
             }
             var warning = ui.Label(list, Current.Text("Switching discards unsaved changes",
-                ("zh", "切换将放弃本页未保存的修改")), 4, height, menuWidth - 8, FieldHeight);
+                ("zh", "切换将放弃本页未保存的修改")), padding, 0, 0, FieldHeight);
             warning.color = Gold;
+
+            // The panel is centered and scaled. A short panel can still use the space
+            // below it, right down to the screen margin. Keep only whole rows visible.
+            layoutDropdown = () =>
+            {
+                float scale = Mathf.Max(0.01f, panel.localScale.y);
+                float below = (((RectTransform)transform).rect.height / 2 - 10) / scale + panel.rect.height / 2 - top;
+                int hint = warning.gameObject.activeSelf ? FieldHeight : 0;
+                int rows = Mathf.Clamp(Mathf.FloorToInt((below - hint - 2 * padding + 2) / step), 1, content.childCount);
+                int height = rows * step - 2;
+                bool overflow = rows < content.childCount;
+                int extra = overflow ? gutter : 0;
+                int width = Mathf.Min(right - Margin, preferredWidth + extra);
+                list.sizeDelta = new Vector2(width, height + 2 * padding + hint);
+                view.sizeDelta = new Vector2(width - 2 * padding - extra, height);
+                track.anchoredPosition = new Vector2(width - padding - track.rect.width, -padding);
+                track.sizeDelta = new Vector2(track.rect.width, height);
+                track.gameObject.SetActive(overflow);
+                warning.rectTransform.anchoredPosition = new Vector2(padding, -height - 2 * padding);
+                warning.rectTransform.sizeDelta = new Vector2(width - 2 * padding, FieldHeight);
+                float offset = Mathf.Clamp(content.anchoredPosition.y, 0, (content.childCount - rows) * step);
+                content.anchoredPosition = Vector2.up * offset;
+            };
             dropdown.SetActive(false);
 
             var field = Box(panel, "SwitchMod", right - SwitchWidth, FieldTop, SwitchWidth, FieldHeight);
             ui.AddButton(field, null, () =>
             {
                 FinishCapture();
-                bool warn = pages.Count > 1 && edited();
-                warning.gameObject.SetActive(warn);
-                list.sizeDelta = new Vector2(menuWidth, height + (warn ? FieldHeight : 0));
-                dropdown.SetActive(!dropdown.activeSelf);
+                if (dropdown.activeSelf)
+                {
+                    dropdown.SetActive(false);
+                    return;
+                }
+                warning.gameObject.SetActive(content.childCount > 1 && edited());
+                layoutDropdown();
+                content.anchoredPosition = Vector2.up * Mathf.Max(0, selected * step + FieldHeight - view.rect.height);
+                dropdown.SetActive(true);
             }, InputColor, 6);
             ui.Label(field, Current.Text("Switch mod", ("zh", "切换模组")), 11, 0, SwitchWidth - 37, FieldHeight, 15, true);
             var arrow = Paint(Box(field, "Arrow", SwitchWidth - 25, 6, 18, 18), Muted);
