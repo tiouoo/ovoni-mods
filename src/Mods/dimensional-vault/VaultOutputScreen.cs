@@ -39,10 +39,12 @@ namespace Ovoni.Mods.DimensionalVault
         private VaultPort pipe;
         private VaultSolidPort solid;
         private VaultGenerator generator;
+        private VaultSensor sensor;
 
         public override bool IsValidForTarget(GameObject go) => go != null &&
             (go.GetComponent<VaultPort>() != null || go.GetComponent<VaultSolidPort>() != null ||
-             go.GetComponent<VaultGenerator>() != null || go.GetComponent<VaultCharger>() != null);
+             go.GetComponent<VaultGenerator>() != null || go.GetComponent<VaultCharger>() != null ||
+             go.GetComponent<VaultSensor>() != null);
 
         public override string GetTitle() => target == null ? Text.VAULT_TITLE.ToString() :
             target.GetComponent<KSelectable>().GetName();
@@ -53,6 +55,7 @@ namespace Ovoni.Mods.DimensionalVault
             pipe = go.GetComponent<VaultPort>();
             solid = go.GetComponent<VaultSolidPort>();
             generator = go.GetComponent<VaultGenerator>();
+            sensor = go.GetComponent<VaultSensor>();
             if (body == null)
             {
                 var layout = gameObject.AddOrGet<LayoutElement>();
@@ -100,6 +103,8 @@ namespace Ovoni.Mods.DimensionalVault
                 else
                     summary.text = solid.Summary();
             }
+            else if (sensor != null)
+                summary.text = sensor.Summary;
             else if (generator != null)
                 summary.text = string.Format(Text.WATTS, GameUtil.GetFormattedWattage(generator.Delivered / VaultPower.Step),
                     generator.Limit == VaultGenerator.MaxWatts ? Text.AUTO_POWER.ToString() : GameUtil.GetFormattedWattage(generator.Limit));

@@ -9,7 +9,7 @@ using static Ovoni.UI.Widgets;
 
 namespace Ovoni.Mods.DimensionalVault
 {
-    public sealed class VaultTerminal : KModalScreen
+    public sealed partial class VaultTerminal : KModalScreen
     {
         private readonly VaultOptions options = VaultOptions.Instance;
         private int columns, cellWidth, cellHeight;
@@ -58,6 +58,7 @@ namespace Ovoni.Mods.DimensionalVault
                 screen.solid = target.GetComponent<VaultSolidPort>();
                 screen.pipe = target.GetComponent<VaultPort>();
                 screen.power = target.GetComponent<VaultGenerator>();
+                screen.sensor = target.GetComponent<VaultSensor>();
             }
             screen.Build(target == null ? Text.WINDOW.ToString() : target.GetComponent<KSelectable>().GetName());
         }
@@ -120,12 +121,13 @@ namespace Ovoni.Mods.DimensionalVault
 
             var filters = Overview ? new[] { Text.VAULT_ALL, Text.POWER, Text.SOLID, Text.VAULT_LIQUID,
                 Text.VAULT_GAS, Text.PINNED, Text.AVAILABLE } :
+                sensor != null ? new[] { Text.VAULT_ALL, Text.SOLID, Text.VAULT_LIQUID, Text.VAULT_GAS, Text.AVAILABLE } :
                 new[] { Text.VAULT_ALL, Text.CONFIGURED, Text.AVAILABLE };
             count = ui.Label(panel, "", width - Margin - 82, TabTop, 82, TabHeight);
             count.color = Muted;
             count.alignment = TextAlignmentOptions.MidlineRight;
             tabs = ui.Tabs(panel, Array.ConvertAll(filters, item => item.ToString()),
-                width - Margin - (Overview ? 100 : 350), index =>
+                width - Margin - (Overview ? 100 : sensor != null ? 480 : 350), index =>
                 {
                     category = index;
                     Refresh();
@@ -142,7 +144,7 @@ namespace Ovoni.Mods.DimensionalVault
                     Deactivate();
                 });
 
-            int viewHeight = height - ListTop - 12 - (solid != null ? 82 : 0);
+            int viewHeight = height - ListTop - 12 - (solid != null || sensor != null ? 82 : 0);
             int viewWidth = width - 2 * Margin;
             columns = (viewWidth - 6 + options.Gap) / (options.TileWidth + options.Gap);
             cellWidth = (viewWidth - 6 + options.Gap) / columns;
@@ -162,6 +164,8 @@ namespace Ovoni.Mods.DimensionalVault
             empty.color = Muted;
             if (solid != null)
                 BuildEditor();
+            if (sensor != null)
+                BuildSensorEditor();
             BuildSortMenu(width - 204);
 
             if (solid != null && solid.Output)
@@ -230,10 +234,11 @@ namespace Ovoni.Mods.DimensionalVault
                 var entry = stock[knownStock];
                 if (Overview)
                     entries.Add(entry);
-                else if (entry.Kind == (pipe != null ? pipe.Kind : solid.Kind))
+                else if (sensor != null ? entry.Kind != VaultKind.Energy :
+                    entry.Kind == (pipe != null ? pipe.Kind : solid.Kind))
                     AddStock(entry);
             }
-            if (solid != null || (pipe != null && !pipe.Output))
+            if (solid != null || sensor != null || (pipe != null && !pipe.Output))
                 AddDiscovered();
             if (!HasStats)
                 foreach (var entry in entries)
@@ -270,19 +275,18 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 if (portIndices.ContainsKey(tag))
                     continue;
-                if (pipe != null)
+                VaultKind kind;
+                if (sensor != null)
                 {
                     var element = ElementLoader.GetElement(tag);
-                    if (element == null || element.disabled ||
-                        !(pipe.Kind == VaultKind.Gas ? element.IsGas : element.IsLiquid))
-                        continue;
+                    kind = element != null && element.IsGas ? VaultKind.Gas :
+                        element != null && element.IsLiquid ? VaultKind.Liquid : VaultKind.Solid;
                 }
                 else
-                {
-                    if (!solid.Accepts(tag))
-                        continue;
-                }
-                var entry = new VaultEntry(tag, pipe == null ? solid.Kind : pipe.Kind);
+                    kind = pipe == null ? solid.Kind : pipe.Kind;
+                if (!VaultSolidPort.AcceptsKind(kind, tag))
+                    continue;
+                var entry = new VaultEntry(tag, kind);
                 entry.Finish();
                 portIndices.Add(tag, entries.Count);
                 entries.Add(entry);
@@ -291,7 +295,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void LateUpdate()
         {
-            if (vault == null || (!Overview && solid == null && pipe == null && power == null))
+            if (vault == null || (!Overview && solid == null && pipe == null && power == null && sensor == null))
             {
                 Deactivate();
                 return;
@@ -314,6 +318,7 @@ namespace Ovoni.Mods.DimensionalVault
         }
 
         private bool IsMarked(VaultEntry entry) => Overview ? pinned.Contains(entry.Key) :
+            sensor != null ? entry.Tag == sensorItem && entry.Kind == sensorKind :
             pipe != null ? pipe.Selected == entry.Tag : solid.Allows(entry.Tag);
 
         private bool Include(VaultEntry entry)
@@ -324,6 +329,8 @@ namespace Ovoni.Mods.DimensionalVault
                 return true;
             if (category == tabs.Count - 1)
                 return entry.Quantity > 0;
+            if (sensor != null)
+                return (int)entry.Kind == category;
             if (category == tabs.Count - 2)
                 return IsMarked(entry);
             return (int)entry.Kind == category - 1;
@@ -381,6 +388,8 @@ namespace Ovoni.Mods.DimensionalVault
             }
             for (int i = visible.Count; i < tiles.Count; i++)
                 tiles[i].Root.gameObject.SetActive(false);
+            if (sensor != null)
+                UpdateSensorEditor();
             if (solid != null && chosen != null && !invalidAmount)
                 UpdateEditor();
         }
@@ -393,7 +402,12 @@ namespace Ovoni.Mods.DimensionalVault
                 Deactivate();
                 return;
             }
-            if (solid != null)
+            if (sensor != null)
+            {
+                sensorKind = entry.Kind;
+                sensorItem = entry.Tag;
+            }
+            else if (solid != null)
             {
                 chosen = entry;
                 invalidAmount = false;

@@ -1,0 +1,23 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     stroke="#241c2d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <title>异空间库存传感器</title>
+    <path fill="#655973" d="M36 97h184v115l-19 20H55l-19-20z"/>
+    <path fill="#b5a5a7" d="M16 88Q16 31 74 31h108q58 0 58 57v93q0 17-17 17H33q-17 0-17-17z"/>
+    <path fill="#766781" stroke="none" d="M21 152h195V72q0-16-9-32 29 12 29 50v88q0 15-14 15H34q-13 0-13-13z"/>
+    <path fill="none" stroke="#fff0d6" stroke-width="6" d="M28 89q0-45 46-46h81"/>
+    <path fill="#383349" d="M38 105q0-51 45-51h90q45 0 45 51v56H38z"/>
+    <path fill="#221e31" stroke="none" d="M44 156v-42l129-55q40 0 40 46v51z"/>
+    <path fill="none" stroke="#ff7164" stroke-width="16" d="M63 126q4-31 38-44"/>
+    <path fill="none" stroke="#ffcb62" stroke-width="16" d="M120 78h16"/>
+    <path fill="none" stroke="#6deab0" stroke-width="16" d="M155 82q34 13 38 44"/>
+    <path fill="#fff5cc" stroke-width="5" d="M115 145l58-45-35 56z"/>
+    <rect x="80" y="167" width="96" height="47" rx="14" fill="#241f32"/>
+    <rect x="92" y="178" width="72" height="24" rx="7" fill="#66f8ae" stroke="none"/>
+    <path stroke="#fffee6" stroke-width="5" d="M101 184h28"/>
+    <g stroke-width="7">
+        <path fill="#f49c4e" d="M128 118l33 15v31l-33 16-33-16v-31z"/>
+        <path fill="#b35b47" d="M128 148l33-15v31l-33 16z"/>
+        <path fill="#ffdb80" d="M95 133l33-15 33 15-33 15z"/>
+        <path stroke="#413648" d="M41 179h13m148 0h13M56 213h9m126 0h9"/>
+    </g>
+</svg>

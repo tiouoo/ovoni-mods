@@ -26,6 +26,7 @@ namespace Ovoni.Mods.DimensionalVault
             AddPort("Base", LiquidWithdrawConfig.ID, LiquidDepositConfig.ID, "storage");
             AddPort("Base", GasDepositConfig.ID, LiquidWithdrawConfig.ID, "storage");
             AddPort("Base", GasWithdrawConfig.ID, GasDepositConfig.ID, "storage");
+            AddPort("Automation", VaultSensorConfig.ID, LogicWattageSensorConfig.ID, "sensors");
             AddPort("Power", PowerInConfig.ID, BatteryConfig.ID, "batteries");
             AddPort("Power", PowerOutConfig.ID, PowerInConfig.ID, "batteries");
             AddPort("HVAC", GasInConfig.ID, GasVentConfig.ID);
@@ -38,6 +39,18 @@ namespace Ovoni.Mods.DimensionalVault
         {
             TUNING.BUILDINGS.PLANSUBCATEGORYSORTING[id] = section;
             ModUtil.AddBuildingToPlanScreen(category, id, section, after);
+        }
+    }
+
+    [HarmonyPatch(typeof(PlanBuildingToggle), nameof(PlanBuildingToggle.Config))]
+    internal static class VaultMenuIcon
+    {
+        private static void Postfix(BuildingDef def, UnityEngine.UI.Image ___buildingIcon)
+        {
+            // Leave room below the grid icon for two lines of translated building names.
+            if (def.PrefabID is SolidInConfig.ID or SolidOutConfig.ID or LiquidDepositConfig.ID or
+                LiquidWithdrawConfig.ID or GasDepositConfig.ID or GasWithdrawConfig.ID or VaultSensorConfig.ID)
+                ___buildingIcon.rectTransform.pivot = new UnityEngine.Vector2(0.5f, 0.27f);
         }
     }
 

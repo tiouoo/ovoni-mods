@@ -308,7 +308,10 @@ public sealed class VaultProbe : KMod.UserMod2
         circuits.Sim200msLast(0.2f);
         Log($"Network gen {circuits.GetGeneratorsOnCircuit(generator.CircuitID).Count}, second {second.CircuitID} used {before - energy.GetValue<double>()}, " +
             string.Join(", ", second.GetComponent<Operational>().Flags.Select(p => p.Key.Name + "=" + p.Value)));
-        Require(Math.Abs(before - energy.GetValue<double>() - safe * 0.2) < 0.05, "Two outlets share " + safe + " W");
+        // With PiTweak's unlimited wires the combined port limits are lower than the wire rating.
+        float available = Mathf.Min(safe, 750 + 1000000);
+        Require(Math.Abs(before - energy.GetValue<double>() - available * 0.2) < 0.05,
+            $"Two outlets share {safe} W up to their combined limit of 1000750 W");
         energy.SetValue(initial - 200);
         second.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
         powerOut.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
@@ -346,6 +349,88 @@ public sealed class VaultProbe : KMod.UserMod2
         return corners[0].y;
     }
 
+    private static int Signal(GameObject go) => go.GetComponent<LogicPorts>().GetOutputValue(LogicSwitch.PORT_ID);
+
+    private static IEnumerator CheckSensor(VaultInventory inventory, Traverse energy)
+    {
+        foreach (string id in new[] { SolidInConfig.ID, SolidOutConfig.ID, GasDepositConfig.ID,
+            GasWithdrawConfig.ID, LiquidDepositConfig.ID, LiquidWithdrawConfig.ID, VaultSensorConfig.ID })
+        {
+            var icon = Assets.GetBuildingDef(id).GetUISprite("ui", false);
+            var size = icon.rect.size * (25f / icon.pixelsPerUnit);
+            Require(Mathf.Abs(size.y - 40) < 0.1f &&
+                Mathf.Abs(size.x - (id == VaultSensorConfig.ID ? 40 : 20)) < 0.1f, $"Menu {id} {size}");
+        }
+
+        var go = Build(VaultSensorConfig.ID);
+        var copy = Build(VaultSensorConfig.ID);
+        yield return new WaitForSecondsRealtime(0.3f);
+        inventory.Sim200ms(0.2f);
+        Require(Signal(go) == 1, "Default solid mass > 0");
+        SelectTool.Instance.Select(go.GetComponent<KSelectable>());
+        yield return new WaitForSecondsRealtime(0.25f);
+        var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>(true);
+        Press(side.transform, "Controls/Open");
+        yield return null;
+        var field = Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>();
+        Press(Terminal(), "Energy");
+        Press(Terminal(), "Editor/Less");
+        foreach (string invalid in new[] { "", "NaN", "Infinity", "1e500", "bad" })
+        {
+            field.text = invalid;
+            Press(Terminal(), "Editor/Apply");
+            Require(Terminal() != null && Signal(go) == 1, "Reject invalid threshold " + invalid);
+        }
+        field.text = "123456789012345.5";
+        Require(field.characterLimit == 0 && field.text == "123456789012345.5", "No threshold length cap");
+        Press(Terminal(), "Editor/Apply");
+        yield return null;
+        Require(Traverse.Create(go.GetComponent<VaultSensor>()).Field("Threshold").GetValue<double>() ==
+            123456789012345.5, "Large threshold retains precision");
+        foreach (var op in new[] { "Greater", "Less", "AtLeast", "AtMost", "Equal" })
+        {
+            Open(go);
+            Press(Terminal(), "Editor/" + op);
+            Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = "1.25e2";
+            Press(Terminal(), "Editor/Apply");
+            yield return null;
+            foreach (int value in new[] { 124, 125, 126 })
+            {
+                energy.SetValue((double)value);
+                inventory.Sim200ms(0.2f);
+                bool on = op == "Greater" ? value > 125 : op == "Less" ? value < 125 :
+                    op == "AtLeast" ? value >= 125 : op == "AtMost" ? value <= 125 : value == 125;
+                Require(Signal(go) == (on ? 1 : 0), $"Output {value} {op} 125");
+            }
+        }
+        foreach (var item in new[] { ("BasicFabric", "20"), ("Ethanol", "12"), ("SourGas", "12") })
+        {
+            Open(go);
+            Terminal().Find("Search").GetComponent<TMP_InputField>().text = item.Item1;
+            int index = Array.FindIndex(VisibleKeys(), k => k.EndsWith("/" + item.Item1));
+            Require(index >= 0, "Found " + item.Item1);
+            Press(Terminal(), "View/Grid/Item" + index);
+            Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = item.Item2;
+            if (item.Item1 == "Ethanol")
+            {
+                yield return new WaitForSecondsRealtime(0.3f);
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, "sensor.png"));
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            Press(Terminal(), "Editor/Apply");
+            yield return null;
+            Require(Signal(go) == 1, "Sensor counts reserve and staged " + item.Item1);
+        }
+        Open(go);
+        Press(Terminal(), "Energy");
+        Press(Terminal(), "Close");
+        yield return null;
+        copy.Trigger((int)GameHashes.CopySettings, go);
+        Require(Traverse.Create(copy.GetComponent<VaultSensor>()).Field("Item").GetValue<Tag>() ==
+            SimHashes.SourGas.CreateTag() && Signal(copy) == 1, "Cancel preserves target and copy sends signal");
+        SelectTool.Instance.Select(null);
+    }
+
     private static IEnumerator CheckMapAndLayout()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -377,6 +462,12 @@ public sealed class VaultProbe : KMod.UserMod2
                 Traverse.Create(savedInlet).Field("SweepOnly").GetValue<bool>() &&
                 Traverse.Create(savedInlet).Method("Allows", (Tag)"BasicFabric").GetValue<bool>(), "Filter and sweep saved");
             Require(Math.Abs(energy.GetValue<double>() - 15042) < 0.01, "Energy persisted");
+            var restored = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == VaultSensorConfig.ID &&
+                Traverse.Create(b.GetComponent<VaultSensor>()).Field("Item").GetValue<Tag>() == SimHashes.SourGas.CreateTag()).ToList();
+            Require(restored.Count >= 2 && restored.All(b => Signal(b.gameObject) == 1 &&
+                Traverse.Create(b.GetComponent<VaultSensor>()).Field("Threshold").GetValue<double>() == 12 &&
+                Traverse.Create(b.GetComponent<VaultSensor>()).Field("Comparison").GetValue().ToString() == "Equal"),
+                "Sensor item, comparison, threshold and signal persisted");
             var meals = reserve.items.Where(x => x.PrefabID() == "MushBar").ToArray();
             Require(meals.Length == 2 && meals.Min(m => m.GetComponent<PrimaryElement>().Temperature) == 280 &&
                 meals.Max(m => m.GetComponent<PrimaryElement>().Temperature) == 310 &&
@@ -390,6 +481,66 @@ public sealed class VaultProbe : KMod.UserMod2
                 Require(Rule(station, item.Item2.CreateTag()).Field("Left").GetValue<float>() == 4 &&
                     station.GetComponent<VaultStorage>().GetMassAvailable(item.Item2) == 4,
                     "Staged container and remaining quota persisted " + item.Item2);
+            }
+            foreach (string category in new[] { "Base", "Automation" })
+            {
+                PlanScreen.Instance.OpenCategoryByName(category);
+                yield return new WaitForSecondsRealtime(0.6f);
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, category + ".png"));
+                yield return new WaitForSecondsRealtime(0.3f);
+                var toggles = Traverse.Create(PlanScreen.Instance).Field("activeCategoryBuildingToggles")
+                    .GetValue<Dictionary<BuildingDef, PlanBuildingToggle>>();
+                foreach (string id in category == "Base"
+                    ? new[] { SolidInConfig.ID, SolidOutConfig.ID, GasDepositConfig.ID,
+                        GasWithdrawConfig.ID, LiquidDepositConfig.ID, LiquidWithdrawConfig.ID }
+                    : new[] { VaultSensorConfig.ID })
+                {
+                    var toggle = toggles[Assets.GetBuildingDef(id)];
+                    var icon = Traverse.Create(toggle).Field("buildingIcon").GetValue<Image>().rectTransform;
+                    var rect = (RectTransform)toggle.transform;
+                    var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(rect, icon);
+                    Require(rect.rect.Contains(bounds.min) && rect.rect.Contains(bounds.max),
+                        $"Menu bounds {id} {bounds.size} in {rect.rect.size}, top {rect.rect.yMax - bounds.max.y}");
+                }
+                PlanScreen.Instance.CloseCategoryPanel(false);
+                yield return null;
+            }
+            var sender = restored.First().gameObject;
+            int cell = Grid.PosToCell(sender);
+            var wire = Assets.GetBuildingDef(LogicWireConfig.ID).Build(cell, Orientation.Neutral, null,
+                new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
+            wire.SetActive(true);
+            ResumeSimulation();
+            yield return new WaitForSecondsRealtime(1f);
+            var circuit = Game.Instance.logicCircuitManager.GetNetworkForCell(cell);
+            var anim = sender.GetComponent<KBatchedAnimController>();
+            Require(circuit != null && circuit.IsBitActive(0) && anim.currentAnim == (HashedString)"on",
+                "Reloaded green signal reaches wire and lights sensor");
+            Open(sender);
+            Press(Terminal(), "Energy");
+            Press(Terminal(), "Editor/Greater");
+            Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = "1e30";
+            Press(Terminal(), "Editor/Apply");
+            yield return new WaitForSecondsRealtime(1f);
+            Require(!circuit.IsBitActive(0) && anim.currentAnim == (HashedString)"off",
+                "Changed threshold turns wire and indicator red");
+            energy.SetValue(2e30);
+            yield return new WaitForSecondsRealtime(1f);
+            Require(circuit.IsBitActive(0), "Simulation detects changed balance without opening editor");
+            SpeedControlScreen.Instance.Pause(false);
+            foreach (string kind in new[] { "Liquid", "Gas" })
+            {
+                var entries = Traverse.Create(inventoryRoot).Method("GetEntries", true).GetValue<IEnumerable>();
+                double total = entries.Cast<object>().Select(e => Traverse.Create(e))
+                    .Where(e => e.Field("Kind").GetValue().ToString() == kind)
+                    .Sum(e => e.Property("Quantity").GetValue<double>());
+                Open(sender);
+                Press(Terminal(), kind);
+                Press(Terminal(), "Editor/Equal");
+                Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = total.ToString("R");
+                Press(Terminal(), "Editor/Apply");
+                yield return null;
+                Require(total > 12 && Signal(sender) == 1, $"{kind} total matches terminal {total:R}");
             }
             yield break;
         }
@@ -937,6 +1088,9 @@ public sealed class VaultProbe : KMod.UserMod2
         }
         SelectTool.Instance.Select(null);
         Mode(inlet, true);
+        var sensorChecks = CheckSensor(inventoryRoot, energy);
+        while (sensorChecks.MoveNext())
+            yield return sensorChecks.Current;
         // Existing charging ports may have changed the balance since setup.
         energy.SetValue(15042d);
         SaveLoader.Instance.Save(Path.Combine(folder, "vault.sav"), false, false);

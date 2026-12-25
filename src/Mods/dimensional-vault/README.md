@@ -14,6 +14,14 @@
 - 在 "通风" 和 "水管" 中建造**气液管道口**. 输入口默认全部接收, 也可限定一种. 输出默认关闭, 选中库存元素才供货, 多个出口轮流供应同一元素. 更换元素前请清空管道. 库内不换热, 不相变, 病菌随货带出
 - 请将**电力输入口和输出口**接入不同电路. 输入口会持续吸收电量, 可能耗尽电池储备, 建议用智能电池控制. 仓库不会向已有可用输入口的电路供电. 输出按需供电, 自动匹配线路安全功率, 也可限为 0-1,000,000 W, 0 为停供
 
+## 按库存控制自动化
+
+在 "信号" 菜单建造**异空间库存传感器**, 接上自动化线. 例如让水量低于 500 千克时开启水泵, 在传感器的 "设置" 中搜索并点选水, 选择 `<`, 输入 `500`, 点击 "应用"
+
+- 可检测固体、液体、气体的总重量 (千克) 或电量 (焦耳), 也可点选单种已发现或已入库的物资. 可计件的单种固体按个数检测. 取出台上尚未领走的物资仍算库存
+- 默认检测固体总量 `> 0`. 支持 `>`、`<`、`>=`、`<=`、`=`. 阈值可直接输入小数或科学计数法 (如 `1e12`), 无额外上限, 使用双精度数值
+- 应用后立即生效, 此后每 0.2 秒游戏时间检测一次. 满足条件时输出绿色信号, 否则输出红色信号. 支持复制设置, 配置随存档保留
+
 ## 查库存和固定常用物品
 
 按 **Caps Lock** 或点击 "异空间库存 > 详情". 按名称, 拼音或首字母搜索, 筛选有货或已固定项, 按存量, 名称或类型排序. 悬停查看精确数量, 均温, 病菌和新鲜度
@@ -37,6 +45,14 @@ Build matching ports at each end. **Down arrows mark inlets, up arrows mark outl
 - All six stations support **Exact mode**. Order by mass or, for countable solids, by count. Send one batch or repeat as full batches become available. Set, extend or remove withdrawal limits per item. Only actual pickups count toward a limit. Switching to Filter keeps your quotas
 - **Gas and liquid** ports are under Ventilation and Plumbing. Inlets accept everything or one element. Outlets start off. Select a stored element to begin. Matching outlets take turns. Clear pipes before switching. Stored fluids retain germs without exchanging heat or changing phase
 - Connect **power** inlets and outlets to separate circuits. Inlets can drain batteries, so consider a Smart Battery for control. An active inlet blocks vault output on that circuit. Outlets follow demand and safe wire ratings. Set a limit of 0-1,000,000 W or use 0 to stop
+
+## Automate by stock level
+
+Build a **Vault Sensor** under Automation > Sensors and connect automation wire. To run a pump when less than 500 kg of water remains, open Configure, find and select Water, choose `<`, enter `500` and click Apply
+
+- Monitor total solid, liquid or gas mass (kg), stored energy (J), or a single discovered or stored resource. Countable solids use units when selected individually. Items waiting at withdrawal stations still count
+- The default is total solids `> 0`. Choose `>`, `<`, `>=`, `<=` or `=`. Enter a decimal or scientific notation such as `1e12`. Thresholds use double precision with no additional cap
+- Applying updates the signal immediately, then every 0.2 seconds of game time. A matching condition sends green, otherwise red. Settings can be copied and persist in the save
 
 ## Find and pin stock
 

@@ -50,6 +50,15 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString AUTO_POWER = Current.Text("Auto", ("zh", "自动"));
             public static LocString INVALID = Current.Text("Invalid amount", ("zh", "数量无效"));
 
+            public static LocString TOTAL_SOLID = Current.Text("All solids", ("zh", "固体总量"));
+            public static LocString TOTAL_LIQUID = Current.Text("All liquids", ("zh", "液体总量"));
+            public static LocString TOTAL_GAS = Current.Text("All gases", ("zh", "气体总量"));
+            public static LocString SIGNAL = Current.Text("Vault sensor", ("zh", "异空间库存信号"));
+            public static LocString SIGNAL_GREEN = Current.Text("Green when the condition is met", ("zh", "满足条件时输出绿色信号"));
+            public static LocString SIGNAL_RED = Current.Text("Red otherwise", ("zh", "不满足时输出红色信号"));
+            public static LocString READING = Current.Text("Stored  {0} {1}", ("zh", "库存  {0} {1}"));
+            public static LocString THRESHOLD = Current.Text("Threshold", ("zh", "阈值"));
+
             public static LocString VAULT_DISPLAY = Current.Text("Vault Display Settings", ("zh", "库存显示设置"));
             public static LocString WINDOW = Current.Text("Terminal", ("zh", "终端"));
             public static LocString OPT_KEY = Current.Text("Toggle terminal", ("zh", "终端开关快捷键"));
@@ -111,6 +120,15 @@ namespace Ovoni.Mods.DimensionalVault
                 private static readonly string Output = Current.Text(
                     "Choose a {0} to send into the pipe\nWaits when stock runs out or the pipe is blocked",
                     ("zh", "选择一种{0}输出到管道\n库存不足或管道堵塞时自动等待"));
+
+                public static class OVONIDIMENSIONALVAULTSENSOR
+                {
+                    public static LocString NAME = Current.Text("Vault Sensor", ("zh", "异空间库存传感器"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text(
+                        "Send a green signal when stored solids, liquids, gases or energy meet the set condition. Monitor a total or a single resource",
+                        ("zh", "检测仓库中的固体、液体、气体或电量, 可选分类总量或单种物资. 满足条件时输出绿色信号, 否则输出红色信号"));
+                }
 
                 public static class OVONIDIMENSIONALVAULTSOLIDIN
                 {

@@ -15,13 +15,15 @@ namespace Ovoni.Mods.DimensionalVault
         private FetchList2 filterFetch;
         private int discoveryCount = -1;
 
-        internal bool Accepts(Tag tag)
+        internal bool Accepts(Tag tag) => AcceptsKind(Kind, tag);
+
+        internal static bool AcceptsKind(VaultKind kind, Tag tag)
         {
-            if (Kind == VaultKind.Solid)
+            if (kind == VaultKind.Solid)
                 return IsSolidItem(tag);
             var element = ElementLoader.GetElement(tag);
             return element != null && !element.disabled &&
-                (Kind == VaultKind.Liquid ? element.IsLiquid : element.IsGas);
+                (kind == VaultKind.Liquid ? element.IsLiquid : element.IsGas);
         }
 
         private static bool IsSolidItem(Tag tag)

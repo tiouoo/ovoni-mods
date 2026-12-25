@@ -1,0 +1,92 @@
+﻿using System;
+using System.Globalization;
+using TMPro;
+using UnityEngine.UI;
+using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
+using static Ovoni.UI.Widgets;
+
+namespace Ovoni.Mods.DimensionalVault
+{
+    public sealed partial class VaultTerminal
+    {
+        private VaultSensor sensor;
+        private VaultKind sensorKind;
+        private Tag sensorItem;
+        private VaultComparison comparison;
+        private Image[] totals, comparisons;
+
+        private void BuildSensorEditor()
+        {
+            sensorKind = sensor.Kind;
+            sensorItem = sensor.Item;
+            comparison = sensor.Comparison;
+            int width = options.WindowWidth;
+            totals = new Image[4];
+            int x = width - 474;
+            foreach (var kind in new[] { VaultKind.Solid, VaultKind.Liquid, VaultKind.Gas, VaultKind.Energy })
+            {
+                totals[(int)kind] = ui.Button(panel, kind.ToString(), VaultSensor.TotalName(kind),
+                    x, TabTop, 88, TabHeight, () =>
+                    {
+                        sensorKind = kind;
+                        sensorItem = Tag.Invalid;
+                        Refresh(false);
+                    }).GetComponent<Image>();
+                x += 94;
+            }
+
+            editor = Box(panel, "Editor", 0, options.WindowHeight - 82, width, 82);
+            Round(Paint(editor, Bar), 8);
+            selection = ui.Label(editor, "", 18, 8, 212, 32, 17, true);
+            state = ui.Label(editor, "", 18, 40, 212, 28, 14, true);
+            state.color = Gold;
+            comparisons = new Image[5];
+            for (int i = 0; i < comparisons.Length; i++)
+            {
+                var op = (VaultComparison)i;
+                comparisons[i] = ui.Button(editor, op.ToString(), VaultSensor.Symbol(op),
+                    240 + i * 48, 23, 42, 34, () =>
+                    {
+                        comparison = op;
+                        UpdateSensorEditor();
+                    }).GetComponent<Image>();
+            }
+            amount = ui.Field(Box(editor, "Amount", 490, 25, width - 674, FieldHeight),
+                Text.THRESHOLD, TMP_InputField.ContentType.Standard, 0);
+            amount.richText = false;
+            amount.text = sensor.Threshold.ToString("R");
+            amount.onValueChanged.AddListener(_ => invalidAmount = false);
+            unit = ui.Label(editor, "", width - 182, 23, 54, 34);
+            ui.Button(editor, "Apply", Text.APPLY, width - 120, 23, 102, 34, ApplySensor, true);
+        }
+
+        private void UpdateSensorEditor()
+        {
+            for (int i = 0; i < totals.Length; i++)
+                totals[i].color = !sensorItem.IsValid && (int)sensorKind == i ? Selected : Slate;
+            for (int i = 0; i < comparisons.Length; i++)
+                comparisons[i].color = (int)comparison == i ? Selected : Slate;
+            selection.text = sensorItem.IsValid ? sensorItem.ProperNameStripLink() : VaultSensor.TotalName(sensorKind);
+            unit.text = VaultSensor.Unit(sensorKind, sensorItem);
+            if (sensorKind != VaultKind.Energy)
+                vault.SampleStock();
+            state.text = invalidAmount ? Text.INVALID.ToString() :
+                string.Format(Text.READING, vault.Reading(sensorKind, sensorItem), unit.text);
+        }
+
+        private void ApplySensor()
+        {
+            string value = amount.text;
+            if ((!double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out double n) &&
+                 !double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out n)) ||
+                double.IsInfinity(n) || double.IsNaN(n))
+            {
+                invalidAmount = true;
+                state.text = Text.INVALID;
+                return;
+            }
+            sensor.Configure(sensorKind, sensorItem, comparison, n);
+            Deactivate();
+        }
+    }
+}
