@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.13.19.7
+
+基准提交 [e31cfd7](https://github.com/tiouoo/ovoni-mods/commit/e31cfd7110654427838eab7072884ec5a5ad453d)
+
+- feat(anim): 添加ovonidimensionalvaultsensor动画和构建文件 ([e31cfd7](https://github.com/tiouoo/ovoni-mods/commit/e31cfd7110654427838eab7072884ec5a5ad453d))
+- feat(pi-tweak): 更新 OvoniPiTweak 的版本和描述哈希 ([5abb28c](https://github.com/tiouoo/ovoni-mods/commit/5abb28cabd8b39b2e762b31ba478499ff5357ad3))
+
 ### v0.10.23.47
 
 基准提交 [552646f](https://github.com/tiouoo/ovoni-mods/commit/552646f38330d82fd5e19093eed1021a0f91dfa1)
