@@ -110,6 +110,18 @@ public sealed class OptionsProbe : KMod.UserMod2
     private static Transform Panel => Object.FindObjectsByType<KScreen>(FindObjectsSortMode.None)
         .Single(s => s.name == "OvoniDialog" && s.IsActive()).transform.Find("Panel");
 
+    private static void CheckSize(string page)
+    {
+        var panel = (RectTransform)Panel;
+        var target = ((RectTransform)panel.parent).rect.size * 0.94f;
+        var actual = panel.rect.size * panel.localScale.x;
+        Require(Vector2.Distance(actual, target) < 1 && panel.rect.width >= 819 && panel.rect.height >= 619,
+            $"{page} panel {actual} expected {target}");
+        var button = (RectTransform)panel.Find("SwitchMod");
+        var cancel = (RectTransform)panel.Find("Cancel");
+        Require(button.anchorMin.x == 1 && cancel.anchorMin == Vector2.right, "Anchored controls");
+    }
+
     private static void Click(string key) => Panel.Find(key).GetComponent<Button>().onClick.Invoke();
     private static TMP_InputField Field(string key) => Panel.Find(key + "/Value").GetComponent<TMP_InputField>();
     private static void Escape() => KScreenManager.Instance.OnKeyDown(new KButtonEvent(null, InputEventType.KeyDown, Action.Escape));
@@ -308,14 +320,43 @@ public sealed class OptionsProbe : KMod.UserMod2
         entry.GetComponent<KButton>().SignalClick(KKeyCode.Mouse0);
         yield return null;
         Require(Panel.Find("MaxZoomPercent") != null, "Pause menu restores selection from front end");
-        scaler.SetUserScale(1.6f);
+        foreach (string id in Registry.Keys.Cast<string>().Concat(new[] { Ids[1] }).ToArray())
+        {
+            Click("SwitchMod");
+            Click(Pages + id);
+            yield return null;
+            CheckSize(id);
+            if (id == PiTweak || id == "OvoniPlantAutoHarvest")
+            {
+                var groups = Panel.Find("Options").GetComponent<ScrollRect>().content;
+                Require(groups.childCount > 0 && groups.Cast<Transform>().All(group =>
+                    group.Find("Body").gameObject.activeSelf == (id != PiTweak)), id + " initial foldouts");
+            }
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, id + ".png"));
+            yield return null;
+        }
+        var zoom = Field("MaxZoomPercent");
+        string originalZoom = zoom.text;
+        zoom.text = "123";
+        foreach (float factor in new[] { 0.75f, 1f, 1.6f, initialScale })
+        {
+            scaler.SetUserScale(factor);
+            yield return null;
+            yield return null;
+            CheckSize($"Scale {factor}");
+        }
+        var rootRect = (RectTransform)Panel.parent;
+        var delta = rootRect.sizeDelta;
+        foreach (var size in new[] { new Vector2(640, 480), new Vector2(1280, 720), new Vector2(2560, 1080) })
+        {
+            rootRect.sizeDelta += size - rootRect.rect.size;
+            yield return null;
+            CheckSize(size.ToString());
+        }
+        rootRect.sizeDelta = delta;
         yield return null;
-        yield return null;
-        var resized = (RectTransform)Panel;
-        Require(resized.rect.height * resized.lossyScale.y <= Screen.height, "Options fit after scaling up");
-        scaler.SetUserScale(initialScale);
-        yield return null;
-        yield return null;
+        Require(Field("MaxZoomPercent").text == "123", "Resize preserves draft");
+        zoom.text = originalZoom;
         CheckHit(Panel.Find("SwitchMod"));
         Click("SwitchMod");
         yield return null;

@@ -109,8 +109,12 @@ public sealed class HarvestProbe : KMod.UserMod2
         TMP_InputField Field(string id) => Row(id).Find("Value").GetComponent<TMP_InputField>();
         yield return null;
         Click("Reset");
+        Require(List().content.Cast<Transform>().All(x => x.Find("Body").gameObject.activeSelf),
+            "Harvest groups open by default");
         Fold("Enabled");
-        Fold("All");
+        Require(!Row("Enabled").gameObject.activeInHierarchy && Row("All").gameObject.activeInHierarchy,
+            "Collapse one group independently");
+        Fold("Enabled");
         yield return null;
         var plants = Section("All").Find("Body").Cast<Transform>().Skip(1).ToArray();
         Log(string.Join(", ", plants.Select(x => x.name + "=" + x.Find("Label").GetComponent<TextMeshProUGUI>().text)));
