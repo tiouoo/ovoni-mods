@@ -1,5 +1,5 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save, [switch]$CheckRestart)
+param([Parameter(Mandatory)][string]$Save, [switch]$CheckRestart, [switch]$LocalOnly)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -43,6 +43,15 @@ function Invoke-OptionsProbe {
 }
 
 try {
+    if ($LocalOnly) {
+        $list = Get-Content "$run/mods.json" -Raw | ConvertFrom-Json
+        foreach ($other in $list.mods) {
+            if ($other.label.distribution_platform -eq 0) { continue }
+            $other.enabledForDlc = @()
+            $other.enabled = $false
+        }
+        $list | ConvertTo-Json -Depth 50 | Set-Content "$root/mods/mods.json" -Encoding utf8NoBOM
+    }
     Copy-Item "$PSScriptRoot/bin/Release/net48/OptionsProbe.dll" $probe
     Invoke-OptionsProbe
     if ($CheckRestart) {

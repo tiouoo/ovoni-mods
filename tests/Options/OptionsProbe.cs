@@ -159,6 +159,66 @@ public sealed class OptionsProbe : KMod.UserMod2
             "Main menu restores the selected page after cancel");
         Escape();
         yield return null;
+        // More pages than fit on a monitor, without changing installed mods.
+        var extra = Enumerable.Range(1, 60).Select(i => $"TestPage{i:00}").ToArray();
+        try
+        {
+            foreach (string id in extra)
+                Registry.Add(id, ("Ovoni " + id + " (Scrolling example with a long title)",
+                    (System.Action<Transform, LocText, ModsScreen, Transform>)null));
+            Open();
+            yield return null;
+            Field("LimitKg").text = "73";
+            Click("SwitchMod");
+            yield return null;
+            yield return null;
+            var list = (RectTransform)Panel.Find("ModDropdown/List");
+            var scroll = list.GetComponent<ScrollRect>();
+            var bar = scroll.verticalScrollbar;
+            var view = scroll.viewport;
+            var last = (RectTransform)scroll.content.GetChild(scroll.content.childCount - 1);
+            var hint = list.Find("Label").GetComponent<TextMeshProUGUI>();
+            Require(bar.gameObject.activeInHierarchy && bar.size > 0 && bar.size < 1 &&
+                Mathf.Approximately(bar.handleRect.rect.width, 14) &&
+                Mathf.Approximately(((RectTransform)bar.targetGraphic.transform).rect.width, 7) &&
+                view.rect.width < list.rect.width - 20,
+                "Slim 7-unit thumb with 14-unit drag target and separate gutter");
+            Require(hint.gameObject.activeInHierarchy && -hint.rectTransform.anchoredPosition.y > view.rect.height &&
+                !hint.isTextTruncated && list.rect.width > 338, "Expanded width and fixed draft warning");
+            var bottom = list.TransformPoint(new Vector3(list.rect.xMin, list.rect.yMin));
+            var canvas = (RectTransform)Panel.parent;
+            float gap = canvas.InverseTransformPoint(bottom).y - canvas.rect.yMin;
+            Require(gap >= 9 && gap < 43, $"Whole rows down to screen margin: {gap}");
+            CheckHit(bar.handleRect);
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "overflow.png"));
+            yield return null;
+            var pointer = new PointerEventData(UnityEngine.EventSystems.EventSystem.current) { scrollDelta = Vector2.down };
+            scroll.OnScroll(pointer);
+            yield return null;
+            Require(scroll.content.anchoredPosition.y > 0, "Wheel moves the list");
+            var handle = bar.handleRect;
+            var raycaster = handle.GetComponentInParent<GraphicRaycaster>();
+            pointer.pointerPressRaycast = new RaycastResult { module = raycaster };
+            pointer.position = RectTransformUtility.WorldToScreenPoint(raycaster.eventCamera,
+                handle.TransformPoint(handle.rect.center));
+            bar.OnBeginDrag(pointer);
+            pointer.position += Vector2.down * Screen.height;
+            bar.OnDrag(pointer);
+            yield return null;
+            Require(Mathf.Abs(scroll.content.anchoredPosition.y + view.rect.height - scroll.content.rect.height) < 1,
+                "Scrollbar reaches the last row");
+            CheckHit(last);
+            Require(!last.GetComponentInChildren<TextMeshProUGUI>().isTextTruncated, "Long title fits");
+            Escape();
+            Require(Field("LimitKg").text == "73", "Escape keeps the draft");
+            Click("Cancel");
+            yield return null;
+        }
+        finally
+        {
+            foreach (string id in extra) Registry.Remove(id);
+        }
+
         Traverse.Create(main).Method("Mods").GetValue();
         yield return null;
         var menu = Object.FindFirstObjectByType<ModsScreen>();
@@ -201,6 +261,19 @@ public sealed class OptionsProbe : KMod.UserMod2
 
     private static IEnumerator CheckMap()
     {
+        // A save copy loaded with local mods can show the one-button mismatch notice.
+        foreach (var dialog in Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
+        {
+            var ui = Traverse.Create(dialog);
+            string title = ui.Field("titleText").GetValue<LocText>().text;
+            Log("Load dialog: " + title);
+            if (!ui.Field("cancelButton").GetValue<GameObject>().activeSelf &&
+                !ui.Field("configurableButton").GetValue<GameObject>().activeSelf &&
+                (title == STRINGS.UI.FRONTEND.MOD_DIALOGS.SAVE_GAME_MODS_DIFFER.TITLE.ToString() ||
+                 title == STRINGS.UI.FRONTEND.MOD_DIALOGS.MOD_EVENTS.TITLE.ToString()))
+                dialog.Deactivate();
+        }
+        yield return null;
         var pause = PauseScreen.Instance;
         pause.Show();
         for (int i = 0; i < 10; i++) yield return null;
@@ -248,6 +321,11 @@ public sealed class OptionsProbe : KMod.UserMod2
         yield return null;
         var list = Panel.Find(Pages.TrimEnd('/'));
         Require(list.Cast<Transform>().Select(t => t.name).SequenceEqual(Registry.Keys.Cast<string>()), "Ordered pages");
+        var scroll = Panel.Find("ModDropdown/List").GetComponent<ScrollRect>();
+        Require(scroll.viewport.rect.height >= 6 * 32 - 2, "No premature height cap");
+        bool fits = Mathf.Abs(scroll.viewport.rect.height - scroll.content.rect.height) < 1;
+        Require(scroll.verticalScrollbar.gameObject.activeSelf == !fits, "Scrollbar visible only on overflow");
+        if (fits) CheckHit(list.GetChild(list.childCount - 1));
         CheckHit(list.GetChild(5));
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "switch.png"));
         yield return null;
