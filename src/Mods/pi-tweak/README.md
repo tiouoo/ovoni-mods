@@ -59,7 +59,7 @@ Click a blank field, press one key per switch and save. Esc clears it. Keys togg
 ## Terrain and construction
 
 - **Digging** Dig through tiles to reach back walls. Auto-mark fallen sand and snow in explored areas
-- **Neutronium** Enable mining under Excavation, then check Neutronium in the dig tool (off by default), alone or with Tiles. No drops. Unchecking affects new orders only. Disabling mining cancels existing orders too
+- **Neutronium** Enable "Allow digging neutronium" under Excavation. Check Neutronium (off by default) alone or with Tiles. No drops. Unchecking affects new orders only. Disabling the option cancels existing neutronium orders too
 - **Farming** Natural tiles and back walls (1-2,000 kg/cell, optional double mass). Set wild planting sites, seed variants, hardness limit (0-255) and build and planting times (1-60 s each)
 - **Layout** Free instant builds, instant demolition and a 3x3 Juicer. Allow tubes through tiles, over drywall, around tight bends and beside crossings
 - **Protection** Block heat, cold, corrosion, meteors, flooding and other damage. Solar panels can resist all damage, heat or meteors and transmit light
@@ -78,6 +78,6 @@ Click a blank field, press one key per switch and save. Esc clears it. Keys togg
 - **Environment** Block freezing, off-gassing, boiling, deposition or liquefaction. Prevent meteor damage to terrain, stop showers, ignore scripted eclipses or fix light at 0%-500% of noon
 - **Duplicants** No hunger, oxygen use, bionic drain, sleep or stress gain. Block infection, suffocation, scalding, cold and other injuries
 - **Skills and recipes** Unlimited skill points. Boost attributes, work speed, movement and yield by 0%-1,000%. Reuse ingredients, skip fuel, cut work time by 0%-99% or finish instantly
-- **Research and printing** Instant techs and prerequisites. Automated or free labs. Keep the last package, search locked packages too and reroll one or all offers
+- **Research and printing** Instant techs and prerequisites. Automate labs or waive supplies. Keep the last package, search all packages (even locked ones) and reroll one or all offers
 
 **Back up first**. Mining neutronium risks breaching world edges. Blocking phase changes affects cooling. Before disabling, clear worksites, remove long bridges and drain stock and power to vanilla limits
