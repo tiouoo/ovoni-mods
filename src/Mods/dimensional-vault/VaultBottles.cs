@@ -45,8 +45,6 @@ namespace Ovoni.Mods.DimensionalVault
             // Cap a single pickup stack, not the order. Refill it as duplicants take supplies.
             float present = current == null ? 0 : current.Mass;
             float mass = Math.Min(batch.FlowMass(), Math.Min(share, 20000f - present));
-            if (Link.TargetKelvin != 0)
-                mass = Math.Min(mass, Kind == VaultKind.Liquid ? 10f : 1f);
             if (mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
                 return;
             // Only debit an increment representable by the existing float stack.
@@ -57,8 +55,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (added <= 0 || added > mass)
                 return;
             int germs = batch.PacketGerms(added);
-            if (!inventory.PlanHeat(Link, element, batch.Temperature, added, out float temperature, batch))
-                return;
+            float temperature = (float)batch.Temperature;
             if (current == null || current.DiseaseCount > int.MaxValue - germs)
             {
                 var position = transform.GetPosition();
@@ -79,7 +76,6 @@ namespace Ovoni.Mods.DimensionalVault
                 Store.Trigger((int)GameHashes.OnStorageChange, current.gameObject);
                 Store.OnStorageChange?.Invoke(current.gameObject);
             }
-            inventory.ApplyHeat();
             batch.Withdraw(added, germs);
             RecordOffer(VaultGerms.Key(element.tag, strain), added);
         }

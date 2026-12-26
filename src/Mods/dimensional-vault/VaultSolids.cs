@@ -112,7 +112,6 @@ namespace Ovoni.Mods.DimensionalVault
         private VaultNetwork inventory;
         private Operational operational;
         internal VaultStorage Store;
-        internal VaultLink Link { get; private set; }
         // Keep the original component and rule names so existing solid stations load unchanged.
         internal VaultKind Kind { get; private set; }
         internal bool Output => Store.allowItemRemoval;
@@ -130,8 +129,7 @@ namespace Ovoni.Mods.DimensionalVault
                 _ => VaultKind.Solid
             };
             operational = GetComponent<Operational>();
-            Link = GetComponent<VaultLink>();
-            inventory = Link.Network;
+            inventory = GetComponent<VaultLink>().Network;
             inventory.Ports.Add(this);
             // Existing ports with orders keep their precise settings after upgrading.
             if (!modeSet)
@@ -186,15 +184,6 @@ namespace Ovoni.Mods.DimensionalVault
             inventory = network;
             inventory.Ports.Add(this);
             RequestDistribution();
-        }
-
-        internal void ChangeTemperature()
-        {
-            if (Output)
-            {
-                ReturnItems(true);
-                RequestDistribution();
-            }
         }
 
         private void RequestDistribution()
@@ -491,12 +480,9 @@ namespace Ovoni.Mods.DimensionalVault
             var tag = VaultGerms.Key(item);
             if (units < item.TotalAmount && item.OnTake == null)
                 return false;
-            item = inventory.PrepareSolid(Link, item, units * item.PrimaryElement.MassPerUnit);
+            item = inventory.PrepareSolid(item, units * item.PrimaryElement.MassPerUnit);
             if (item == null)
-            {
-                inventory.PendingStock |= Link.HeatBlocked;
                 return false;
-            }
             if (item.storage == inventory.Reserve)
                 inventory.Reserve.Remove(item.gameObject, false);
             RecordOffer(tag, item.TotalAmount);
@@ -514,6 +500,16 @@ namespace Ovoni.Mods.DimensionalVault
         internal bool PendingStock;
         private int nextOutput;
         private readonly List<VaultSolidPort> candidates = new List<VaultSolidPort>();
+
+        // Split only the outgoing portion. The remainder keeps its network ownership.
+        internal Pickupable PrepareSolid(Pickupable item, float mass)
+        {
+            if (mass < item.PrimaryElement.Mass && item.OnTake != null)
+                item = VaultGerms.Take(item, mass);
+            if (item != null)
+                Release(item);
+            return item;
+        }
 
         // Match the requested batch even when other batches are still in the reserve.
         // ReturnItems accounts for staged quotas and leaves duplicant reservations alone.
@@ -583,15 +579,11 @@ namespace Ovoni.Mods.DimensionalVault
                     else if (Assets.IsTagCountable(item.PrefabID()) || item.PrimaryElement.MassPerUnit != 1)
                         share = Mathf.Ceil(share);
                     float units = Mathf.Min(room, share);
-                    if (port.Link.TargetKelvin != 0 && item.OnTake != null)
-                        units = Mathf.Min(units, Mathf.Max(1, Mathf.Floor(SolidConduitFlow.MAX_SOLID_MASS / item.PrimaryElement.MassPerUnit)));
                     if (units <= 0)
                         continue;
                     bool last = units >= item.TotalAmount;
                     if (!port.Offer(item, units))
                         continue;
-                    if (!last && port.Link.TargetKelvin != 0)
-                        PendingStock = true;
                     if (!last && VaultGerms.Key(item) != tag)
                     {
                         PendingStock = true;

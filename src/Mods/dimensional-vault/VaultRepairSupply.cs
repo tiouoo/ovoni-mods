@@ -67,9 +67,8 @@ namespace Ovoni.Mods.DimensionalVault
         {
             foreach (var source in Ports)
             {
-                // Leave explicit orders and temperature-conditioned offers in place.
-                if (!source.Output || source.Kind != VaultKind.Solid || !source.Ready ||
-                    !source.FilterMode || source.Link.TargetKelvin != 0)
+                // Leave explicit withdrawal orders in place.
+                if (!source.Output || source.Kind != VaultKind.Solid || !source.Ready || !source.FilterMode)
                     continue;
                 var origin = source.GetMyWorld();
                 if (origin == target || origin == null)
@@ -90,12 +89,6 @@ namespace Ovoni.Mods.DimensionalVault
                     {
                         if (!port.Output || port.Kind != VaultKind.Solid || port.GetMyWorld() != target ||
                             port.Room(key) < item.TotalAmount || !CanSupply(port, tag))
-                            continue;
-                        // Reject a blocked temperature before moving anything. Offer
-                        // recalculates and settles heat only for the chosen station.
-                        var element = item.PrimaryElement;
-                        if (port.Link.TargetKelvin != 0 && !PlanHeat(port.Link, element.Element,
-                            element.Temperature, element.Mass, out _, solid: element))
                             continue;
 
                         // Pass through private storage to unregister the old pickup

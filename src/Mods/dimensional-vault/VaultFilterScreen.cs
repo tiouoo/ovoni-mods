@@ -90,12 +90,11 @@ namespace Ovoni.Mods.DimensionalVault
             var layout = GetComponent<LayoutElement>();
             int height = filtered ? 380 : 56 + offset;
             networkRow.anchoredPosition = Vector2.down * height;
-            height += 36;
-            bool adjustable = (pipe != null && pipe.Output) || (solid != null && solid.Output);
-            temperatureRow.gameObject.SetActive(adjustable);
-            temperatureRow.anchoredPosition = Vector2.down * height;
-            if (adjustable)
-                height += 58;
+            bool showAverage = (pipe != null && pipe.Output) || (solid != null && solid.Output);
+            averageLabel.gameObject.SetActive(showAverage);
+            int networkHeight = showAverage ? 58 : 36;
+            networkRow.sizeDelta = new Vector2(256, networkHeight);
+            height += networkHeight;
             layout.minHeight = layout.preferredHeight = height;
             body.sizeDelta = new Vector2(256, height);
             if (!filtered)

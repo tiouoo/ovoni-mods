@@ -207,8 +207,6 @@ namespace Ovoni.Mods.DimensionalVault
     public sealed class VaultLink : KMonoBehaviour
     {
         [Serialize] private int networkId;
-        [Serialize] internal float TargetKelvin;
-        internal bool HeatBlocked;
         private VaultInventory root;
         private VaultNetwork network;
         internal VaultNetwork Network => network ??= SaveGame.Instance.GetComponent<VaultInventory>().Resolve(networkId);
@@ -227,7 +225,6 @@ namespace Ovoni.Mods.DimensionalVault
                 if (other == null)
                     return;
                 Connect(other.Network);
-                SetTemperature(other.TargetKelvin);
             });
         }
 
@@ -243,7 +240,6 @@ namespace Ovoni.Mods.DimensionalVault
             if (Network == next)
                 return;
             GetComponent<VaultSolidPort>()?.Reconnect(next);
-            HeatBlocked = false;
             networkId = next.Id;
             network = next;
             GetComponent<VaultPort>()?.Reconnect(next);
@@ -251,15 +247,6 @@ namespace Ovoni.Mods.DimensionalVault
             var generator = GetComponent<VaultGenerator>();
             if (generator != null)
                 generator.Delivered = generator.Offer = 0;
-        }
-
-        internal void SetTemperature(float kelvin)
-        {
-            if (TargetKelvin == kelvin)
-                return;
-            HeatBlocked = false;
-            TargetKelvin = kelvin;
-            GetComponent<VaultSolidPort>()?.ChangeTemperature();
         }
     }
 }

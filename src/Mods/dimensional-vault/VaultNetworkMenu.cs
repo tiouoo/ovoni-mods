@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -162,34 +161,8 @@ namespace Ovoni.Mods.DimensionalVault
             ui.Label(networkRow, Text.NETWORK, 4, 0, 76, 30, 15, true).color = Ink;
             networkLabel = ui.Button(networkRow, "Select", "", 84, 0, 167, 30,
                 () => VaultTerminal.ShowTerminal(target, true)).GetComponentInChildren<TextMeshProUGUI>(true);
-            temperatureRow = Box(body, "Temperature", 0, 0, 256, 58);
-            ui.Label(temperatureRow, Text.OUTPUT_TEMP, 4, 0, 90, 30, 14, true).color = Ink;
-            temperature = ui.Field(Box(temperatureRow, "Celsius", 96, 0, 92, 30), Text.NATIVE_TEMP,
-                TMP_InputField.ContentType.Standard, 12);
-            temperature.richText = false;
-            ui.Button(temperatureRow, "Apply", Text.APPLY, 193, 0, 58, 30, ApplyTemperature, true);
-            temperatureStatus = ui.Label(temperatureRow, "", 4, 31, 246, 23, 13, true);
-            temperatureStatus.color = Ink;
-            temperatureRow.gameObject.AddComponent<ToolTip>().toolTip = Text.TEMP_HINT;
-        }
-
-        private void ApplyTemperature()
-        {
-            string value = temperature.text.Trim();
-            float kelvin = 0;
-            if (value.Length != 0)
-            {
-                if ((!float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out float celsius) &&
-                     !float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out celsius)) ||
-                    !VaultNetwork.ValidTemperature(celsius + 273.15f))
-                {
-                    temperatureStatus.text = Text.INVALID_TEMPERATURE;
-                    return;
-                }
-                kelvin = celsius + 273.15f;
-            }
-            link.SetTemperature(kelvin);
-            RefreshConnection();
+            averageLabel = ui.Label(networkRow, "", 4, 31, 246, 23, 13, true);
+            averageLabel.color = Ink;
         }
 
         private void RefreshConnection()
@@ -201,17 +174,8 @@ namespace Ovoni.Mods.DimensionalVault
                 if (solid != null && solid.FilterMode)
                     LoadMaterials(true);
             }
-            if (!temperatureRow.gameObject.activeSelf)
-                return;
-            string value = link.TargetKelvin == 0 ? "" : (link.TargetKelvin - 273.15f).ToString("0.###");
-            if (displayedTarget != link.TargetKelvin)
-            {
-                displayedTarget = link.TargetKelvin;
-                temperature.SetTextWithoutNotify(value);
-            }
-            string mode = value.Length == 0 ? Text.NATIVE_TEMP.ToString() : value + " °C";
-            temperatureStatus.text = link.HeatBlocked ? Text.TEMP_BLOCKED.ToString() :
-                mode + "    " + link.Network.TemperatureLabel;
+            if (averageLabel.gameObject.activeSelf)
+                averageLabel.text = link.Network.TemperatureLabel;
         }
     }
 }

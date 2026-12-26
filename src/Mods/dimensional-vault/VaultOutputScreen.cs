@@ -37,11 +37,9 @@ namespace Ovoni.Mods.DimensionalVault
         private TextMeshProUGUI summary;
         private TextMeshProUGUI action;
         private VaultLink link;
-        private TextMeshProUGUI networkLabel, temperatureStatus;
-        private RectTransform networkRow, temperatureRow;
-        private TMP_InputField temperature;
+        private TextMeshProUGUI networkLabel, averageLabel;
+        private RectTransform networkRow;
         private VaultNetwork displayedNetwork;
-        private float displayedTarget;
         private VaultPort pipe;
         private VaultSolidPort solid;
         private VaultGenerator generator;
@@ -83,7 +81,6 @@ namespace Ovoni.Mods.DimensionalVault
                 BuildConnection();
             }
             displayedNetwork = null;
-            displayedTarget = float.NaN;
             action.text = HasSettings ? Text.EDIT : Text.DETAILS;
             ShowMode();
             Render1000ms(0);

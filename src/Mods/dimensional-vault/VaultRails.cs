@@ -23,7 +23,7 @@ namespace Ovoni.Mods.DimensionalVault
                     return;
                 // Match the native loader: never split a single heavy unit.
                 float capacity = Mathf.Max(RailCapacity.At(Cell), item.PrimaryElement.MassPerUnit);
-                item = Inventory.PrepareSolid(Link, item, capacity);
+                item = Inventory.PrepareSolid(item, capacity);
                 // AddPickupable removes whole stacks from their source storage.
                 if (item != null)
                     rails.AddPickupable(Cell, item);
