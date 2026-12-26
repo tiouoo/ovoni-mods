@@ -534,6 +534,12 @@ namespace Ovoni.Mods.DimensionalVault
         public void Sim1000ms(float dt)
         {
             DistributeFluids();
+            DistributeSolids();
+            SupplyRepairs();
+        }
+
+        private void DistributeSolids()
+        {
             if (!Redistribute && !PendingStock)
                 return;
             foreach (var port in Ports)

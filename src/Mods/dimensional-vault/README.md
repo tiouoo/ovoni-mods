@@ -23,6 +23,7 @@
 
 - **基地 > 存储**的存取台可选固体、瓶装液体或罐装气体, 默认全不选. 存入可自动搬运或仅限清扫. 食物保鲜, 不收活体
 - 固体和液体存取台的**是否允许人力供应**默认勾选. 取消后仅机械臂可搬运原版支持的物资, 如瓶装熔融铌
+- 维修缺料时, 同网取出台可跨星球调拨过滤模式下未预约的原温磨损装备. 每件只计一次
 - **精确模式**按重量或件数下单. 存入备齐整批后单次或连续搬运. 取出可限额、追加或不限量, 领取才扣额度. 过滤模式保留额度
 - **运输、通风、水管**中建造轨道和气液接口. 输入默认全收, 可限定一种. 输出默认关闭, 选卡片供货, 堵塞时暂停. 轨道跳过预约物品. 同元素管道口轮流输出, 高压管须铺到出口格. 换元素前清空管道
 - **电力**输入和输出分接不同电路. 输入口可能耗尽电池, 建议用智能电池控制. 仓库不会向已有可用输入口的电路供电. 输出按需匹配线路安全功率, 可限 0–1,000,000 W, 0 停供
@@ -41,9 +42,9 @@ Share supplies, power and Radbolts across asteroids without a hub or capacity li
 
 Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin or initials. Sort by amount, name or type. Hover for details, click to pin, drag pins to reorder. Use the gear for shortcuts and layout
 
-- Old saves and new buildings use the **Default network**. Open the top-right network menu to rename or create (**+**, unique name, 1–24 characters). Use **−** to delete an empty custom network after disconnecting all devices
-- The overview switches views and pins. Assign buildings in the **sidebar** or settings. Stations, pipes and rails share stock within a network. Each network has separate stock, heat, power, Radbolts and sensors
-- Switching returns staged orders to the old network. Copying settings includes the network and outlet temperature
+- Old saves and new builds use the **Default network**. Top right, rename or create (**+**, unique, 1–24 characters). **−** removes empty, disconnected custom networks
+- The overview switches views and pins. Assign ports in the **sidebar** or settings. Networks isolate stock, heat, power, Radbolts and sensors
+- Switching returns staged stock. Copying settings includes the network and output temperature
 - Stock and filters distinguish germ types. Old rules cover all strains until changed
 
 ## Output temperature
@@ -57,11 +58,12 @@ Enter °C at a pipe outlet, rail outlet or withdrawal station and click **Apply*
 ## Ports and automation
 
 - **Base > Storage** stations handle solids, bottled liquids and gas canisters. Filters start empty. Choose Auto-store or Sweep only. Food stays fresh. No live creatures
-- Uncheck **Allow manual supply** on solid or liquid stations for Auto-Sweepers only. Only supported items move, e.g. bottled molten niobium
+- Disable **Allow manual supply** for sweeper-only solid or liquid handling (e.g. bottled molten niobium)
+- Repairs can draw unreserved worn gear from other asteroids' original-temperature filter stations. Each item counts once
 - **Exact mode** orders by mass or count. Deposit full batches once or repeatedly. Set, extend or remove withdrawal limits. Only pickups use quota. Filter mode preserves limits
-- **Shipping, Ventilation and Plumbing** inlets accept all or one material. Outlets start off. Select a card to load. Blockages pause output. Rails skip reserved items. Matching pipe outlets take turns. Extend high-pressure pipes to the outlet cell and clear pipes before switching elements
+- **Shipping, Ventilation and Plumbing** inlets accept all or one material. Select a card to enable output. Blockages pause flow. Rails skip reservations. Matching outlets take turns. Extend high-pressure pipes to the outlet. Clear pipes before switching
 - **Power** needs separate circuits. Inlets can drain batteries and block vault output on their circuit. Consider a Smart Battery. Outlets follow demand and safe wire ratings. Limit to 0–1,000,000 W, with 0 for off
 - **Radiation (Spaced Out!)** collectors use 60–480 W and store fractional Radbolts every 0.2 s. Shots pass through receivers on red. Aim emitters and set 0–500 per shot (0 off by default). Stocked emitters fire every 2 s
-- **Automation** sensors check the selected network every 0.2 s. Use >, <, >=, <= or = for green
+- **Automation** sensors check the network every 0.2 s. Use >, <, >=, <= or = for green
 - **Vault Sensor** checks totals, power, Radbolts or one item, including staged stock. Default is solids > 0
-- **Vault Temperature Sensor** checks the network average (default > 0°C, precision 0.01°C). Choose a network and apply a threshold. No eligible stock sends red
+- **Vault Temperature Sensor** checks the network average (default > 0°C, precision 0.01°C). Red if no eligible stock

@@ -977,6 +977,71 @@ public sealed class VaultProbe : KMod.UserMod2
 
     // Use a copy of a colony with a vault inlet directly below a water sieve outlet.
     // Loading the save alone clears the stale count, so replay the original packet in memory.
+    // Two colonies with suit forges, multiple public outlets and one vault suit.
+    // Run paused on a copy so a real duplicant cannot take it between assertions.
+    private static void InspectRepairs(VaultInventory inventory)
+    {
+        Tag tag = AtmoSuitConfig.WORN_ID;
+        var network = DefaultNetwork(inventory);
+        var ports = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == SolidOutConfig.ID)
+            .Select(b => b.GetComponent<VaultSolidPort>()).Where(p =>
+                Traverse.Create(p.GetComponent<VaultLink>()).Property("Network").GetValue() == network.GetValue()).ToArray();
+        var stores = ports.Select(p => p.GetComponent<VaultStorage>()).ToArray();
+        var suit = stores.SelectMany(s => s.items).Single(go => go != null && go.PrefabID() == tag)
+            .GetComponent<Pickupable>();
+        var source = suit.storage;
+        var origin = source.GetMyWorld();
+        var worlds = ports.Select(p => p.GetMyWorld()).Distinct().ToArray();
+        var target = worlds.Single(w => w != origin);
+        Require(stores.Length > worlds.Length && suit.ReservedAmount == 0, "One idle worn suit among multiple outlets");
+        var forges = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == SuitFabricatorConfig.ID)
+            .Select(b => b.GetComponent<ComplexFabricator>()).ToArray();
+        var forge = forges.First(f => f.GetMyWorld() == target);
+        var recipe = forge.GetRecipes().First(r => r.ingredients.Any(i => i.material == tag) && forge.IsRecipeQueued(r));
+        foreach (var f in forges)
+            Traverse.Create(f).Method("RefreshQueue").GetValue();
+        Require(target.materialNeeds[tag] > 0 && origin.materialNeeds[tag] > 0, "Both worlds queued suit repairs");
+        var original = suit.PrimaryElement.ElementID;
+        float temperature = suit.PrimaryElement.Temperature;
+        float CountVault() => network.Method("GetEntries", true).GetValue<IEnumerable>().Cast<object>()
+            .Select(e => Traverse.Create(e)).Where(e => e.Field("Tag").GetValue<Tag>() == tag)
+            .Sum(e => (float)e.Property("Quantity").GetValue<double>());
+        float Refresh(WorldContainer world)
+        {
+            var local = world.worldInventory;
+            var update = Traverse.Create(local).Method("Update");
+            int count = Traverse.Create(local).Field("Inventory").GetValue<Dictionary<Tag, HashSet<Pickupable>>>().Count;
+            for (int i = 0; i <= count; i++)
+                update.GetValue();
+            return local.GetTotalAmount(tag, false);
+        }
+        var route = network.Method("SupplyRepairs");
+        float before = worlds.Sum(Refresh);
+        Require(CountVault() == 1 && Refresh(target) == 0, "Only the source has public stock");
+        int ticket = suit.Reserve("VaultProbe", forge.GetComponent<KPrefabID>().InstanceID, suit.FetchTotalAmount);
+        route.GetValue();
+        Require(suit.storage == source, "A reserved suit stays at its outlet");
+        suit.Unreserve("VaultProbe", ticket);
+        route.GetValue();
+        Require(suit.storage is VaultStorage && suit.storage.GetMyWorld() == target &&
+            suit.PrimaryElement.ElementID == original && suit.PrimaryElement.Temperature == temperature,
+            "The same equipment reaches the waiting colony intact");
+        for (int i = 0; i < 10; i++)
+            route.GetValue();
+        Require(stores.Sum(s => s.GetUnitsAvailable(tag)) == 1 && CountVault() == 1 &&
+            !inventory.GetComponent<VaultStorage>().items.Contains(suit.gameObject),
+            "Repeated repair requests do not copy the suit");
+        Require(Refresh(target) == 1 && worlds.Sum(Refresh) == before &&
+            worlds.Sum(w => w.worldInventory.GetPickupables(tag)?.Count(p => p == suit) ?? 0) == 1,
+            "Vanilla resource counts move between worlds once, independent of station count");
+        var status = forge.GetComponent<FabricatorIngredientStatusManager>();
+        status.Sim1000ms(1);
+        status.Sim1000ms(1);
+        Require(Traverse.Create(status).Field("recipeRequiredResourceBalances")
+            .GetValue<Dictionary<ComplexRecipe, Dictionary<Tag, float>>>()[recipe][tag] >= 0,
+            "The vanilla repair recipe sees a local worn suit");
+    }
+
     private static IEnumerator InspectInlets(VaultInventory inventory)
     {
         var flow = Conduit.GetFlowManager(ConduitType.Liquid);
@@ -1241,6 +1306,11 @@ public sealed class VaultProbe : KMod.UserMod2
                 notice.Deactivate();
         }
         var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
+        if (File.Exists(Path.Combine(folder, "repairs")))
+        {
+            InspectRepairs(inventoryRoot);
+            yield break;
+        }
         if (File.Exists(Path.Combine(folder, "inlets")))
         {
             var inspection = InspectInlets(inventoryRoot);

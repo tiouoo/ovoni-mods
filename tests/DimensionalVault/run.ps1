@@ -1,5 +1,5 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload, [switch]$InspectInlets)
+param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload, [switch]$InspectInlets, [switch]$InspectRepairs)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -32,6 +32,7 @@ try {
         $favorite.enabledForDlc = @($dlc | Where-Object { $FavoriteResources })
         $state | ConvertTo-Json -Depth 30 | Set-Content "$root/mods/mods.json" -Encoding utf8NoBOM
     }
+    if ($InspectRepairs) { New-Item -ItemType File "$run/repairs" | Out-Null }
     if ($InspectInlets) { New-Item -ItemType File "$run/inlets" | Out-Null }
     if ($Reload) {
         $previous = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $Save) 'result.log')
