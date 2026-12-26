@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.14.21.48
+
+基准提交 [10a7728](https://github.com/tiouoo/ovoni-mods/commit/10a7728210ce11542809d157f54094e155cd78fb)
+
+- fix(vault): 修复自动化仅存储的提取逻辑，优化提取候选项过滤 ([10a7728](https://github.com/tiouoo/ovoni-mods/commit/10a7728210ce11542809d157f54094e155cd78fb))
+- fix(steam-hashes): 更新 OvoniDimensionalVault 和 OvoniDirectionalTransferArm 的版本和哈希值 ([c989760](https://github.com/tiouoo/ovoni-mods/commit/c989760afc77d931a4d93b80bea88be15ae0a204))
+
 ### v0.14.21.23
 
 基准提交 [a1e24ac](https://github.com/tiouoo/ovoni-mods/commit/a1e24ac9622985bd95f2e850f6f2f827c6e13a87)
