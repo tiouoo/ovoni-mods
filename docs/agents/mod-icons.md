@@ -48,7 +48,7 @@
 | [相机缩放](../../assets/camera-zoom.svg) | 圆形放大镜里有一颗分层小行星，镜外用加减符号表示双向缩放 | `#7CD7E5` |
 | [方向可调自动清扫器](../../assets/directional-transfer-arm.svg) | 带转轴的黄色机械臂，左侧和下方各有一枚双向箭头 | `#91E4BE` |
 | [异空间仓库](../../assets/dimensional-vault.svg) | 橙色存储终端上方有空间涡旋，蓝色方块正在穿过入口 | `#C09AE7` |
-| [喷泉压裂增强版](../../assets/geyser-cracking.svg) | 裂开的岩层向上喷出蓝色水柱，底部露出黄色硫磺 | `#FF9D77` |
+| [喷泉压裂](../../assets/geyser-cracking.svg) | 裂开的岩层向上喷出蓝色水柱，底部露出黄色硫磺 | `#FF9D77` |
 | [通知管理](../../assets/notification-control.svg) | 黄铜警铃还在晃动，前方压一条珊瑚红静音斜杠 | `#F191A9` |
 | [植物自动收获](../../assets/plant-auto-harvest.svg) | 红果从枝头落向金属收集斗，右侧薄荷绿向下箭头 | `#91E4BE` |
 | [配方库存控制](../../assets/recipe-stock-control.svg) | 三块金属锭叠在红黄绿分区的指针表前，表现库存阈值 | `#86D6B1` |
