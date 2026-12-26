@@ -2,6 +2,17 @@
 
 ## 发布记录
 
+### v0.14.13.31
+
+基准提交 [265d482](https://github.com/tiouoo/ovoni-mods/commit/265d4824087af655d524f71cc8c39cbac1e04993)
+
+- docs(readme): 更新中子质挖掘功能说明，优化描述和格式 ([265d482](https://github.com/tiouoo/ovoni-mods/commit/265d4824087af655d524f71cc8c39cbac1e04993))
+- docs(publishing): 添加工坊描述字节限制说明，更新预览和发布流程 ([06a37ac](https://github.com/tiouoo/ovoni-mods/commit/06a37ac4574aaa766cfe355722ee7f2cddb41480))
+- docs(readme): 更新 README 文档，优化描述和格式 ([ac2ec09](https://github.com/tiouoo/ovoni-mods/commit/ac2ec09c31961170e4bdf318257f5a12e3a1ff84))
+- feat(excavation): 添加中子质挖掘功能，支持独立筛选和无掉落 ([0132a75](https://github.com/tiouoo/ovoni-mods/commit/0132a7599a8a193c75589b6b5985ed2fbc69a75a))
+- feat(vault): 添加手动供应功能，支持用户自定义物资搬运 ([5becaf2](https://github.com/tiouoo/ovoni-mods/commit/5becaf21796aec449a687cf054403d9f57c91a70))
+- fix(steam-hashes): 更新异空间仓库的内容哈希、描述哈希和版本号 ([66ab4bf](https://github.com/tiouoo/ovoni-mods/commit/66ab4bf4c1eeaf6398324dcaa58c256f9caa8ff9))
+
 ### v0.14.12.47
 
 基准提交 [48e2510](https://github.com/tiouoo/ovoni-mods/commit/48e251021c40221d87e5af5a0e9c3b866f539e92)
