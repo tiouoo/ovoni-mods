@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.14.19.13
+
+基准提交 [5e017c5](https://github.com/tiouoo/ovoni-mods/commit/5e017c52b535d1af540d9ea7246988d4d429f05d)
+
+- feat(paintings): 添加画作与背景墙的读档检查功能 ([5e017c5](https://github.com/tiouoo/ovoni-mods/commit/5e017c52b535d1af540d9ea7246988d4d429f05d))
+- fix(steam-hashes): 更新 OvoniPiTweak 的版本和哈希值 ([34e7b53](https://github.com/tiouoo/ovoni-mods/commit/34e7b5359feff6d4ee423110e44fdcf8e5e70438))
+
 ### v0.14.17.5
 
 基准提交 [0af84d5](https://github.com/tiouoo/ovoni-mods/commit/0af84d5a68b82c17e50e65393bfdf12c3fde9e7e)
