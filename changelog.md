@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.14.11.8
+
+基准提交 [7aa11ee](https://github.com/tiouoo/ovoni-mods/commit/7aa11ee2bc92635482d9a17b143e5c429f1fd64b)
+
+- feat(Vault): 添加高能辐射粒子支持及相关功能 ([7aa11ee](https://github.com/tiouoo/ovoni-mods/commit/7aa11ee2bc92635482d9a17b143e5c429f1fd64b))
+- fix(steam-hashes): 更新异空间仓库的内容哈希、描述哈希和版本号 ([7f1cc1e](https://github.com/tiouoo/ovoni-mods/commit/7f1cc1eeb3418124fe3665cec485197a1e0fa79a))
+
 ### v0.14.0.26
 
 基准提交 [f11bc41](https://github.com/tiouoo/ovoni-mods/commit/f11bc41c6597e76ef97b8905e4c21853d24ff5bc)
