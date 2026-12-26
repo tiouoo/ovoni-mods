@@ -537,8 +537,7 @@ public sealed class VaultProbe : KMod.UserMod2
         Traverse Link(GameObject go) => Traverse.Create(go.GetComponent<VaultLink>());
         object Network(GameObject go) => Link(go).Property("Network").GetValue();
         object original = Network(liquid);
-        Require(original == DefaultNetwork(root).GetValue() && Link(liquid).Field("TargetKelvin").GetValue<float>() == 0,
-            "Unconfigured ports use default network and native temperature");
+        Require(original == DefaultNetwork(root).GetValue(), "Unconfigured ports use the default network");
         Open(null);
         void Edit(string op, string name)
         {
@@ -606,17 +605,10 @@ public sealed class VaultProbe : KMod.UserMod2
             "Device picker independent of overview");
         Press(Terminal(), "Close");
         yield return null;
-        void Set(string celsius)
-        {
-            side.transform.Find("Controls/Temperature/Celsius").GetComponent<TMP_InputField>().text = celsius;
-            Press(side.transform, "Controls/Temperature/Apply");
-        }
-        Set("NaN");
-        Require(Link(liquid).Field("TargetKelvin").GetValue<float>() == 0, "Reject non-finite setpoint");
-        Set("10");
-        yield return new WaitForSecondsRealtime(0.25f);
-        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "temperature.png"));
-        yield return new WaitForSecondsRealtime(0.25f);
+        side.Render1000ms(0);
+        Require(side.transform.Find("Controls/Temperature") == null &&
+            Traverse.Create(side).Field("averageLabel").GetValue<TextMeshProUGUI>().gameObject.activeInHierarchy,
+            "Outlet shows the read-only average without temperature controls");
         var water = Traverse.Create(custom.Method("GetStock", SimHashes.Water).GetValue());
         var batch = Traverse.Create(water.Method("GetBatch", "").GetValue());
         var mass = batch.Field("Mass");
@@ -637,67 +629,35 @@ public sealed class VaultProbe : KMod.UserMod2
         dispense.GetValue();
         var packet = pipes.RemoveElement(cell, float.MaxValue);
         Log($"Network output {packet.mass} @ {packet.temperature}, remaining {mass.GetValue()} @ {temp.GetValue()}");
-        Require(packet.mass == 10 && Math.Abs(packet.temperature - 283.15) < 0.001 && mass.GetValue<double>() == 90 &&
-            Math.Abs(temp.GetValue<double>() * 90 + packet.temperature * 10 - 30315) < 0.01,
-            "Cool water warms remaining stock exactly once on a blocked pipe");
-        double warm = temp.GetValue<double>();
-        Set("60");
-        dispense.GetValue();
-        Require(Math.Abs(pipes.RemoveElement(cell, float.MaxValue).temperature - 333.15) < 0.001 &&
-            temp.GetValue<double>() < warm, "Hot output cools the network");
-        foreach (var test in new[] { ("-20", 50d, 300d), ("110", 50d, 300d), ("10", 11d, 370d),
-            ("10", 10.01d, 300d), ("10", 100d, 390d) })
-        {
-            Set(test.Item1);
-            mass.SetValue(test.Item2);
-            temp.SetValue(test.Item3);
-            dispense.GetValue();
-            Require(pipes.GetContents(cell).mass == 0 && mass.GetValue<double>() == test.Item2 &&
-                temp.GetValue<double>() == test.Item3, "Unsafe packet rejected atomically " + test);
-        }
+        Require(packet.mass == 10 && packet.temperature == (float)303.15d &&
+            mass.GetValue<double>() == 90 && temp.GetValue<double>() == 303.15d,
+            "Blocked pipe takes one packet at stock temperature without changing the rest");
         var gasStock = Traverse.Create(custom.Method("GetStock", SimHashes.Hydrogen).GetValue());
-        var buffer = Traverse.Create(gasStock.Method("GetBatch", "").GetValue());
-        buffer.Method("Deposit", 100f, 500f, 0).GetValue();
+        var hydrogen = Traverse.Create(gasStock.Method("GetBatch", "").GetValue());
+        hydrogen.Method("Deposit", 100f, 500f, 0).GetValue();
         mass.SetValue(20d);
         temp.SetValue(300d);
-        Require(custom.Property("BufferTemperature").GetValue<double>() > 378.15, "Mixed network above 105 C");
-        Set("10");
+        Require(custom.Method("MeanKelvin").GetValue<double>() > 378.15, "Mixed network above 105 C");
         dispense.GetValue();
-        Require(pipes.GetContents(cell).mass == 0 && mass.GetValue<double>() == 20, "Overheated network refuses cooling water");
-        Set("90");
-        dispense.GetValue();
-        Require(Math.Abs(pipes.RemoveElement(cell, float.MaxValue).temperature - 363.15) < 0.001 &&
-            buffer.Field("Temperature").GetValue<double>() < 500 && temp.GetValue<double>() < 300,
-            "Hot water can remove heat from an overheated mixed network");
-        buffer.Field("Mass").SetValue(0d);
-        mass.SetValue(100d);
-        temp.SetValue(300d);
-        Set("");
-        dispense.GetValue();
-        Require(pipes.RemoveElement(cell, float.MaxValue).temperature == 300 && temp.GetValue<double>() == 300,
-            "Clearing target restores original temperature");
-        // The UI converts °C to float Kelvin while stored batches average in double.
+        Require(pipes.RemoveElement(cell, float.MaxValue).temperature == 300 &&
+            hydrogen.Field("Temperature").GetValue<double>() == 500 && temp.GetValue<double>() == 300,
+            "A hot network does not heat outgoing water or exchange heat between materials");
+        hydrogen.Field("Mass").SetValue(0d);
         mass.SetValue(0.5d);
         temp.SetValue(299.95d);
-        Set("26.801");
-        dispense.GetValue();
-        Require(pipes.IsConduitEmpty(cell) && mass.GetValue<double>() == 0.5 && Link(liquid).Field("HeatBlocked").GetValue<bool>(),
-            "A real temperature change still needs a heat buffer");
-        Set("26.8");
         dispense.GetValue();
         packet = pipes.RemoveElement(cell, float.MaxValue);
-        Require(packet.mass == 0.5f && packet.temperature == (float)299.95d && mass.GetValue<double>() == 0 &&
-            !Link(liquid).Field("HeatBlocked").GetValue<bool>(), "Matching temperature drains last half kilogram at native temperature");
+        Require(packet.mass == 0.5f && packet.temperature == (float)299.95d && mass.GetValue<double>() == 0,
+            "The final half kilogram leaves at stock temperature");
 
-        // Two water batches, no heat exchange. Removing warmer water changes only the weights.
-        Set("");
+        // Removing warmer water changes only the weights.
         mass.SetValue(20d);
         temp.SetValue(300.58d);
         var other = Traverse.Create(water.Method("GetBatch", Db.Get().Diseases.FoodGerms.Id).GetValue());
         other.Field("Mass").SetValue(80d);
         other.Field("Temperature").SetValue(299.7925d);
         other.Field("Germs").SetValue(80L);
-        double MeanCelsius() => custom.Property("BufferTemperature").GetValue<double>() - 273.15;
+        double MeanCelsius() => custom.Method("MeanKelvin").GetValue<double>() - 273.15;
         root.Sim200ms(0.2f);
         Require(Signal(thermometer) == 1 && Signal(duplicate) == 1, "Both sensors match displayed temperature");
         Require(Math.Abs(MeanCelsius() - 26.80) < 0.00001, "Initial mixed-stock mean");
@@ -718,7 +678,7 @@ public sealed class VaultProbe : KMod.UserMod2
         Link(liquid).Method("Connect", original).GetValue();
         SelectTool.Instance.Select(null);
         Link(railIn).Method("Connect", isolated).GetValue();
-        var metal = Spawn(SimHashes.Tungsten.CreateTag().Name, 45, 300).GetComponent<Pickupable>();
+        var metal = Spawn(SimHashes.Tungsten.CreateTag().Name, 45, 315).GetComponent<Pickupable>();
         yield return null;
         var rails = Game.Instance.solidConduitFlow;
         rails.AddPickupable(Grid.PosToCell(railIn), metal);
@@ -732,34 +692,31 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(rails.IsConduitEmpty(Grid.PosToCell(railOut)) && rails.IsConduitEmpty(Grid.PosToCell(railIn)),
             "Default outlet cannot take private rail stock");
         Link(railOut).Method("Connect", isolated).GetValue();
-        Link(railOut).Method("SetTemperature", 280f).GetValue();
         send.GetValue();
         var shipped = rails.RemovePickupable(Grid.PosToCell(railOut));
-        Require(shipped != null && shipped.PrimaryElement.Temperature == 280 && temp.GetValue<double>() > 300,
-            "Rail output shares heat with liquid stock");
+        Require(shipped != null && shipped.PrimaryElement.Temperature == 315 && temp.GetValue<double>() == 300,
+            "Rail output retains stock temperature without changing the water");
         Util.KDestroyGameObject(shipped.gameObject);
-        Link(railOut).Method("SetTemperature", 0f).GetValue();
         Link(railOut).Method("Connect", original).GetValue();
         Link(railIn).Method("Connect", original).GetValue();
         var store = station.GetComponent<Storage>();
         Link(station.gameObject).Method("Connect", isolated).GetValue();
         Require(store.Count == 0, "Switch returns staged items to original network");
-        Link(station.gameObject).Method("SetTemperature", 290f).GetValue();
         root.Sim1000ms(1);
         Require(store.items.Any(go => go.PrefabID() == SimHashes.Tungsten.CreateTag() &&
-            go.GetComponent<PrimaryElement>().Temperature == 290), "Station stages conditioned solid from own network");
+            go.GetComponent<PrimaryElement>().Temperature == 315) && temp.GetValue<double>() == 300,
+            "Station stages the remaining solid at its own temperature");
         Link(station.gameObject).Method("Connect", original).GetValue();
-        Link(station.gameObject).Method("SetTemperature", 0f).GetValue();
         root.Sim1000ms(1);
         Link(gasOut).Method("Connect", isolated).GetValue();
-        Link(gasOut).Method("SetTemperature", 290f).GetValue();
-        buffer.Method("Deposit", 4f, 300f, 0).GetValue();
+        hydrogen.Method("Deposit", 4f, 325f, 0).GetValue();
         gasOut.GetComponent<Filterable>().SelectedTag = SimHashes.Hydrogen.CreateTag();
         var air = Conduit.GetFlowManager(ConduitType.Gas);
         air.RemoveElement(Grid.PosToCell(gasOut), float.MaxValue);
         Traverse.Create(gasStock.Field("Outlets").GetValue()).Method("Dispense", 0.2f).GetValue();
-        Require(air.RemoveElement(Grid.PosToCell(gasOut), float.MaxValue).temperature == 290,
-            "Gas outlet uses target K");
+        Require(air.RemoveElement(Grid.PosToCell(gasOut), float.MaxValue).temperature == 325 &&
+            hydrogen.Field("Temperature").GetValue<double>() == 325 && temp.GetValue<double>() == 300,
+            "Gas withdrawal leaves the remaining gas and water unchanged");
         Require(!Traverse.Create(root).Method("Remove", isolated).GetValue<bool>(), "Cannot remove active network");
         Log("Network checks complete");
     }
@@ -1326,11 +1283,23 @@ public sealed class VaultProbe : KMod.UserMod2
             if (File.Exists(Path.Combine(folder, "networks")))
             {
                 var device = UnityEngine.Object.FindObjectsByType<VaultLink>(FindObjectsSortMode.None)
-                    .Single(o => o.gameObject.PrefabID() == GasOutConfig.ID && Traverse.Create(o).Field("TargetKelvin").GetValue<float>() == 290);
+                    .Single(o => o.gameObject.PrefabID() == GasOutConfig.ID &&
+                        Traverse.Create(Traverse.Create(o).Property("Network").GetValue()).Field("Name").GetValue<string>() == "Thermal");
                 var saved = Traverse.Create(Traverse.Create(device).Property("Network").GetValue());
-                Require(saved.Field("Name").GetValue<string>() == "Thermal" &&
-                    Traverse.Create(saved.Method("GetStock", SimHashes.Hydrogen).GetValue()).Property("Mass").GetValue<double>() == 3,
-                    "Custom network, outlet temperature and gas persisted");
+                var savedGas = Traverse.Create(saved.Method("GetStock", SimHashes.Hydrogen).GetValue());
+                Require(savedGas.Property("Mass").GetValue<double>() == 3, "Custom network and gas persisted");
+                // Older probe saves requested 290 K here. The stored batch is authoritative.
+                var savedBatch = Traverse.Create(savedGas.Method("GetBatch", "").GetValue());
+                double native = savedBatch.Field("Temperature").GetValue<double>();
+                var gasFlow = Conduit.GetFlowManager(ConduitType.Gas);
+                int outletCell = Grid.PosToCell(device);
+                gasFlow.RemoveElement(outletCell, float.MaxValue);
+                Traverse.Create(savedGas.Field("Outlets").GetValue()).Method("Dispense", 0.2f).GetValue();
+                var output = gasFlow.RemoveElement(outletCell, float.MaxValue);
+                Require(output.mass > 0 && output.temperature == (float)native &&
+                    savedBatch.Field("Temperature").GetValue<double>() == native &&
+                    savedGas.Property("Mass").GetValue<double>() == 3 - output.mass,
+                    "Reloaded outlet ignores legacy settings and dispenses stored gas unchanged");
                 Require(saved.Method("GetEntries", true).GetValue<IEnumerable>().Cast<object>().Any(e =>
                     Traverse.Create(e).Field("Tag").GetValue<Tag>() == SimHashes.Tungsten.CreateTag() &&
                     Traverse.Create(e).Property("Quantity").GetValue<double>() == 25), "Solid ownership survived reload");
