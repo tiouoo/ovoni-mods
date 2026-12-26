@@ -2,6 +2,14 @@
 
 ## 发布记录
 
+### v0.14.12.23
+
+基准提交 [50ce7d9](https://github.com/tiouoo/ovoni-mods/commit/50ce7d94649c14dbe13de431b29f564fb146c3b7)
+
+- docs(README): 更新异空间仓库文档，优化网络管理和输出温度说明 ([50ce7d9](https://github.com/tiouoo/ovoni-mods/commit/50ce7d94649c14dbe13de431b29f564fb146c3b7))
+- feat(vault): 添加网络管理功能，支持创建、重命名和删除网络 ([2bf83be](https://github.com/tiouoo/ovoni-mods/commit/2bf83beef4937e2c0a24fc64bab37acd5ef0542b))
+- fix(steam-hashes): 更新异空间仓库的内容哈希、描述哈希和版本号 ([c105fd3](https://github.com/tiouoo/ovoni-mods/commit/c105fd360473fce31abd99fc0d7b0087f6496243))
+
 ### v0.14.11.8
 
 基准提交 [7aa11ee](https://github.com/tiouoo/ovoni-mods/commit/7aa11ee2bc92635482d9a17b143e5c429f1fd64b)
