@@ -2,6 +2,19 @@
 
 ## 发布记录
 
+### v0.14.16.33
+
+基准提交 [c83f5b4](https://github.com/tiouoo/ovoni-mods/commit/c83f5b402c1e517f8704627acf3d42fd8ea4b43a)
+
+- docs(README): 更新喷泉压裂描述以提高清晰度 ([c83f5b4](https://github.com/tiouoo/ovoni-mods/commit/c83f5b402c1e517f8704627acf3d42fd8ea4b43a))
+- refactor(vault-probe): 精简温度控制逻辑和网络检查 ([7364ce0](https://github.com/tiouoo/ovoni-mods/commit/7364ce059203babf03c5f255f012cdbbf05cec86))
+- feat(greyser-cracking): 添加油井支持和优化压裂逻辑 ([251a5d2](https://github.com/tiouoo/ovoni-mods/commit/251a5d226e905d8fb54a0e59036400db4619e00e))
+- refactor(dimensional-vault): 优化温度处理和网络管理逻辑 ([a162f42](https://github.com/tiouoo/ovoni-mods/commit/a162f429f72f79c6939b14ceb0b6def6ca666c1b))
+- docs(mod-icons): 更新喷泉压裂图标标题 ([576bea9](https://github.com/tiouoo/ovoni-mods/commit/576bea94e1f44d4b7a7bfe05fe085bc49b6aefeb))
+- docs(mod-icons): 更新喷泉压裂图标描述 ([8e34d57](https://github.com/tiouoo/ovoni-mods/commit/8e34d573af183f165f51174dbe52d0ace3f4166d))
+- feat(repair): 添加跨星球维修物资调拨功能 ([987a028](https://github.com/tiouoo/ovoni-mods/commit/987a028ad28e59eaa758aa34edeb7f751192235a))
+- fix(docs): 更新异空间仓库的内容哈希、描述哈希和版本号 ([310a4f1](https://github.com/tiouoo/ovoni-mods/commit/310a4f1a1be6a0c8e1ba480f33947fa9a44e8795))
+
 ### v0.14.13.31
 
 基准提交 [265d482](https://github.com/tiouoo/ovoni-mods/commit/265d4824087af655d524f71cc8c39cbac1e04993)
