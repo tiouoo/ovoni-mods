@@ -57,7 +57,47 @@ async function railFrames(direction) {
     return sharp(file('powerin', '0.png')).composite(layers).png().toFile(file('rail' + direction, '0.png'));
 }
 
+// Keep the same metal case as the power ports. Only the illuminated insert changes.
+async function radboltFrames(name) {
+    const collector = name === 'radboltcollector';
+    const receiver = name === 'radboltreceiver';
+    const frame = async active => {
+        const light = active ? '#daff62' : '#838276';
+        const arrow = active ? receiver ? '#8affd1' : '#ffbc63' : '#96919d';
+        const art = `<svg xmlns="http://www.w3.org/2000/svg" width="344" height="344" viewBox="0 0 344 344">
+            <path fill="#242333" d="M113 68H231L279 116V229L231 277H113L66 230V115Z"/>
+            <g fill="${light}" transform="translate(172 ${collector ? 172 : 211}) scale(${collector ? 1 : .67})">
+                ${[0,120,240].map(a => `<path transform="rotate(${a})" d="M-14 24L-45 78Q0 104 45 78L14 24Q0 32-14 24Z"/>`).join('')}
+                <circle r="17"/>
+            </g>
+            ${collector ? '' : `<path fill="${arrow}" stroke="#171523" stroke-width="9" stroke-linejoin="round"
+                transform="rotate(${receiver ? 180 : 0} 172 115)" d="M172 70L244 125H204V159H140V125H100Z"/>`}
+            <rect x="121" y="26" width="102" height="15" rx="6" fill="${active ? light : '#ff695e'}"/>
+        </svg>`;
+        return sharp(file('powerin', '0.png')).extract({ left: 0, top: 0, width: 344, height: 344 })
+            .composite([{ input: Buffer.from(art) }]).png().toBuffer();
+    };
+    const build = renameBuild('powerin', name);
+    const anim = fs.readFileSync(file('powerin', 'anim.bytes'));
+    setIcon(build, anim, 160, 160);
+    for (const [i, dim] of [false, false, true, true, false].entries()) {
+        const uv = 20 + build.readInt32LE(16) + i * 64 + 48;
+        build.writeFloatLE(dim ? 0.5 : 0, uv);
+        build.writeFloatLE(dim ? 1 : 0.5, uv + 8);
+    }
+    fs.mkdirSync(path.dirname(file(name, '0.png')), { recursive: true });
+    fs.writeFileSync(file(name, 'build.bytes'), build);
+    fs.writeFileSync(file(name, 'anim.bytes'), anim);
+    await sharp({ create: { width: 688, height: 344, channels: 4, background: '#00000000' } })
+        .composite([{ input: await frame(true), left: 0, top: 0 }, { input: await frame(false), left: 344, top: 0 }])
+        .png().toFile(file(name, '0.png'));
+}
+
 async function main() {
+    for (const name of ['radboltcollector', 'radboltreceiver', 'radboltemitter'])
+        await radboltFrames(name);
+    if (process.argv.includes('--radbolts')) return;
+
     for (const station of ['solidin', 'solidout', 'gasdeposit', 'gaswithdraw', 'liquiddeposit', 'liquidwithdraw']) {
         const build = fs.readFileSync(file(station, 'build.bytes'));
         const anim = fs.readFileSync(file(station, 'anim.bytes'));

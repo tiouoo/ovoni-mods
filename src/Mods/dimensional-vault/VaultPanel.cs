@@ -266,7 +266,7 @@ namespace Ovoni.Mods.DimensionalVault
             private readonly LocText value;
             private readonly Image icon;
             internal VaultEntry current;
-            private float lastMass = -1f;
+            private double lastMass = -1;
 
             internal Row(VaultPanel panel, GameObject prefab, RectTransform parent, int index)
             {
@@ -332,7 +332,7 @@ namespace Ovoni.Mods.DimensionalVault
                     current = entry;
                     lastMass = -1;
                 }
-                float mass = (float)entry.Quantity;
+                double mass = entry.Quantity;
                 if (lastMass != mass)
                 {
                     value.SetText(entry.Amount);

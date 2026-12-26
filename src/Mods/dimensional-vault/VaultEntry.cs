@@ -8,7 +8,7 @@ using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
 
 namespace Ovoni.Mods.DimensionalVault
 {
-    internal enum VaultKind { Energy, Solid, Liquid, Gas }
+    internal enum VaultKind { Energy, Solid, Liquid, Gas, Radbolts }
     internal enum VaultSort { Amount, Name, Type }
 
     public sealed partial class VaultInventory
@@ -21,6 +21,7 @@ namespace Ovoni.Mods.DimensionalVault
         private readonly List<VaultEntry> entries = new List<VaultEntry>();
         private readonly Dictionary<Tag, VaultEntry> byVariant = new Dictionary<Tag, VaultEntry>();
         private readonly VaultEntry power = new VaultEntry();
+        private VaultEntry particles;
         private float refreshAfter;
 
         internal List<VaultEntry> GetEntries(bool force = false)
@@ -32,6 +33,11 @@ namespace Ovoni.Mods.DimensionalVault
             if (entries.Count == 0)
             {
                 entries.Add(power);
+                if (RadiationEnabled)
+                {
+                    particles = new VaultEntry(RadboltCollectorConfig.ID, VaultKind.Radbolts);
+                    entries.Add(particles);
+                }
                 for (int i = 0; i < seenSolids.Count; i++)
                 {
                     var (tag, disease) = VaultGerms.Split(seenSolids[i]);
@@ -39,7 +45,8 @@ namespace Ovoni.Mods.DimensionalVault
                         Entry(tag, VaultKind.Solid, disease == VaultGerms.Legacy ? "" : disease);
                 }
             }
-            power.UpdatePower(Joules);
+            power.UpdateBalance(Joules);
+            particles?.UpdateBalance(Radbolts);
             foreach (var entry in byVariant.Values)
                 entry.Reset();
             foreach (var pair in stocks)
@@ -169,7 +176,12 @@ namespace Ovoni.Mods.DimensionalVault
             Disease = disease;
             Variant = VaultGerms.Key(tag, disease);
             Key = kind + "/" + tag.Name + (disease.Length == 0 ? "" : "/" + disease);
-            Name = kind == VaultKind.Energy ? Text.POWER.ToString() : VaultGerms.Name(tag, disease);
+            Name = kind switch
+            {
+                VaultKind.Energy => Text.POWER.ToString(),
+                VaultKind.Radbolts => Text.RADBOLTS.ToString(),
+                _ => VaultGerms.Name(tag, disease)
+            };
             CardName = disease.Length == 0 ? Name : Name.Insert(Name.LastIndexOf('('), "\n");
             if (kind == VaultKind.Solid)
             {
@@ -215,7 +227,8 @@ namespace Ovoni.Mods.DimensionalVault
         // Category tabs use the enum order independently of the terminal's type sort.
         private int TypeRank => Kind switch
         {
-            VaultKind.Energy => 3,
+            VaultKind.Energy => 4,
+            VaultKind.Radbolts => 3,
             VaultKind.Liquid => 2,
             VaultKind.Gas => 1,
             _ => 0
@@ -259,10 +272,11 @@ namespace Ovoni.Mods.DimensionalVault
             best = Mathf.Max(best, value);
         }
 
-        internal void UpdatePower(double joules)
+        internal void UpdateBalance(double value)
         {
-            Quantity = joules;
-            Amount = GameUtil.GetFormattedJoules((float)joules);
+            Quantity = value;
+            Amount = Kind == VaultKind.Radbolts ? VaultInventory.FormatRadbolts(value) :
+                GameUtil.GetFormattedJoules((float)value);
             Stats = string.Empty;
             tooltip = null;
         }
@@ -274,6 +288,8 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (Kind == VaultKind.Energy)
                 return $"{value:N3} {Text.JOULES}";
+            if (Kind == VaultKind.Radbolts)
+                return $"{value:N6} {Text.UNIT}";
             return Countable ? $"{value:#,0.######} {Text.UNIT}" : $"{value:N6} {Text.KG}";
         }
 
@@ -287,7 +303,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (tooltip != null)
                 return tooltip;
-            if (Kind == VaultKind.Energy)
+            if (Kind is VaultKind.Energy or VaultKind.Radbolts)
                 return tooltip = Name + "  " + DetailedAmount(Quantity);
             if (mass <= 0)
                 return tooltip = Name + "\n" + Text.VAULT_WAIT;

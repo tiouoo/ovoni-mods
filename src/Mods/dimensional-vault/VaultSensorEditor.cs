@@ -68,12 +68,13 @@ namespace Ovoni.Mods.DimensionalVault
                 totals[i].color = !sensorItem.IsValid && (int)sensorKind == i ? Selected : Slate;
             for (int i = 0; i < comparisons.Length; i++)
                 comparisons[i].color = (int)comparison == i ? Selected : Slate;
-            selection.text = sensorItem.IsValid ? VaultGerms.Name(sensorItem, sensorDisease) : VaultSensor.TotalName(sensorKind);
+            selection.text = sensorItem.IsValid && sensorKind != VaultKind.Radbolts ? VaultGerms.Name(sensorItem, sensorDisease) : VaultSensor.TotalName(sensorKind);
             unit.text = VaultSensor.Unit(sensorKind, sensorItem);
-            if (sensorKind != VaultKind.Energy)
+            if (sensorKind is not (VaultKind.Energy or VaultKind.Radbolts))
                 vault.SampleStock();
-            state.text = invalidAmount ? Text.INVALID.ToString() :
-                string.Format(Text.READING, vault.Reading(sensorKind, sensorItem, sensorDisease), unit.text);
+            double reading = vault.Reading(sensorKind, sensorItem, sensorDisease);
+            string display = sensorKind == VaultKind.Radbolts ? VaultInventory.FormatRadbolts(reading) : reading.ToString();
+            state.text = invalidAmount ? Text.INVALID.ToString() : string.Format(Text.READING, display, unit.text);
         }
 
         private void ApplySensor()

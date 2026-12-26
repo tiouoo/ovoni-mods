@@ -40,11 +40,13 @@ namespace Ovoni.Mods.DimensionalVault
         private VaultSolidPort solid;
         private VaultGenerator generator;
         private VaultSensor sensor;
+        private VaultRadboltDevice radbolt;
+        private bool HasSettings => radbolt == null && target.GetComponent<VaultCharger>() == null;
 
         public override bool IsValidForTarget(GameObject go) => go != null &&
             (go.GetComponent<VaultPort>() != null || go.GetComponent<VaultSolidPort>() != null ||
              go.GetComponent<VaultGenerator>() != null || go.GetComponent<VaultCharger>() != null ||
-             go.GetComponent<VaultSensor>() != null);
+             go.GetComponent<VaultSensor>() != null || go.GetComponent<VaultRadboltDevice>() != null);
 
         public override string GetTitle() => target == null ? Text.VAULT_TITLE.ToString() :
             target.GetComponent<KSelectable>().GetName();
@@ -56,6 +58,7 @@ namespace Ovoni.Mods.DimensionalVault
             solid = go.GetComponent<VaultSolidPort>();
             generator = go.GetComponent<VaultGenerator>();
             sensor = go.GetComponent<VaultSensor>();
+            radbolt = go.GetComponent<VaultRadboltDevice>();
             if (body == null)
             {
                 var layout = gameObject.AddOrGet<LayoutElement>();
@@ -65,12 +68,13 @@ namespace Ovoni.Mods.DimensionalVault
                 body = Widgets.Box(transform, "Controls", 0, 0, 256, 56);
                 body.anchorMin = body.anchorMax = body.pivot = new Vector2(0.5f, 1);
                 summary = ui.Label(body, "", 4, 8, 155, 38, 15);
+                summary.color = Widgets.Ink;
                 var open = ui.Button(body, "Open", "", 165, 10, 86, 36, () =>
-                    VaultTerminal.Open(target.GetComponent<VaultCharger>() == null ? target : null));
+                    VaultTerminal.Open(HasSettings ? target : null));
                 action = open.GetComponentInChildren<TextMeshProUGUI>();
                 BuildFilter();
             }
-            action.text = go.GetComponent<VaultCharger>() == null ? Text.EDIT : Text.DETAILS;
+            action.text = HasSettings ? Text.EDIT : Text.DETAILS;
             ShowMode();
             Render1000ms(0);
         }
@@ -106,6 +110,12 @@ namespace Ovoni.Mods.DimensionalVault
             }
             else if (sensor != null)
                 summary.text = sensor.Summary;
+            else if (radbolt != null)
+            {
+                summary.text = VaultInventory.FormatRadbolts(SaveGame.Instance.GetComponent<VaultInventory>().Radbolts);
+                if (radbolt is VaultRadboltCollector collector)
+                    summary.text += "\n" + string.Format(Text.YIELD, collector.PerCycle.ToString("#,0.###"));
+            }
             else if (generator != null)
                 summary.text = string.Format(Text.WATTS, GameUtil.GetFormattedWattage(generator.Delivered / VaultPower.Step),
                     generator.Limit == VaultGenerator.MaxWatts ? Text.AUTO_POWER.ToString() : GameUtil.GetFormattedWattage(generator.Limit));

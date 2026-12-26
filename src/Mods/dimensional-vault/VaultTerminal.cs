@@ -120,7 +120,10 @@ namespace Ovoni.Mods.DimensionalVault
                 Refresh();
             });
 
-            var filters = Overview ? new[] { Text.VAULT_ALL, Text.POWER, Text.SOLID, Text.VAULT_LIQUID,
+            var filters = Overview && VaultInventory.RadiationEnabled ?
+                new[] { Text.VAULT_ALL, Text.POWER, Text.SOLID, Text.VAULT_LIQUID, Text.VAULT_GAS,
+                    Text.PARTICLES, Text.PINNED, Text.AVAILABLE } :
+                Overview ? new[] { Text.VAULT_ALL, Text.POWER, Text.SOLID, Text.VAULT_LIQUID,
                 Text.VAULT_GAS, Text.PINNED, Text.AVAILABLE } :
                 sensor != null ? new[] { Text.VAULT_ALL, Text.SOLID, Text.VAULT_LIQUID, Text.VAULT_GAS, Text.AVAILABLE } :
                 new[] { Text.VAULT_ALL, Text.CONFIGURED, Text.AVAILABLE };

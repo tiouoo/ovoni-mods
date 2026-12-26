@@ -134,9 +134,22 @@ namespace Ovoni.Mods.DimensionalVault
                 return item == null ? (Tag?)null : VaultGerms.Key(item);
             }
             var packet = flow.GetContents(Cell);
-            if (packet.mass <= 0 || packet.diseaseCount <= 0 || packet.diseaseIdx >= Db.Get().Diseases.Count)
+            if (packet.mass <= 0 || !TryGetStrain(packet, out string disease) || disease.Length == 0)
                 return null;
-            return VaultGerms.Key(packet.element.CreateTag(), Db.Get().Diseases.resources[packet.diseaseIdx].Id);
+            return VaultGerms.Key(packet.element.CreateTag(), disease);
+        }
+
+        private static bool TryGetStrain(ConduitFlow.ConduitContents packet, out string disease)
+        {
+            // A sieve can leave a positive count with the game's no-disease sentinel.
+            // Like ConduitFlow.OnDeserialized, discard that stale count, never the water.
+            disease = string.Empty;
+            if (packet.diseaseCount <= 0 || packet.diseaseIdx == byte.MaxValue)
+                return true;
+            if (packet.diseaseIdx >= Db.Get().Diseases.resources.Count)
+                return false;
+            disease = Db.Get().Diseases.resources[packet.diseaseIdx].Id;
+            return true;
         }
 
         internal void Receive()
@@ -149,18 +162,12 @@ namespace Ovoni.Mods.DimensionalVault
             Element element = ElementLoader.FindElementByHash(packet.element);
             if (!Matches(element) || (receiveOnly.IsValid && receiveOnly != GameTags.Void && element.tag != receiveOnly))
                 return;
-            string disease = string.Empty;
-            if (packet.diseaseCount > 0)
-            {
-                if (packet.diseaseIdx >= Db.Get().Diseases.resources.Count)
-                    return;
-                disease = Db.Get().Diseases.resources[packet.diseaseIdx].Id;
-            }
-            if (!VaultGerms.Matches(Disease, disease))
+            if (!TryGetStrain(packet, out string disease) || !VaultGerms.Matches(Disease, disease))
                 return;
             packet = flow.RemoveElement(Cell, packet.mass);
             if (packet.mass > 0f)
-                inventory.GetStock(packet.element).GetBatch(disease).Deposit(packet.mass, packet.temperature, packet.diseaseCount);
+                inventory.GetStock(packet.element).GetBatch(disease)
+                    .Deposit(packet.mass, packet.temperature, disease.Length == 0 ? 0 : packet.diseaseCount);
         }
     }
 

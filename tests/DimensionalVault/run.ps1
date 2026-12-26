@@ -1,5 +1,5 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload)
+param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload, [switch]$InspectInlets)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -32,8 +32,10 @@ try {
         $favorite.enabledForDlc = @($dlc | Where-Object { $FavoriteResources })
         $state | ConvertTo-Json -Depth 30 | Set-Content "$root/mods/mods.json" -Encoding utf8NoBOM
     }
+    if ($InspectInlets) { New-Item -ItemType File "$run/inlets" | Out-Null }
     if ($Reload) {
         $previous = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $Save) 'result.log')
+        if ($previous -contains 'Radbolt checks complete') { New-Item -ItemType File "$run/radbolts" | Out-Null }
         if ($previous -contains 'Variant checks complete') { New-Item -ItemType File "$run/variants" | Out-Null }
         $cells = foreach ($port in 'SolidIn','SolidOut') {
             $built = $previous | Select-String "^Built OvoniDimensionalVault$port at (\d+)$" | Select-Object -First 1

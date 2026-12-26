@@ -14,6 +14,9 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString DETAILS = Current.Text("Details", ("zh", "详情"));
             public static LocString SOLID = Current.Text("Solid", ("zh", "固体"));
             public static LocString POWER = Current.Text("Power", ("zh", "电量"));
+            public static LocString RADBOLTS = Current.Text("Radbolts", ("zh", "高能辐射粒子"));
+            public static LocString PARTICLES = Current.Text("Radbolts", ("zh", "粒子"));
+            public static LocString YIELD = Current.Text("+{0} / cycle", ("zh", "+{0} / 周期"));
             public static LocString SEARCH = Current.Text("Search", ("zh", "搜索"));
             public static LocString ORDER = Current.Text("Order", ("zh", "下单"));
             public static LocString ONCE = Current.Text("Once", ("zh", "单次"));
@@ -170,6 +173,27 @@ namespace Ovoni.Mods.DimensionalVault
                     public static LocString NAME = Current.Text("Gas Withdrawal Station", ("zh", "气体取出台"));
                     public static LocString DESC = Shared;
                     public static LocString EFFECT = Current.Text("Make selected gas canisters available for pickup", ("zh", "供复制人取用选定的罐装气体"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTRADBOLTCOLLECTOR
+                {
+                    public static LocString NAME = Current.Text("Vault Radbolt Collector", ("zh", "异空间辐射收集器"));
+                    public static LocString DESC = Current.Text("Even a fraction of a Radbolt goes straight into the vault.", ("zh", "不到一个粒子也能直接存进异空间仓库。"));
+                    public static LocString EFFECT = Current.Text("Uses 60–480 W to collect radiation in its cell. A red signal pauses collection.", ("zh", "按所在格的辐射强度持续采集，耗电 60–480 W。红信号暂停采集。"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTRADBOLTRECEIVER
+                {
+                    public static LocString NAME = Current.Text("Vault Radbolt Receiver", ("zh", "异空间粒子接收器"));
+                    public static LocString DESC = Current.Text("Stores incoming Radbolts from generators and other devices in the shared vault.", ("zh", "接收原版发生器等外部设备射来的高能辐射粒子，直接存入共享仓库。"));
+                    public static LocString EFFECT = Current.Text("Aim Radbolts at this cell. A red signal lets them pass through.", ("zh", "瞄准此格射入粒子。红信号时粒子直接穿过。"));
+                }
+
+                public static class OVONIDIMENSIONALVAULTRADBOLTEMITTER
+                {
+                    public static LocString NAME = Current.Text("Vault Radbolt Emitter", ("zh", "异空间粒子射出器"));
+                    public static LocString DESC = Current.Text("Fires Radbolts from the vault in the chosen direction.", ("zh", "从共享仓库取出高能辐射粒子，向选定方向射出。"));
+                    public static LocString EFFECT = Current.Text("Choose a direction and packet size. Fires every 2 s if stocked. Zero or a red signal stops firing.", ("zh", "选择方向和每次发射量。库存足够时每 2 秒射出一束，设为 0 或红信号停发。"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTPOWERIN

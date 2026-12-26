@@ -28,7 +28,9 @@ public sealed class VaultProbe : KMod.UserMod2
         private static void Prefix(ref IReadOnlyList<string> captions)
         {
             if (englishTabs)
-                captions = new string[] { "All", "Power", "Solid", "Liquid", "Gas", "Pinned", "In stock" };
+                captions = captions.Count == 8 ?
+                    new[] { "All", "Power", "Solid", "Liquid", "Gas", "Radbolts", "Pinned", "In stock" } :
+                    new[] { "All", "Power", "Solid", "Liquid", "Gas", "Pinned", "In stock" };
         }
     }
 
@@ -434,6 +436,18 @@ public sealed class VaultProbe : KMod.UserMod2
                 Require(Signal(go) == (on ? 1 : 0), $"Output {value} {op} 125");
             }
         }
+        if (Sim.IsRadiationEnabled())
+        {
+            Open(go);
+            Terminal().Find("Search").GetComponent<TMP_InputField>().text = RadboltCollectorConfig.ID;
+            Require(VisibleKeys().Single().StartsWith("Radbolts/"), "Sensor lists Radbolts");
+            Press(Terminal(), "View/Grid/Item0");
+            Press(Terminal(), "Editor/Equal");
+            Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = 0.625d.ToString("R");
+            Press(Terminal(), "Editor/Apply");
+            yield return null;
+            Require(Signal(go) == 1, "Sensor matches fractional Radbolts");
+        }
         foreach (var item in new[] { ("BasicFabric", "20"), ("Ethanol", "12"), ("SourGas", "12") })
         {
             Open(go);
@@ -674,6 +688,258 @@ public sealed class VaultProbe : KMod.UserMod2
         Log("Variant checks complete");
     }
 
+    // Use a copy of a colony with a vault inlet directly below a water sieve outlet.
+    // Loading the save alone clears the stale count, so replay the original packet in memory.
+    private static IEnumerator InspectInlets(VaultInventory inventory)
+    {
+        var flow = Conduit.GetFlowManager(ConduitType.Liquid);
+        var inlet = Components.BuildingCompletes.Items.First(b => b.Def.PrefabID == LiquidInConfig.ID &&
+            Grid.Objects[Grid.PosToCell(b), (int)ObjectLayer.Building]?.GetComponent<WaterPurifier>() != null);
+        int cell = Grid.PosToCell(inlet);
+        var port = Traverse.Create(inlet.GetComponent<VaultPort>());
+        var stock = Traverse.Create(Traverse.Create(inventory).Method("GetStock", SimHashes.Water).GetValue());
+        var clean = Traverse.Create(stock.Method("GetBatch", "").GetValue());
+        double Mass() => clean.Field("Mass").GetValue<double>();
+        var receive = port.Method("Receive");
+        var strain = port.Field("Disease");
+        var food = Db.Get().Diseases.FoodGerms.Id;
+        const float small = 0.08333349227905273f;
+        var original = flow.GetContents(cell);
+        Log($"Loaded inlet {cell}, {original.mass:R} kg, strain {original.diseaseIdx}, count {original.diseaseCount}");
+        Require(flow.HasConduit(cell) && port.Property("Ready").GetValue<bool>(), "Sieve inlet ready");
+        port.Property("Selected").SetValue(SimHashes.Water.CreateTag());
+        foreach (var mass in new[] { small, 10f })
+        {
+            flow.SetContents(cell, new ConduitFlow.ConduitContents(SimHashes.Water, mass, 294.358f, byte.MaxValue, 226));
+            double before = Mass();
+            strain.SetValue(food);
+            receive.GetValue();
+            Require(flow.GetContents(cell).mass == mass && flow.GetContents(cell).diseaseCount == 226 &&
+                Mass() == before, "Food poisoning filter leaves untyped packet alone");
+            strain.SetValue("");
+            receive.GetValue();
+            receive.GetValue();
+            Require(flow.IsConduitEmpty(cell) && Mass() == before + mass && clean.Field("Germs").GetValue<long>() == 0,
+                $"Clean inlet credits {mass:R} kg once without stale germs");
+        }
+        var infected = Traverse.Create(stock.Method("GetBatch", food).GetValue());
+        long prior = infected.Field("Germs").GetValue<long>();
+        flow.SetContents(cell, new ConduitFlow.ConduitContents(SimHashes.Water, 10, 294.358f, 0, 226));
+        receive.GetValue();
+        Require(flow.GetContents(cell).mass == 10, "Clean filter still blocks real germs");
+        strain.SetValue(food);
+        receive.GetValue();
+        Require(flow.IsConduitEmpty(cell) && infected.Field("Germs").GetValue<long>() == prior + 226,
+            "Valid strain and count preserved");
+
+        // Feed a packet before the regular conduit callback and check the same cell afterwards.
+        strain.SetValue("*");
+        var screen = SpeedControlScreen.Instance;
+        Log($"Configured speeds {screen.normalSpeed}/{screen.fastSpeed}/{screen.ultraSpeed}");
+        screen.normalSpeed = 1f;
+        screen.ultraSpeed = 30f;
+        foreach (int speed in new[] { 0, 2 })
+        {
+            int sent = 0, stuck = 0;
+            void Inject(float dt)
+            {
+                flow.SetContents(cell, new ConduitFlow.ConduitContents(SimHashes.Water, sent++ == 0 ? small : 10f,
+                    294.358f, byte.MaxValue, 226));
+            }
+            void Check(float dt)
+            {
+                if (!flow.IsConduitEmpty(cell))
+                    stuck++;
+            }
+            flow.AddConduitUpdater(Inject, ConduitFlowPriority.First);
+            flow.AddConduitUpdater(Check, ConduitFlowPriority.LastPostUpdate);
+            screen.SetSpeed(speed);
+            ResumeSimulation();
+            float scale = Time.timeScale;
+            int target = speed == 0 ? 3 : 30;
+            float end = Time.realtimeSinceStartup + 15;
+            while (sent < target && Time.realtimeSinceStartup < end)
+                yield return null;
+            screen.Pause(false);
+            flow.RemoveConduitUpdater(Inject);
+            flow.RemoveConduitUpdater(Check);
+            Require(scale == (speed == 0 ? 1 : 30) && sent >= target && stuck == 0,
+                $"Inlet at {scale}x, sent {sent} packets, stuck {stuck}");
+        }
+    }
+
+    private static IEnumerator CheckRadbolts(VaultInventory inventory)
+    {
+        var balance = Traverse.Create(inventory).Field("Radbolts");
+        double Stored() => balance.GetValue<double>();
+        Require(Stored() == 0, "Older save starts with zero Radbolts");
+        var collectorDef = Assets.GetBuildingDef(RadboltCollectorConfig.ID);
+        var receiverDef = Assets.GetBuildingDef(RadboltReceiverConfig.ID);
+        var emitterDef = Assets.GetBuildingDef(RadboltEmitterConfig.ID);
+        bool Free(int c) => Grid.Visible[c] > 0 && Grid.WorldIdx[c] == ClusterManager.Instance.activeWorldId &&
+            !Grid.Solid[c] && Grid.Objects[c, (int)ObjectLayer.Building] == null &&
+            collectorDef.IsValidPlaceLocation(null, c, Orientation.Neutral, out _);
+        int cell = Enumerable.Range(0, Grid.CellCount - 4).First(c => Grid.Radiation[c] > 0 &&
+            Grid.Radiation[c] < 5000 && Free(c) && Free(c + 1) && Free(c + 2) && Free(c + 3));
+        GameObject Place(BuildingDef def, int pos)
+        {
+            var go = def.Build(pos, Orientation.Neutral, null, new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
+            go.SetActive(true);
+            return go;
+        }
+        var collector = Place(collectorDef, cell).GetComponent<VaultRadboltCollector>();
+        var emitter = Place(emitterDef, cell + 1).GetComponent<VaultRadboltEmitter>();
+        var receiver = Place(receiverDef, cell + 2).GetComponent<HighEnergyParticlePort>();
+        var copy = Place(emitterDef, cell + 3).GetComponent<VaultRadboltEmitter>();
+        yield return new WaitForSecondsRealtime(0.4f);
+        void Green(Component c, bool enabled) =>
+            c.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, enabled);
+        var op = collector.GetComponent<Operational>();
+        foreach (var flag in op.Flags.Keys.ToList()) op.SetFlag(flag, true);
+        op.SetFlag(EnergyConsumer.PoweredFlag, false);
+        collector.Sim200ms(0.2f);
+        op.SetFlag(EnergyConsumer.PoweredFlag, true);
+        Green(collector, false);
+        collector.Sim200ms(0.2f);
+        Require(Stored() == 0, "No production when unpowered or disabled");
+        Green(collector, true);
+        collector.Sim200ms(0.2f);
+        double first = Stored();
+        double rads = Grid.Radiation[cell];
+        float watts = collector.GetComponent<EnergyConsumer>().WattsUsed;
+        Require(first > 0 && first < 1 && Math.Abs(first - rads / 30000) < 0.000001 &&
+            Math.Abs(watts - Mathf.Clamp((float)(rads / 600 * 286), 60, 480)) < 0.001,
+            $"First partial Radbolt {first:R} from {rads} rads, {watts} W");
+        Open(null);
+        yield return null;
+        Press(Terminal(), "Tab5");
+        var card = Terminal().Find("View/Grid/Item0");
+        var text = card.GetComponentInChildren<TextMeshProUGUI>();
+        Require(VisibleKeys().Single().StartsWith("Radbolts/") && text.text.Contains(first.ToString("#,0.000###")),
+            "Particle tab and fractional amount " + text.text);
+        collector.Sim200ms(0.2f);
+        yield return new WaitForSecondsRealtime(1f);
+        Require(Stored() == 2 * first && text.text.Contains(Stored().ToString("#,0.000###")), "Fraction updates before one Radbolt");
+        Press(Terminal(), "Close");
+        Green(collector, false);
+        CameraController.Instance.CameraGoTo(emitter.transform.position, 5f, false);
+        SelectTool.Instance.Select(emitter.GetComponent<KSelectable>());
+        yield return new WaitForSecondsRealtime(0.4f);
+        var selector = DetailsScreen.Instance.GetComponentInChildren<HighEnergyParticleDirectionSideScreen>();
+        Require(selector != null && selector.IsValidForTarget(emitter.gameObject), "Vanilla eight-direction screen active");
+        selector.Buttons[6].SignalClick(KKeyCode.Mouse0);
+        emitter.SetSliderValue(17, 0);
+        copy.Trigger((int)GameHashes.CopySettings, emitter.gameObject);
+        Require(copy.Direction == EightDirection.Right && copy.GetSliderValue(0) == 17, "Copy emission direction and size");
+        copy.SetSliderValue(0, 0);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "emitter.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        SelectTool.Instance.Select(null);
+        balance.SetValue(16.625d);
+        emitter.Sim200ms(0.2f);
+        Require(Stored() == 16.625, "Insufficient inventory waits for full packet");
+        balance.SetValue(17.625d);
+        Green(emitter, false);
+        emitter.Sim200ms(0.2f);
+        Green(receiver, false);
+        Require(Stored() == 17.625 && !receiver.InputActive(), "Red disables firing and reception");
+        Green(emitter, true);
+        emitter.Sim200ms(0.2f);
+        Require(Stored() == 0.625, "Only the packet was debited");
+        yield return null;
+        var bolt = UnityEngine.Object.FindObjectsByType<HighEnergyParticle>(FindObjectsSortMode.None)
+            .Single(p => Grid.PosToCell(p) == cell + 1);
+        Require(bolt.payload == 17 && Traverse.Create(bolt).Field("direction").GetValue<EightDirection>() == EightDirection.Right,
+            "Real Radbolt launched to the right");
+        Green(receiver, true);
+        bolt.transform.SetPosition(Grid.CellToPosCCC(cell + 2, Grid.SceneLayer.FXFront2));
+        bolt.payload -= 0.125f;
+        bolt.CheckCollision();
+        Require(Stored() == 17.5, "Native collision credited actual fractional payload");
+        emitter.Sim200ms(0.2f);
+        Require(Stored() == 17.5, "No immediate repeat launch");
+        balance.SetValue(0.625d);
+        Green(emitter, false);
+        // Launch two vanilla packets along the same path. The first receiver must
+        // let the second packet reach the downstream receiver on red.
+        var sourceDef = Assets.GetBuildingDef(HighEnergyParticleSpawnerConfig.ID);
+        int origin = Enumerable.Range(0, Grid.CellCount - Grid.WidthInCells - 5).First(c => Free(c) &&
+            sourceDef.IsValidPlaceLocation(null, c, Orientation.Neutral, out _) &&
+            Enumerable.Range(Grid.CellAbove(c), 5).All(Free));
+        var source = Place(sourceDef, origin).GetComponent<HighEnergyParticleSpawner>();
+        int output = Grid.CellAbove(origin);
+        var near = Place(receiverDef, output + 2).GetComponent<HighEnergyParticlePort>();
+        var far = Place(receiverDef, output + 4).GetComponent<HighEnergyParticlePort>();
+        yield return new WaitForSecondsRealtime(0.4f);
+        source.Direction = EightDirection.Right;
+        CameraController.Instance.CameraGoTo(near.transform.position, 4f, false);
+        SelectTool.Instance.Select(near.GetComponent<KSelectable>());
+        SpeedControlScreen.Instance.SetSpeed(0);
+        float caughtNear = 0, caughtFar = 0;
+        near.onParticleCapture += p => caughtNear += p.payload;
+        far.onParticleCapture += p => caughtFar += p.payload;
+        foreach (bool enabled in new[] { true, false })
+        {
+            Green(near, enabled);
+            double before = Stored();
+            source.GetComponent<HighEnergyParticleStorage>().Store(50);
+            source.LauncherUpdate(2f);
+            ResumeSimulation();
+            float deadline = Time.realtimeSinceStartup + 5;
+            while (Stored() == before && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            SpeedControlScreen.Instance.Pause(false);
+            float received = enabled ? caughtNear : caughtFar;
+            Require(Math.Abs(received - (enabled ? 49.8 : 49.6)) < 0.001 &&
+                Stored() == before + received, $"Vanilla generator, near green={enabled}, near={caughtNear}, far={caughtFar}, balance={Stored():R}");
+            if (enabled)
+            {
+                var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>();
+                side.Render1000ms(0);
+                yield return new WaitForSecondsRealtime(0.3f);
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, "external.png"));
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+        }
+        SelectTool.Instance.Select(null);
+        balance.SetValue(0.625d);
+        // Power a fresh collector through the real circuit manager, with no flag overrides.
+        var power = Traverse.Create(inventory).Field("Joules");
+        power.SetValue(10000d);
+        int live = Enumerable.Range(0, Grid.CellCount).First(c => Grid.Radiation[c] > 1 && Free(c) && Free(c + 1) &&
+            Grid.Objects[c, (int)ObjectLayer.Wire] == null && Grid.Objects[c + 1, (int)ObjectLayer.Wire] == null &&
+            Grid.Objects[c + 1, (int)ObjectLayer.WireConnectors] == null);
+        var powered = Place(collectorDef, live);
+        var generator = Place(Assets.GetBuildingDef(PowerOutConfig.ID), live + 1);
+        WireAt(live);
+        WireAt(live + 1);
+        yield return new WaitForSecondsRealtime(0.3f);
+        // Building two wire tiles directly skips the wire drag tool's link step.
+        var wires = Game.Instance.electricalConduitSystem;
+        wires.SetConnections(UtilityConnections.Right, live, true);
+        wires.SetConnections(UtilityConnections.Left, live + 1, true);
+        SelectTool.Instance.Select(powered.GetComponent<KSelectable>());
+        CameraController.Instance.CameraGoTo(powered.transform.position, 5f, false);
+        ResumeSimulation();
+        yield return new WaitForSecondsRealtime(2.0f);
+        SpeedControlScreen.Instance.Pause(false);
+        Log($"Rads {Grid.Radiation[live]}, J {power.GetValue<double>()}, circuit {powered.GetComponent<EnergyConsumer>().CircuitID}/{generator.GetComponent<VaultGenerator>().CircuitID}, " +
+            string.Join(", ", powered.GetComponent<Operational>().Flags.Select(p => p.Key.Name + "=" + p.Value)));
+        double collected = Stored() - 0.625;
+        Require(collected > 0 && power.GetValue<double>() < 10000 &&
+            powered.GetComponent<EnergyConsumer>().WattsUsed > 0, $"Powered collector stored {collected:R} through live circuit");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "collector.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        SelectTool.Instance.Select(null);
+        Util.KDestroyGameObject(powered);
+        Util.KDestroyGameObject(generator);
+        Util.KDestroyGameObject(Grid.Objects[live, (int)ObjectLayer.Wire]);
+        Util.KDestroyGameObject(Grid.Objects[live + 1, (int)ObjectLayer.Wire]);
+        yield return new WaitForSecondsRealtime(0.3f);
+        balance.SetValue(0.625d);
+        Log("Radbolt checks complete");
+    }
+
     private static IEnumerator CheckMapAndLayout()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -688,10 +954,24 @@ public sealed class VaultProbe : KMod.UserMod2
                 notice.Deactivate();
         }
         var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
+        if (File.Exists(Path.Combine(folder, "inlets")))
+        {
+            var inspection = InspectInlets(inventoryRoot);
+            while (inspection.MoveNext())
+                yield return inspection.Current;
+            yield break;
+        }
         var reserve = inventoryRoot.GetComponent<VaultStorage>();
         var energy = Traverse.Create(inventoryRoot).Field("Joules");
         if (File.Exists(Path.Combine(folder, "reload")))
         {
+            if (File.Exists(Path.Combine(folder, "radbolts")))
+            {
+                Require(Traverse.Create(inventoryRoot).Field("Radbolts").GetValue<double>() == 0.625 &&
+                    UnityEngine.Object.FindObjectsByType<VaultRadboltEmitter>(FindObjectsSortMode.None)
+                        .Any(e => e.Direction == EightDirection.Right && e.GetSliderValue(0) == 17),
+                    "Fractional Radbolts, direction and packet size persisted");
+            }
             Require(Traverse.Create(inventoryRoot).Field("Sort").GetValue().ToString() == "Type" &&
                 !Traverse.Create(inventoryRoot).Field("Descending").GetValue<bool>(), "Terminal sort persisted");
             Require(Pins(inventoryRoot).Count == 2 && Pins(inventoryRoot)[0].Contains("BasicFabric"), "Pin order persisted " + string.Join(", ", Pins(inventoryRoot)));
@@ -758,7 +1038,8 @@ public sealed class VaultProbe : KMod.UserMod2
                     station.GetComponent<VaultStorage>().GetMassAvailable(item.Item2) == 4,
                     "Staged container and remaining quota persisted " + item.Item2);
             }
-            foreach (string category in new[] { "Base", "Automation", "Conveyance" })
+            foreach (string category in Sim.IsRadiationEnabled() ? new[] { "Base", "Automation", "Conveyance", "HEP" } :
+                new[] { "Base", "Automation", "Conveyance" })
             {
                 PlanScreen.Instance.OpenCategoryByName(category);
                 yield return new WaitForSecondsRealtime(0.6f);
@@ -769,6 +1050,7 @@ public sealed class VaultProbe : KMod.UserMod2
                 foreach (string id in category == "Base"
                     ? new[] { SolidInConfig.ID, SolidOutConfig.ID, GasDepositConfig.ID,
                         GasWithdrawConfig.ID, LiquidDepositConfig.ID, LiquidWithdrawConfig.ID }
+                    : category == "HEP" ? new[] { RadboltCollectorConfig.ID, RadboltReceiverConfig.ID, RadboltEmitterConfig.ID }
                     : category == "Conveyance" ? new[] { RailInConfig.ID, RailOutConfig.ID }
                     : new[] { VaultSensorConfig.ID })
                 {
@@ -856,6 +1138,12 @@ public sealed class VaultProbe : KMod.UserMod2
             Util.KDestroyGameObject(preview);
             yield break;
         }
+        if (Sim.IsRadiationEnabled())
+        {
+            var radbolts = CheckRadbolts(inventoryRoot);
+            while (radbolts.MoveNext())
+                yield return radbolts.Current;
+        }
         var panel = PinnedResourcesPanel.Instance;
         var viewport = (RectTransform)panel.transform.parent;
         var vault = viewport.parent.Find("OvoniDimensionalVaultPanel");
@@ -927,11 +1215,13 @@ public sealed class VaultProbe : KMod.UserMod2
         var custom = (RectTransform)Terminal();
         englishTabs = false;
         Require(custom != null && custom.parent.Find("background").GetComponent<Image>().color.a == 0, "Rebound key opens transparent terminal");
-        Require(Enumerable.Range(0, 7).All(i =>
+        int tabCount = Sim.IsRadiationEnabled() ? 8 : 7;
+        string availableTab = "Tab" + (tabCount - 1);
+        Require(Enumerable.Range(0, tabCount).All(i =>
         {
             var label = custom.Find("Tab" + i + "/Label").GetComponent<TextMeshProUGUI>();
             return label.preferredWidth <= label.rectTransform.rect.width && !label.isTextTruncated;
-        }) && ((RectTransform)custom.Find("Tab6")).rect.width > ((RectTransform)custom.Find("Tab0")).rect.width,
+        }) && ((RectTransform)custom.Find(availableTab)).rect.width > ((RectTransform)custom.Find("Tab0")).rect.width,
             "English labels fit variable-width tabs");
         Require(custom.rect.width == 1050 && custom.Find("View/Grid/Item0").GetComponentsInChildren<TextMeshProUGUI>().Length == 4,
             "Custom width and three visible details");
@@ -1003,7 +1293,7 @@ public sealed class VaultProbe : KMod.UserMod2
         yield return new WaitForSecondsRealtime(0.25f);
         hover.OnPointerExit(pointerEvent);
         Press(live, "View/Grid/Item0");
-        Press(live, "Tab6");
+        Press(live, availableTab);
         live.Find("Search").GetComponent<TMP_InputField>().text = SimHashes.Water.CreateTag().Name;
         batch.Method("Deposit", 10400f, 310f, 0).GetValue();
         yield return new WaitForSecondsRealtime(0.85f);
@@ -1156,8 +1446,8 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(field.rect.height == ((RectTransform)search.transform).rect.height && field.position.y == search.transform.position.y &&
             field.GetComponent<Image>().pixelsPerUnitMultiplier == search.GetComponent<Image>().pixelsPerUnitMultiplier,
             "Search and sort share height, position and corner radius");
-        Require(((RectTransform)terminal.Find("Tab0")).rect.width < ((RectTransform)terminal.Find("Tab6")).rect.width &&
-            ((RectTransform)terminal.Find("Tab6")).rect.width < 100, "Compact tabs follow text width");
+        Require(((RectTransform)terminal.Find("Tab0")).rect.width < ((RectTransform)terminal.Find(availableTab)).rect.width &&
+            ((RectTransform)terminal.Find(availableTab)).rect.width < 100, "Compact tabs follow text width");
         search.text = "nothing";
         var click = new PointerEventData(UnityEngine.EventSystems.EventSystem.current);
         ExecuteEvents.Execute(search.gameObject, click, ExecuteEvents.pointerClickHandler);
@@ -1180,6 +1470,7 @@ public sealed class VaultProbe : KMod.UserMod2
             terminal.Find("Direction/Icon").GetComponent<Image>().sprite.name == "Descending", "Sort by type descending");
         var descendingKeys = VisibleKeys();
         Require(descendingKeys.Select(key => key.Split('/')[0]).Distinct().SequenceEqual(
+            Sim.IsRadiationEnabled() ? new[] { "Energy", "Radbolts", "Liquid", "Gas", "Solid" } :
             new[] { "Energy", "Liquid", "Gas", "Solid" }), "Type order from highest to lowest");
         Press(terminal, "Direction");
         Require(VisibleKeys().SequenceEqual(descendingKeys.Reverse()), "Ascending puts energy last");
@@ -1377,6 +1668,14 @@ public sealed class VaultProbe : KMod.UserMod2
         Log($"Pipes {air.GetContents(signalCell).mass}, {water.GetContents(signalCell).mass}");
         Require(air.GetContents(signalCell).mass == 0 && water.GetContents(signalCell).mass > 0,
             "Green receives gas and dispenses water");
+        // A stale count with no disease ID used to wedge even an unrestricted inlet.
+        var oxygen = Traverse.Create(Traverse.Create(inventoryRoot).Method("GetStock", SimHashes.Oxygen).GetValue());
+        var cleanOxygen = Traverse.Create(oxygen.Method("GetBatch", "").GetValue());
+        double gasBefore = cleanOxygen.Field("Mass").GetValue<double>();
+        air.SetContents(signalCell, new ConduitFlow.ConduitContents(SimHashes.Oxygen, 1, 295, byte.MaxValue, 226));
+        Traverse.Create(gasPort).Method("Receive").GetValue();
+        Require(air.IsConduitEmpty(signalCell) && cleanOxygen.Field("Mass").GetValue<double>() == gasBefore + 1 &&
+            cleanOxygen.Field("Germs").GetValue<long>() == 0, "Gas inlet ignores untyped residual count");
         CheckPipeCapacity(inventoryRoot, liquid, ConduitType.Liquid, SimHashes.Water);
         CheckPipeCapacity(inventoryRoot, gasOut, ConduitType.Gas, SimHashes.Hydrogen);
         var railChecks = CheckRails(inventoryRoot, outlet, railIn, railOut);

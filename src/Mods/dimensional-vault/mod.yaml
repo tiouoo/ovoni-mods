@@ -1,5 +1,5 @@
 title: "Ovoni 异空间仓库 (Dimensional Vault)"
-description: "跨星球存取固体、气体、液体和电量, 支持终端检索和自动化控制 / Share solids, gases, liquids and power across asteroids with a searchable terminal and automation controls"
+description: "跨星球存取固体、气体、液体、电量和高能辐射粒子, 支持终端检索和自动化控制 / Share solids, gases, liquids, power and Radbolts across asteroids with a searchable terminal and automation controls"
 staticID: "OvoniDimensionalVault"
 ---
 supportedContent: ALL

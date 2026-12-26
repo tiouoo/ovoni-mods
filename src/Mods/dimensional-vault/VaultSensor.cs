@@ -52,6 +52,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal static string TotalName(VaultKind kind) => kind switch
         {
+            VaultKind.Radbolts => Text.RADBOLTS,
             VaultKind.Solid => Text.TOTAL_SOLID,
             VaultKind.Gas => Text.TOTAL_GAS,
             VaultKind.Liquid => Text.TOTAL_LIQUID,
@@ -59,7 +60,7 @@ namespace Ovoni.Mods.DimensionalVault
         };
 
         internal static string Unit(VaultKind kind, Tag item) => kind == VaultKind.Energy ? Text.JOULES :
-            kind == VaultKind.Solid && item.IsValid && Assets.IsTagCountable(item) ? Text.UNIT : Text.KG;
+            kind == VaultKind.Radbolts || kind == VaultKind.Solid && item.IsValid && Assets.IsTagCountable(item) ? Text.UNIT : Text.KG;
 
         internal static string Symbol(VaultComparison comparison) => comparison switch
         {
@@ -70,7 +71,7 @@ namespace Ovoni.Mods.DimensionalVault
             _ => "="
         };
 
-        internal string Summary => (Item.IsValid ? VaultGerms.Name(Item, Disease) : TotalName(Kind)) +
+        internal string Summary => (Item.IsValid && Kind != VaultKind.Radbolts ? VaultGerms.Name(Item, Disease) : TotalName(Kind)) +
             $"\n{Symbol(Comparison)} {Threshold:R} {Unit(Kind, Item)}";
 
         protected override void OnSpawn()
@@ -102,7 +103,7 @@ namespace Ovoni.Mods.DimensionalVault
             Disease = disease;
             Comparison = comparison;
             Threshold = threshold;
-            if (kind != VaultKind.Energy)
+            if (kind is not (VaultKind.Energy or VaultKind.Radbolts))
                 inventory.SampleStock();
             UpdateSignal();
         }
@@ -152,9 +153,9 @@ namespace Ovoni.Mods.DimensionalVault
         private void RefreshSensors()
         {
             refreshQueued = false;
-            // Sample once for all worlds. Energy-only networks need no storage scan.
+            // Sample once for all worlds. Energy and Radbolt readings need no storage scan.
             foreach (var sensor in Sensors)
-                if (sensor.Kind != VaultKind.Energy)
+                if (sensor.Kind is not (VaultKind.Energy or VaultKind.Radbolts))
                 {
                     SampleStock();
                     break;
@@ -167,6 +168,8 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (kind == VaultKind.Energy)
                 return Joules;
+            if (kind == VaultKind.Radbolts)
+                return Radbolts;
             if (!item.IsValid)
                 return masses[(int)kind];
             return quantities.TryGetValue(VaultGerms.Key(item, disease), out double amount) ? amount : 0;
