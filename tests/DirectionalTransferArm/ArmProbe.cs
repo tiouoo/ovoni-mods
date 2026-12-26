@@ -109,6 +109,10 @@ public sealed class ArmProbe : KMod.UserMod2
                 Check(go, 1, 4, 6, 2, false);
                 Check(go, 0, 0, 0, 0, false);
                 Check(go, 32, 3, 36, 0, true);
+                CheckCachedScan(go);
+                Check(go, 36, 3, 32, 0, true);
+                Check(go, 36, 3, 32, 0, false);
+                CheckCachedScan(go);
             }
             CheckItems(arms, items);
             Check(arms[0], 1, 4, 6, 2, true);
@@ -129,6 +133,35 @@ public sealed class ArmProbe : KMod.UserMod2
                 operational.SetFlag(flag, true);
             AccessTools.Method(typeof(SolidTransferArm), "AsyncUpdate").Invoke(go.GetComponent<SolidTransferArm>(), null);
         }
+    }
+
+    private static void CheckCachedScan(GameObject go)
+    {
+        var arm = go.GetComponent<SolidTransferArm>();
+        var control = Traverse.Create(go.GetComponent("DirectionalTransferArmControl"));
+        var cache = control.Field("worldIds").GetValue<byte[]>();
+        if (cache == null) throw new Exception("Expected a large reach scan");
+        var scan = AccessTools.Method(typeof(SolidTransferArm), "AsyncUpdate");
+        var cells = Traverse.Create(arm).Field("reachableCells").GetValue<HashSet<int>>();
+        var before = new HashSet<int>(cells);
+        var items = Traverse.Create(arm).Field("pickupables").GetValue<List<Pickupable>>();
+        items.Add(null);
+        if ((bool)scan.Invoke(arm, null) || !before.SetEquals(cells) || items.Contains(null))
+            throw new Exception("Reused reach must still gather pickups");
+        // Simulate an obsolete snapshot without modifying any real world ID.
+        byte original = cache[0];
+        cache[0] ^= 1;
+        scan.Invoke(arm, null);
+        if (cache[0] != original || !before.SetEquals(cells)) throw new Exception("Stale world map");
+        if (!((ICheckboxControl)go.GetComponent("DirectionalTransferArmControl")).GetCheckboxValue())
+        {
+            var blockers = control.Field("blockers").GetValue<bool[]>();
+            bool first = blockers[0];
+            blockers[0] = !first;
+            scan.Invoke(arm, null);
+            if (blockers[0] != first || !before.SetEquals(cells)) throw new Exception("Stale wall map");
+        }
+        Log("Cached reach, live pickups and world ID change passed");
     }
 
     private static void CheckItems(List<GameObject> arms, List<Pickupable> items)

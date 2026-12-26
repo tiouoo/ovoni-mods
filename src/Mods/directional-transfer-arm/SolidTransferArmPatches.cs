@@ -38,11 +38,36 @@ namespace Ovoni.Mods.DirectionalTransferArm
         {
             var settings = generator.DeclareLocal(typeof(DirectionalTransferArmControl));
             var original = AccessTools.Method(typeof(Grid), nameof(Grid.IsPhysicallyAccessible));
+            var code = new List<CodeInstruction>(instructions);
+            // Skip only the two reach loops. Still visit both pickup layers every tick.
+            // If the game's layout changes, keep the ordinary change check.
+            var coordinate = typeof(int).MakeByRefType();
+            var cellToXY = AccessTools.Method(typeof(Grid), nameof(Grid.CellToXY),
+                new[] { typeof(int), coordinate, coordinate });
+            int init = code.FindIndex(i => i.Calls(cellToXY));
+            var pickups = AccessTools.Field(typeof(SolidTransferArm), "pickupables");
+            int scan = code.FindIndex(i => i.LoadsField(pickups)) - 1;
+            bool reusable = init >= 0 && scan > init + 3 && scan + 2 < code.Count &&
+                code[init + 1].opcode == OpCodes.Ldc_I4_0 && code[init + 2].opcode == OpCodes.Stloc_2 &&
+                code[scan].opcode == OpCodes.Ldarg_0 &&
+                code[scan + 2].Calls(AccessTools.Method(typeof(List<Pickupable>), nameof(List<Pickupable>.Clear)));
+            var scanLabel = generator.DefineLabel();
+            if (reusable)
+                code[scan].labels.Add(scanLabel);
             yield return new CodeInstruction(OpCodes.Ldarg_0);
             yield return CodeInstruction.Call(typeof(DirectionalTransferArmControl), nameof(DirectionalTransferArmControl.Find));
             yield return new CodeInstruction(OpCodes.Stloc, settings);
-            foreach (var instruction in instructions)
+            for (int i = 0; i < code.Count; i++)
             {
+                var instruction = code[i];
+                if (reusable && i == init + 3)
+                {
+                    yield return new CodeInstruction(OpCodes.Ldloc, settings);
+                    yield return new CodeInstruction(OpCodes.Ldarg_0);
+                    yield return CodeInstruction.LoadField(typeof(SolidTransferArm), "gameCell");
+                    yield return CodeInstruction.Call(typeof(SolidTransferArmReachabilityPatch), nameof(Reuse));
+                    yield return new CodeInstruction(OpCodes.Brtrue, scanLabel);
+                }
                 if (instruction.Calls(original))
                 {
                     yield return new CodeInstruction(OpCodes.Ldloc, settings).MoveLabelsFrom(instruction);
@@ -54,6 +79,9 @@ namespace Ovoni.Mods.DirectionalTransferArm
                 }
             }
         }
+
+        private static bool Reuse(DirectionalTransferArmControl settings, int cell) =>
+            settings is not null && settings.CanReuseReach(cell);
 
         private static bool CanReach(int x, int y, int targetX, int targetY, bool visible, DirectionalTransferArmControl settings)
         {

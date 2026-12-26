@@ -31,6 +31,9 @@ namespace Ovoni.Mods.DirectionalTransferArm
 #pragma warning restore CS0649, CS0169
 
         private ISliderControl[] sliderControls;
+        private byte[] worldIds;
+        private bool[] blockers;
+        private int cachedCell = -1;
 
         // AsyncUpdate runs on worker threads. Resolve the component once per scan without Unity calls.
         private static readonly ConditionalWeakTable<SolidTransferArm, DirectionalTransferArmControl> Controls =
@@ -158,6 +161,7 @@ namespace Ovoni.Mods.DirectionalTransferArm
 
         private void UpdateRange()
         {
+            cachedCell = -1;
             int scanRange = Mathf.Max(Mathf.Max(left, right), Mathf.Max(up, down));
             // The next scan cannot see stale cells outside a smaller scan square.
             if (scanRange < solidTransferArm.pickupRange)
@@ -185,6 +189,53 @@ namespace Ovoni.Mods.DirectionalTransferArm
             rangeVisualizer.RangeMax = new Vector2I(Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
             rangeVisualizer.TexSize = new Vector2I(Mathf.Max(64, left + right + 1), Mathf.Max(64, up + down + 1));
             rangeVisualizer.BlockingCb = crossWalls ? NeverBlocks : Grid.IsSolidCell;
+        }
+
+        // Compare the exact inputs to CanReach. All lines of sight stay within
+        // this rectangle. Through-wall scans only need to check world boundaries.
+        // This runs on the arm's worker, without Unity calls or a shared mutable cache.
+        internal bool CanReuseReach(int cell)
+        {
+            if (solidTransferArm.pickupRange < 16 || !Grid.IsValidCell(cell))
+                return false;
+
+            Grid.CellToXY(cell, out int x, out int y);
+            int x0 = System.Math.Max(0, x - left);
+            int y0 = System.Math.Max(0, y - down);
+            int width = System.Math.Min(Grid.WidthInCells, x + right + 1) - x0;
+            int height = System.Math.Min(Grid.HeightInCells, y + up + 1) - y0;
+            int size = width * height;
+            var ids = Grid.WorldIdx;
+            bool unchanged = cachedCell == cell && worldIds?.Length == size;
+            if (worldIds?.Length != size)
+                worldIds = new byte[size];
+            if (!crossWalls && blockers?.Length != size)
+                blockers = new bool[size];
+
+            int offset = 0;
+            for (int row = 0; row < height; row++)
+            {
+                int start = Grid.XYToCell(x0, y0 + row);
+                for (int i = 0; i < width; i++, offset++)
+                {
+                    byte world = ids[start + i];
+                    if (worldIds[offset] != world)
+                    {
+                        unchanged = false;
+                        worldIds[offset] = world;
+                    }
+                    if (crossWalls)
+                        continue;
+                    bool solid = Grid.IsSolidCell(start + i);
+                    if (blockers[offset] != solid)
+                    {
+                        unchanged = false;
+                        blockers[offset] = solid;
+                    }
+                }
+            }
+            cachedCell = cell;
+            return unchanged;
         }
 
         internal bool CanReach(int x, int y, int targetX, int targetY)
