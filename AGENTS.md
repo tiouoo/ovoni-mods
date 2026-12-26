@@ -18,6 +18,10 @@
 | 打包、发布或维护更新日志                   | [打包与发布](docs/agents/publishing.md)                                                                                |
 | 配置 IDE、维护文档或提交改动               | [贡献指南](CONTRIBUTING.md)                                                                                            |
 
+## 工坊描述硬性限制
+
+**每个模组的工坊描述绝对不能超过 7999 个 UTF-8 字节。** 按中英文正文加公共后缀并转换为 BBCode 后的总字节数计算。修改 `src/Mods/<模组目录>/README.md` 后必须运行 `./scripts/update-steam-description.ps1 -Mod <模组目录>`，修改公共后缀或转换逻辑后用 `-All`。只做本地预览，不加 `-Publish`。超限时精简正文并重新验证，通过后才能交付。详见[更新工坊描述](docs/agents/publishing.md#更新工坊描述)。
+
 ## README 模组链接
 
 根 README 的模组名称只链接到对应的 Steam 创意工坊条目. 用 `mod.yaml` 的 `staticID` 在[工坊发布记录](docs/steam-hashes.json)中核对已发布条目的 `itemId`. 未取得或无法确认工坊链接时, 模组名称写纯文本, 保留说明和下载链接, 禁止用模组 README 路径或猜测的地址代替. 交付时列出缺少链接的模组, 首次发布后核对并补齐

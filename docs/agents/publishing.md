@@ -73,11 +73,21 @@ Get-Content -Raw ./dist/steam/better-wires.bbcode
 
 [update-steam-description.ps1](../../scripts/update-steam-description.ps1) 与完整发布共用描述生成逻辑. 模组 `README.md` 和公共反馈文案 [steam-suffix.md](../steam-suffix.md) 均为中文在前, 英文在后, 中间用独占一行的 `---` 分隔一次. 缺少分隔线, 重复分隔或任一段为空时脚本会报错
 
-脚本在每段正文末尾加入对应语言的反馈文案, 再将标题, 粗体, 链接和单层列表转为 BBCode. 预览保存在 `dist/steam/<模组目录>.bbcode`. 合并后的描述须少于 8000 个 UTF-8 字节, 脚本在构建或提交前检查本次选中的所有描述. 超限时停止并显示模组目录、实际字节数和至少要缩短的字节数, 不会截断
+**每份工坊描述绝对不能超过 7999 个 UTF-8 字节。** 脚本在中英文正文末尾分别加入对应语言的反馈文案，再将标题、粗体、链接和单层列表转为 BBCode。两种语言共用这一上限。直接统计 README 的字符数或文件大小无法判断是否合规。
+
+每次修改模组 README 后都要运行单模组预览，修改公共后缀或转换逻辑后运行全量预览。任一描述超限都会阻止整批发布。按报错提示精简正文并重新预览，脚本不会自动截断。只有预览成功后，才能用新生成的 `.bbcode` 文件核对实际字节数。
 
 ```powershell
-./scripts/update-steam-description.ps1 -Mod ./src/Mods/better-wires
+# 本地预览并查看最终字节数
+./scripts/update-steam-description.ps1 -Mod pi-tweak
+(Get-Item ./dist/steam/pi-tweak.bbcode).Length
 ./scripts/update-steam-description.ps1 -All
+```
+
+以下命令会提交到 Steam，仅在正式更新时使用。
+
+```powershell
+# 正式更新单个条目
 ./scripts/update-steam-description.ps1 -Mod better-wires -Publish
 
 # 修改公共后缀后，批量更新已绑定条目的描述
