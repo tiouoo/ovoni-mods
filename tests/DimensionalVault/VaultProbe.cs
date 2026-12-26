@@ -230,10 +230,29 @@ public sealed class VaultProbe : KMod.UserMod2
                 Require(rule.condition.fn(ref context, rule.data), "Sweeper delivery stays enabled");
             }
             if (stock != null)
+            {
                 Require(stock.storage == port.GetComponent<VaultStorage>() &&
                     stock.CouldBePickedUpByMinion(carrier) == manual &&
                     stock.CouldBePickedUpByTransferArm(carrier) == reachable,
                     "Manual pickup " + manual + " preserves staged stock and sweeper access");
+                var candidates = new FetchManager.FetchablesByPrefabId(stock.PrefabID());
+                candidates.finalPickups.Add(new FetchManager.Pickup { pickupable = stock });
+                var assembly = typeof(VaultStorage).Assembly;
+                var filter = assembly.GetType("Ovoni.Mods.DimensionalVault.VaultPickupGroups+SeparateCandidates");
+                AccessTools.Method(filter, "Postfix").Invoke(null, new object[] { candidates });
+                Require(candidates.finalPickups.Count == (manual ? 1 : 0), "Manual root pickup " + manual);
+
+                var grouped = assembly.GetType("Ovoni.Mods.DimensionalVault.VaultGroupedPickup");
+                var state = new ChoreConsumerState(dupe.GetComponent<ChoreConsumer>());
+                foreach (bool arm in new[] { false, true })
+                {
+                    state.hasSolidTransferArm = arm;
+                    var context = new Chore.Precondition.Context { consumerState = state };
+                    var stacks = new List<Pickupable> { stock };
+                    AccessTools.Method(grouped, "Prefix").Invoke(null, new object[] { context, stacks });
+                    Require(stacks.Count == (manual || arm ? 1 : 0), $"Grouped pickup manual={manual} arm={arm}");
+                }
+            }
         }
     }
 
@@ -1310,8 +1329,36 @@ public sealed class VaultProbe : KMod.UserMod2
             differences++;
     }
 
+    private static int manualJobs, armJobs, blockedStacks, armStacks, emptyJobs, pickupErrors;
+
+    // Sample the real grouped job before and after the vault's reservation filter.
+    private static void BeforeFilter(ref Chore.Precondition.Context ___rootContext, List<Pickupable> ___fetchables,
+        out int __state)
+    {
+        bool arm = ___rootContext.consumerState.hasSolidTransferArm;
+        if (arm) armJobs++;
+        else manualJobs++;
+        int restricted = 0;
+        foreach (var item in ___fetchables)
+            if (item != null && item.storage is VaultStorage store && store.automatable != null &&
+                store.automatable.GetAutomationOnly())
+                restricted++;
+        if (arm) armStacks += restricted;
+        else blockedStacks += restricted;
+        __state = ___fetchables.Count - (arm ? 0 : restricted);
+        if (__state == 0 && restricted > 0) emptyJobs++;
+    }
+
+    private static void AfterFilter(List<Pickupable> ___fetchables, int __state)
+    {
+        if (___fetchables.Count != __state) pickupErrors++;
+    }
+
     private static void InstallTimers(Harmony harmony)
     {
+        var reserve = AccessTools.Method(typeof(FetchAreaChore.StatesInstance), "ReservePickupables");
+        harmony.Patch(reserve, prefix: new HarmonyMethod(typeof(VaultProbe), nameof(BeforeFilter)) { priority = Priority.First });
+        harmony.Patch(reserve, prefix: new HarmonyMethod(typeof(VaultProbe), nameof(AfterFilter)) { priority = Priority.Last });
         foreach (var name in new[] {
             "VaultNetwork.DistributeSolids", "VaultNetwork.DistributeFluids", "VaultNetwork.SupplyRepairs",
             "VaultNetwork.ReclaimStock", "VaultNetwork.RefreshSensors", "VaultNetwork.GetEntries",
@@ -1402,6 +1449,9 @@ public sealed class VaultProbe : KMod.UserMod2
         }
         double elapsed = watch.Elapsed.TotalSeconds;
         double sim = GameClock.Instance.GetTime() - start;
+        Log($"Grouped pickup: manual jobs {manualJobs}, arms {armJobs}, blocked {blockedStacks}, " +
+            $"allowed for arms {armStacks}, empty after filtering {emptyJobs}, mismatches {pickupErrors}");
+        Require(pickupErrors == 0 && emptyJobs == 0, "Grouped pickup respects automation-only storage");
         frameTimes.Sort();
         int frames = frameTimes.Count;
         Log($"Median frame {frameTimes[frames / 2]:F1} ms, p95 {frameTimes[frames * 95 / 100]:F1} ms, max {frameTimes[frames - 1]:F1} ms");

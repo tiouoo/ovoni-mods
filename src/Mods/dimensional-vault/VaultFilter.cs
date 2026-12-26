@@ -49,6 +49,10 @@ namespace Ovoni.Mods.DimensionalVault
             private static void Postfix(FetchManager.FetchablesByPrefabId __instance)
             {
                 var list = __instance.finalPickups;
+                // A restricted root pickup would leave the duplicant with an empty
+                // reservation and the same job next frame. Exclude it before the
+                // nearest stack wins. Sweepers build their own candidate list.
+                list.RemoveAll(candidate => VaultGroupedPickup.AutomationOnly(candidate.pickupable));
                 if (list.Count < 2 || !filtered.Contains(__instance.prefabId))
                     return;
                 for (int i = 0; i < list.Count; i++)

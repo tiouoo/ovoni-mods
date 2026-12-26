@@ -27,19 +27,18 @@ namespace Ovoni.Mods.DimensionalVault
     [HarmonyPatch(typeof(FetchJob), nameof(FetchJob.ReservePickupables))]
     internal static class VaultGroupedPickup
     {
-        private static void Prefix(FetchJob __instance, List<Pickupable> ___fetchables)
+        private static void Prefix(ref Chore.Precondition.Context ___rootContext, List<Pickupable> ___fetchables)
         {
-            for (int i = ___fetchables.Count - 1; i >= 0; i--)
-            {
-                var item = ___fetchables[i];
-                if (item == null || !(item.storage is VaultStorage store) ||
-                    store.automatable == null || !store.automatable.GetAutomationOnly())
-                    continue;
-                if (__instance.sm.fetcher.Get<SolidTransferArm>(__instance) != null)
-                    return;
-                ___fetchables.RemoveAt(i);
-            }
+            // Use the same flag as SetupFetch. TargetParameter.Get<T> logs an error
+            // when the component is absent, which is normal for duplicants.
+            if (!___rootContext.consumerState.hasSolidTransferArm)
+                ___fetchables.RemoveAll(AutomationOnly);
         }
+
+        // Also called by FetchManager's workers. Read only managed fields there.
+        internal static bool AutomationOnly(Pickupable item) =>
+            item is not null && item.storage is VaultStorage store &&
+            store.automatable is not null && store.automatable.GetAutomationOnly();
     }
 
     [HarmonyPatch]
