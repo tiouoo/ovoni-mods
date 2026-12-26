@@ -1,4 +1,6 @@
-﻿using HarmonyLib;
+﻿using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using static Ovoni.Mods.PiTweak.PiOptions;
 
 namespace Ovoni.Mods.PiTweak
@@ -66,6 +68,25 @@ namespace Ovoni.Mods.PiTweak
         private static void Plates(BuildingDef __result)
         {
             if (Active.PlateCover) __result.SceneLayer = Grid.SceneLayer.InteriorWall;
+        }
+    }
+
+    // Covered backwalls occupy InteriorWall. At equal depth the renderer breaks ties
+    // by animation batch ID, which can change between loads and across wall cells.
+    [HarmonyPatch]
+    internal static class PaintingLayers
+    {
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(CanvasConfig), nameof(CanvasConfig.CreateBuildingDef));
+            yield return AccessTools.Method(typeof(CanvasWideConfig), nameof(CanvasWideConfig.CreateBuildingDef));
+            yield return AccessTools.Method(typeof(CanvasTallConfig), nameof(CanvasTallConfig.CreateBuildingDef));
+        }
+
+        private static void Postfix(BuildingDef __result)
+        {
+            if ((Active.DrywallCover || Active.PlateCover) && __result.SceneLayer == Grid.SceneLayer.InteriorWall)
+                __result.SceneLayer = Grid.SceneLayer.BuildingBack;
         }
     }
 }

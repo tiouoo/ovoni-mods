@@ -1,5 +1,6 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save, [switch]$Standalone, [switch]$Defaults, [switch]$Workshop, [switch]$Coexist)
+param([Parameter(Mandatory)][string]$Save, [switch]$Standalone, [switch]$Defaults, [switch]$Workshop, [switch]$Coexist,
+    [switch]$Paintings)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -7,6 +8,7 @@ function Test-GameRunning {
 }
 
 if (Test-GameRunning) { throw 'Exit the game first.' }
+if ($Paintings -and ($Standalone -or $Defaults -or $Workshop -or $Coexist)) { throw 'Use -Paintings alone with the current mod set.' }
 $steam = (Get-Process steam | Select-Object -First 1).Path
 $root = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/OxygenNotIncluded'
 $mod = Join-Path $root 'mods/Local/pi-tweak'
@@ -24,7 +26,7 @@ $config = Join-Path $root 'mods/config/OvoniPiTweak/config.json'
 if (Test-Path "$config.tmp") { throw 'Check the previous temporary PiTweak settings.' }
 if (Test-Path $config) { Copy-Item -LiteralPath $config -Destination $run }
 Copy-Item -LiteralPath "$root/mods/mods.json","$root/kplayerprefs.yaml" -Destination $run
-try {
+function Set-PiProbeOptions {
     # Limit the temporary mod set to the requested test combination.
     $list = Get-Content "$run/mods.json" -Raw | ConvertFrom-Json
     $list.mods = @($list.mods | Where-Object staticID -ne 'OvoniPiTweak')
@@ -81,6 +83,13 @@ try {
     if ($Standalone) { New-Item "$run/standalone" -ItemType File | Out-Null }
     New-Item (Split-Path $config) -ItemType Directory -Force | Out-Null
     $settings | ConvertTo-Json | Set-Content $config -Encoding utf8NoBOM
+}
+try {
+    if ($Paintings) {
+        # Preserve the save's modded buildings, artwork and current cover settings.
+        New-Item "$run/paintings" -ItemType File | Out-Null
+    }
+    else { Set-PiProbeOptions }
     Copy-Item "$PSScriptRoot/bin/Release/net48/PiProbe.dll" $probe
     Set-Content -LiteralPath $marker -Value $run -Encoding utf8NoBOM
     Start-Process -FilePath $steam -ArgumentList '-applaunch 457140' -WindowStyle Hidden
@@ -92,7 +101,7 @@ try {
     Get-Content "$run/result.log"
     Copy-Item "$env:USERPROFILE/AppData/LocalLow/Klei/Oxygen Not Included/Player.log" $run
     $required = @('OvoniPiTweak.dll', 'PiProbe.dll')
-    if (!$Standalone) { $required += 'OvoniBetterWires.dll' }
+    if (!$Standalone -and !$Paintings) { $required += 'OvoniBetterWires.dll' }
     if ($Coexist) { $required += $compatibility.Values }
     foreach ($dll in $required) {
         if (!(Select-String -Path "$run/Player.log" -SimpleMatch "Loading MOD dll: $dll" -Quiet)) {

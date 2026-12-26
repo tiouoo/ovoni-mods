@@ -10,7 +10,7 @@
 
 - **速度与视野** 三档各设 1-30 倍. 隐藏暗角, 保留警报颜色
 - **面板** 建造菜单 4-20 行, 长详情分两栏. 生命体征、消耗品、日程和优先级各占屏高 40%-95%
-- **层级** 可隐藏地砖中段、内角或外角装饰, 保留连续顶面, 也可下移内角层级. 干板和变温板可遮挡管线与轨道
+- **层级** 可隐藏地砖中段、内角或外角装饰, 保留连续顶面, 也可下移内角层级. 干板和变温板可遮挡管线与轨道, 画作显示在墙前
 - **沙盒** 允许关闭沙盒, 存档时可清除沙盒和调试标记, 含自动存档
 
 ## 地形与建造
@@ -54,7 +54,7 @@ Click a blank field, press one key per switch and save. Esc clears it. Keys togg
 
 - **View** Set three speeds (1-30x). Hide the vignette but keep alert colors
 - **Panels** 4-20 build rows, two columns for long details. Set Vitals, Consumables, Schedule and Priorities to 40%-95% height each
-- **Layers** Hide middle, inner or outer tile trim or lower inner corners behind top trim. Drywall and Tempshift Plates can cover utilities and rails
+- **Layers** Hide middle, inner or outer tile trim or lower inner corners behind top trim. Drywall and Tempshift Plates can hide utilities and rails while leaving paintings visible
 - **Sandbox** Disable it or clear sandbox and debug flags on all saves
 
 ## Terrain and construction

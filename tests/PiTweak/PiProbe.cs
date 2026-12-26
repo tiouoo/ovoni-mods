@@ -108,9 +108,11 @@ public sealed class PiProbe : KMod.UserMod2
     private static bool Enabled => !File.Exists(Path.Combine(folder, "defaults"));
     private static bool Standalone => File.Exists(Path.Combine(folder, "standalone"));
     private static bool Coexist => File.Exists(Path.Combine(folder, "coexist"));
+    private static bool Paintings => File.Exists(Path.Combine(folder, "paintings"));
 
     private static IEnumerator Edit(MainMenu main)
     {
+        if (Paintings) yield break;
         Traverse.Create(main).Method("Mods").GetValue();
         yield return null;
         var menu = Object.FindFirstObjectByType<ModsScreen>();
@@ -440,6 +442,50 @@ public sealed class PiProbe : KMod.UserMod2
             "Only gas protected, liquid HP protection still allows a spill");
     }
 
+    private static void CheckPaintingLayers(bool drywall, bool plate)
+    {
+        var wallLayer = Assets.GetBuildingDef(ExteriorWallConfig.ID).SceneLayer;
+        var plateLayer = Assets.GetBuildingDef(ThermalBlockConfig.ID).SceneLayer;
+        Require(wallLayer == (drywall ? Grid.SceneLayer.InteriorWall : Grid.SceneLayer.Backwall) &&
+            plateLayer == (plate ? Grid.SceneLayer.InteriorWall : Grid.SceneLayer.Backwall), "Utility cover layers");
+        foreach (string id in new[] { CanvasConfig.ID, CanvasWideConfig.ID, CanvasTallConfig.ID })
+        {
+            var layer = Assets.GetBuildingDef(id).SceneLayer;
+            Require(layer > wallLayer && layer > plateLayer && layer < Grid.SceneLayer.Building &&
+                (drywall || plate || layer == Grid.SceneLayer.InteriorWall), $"{id} above backwalls at {layer}");
+        }
+    }
+
+    private static IEnumerator CheckSavedPaintings()
+    {
+        var pairs = (from art in Components.Paintings.Items
+                     where art.GetMyWorldId() == ClusterManager.Instance.activeWorldId
+                     from cell in art.GetComponent<Building>().PlacementCells
+                     let wall = Grid.Objects[cell, (int)ObjectLayer.Backwall]
+                     where wall != null && (wall.PrefabID() == ExteriorWallConfig.ID || wall.PrefabID() == ThermalBlockConfig.ID)
+                     select (art, wall, cell)).ToArray();
+        Require(pairs.Length > 0, $"Loaded {pairs.Select(p => p.art).Distinct().Count()} paintings over {pairs.Length} wall cells");
+        var focus = pairs.GroupBy(p => p.art).OrderByDescending(g => g.Count()).First().Key;
+        CameraController.Instance.SnapTo(focus.transform.position, 5f);
+        yield return new WaitForSecondsRealtime(1f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "paintings.png"));
+        yield return new WaitForSecondsRealtime(0.4f);
+        int rendered = 0;
+        foreach (var (art, wall, cell) in pairs)
+        {
+            var front = art.GetComponent<KBatchedAnimController>();
+            var back = wall.GetComponent<KBatchedAnimController>();
+            if (front.GetZ() >= back.GetZ()) throw new InvalidOperationException($"Painting depth conflict at {cell}");
+            var paintingBatch = front.GetBatch();
+            var wallBatch = back.GetBatch();
+            if (paintingBatch == null || wallBatch == null) continue;
+            if (paintingBatch.position.z + 0.01f >= wallBatch.position.z)
+                throw new InvalidOperationException($"Animation batches overlap at {cell}");
+            rendered++;
+        }
+        Require(rendered > 0, $"Checked batch depths for {rendered} wall cells");
+    }
+
     private static IEnumerator Check()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -467,6 +513,13 @@ public sealed class PiProbe : KMod.UserMod2
         object Saved() => AccessTools.Property(settings, "Instance").GetValue(null);
         object Active() => AccessTools.Property(options, "Active").GetValue(null);
         bool Value(object owner, string name) => (bool)options.GetProperty(name).GetValue(owner);
+        CheckPaintingLayers(Value(Active(), "DrywallCover"), Value(Active(), "PlateCover"));
+        if (Paintings)
+        {
+            var art = CheckSavedPaintings();
+            while (art.MoveNext()) yield return art.Current;
+            yield break;
+        }
         var canvas = GameScreenManager.Instance.ssOverlayCanvas.transform;
         CanvasGroup[] Notices() => canvas.Cast<Transform>().Where(t => t.name == "PiShortcutNotice" && t.gameObject.activeSelf)
             .Select(t => t.GetComponent<CanvasGroup>()).OrderByDescending(g => g.transform.position.y).ToArray();
@@ -665,8 +718,6 @@ public sealed class PiProbe : KMod.UserMod2
         Require(Assets.GetBuildingDef(JuicerConfig.ID).PlacementOffsets.Length == 9, "Juicer 3x3");
         Require(Assets.GetBuildingDef(TravelTubeConfig.ID).BuildLocationRule == BuildLocationRule.Anywhere,
             "Transit tube placement");
-        Require(Assets.GetBuildingDef(ExteriorWallConfig.ID).SceneLayer == Grid.SceneLayer.InteriorWall &&
-            Assets.GetBuildingDef(ThermalBlockConfig.ID).SceneLayer == Grid.SceneLayer.InteriorWall, "Drywall layers");
         var drainer = Build(BottleEmptierConduitLiquidConfig.ID);
         yield return null;
         Require(drainer.GetComponent<Storage>().capacityKg == 1600, "Drainer capacity");
