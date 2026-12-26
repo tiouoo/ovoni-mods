@@ -22,12 +22,16 @@ namespace HexiGeyserCracking
         [Serialize] private bool repeatUntilLimit;
 
 #pragma warning disable CS0649 // Klei resolves and spawns these components before OnSpawn.
-        [MyCmpReq] private Geyser geyser;
-        [MyCmpReq] private Studyable studyable;
+        [MyCmpGet] private Geyser geyser;
+        [MyCmpGet] private Studyable studyable;
         [MyCmpReq] private Storage storage;
         [MyCmpReq] private ManualDeliveryKG delivery;
 #pragma warning restore CS0649
 
+        private OilWellOutput well;
+        private bool IsReservoir => geyser == null;
+        private bool Ready => IsReservoir || studyable.Studied;
+        private LocString ProgressTooltip => IsReservoir ? Text.OIL_TOOLTIP : Text.PROGRESS_TOOLTIP;
         private Chore chore;
         private float baseRate;
         private CrackingOptions options;
@@ -55,7 +59,7 @@ namespace HexiGeyserCracking
         {
             base.OnSpawn();
             options = CrackingOptions.Instance;
-            baseRate = geyser.configuration.geyserType.maxRatePerCycle;
+            baseRate = IsReservoir ? 1f : geyser.configuration.geyserType.maxRatePerCycle;
             if (baseRate <= 0f)
             {
                 markedForCracking = false;
@@ -63,7 +67,15 @@ namespace HexiGeyserCracking
             }
 
             storage.capacityKg = delivery.capacity = delivery.refillMass = options.SulfurKg;
-            if (curP > 0f)
+            if (IsReservoir)
+            {
+                ApplyRatio(Mathf.Max(1f, curP));
+                // The well may already have spawned when loading a colony.
+                foreach (var point in GetComponent<BuildingAttachPoint>().points)
+                    if (point.attachableType == GameTags.OilWell && point.attachedBuilding != null)
+                        point.attachedBuilding.GetComponent<OilWellOutput>()?.Bind(this);
+            }
+            else if (curP > 0f)
             {
                 ApplyRatio(curP);
             }
@@ -72,9 +84,17 @@ namespace HexiGeyserCracking
                 curP = geyser.configuration.scaledRate / baseRate;
             }
 
-            SetOrder(markedForCracking && studyable.Studied && !AtLimit && options.CanImprove, repeatUntilLimit);
-            Subscribe((int)GameHashes.StudyComplete, RefreshDetails);
-            Subscribe((int)GameHashes.RefreshUserMenu, AddButtons);
+            SetOrder(markedForCracking && Ready && !AtLimit && options.CanImprove, repeatUntilLimit);
+            if (!IsReservoir)
+                Subscribe((int)GameHashes.StudyComplete, RefreshDetails);
+            Subscribe((int)GameHashes.RefreshUserMenu, _ => AddButtons(gameObject));
+        }
+
+        internal void BindWell(OilWellOutput output)
+        {
+            well = output;
+            if (options != null)
+                well.ApplyRatio(curP);
         }
 
         internal void ApplyOptions(CrackingOptions settings)
@@ -120,13 +140,19 @@ namespace HexiGeyserCracking
         private void ApplyRatio(float ratio)
         {
             curP = Mathf.Min(ratio, options.LimitRatio);
+            if (IsReservoir)
+            {
+                if (well != null)
+                    well.ApplyRatio(curP);
+                return;
+            }
             geyser.configuration.scaledRate = baseRate * curP;
             geyser.ApplyConfigurationEmissionValues(geyser.configuration);
         }
 
-        private void AddButtons(object data)
+        internal void AddButtons(GameObject target)
         {
-            if (!studyable.Studied)
+            if (options == null || !Ready)
             {
                 return;
             }
@@ -134,27 +160,27 @@ namespace HexiGeyserCracking
             UserMenu menu = Game.Instance.userMenu;
             if (AtLimit)
             {
-                menu.AddButton(gameObject, new KIconButtonMenu.ButtonInfo("action_building_disabled",
-                    string.Format(Text.COMPLETE, options.MaxPercent), tooltipText: Text.PROGRESS_TOOLTIP,
+                menu.AddButton(target, new KIconButtonMenu.ButtonInfo("action_building_disabled",
+                    string.Format(Text.COMPLETE, options.MaxPercent), tooltipText: ProgressTooltip,
                     is_interactable: false));
                 return;
             }
 
             if (markedForCracking)
             {
-                menu.AddButton(gameObject, new KIconButtonMenu.ButtonInfo("action_repair",
+                menu.AddButton(target, new KIconButtonMenu.ButtonInfo("action_repair",
                     repeatUntilLimit ? Text.CANCEL_REPEAT : Text.CANCEL, CancelOrder, tooltipText: Text.CANCEL_TOOLTIP));
             }
             else if (options.CanImprove)
             {
-                menu.AddButton(gameObject, new KIconButtonMenu.ButtonInfo("action_repair",
+                menu.AddButton(target, new KIconButtonMenu.ButtonInfo("action_repair",
                     Text.START, () => StartOrder(false), tooltipText: string.Format(Text.START_TOOLTIP, options.SulfurKg)));
             }
 
             // A pending single order can be extended without cancelling its delivery or research.
             if (!repeatUntilLimit && options.CanImprove)
             {
-                menu.AddButton(gameObject, new KIconButtonMenu.ButtonInfo("action_repair",
+                menu.AddButton(target, new KIconButtonMenu.ButtonInfo("action_repair",
                     string.Format(Text.FILL, options.MaxPercent), () => StartOrder(true),
                     tooltipText: string.Format(Text.FILL_TOOLTIP, options.SulfurKg)));
             }
@@ -162,7 +188,7 @@ namespace HexiGeyserCracking
 
         private void StartOrder(bool repeat)
         {
-            if (!studyable.Studied || AtLimit || !options.CanImprove)
+            if (!Ready || AtLimit || !options.CanImprove)
             {
                 return;
             }
@@ -234,20 +260,27 @@ namespace HexiGeyserCracking
 
         private void RefreshDetails(object data = null)
         {
-            if (DetailsScreen.Instance != null && DetailsScreen.Instance.target == gameObject)
+            if (DetailsScreen.Instance == null) return;
+            var target = DetailsScreen.Instance.target;
+            if (target == gameObject || (well != null && target == well.gameObject))
             {
-                DetailsScreen.Instance.Refresh(gameObject);
-                Game.Instance.userMenu.Refresh(gameObject);
+                DetailsScreen.Instance.Refresh(target);
+                Game.Instance.userMenu.Refresh(target);
             }
         }
 
         public override void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
         {
             base.CollectDescriptors(go, descriptors);
-            if (baseRate > 0f && studyable.Studied)
+            AddProgress(descriptors);
+        }
+
+        internal void AddProgress(List<Descriptor> descriptors)
+        {
+            if (baseRate > 0f && Ready)
             {
                 string progress = string.Format(Text.PROGRESS, GameUtil.GetFormattedPercent(curP * 100f), options.MaxPercent);
-                descriptors.Add(new Descriptor(progress, Text.PROGRESS_TOOLTIP));
+                descriptors.Add(new Descriptor(progress, ProgressTooltip));
             }
         }
     }

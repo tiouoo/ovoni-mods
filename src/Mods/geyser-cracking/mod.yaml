@@ -1,5 +1,5 @@
-title: "Ovoni 喷泉压裂增强版 (Geyser Cracking)"
-description: "研究喷泉后可单次或连续压裂, 每轮需要硫磺和研究员, 默认上限 400%, 最高可调至 1000% / Crack studied geysers once or repeatedly using sulfur and a researcher, with a default cap of 400% adjustable up to 1000%"
+title: "Ovoni 喷泉压裂 (Geyser Cracking)"
+description: "用硫磺单次或连续压裂已研究的喷泉或储油石, 油井产油和耗水等比增加, 默认上限 400%, 最高 1000% / Use sulfur to crack analyzed geysers or Oil Reservoirs once or repeatedly. Oil Well output and water use scale together. Default cap 400%, adjustable up to 1000%"
 staticID: "OvoniGeyserCracking"
 ---
 supportedContent: ALL

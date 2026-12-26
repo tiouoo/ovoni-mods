@@ -11,23 +11,26 @@ namespace Ovoni.Mods.GeyserCracking
     {
         internal static bool Disabled;
 
-        private static void Postfix(GameObject __result)
+        private static void Postfix(GameObject __result) => AddCracking(__result);
+
+        internal static void AddCracking(GameObject target)
         {
-            if (Disabled || __result.GetComponent<Crackable>() != null)
+            if (Disabled || target.GetComponent<Crackable>() != null)
             {
                 return;
             }
 
             // Attach before deserialization so the save loader can restore the original component.
-            Storage storage = __result.AddOrGet<Storage>();
+            target.AddOrGet<Prioritizable>();
+            Storage storage = target.AddOrGet<Storage>();
             storage.allowItemRemoval = false;
-            ManualDeliveryKG delivery = __result.AddOrGet<ManualDeliveryKG>();
+            ManualDeliveryKG delivery = target.AddOrGet<ManualDeliveryKG>();
             delivery.SetStorage(storage);
             delivery.RequestedItemTag = SimHashes.Sulfur.CreateTag();
             delivery.choreTypeIDHash = Db.Get().ChoreTypes.ResearchFetch.IdHash;
             delivery.MinimumMass = 1f;
             delivery.Pause(true, "No cracking requested");
-            __result.AddOrGet<Crackable>();
+            target.AddOrGet<Crackable>();
         }
     }
 }
