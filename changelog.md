@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.14.17.5
+
+基准提交 [0af84d5](https://github.com/tiouoo/ovoni-mods/commit/0af84d5a68b82c17e50e65393bfdf12c3fde9e7e)
+
+- feat(pipes): 添加液管和气管的相变保护选项 ([0af84d5](https://github.com/tiouoo/ovoni-mods/commit/0af84d5a68b82c17e50e65393bfdf12c3fde9e7e))
+- fix(steam-hashes): 更新异空间仓库和喷泉压裂的版本及哈希值 ([a2dddc8](https://github.com/tiouoo/ovoni-mods/commit/a2dddc8a4e32fd11903f3423a106fea2f3f2ba3f))
+
 ### v0.14.16.33
 
 基准提交 [c83f5b4](https://github.com/tiouoo/ovoni-mods/commit/c83f5b402c1e517f8704627acf3d42fd8ea4b43a)
