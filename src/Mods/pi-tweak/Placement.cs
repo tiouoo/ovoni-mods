@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using static Ovoni.Mods.PiTweak.PiOptions;
 
@@ -49,6 +50,26 @@ namespace Ovoni.Mods.PiTweak
             __result.SceneLayer = Grid.SceneLayer.TileFront;
         }
 
+        [HarmonyPostfix, HarmonyPatch(typeof(CrownMouldingConfig), nameof(CrownMouldingConfig.CreateBuildingDef))]
+        private static void Crown(BuildingDef __result) => Moulding(__result);
+
+        [HarmonyPostfix, HarmonyPatch(typeof(CornerMouldingConfig), nameof(CornerMouldingConfig.CreateBuildingDef))]
+        private static void Corner(BuildingDef __result) => Moulding(__result);
+
+        private static void Moulding(BuildingDef def)
+        {
+            if (!Active.MouldingOverlap) return;
+            def.ObjectLayer = ObjectLayer.Canvases;
+            def.SceneLayer = Grid.SceneLayer.BuildingFront;
+        }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(CrownMouldingConfig), nameof(CrownMouldingConfig.ConfigureBuildingTemplate))]
+        private static void CrownNeighbours(UnityEngine.GameObject __0)
+        {
+            // Adjacent trim must look for its neighbours on the same layer it occupies.
+            if (Active.MouldingOverlap) __0.GetComponent<AnimTileable>().objectLayer = ObjectLayer.Canvases;
+        }
+
         [HarmonyPrefix, HarmonyPatch(typeof(UtilityNetworkTubesManager), nameof(UtilityNetworkTubesManager.CanAddConnection))]
         private static bool Turns(ref bool __result, ref string fail_reason)
         {
@@ -68,6 +89,39 @@ namespace Ovoni.Mods.PiTweak
         private static void Plates(BuildingDef __result)
         {
             if (Active.PlateCover) __result.SceneLayer = Grid.SceneLayer.InteriorWall;
+        }
+    }
+
+    [HarmonyPatch]
+    internal static class TubeEntrancePlacement
+    {
+        private const ObjectLayer Layer = ObjectLayer.TravelTubeConnection;
+
+        private static bool Prepare() => Active.TubeEntranceOverlap;
+
+        [HarmonyPostfix, HarmonyPatch(typeof(TravelTubeEntranceConfig), nameof(TravelTubeEntranceConfig.CreateBuildingDef))]
+        private static void Entrance(BuildingDef __result)
+        {
+            __result.ObjectLayer = Layer;
+            __result.SceneLayer = Grid.SceneLayer.BuildingFront;
+        }
+
+        [HarmonyTranspiler, HarmonyPatch(typeof(TubeTransitionLayer), "GetEntrance")]
+        private static IEnumerable<CodeInstruction> Enter(IEnumerable<CodeInstruction> code) => Lookup(code);
+
+        [HarmonyTranspiler, HarmonyPatch(typeof(TubeTraveller.Instance), "ReserveEntrances")]
+        private static IEnumerable<CodeInstruction> Reserve(IEnumerable<CodeInstruction> code) => Lookup(code);
+
+        // Both navigation paths read Grid.Objects[cell, Building] instead of the building definition.
+        private static IEnumerable<CodeInstruction> Lookup(IEnumerable<CodeInstruction> code)
+        {
+            var getter = AccessTools.PropertyGetter(typeof(Grid.ObjectLayerIndexer), "Item");
+            return new CodeMatcher(code)
+                .MatchStartForward(new CodeMatch(i => i.LoadsConstant((int)ObjectLayer.Building)),
+                    new CodeMatch(i => i.Calls(getter)))
+                .ThrowIfInvalid("Transit Tube Access lookup not found")
+                .SetAndAdvance(OpCodes.Ldc_I4, (int)Layer)
+                .InstructionEnumeration();
         }
     }
 

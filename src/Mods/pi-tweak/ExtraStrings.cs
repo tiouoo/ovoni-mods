@@ -92,7 +92,11 @@ namespace Ovoni.Mods.PiTweak
             builder.Section(L("Building placement", "建筑占地与放置"));
             Add(nameof(PiOptions.SmallJuicer), "Juicer footprint 3 × 3", "榨汁机占地改为 3 × 3");
             Add(nameof(PiOptions.TubeLayers), "Allow transit tubes inside tiles and over drywall", "运输管可穿砖并与背景墙重叠");
+            Add(nameof(PiOptions.TubeEntranceOverlap), "Allow Transit Tube Access to overlap background panels", "运载管道入口可与背景板重叠",
+                L("Shares space with buildings but still needs a floor", "可与建筑共用空间, 仍需地面支撑"));
             Add(nameof(PiOptions.TubeTurns), "Allow tight transit tube turns and adjacent crossings", "允许运输管急弯与紧邻桥接");
+            Add(nameof(PiOptions.MouldingOverlap), "Allow crown and corner mouldings over background panels", "天花板饰件和边角饰件可与背景板重叠",
+                L("Shares space with buildings but still needs a ceiling or corner", "可与建筑共用空间, 仍需安装在天花板或墙角"));
             builder.Section(L("Screen layers", "显示层级"));
             Add(nameof(PiOptions.DrywallCover), "Drywall covers utilities", "干板遮挡管线与轨道");
             Add(nameof(PiOptions.PlateCover), "Tempshift plates cover utilities", "变温板遮挡管线与轨道");

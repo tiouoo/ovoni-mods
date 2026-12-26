@@ -63,6 +63,7 @@ function Set-PiProbeOptions {
             $settings[$match.Matches[0].Groups[1].Value] = $true
         }
         foreach ($name in 'LiquidFrames','GasFrames','WireFrames','RefinedFrames','TubeLayers','TubeTurns',
+            'TubeEntranceOverlap','MouldingOverlap',
             'SmallJuicer','PlateCover','DrywallCover','MiniPod','LargeDrainer','DreckoScales','AutoGene','AutoWarp',
             'LoaderGate','LoaderFlush','WideSensors','LongTimers','MoreCritters','DigWalls','DigNeutronium','DigFallen') {
             $settings[$name] = $true

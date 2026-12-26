@@ -456,6 +456,30 @@ public sealed class PiProbe : KMod.UserMod2
         }
     }
 
+    private static void CheckPanelOverlap()
+    {
+        var access = Assets.GetBuildingDef(TravelTubeEntranceConfig.ID);
+        var crown = Assets.GetBuildingDef(CrownMouldingConfig.ID);
+        var corner = Assets.GetBuildingDef(CornerMouldingConfig.ID);
+        Require(access.BuildLocationRule == BuildLocationRule.OnFloor &&
+            crown.BuildLocationRule == BuildLocationRule.OnCeiling && corner.BuildLocationRule == BuildLocationRule.InCorner,
+            "Panel overlap preserves support requirements");
+        Require(crown.BuildingComplete.GetComponent<AnimTileable>().objectLayer == crown.ObjectLayer,
+            "Crown moulding connects on its placement layer");
+        if (!Enabled)
+        {
+            Require(new[] { access, crown, corner }.All(d => d.ObjectLayer == ObjectLayer.Building),
+                "Default entrance and moulding occupancy");
+            return;
+        }
+        var panel = Assets.GetBuildingDef(ExteriorWallConfig.ID);
+        foreach (var def in new[] { access, crown, corner })
+            Require(def.ObjectLayer != panel.ObjectLayer && def.ObjectLayer != ObjectLayer.Building &&
+                def.SceneLayer > panel.SceneLayer, def.PrefabID + " above background panels");
+        Require(access.ObjectLayer != crown.ObjectLayer && crown.ObjectLayer == corner.ObjectLayer,
+            "Entrance and trim can coexist, two trims cannot");
+    }
+
     private static IEnumerator CheckSavedPaintings()
     {
         var pairs = (from art in Components.Paintings.Items
@@ -520,6 +544,7 @@ public sealed class PiProbe : KMod.UserMod2
             while (art.MoveNext()) yield return art.Current;
             yield break;
         }
+        CheckPanelOverlap();
         var canvas = GameScreenManager.Instance.ssOverlayCanvas.transform;
         CanvasGroup[] Notices() => canvas.Cast<Transform>().Where(t => t.name == "PiShortcutNotice" && t.gameObject.activeSelf)
             .Select(t => t.GetComponent<CanvasGroup>()).OrderByDescending(g => g.transform.position.y).ToArray();

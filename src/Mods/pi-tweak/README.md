@@ -1,10 +1,10 @@
 ﻿# 殖民地调校台
 
-**40 组 132 项设置**, 默认关闭. 主菜单或暂停菜单的 "Ovoni 选项" 对所有存档生效. **星号项需重启**, 部分功能需 DLC
+**40 组 134 项设置**, 默认关闭. 主菜单或暂停菜单的 "Ovoni 选项" 对所有存档生效. **星号项需重启**, 部分功能需 DLC
 
 ## 开关快捷键
 
-默认留空. 点击后按单键, Esc 清空, 保存生效. 一键一开关, 切换自动保存. 输入文字、打开模态窗口、按住 Ctrl/Shift/Alt 或开关变灰时无效. 最新 3 条提示 5 秒后淡出
+默认留空. 点击后按单键, Esc 清空, 保存生效. 切换自动保存. 输入、弹窗、按住 Ctrl/Shift/Alt 或开关变灰时无效. 最新 3 条提示 5 秒后淡出
 
 ## 界面与操作
 
@@ -18,7 +18,7 @@
 - **挖掘** 隔砖挖自然背景墙, 自动标记挖掘已探索区新落下的沙和雪
 - **中子质** 开启「允许挖掘中子质」, 再勾选「中子质」(默认未选), 可与「格子」分选或同选. 挖掘无掉落. 取消勾选只影响新指令, 关闭总开关也会取消已有任务
 - **野生种植** 在 "农业" 建造自然砖和背景墙 (1-2,000 kg/格), 成品质量可翻倍. 指定播种位置和变异, 硬度上限 0-255, 建造和播种各 1-60 秒
-- **布局** 免费即时建造, 即时拆除, 榨汁机缩至 3x3 格. 运输管可穿砖、与背景墙重叠、急弯或紧邻桥接
+- **布局** 免费即时建造、即时拆除, 榨汁机 3x3. 运输管可穿砖、急弯或紧邻桥接. 运载管道入口、饰件 (天花板和边角) 可分别开启背景板重叠
 - **防护** 建筑防过热、低温、腐蚀、陨石、淹没等. 太阳能板可免损或单防过热、陨石, 底座可透光
 - **设施** 神经振荡后自动放人, 传送器就绪后自动传送. 迷你打印舱可拆, 液桶抽出器扩至 1,600 kg, 痛苦的壁虎仍长鳞片
 
@@ -44,11 +44,11 @@
 
 # Customize Your Colony
 
-**132 settings in 40 groups**, off by default. Ovoni Options (main or pause menu) applies to all colonies. **Starred changes require a restart**. Some need DLC
+**134 settings in 40 groups**, off by default. Ovoni Options (main or pause menu) applies to all colonies. **Starred changes require a restart**. Some need DLC
 
 ## Toggle shortcuts
 
-Click a blank field, press one key per switch and save. Esc clears it. Keys toggle and save unless typing, in a modal, holding Ctrl/Shift/Alt or disabled. The last 3 notices fade after 5 s
+Bind one key per switch and save. Esc clears it. Keys auto-save unless typing, in a modal, holding Ctrl/Shift/Alt or disabled. Last 3 notices fade after 5 s
 
 ## Interface and controls
 
@@ -62,7 +62,7 @@ Click a blank field, press one key per switch and save. Esc clears it. Keys togg
 - **Digging** Dig through tiles to reach back walls. Auto-mark fallen sand and snow in explored areas
 - **Neutronium** Allow mining under Excavation. Check Neutronium (off by default) alone or with Tiles. No drops. Unchecking affects new orders. Disabling mining cancels existing orders too
 - **Farming** Natural tiles and back walls (1-2,000 kg/cell, optional double mass). Set wild planting sites, seed variants, hardness limit (0-255) and build and planting times (1-60 s each)
-- **Layout** Free instant builds, instant demolition and a 3x3 Juicer. Allow tubes through tiles, over drywall, around tight bends and beside crossings
+- **Layout** Free instant builds, instant demolition, 3x3 Juicer. Tubes through tiles, tight turns and adjacent crossings. Separate panel overlap toggles for Transit Tube Access and mouldings
 - **Protection** Block heat, cold, corrosion, meteors, flooding and other damage. Solar panels can resist all damage, heat or meteors and transmit light
 - **Facilities** Automate Neural Vacillator release and teleportation. Allow removable Mini-Pods, 1,600 kg Bottle Drainers and scale growth for miserable Dreckos
 

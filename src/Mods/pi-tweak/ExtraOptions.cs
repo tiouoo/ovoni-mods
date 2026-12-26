@@ -44,6 +44,8 @@ namespace Ovoni.Mods.PiTweak
 
         public bool SmallJuicer { get; set; }
         public bool TubeLayers { get; set; }
+        public bool TubeEntranceOverlap { get; set; }
+        public bool MouldingOverlap { get; set; }
         public bool TubeTurns { get; set; }
         public bool DrywallCover { get; set; }
         public bool PlateCover { get; set; }
