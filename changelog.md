@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.15.1.3
+
+基准提交 [c1bc858](https://github.com/tiouoo/ovoni-mods/commit/c1bc858bd07fa5b58ebec9e351672584b530e082)
+
+- feat(pi-tweak): 添加管道入口和装饰重叠选项，优化布局功能 ([c1bc858](https://github.com/tiouoo/ovoni-mods/commit/c1bc858bd07fa5b58ebec9e351672584b530e082))
+- fix(steam-hashes): 更新 OvoniDimensionalVault 的内容哈希和版本号 ([a6eaafb](https://github.com/tiouoo/ovoni-mods/commit/a6eaafbcf2ee083d24ae6e1963c079a96c783df7))
+
 ### v0.14.21.48
 
 基准提交 [10a7728](https://github.com/tiouoo/ovoni-mods/commit/10a7728210ce11542809d157f54094e155cd78fb)
