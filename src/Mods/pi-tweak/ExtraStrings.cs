@@ -65,7 +65,8 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.DigWalls), "Dig natural back walls through solids", "隔砖挖掘自然背景墙",
                 L("Select natural back walls in the dig tool", "使用挖掘工具的自然背景墙筛选, 前景保留"));
             Add(nameof(PiOptions.DigNeutronium), "Allow digging neutronium", "允许挖掘中子质",
-                L("Can break world boundaries. Back up first", "可能破坏世界边界, 请先备份"));
+                L("Select Neutronium in the dig tool. No drops. Can breach world boundaries, back up first",
+                    "还需在挖掘工具中勾选「中子质」, 挖掘无掉落. 可能破坏世界边界, 请先备份"));
             Add(nameof(PiOptions.DigFallen), "Mark fallen sand and snow for digging", "自动标记挖掘落地的沙子和雪",
                 L("Applies to newly fallen material in explored cells", "仅标记已探索区域内新落下的沙子和雪"));
 

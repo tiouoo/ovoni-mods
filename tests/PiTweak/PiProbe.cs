@@ -325,6 +325,57 @@ public sealed class PiProbe : KMod.UserMod2
         throw new Exception("No space for " + id);
     }
 
+    private static IEnumerator CheckDigging(System.Action<bool> allow)
+    {
+        const string neutronium = "OVONINEUTRONIUM";
+        var tool = DigTool.Instance;
+        var controller = PlayerController.Instance;
+        var previous = controller.ActiveTool;
+        controller.ActivateTool(tool);
+        yield return null;
+        var menu = ToolMenu.Instance.toolParameterMenu;
+        string tiles = ToolParameterMenu.FILTERLAYERS.TILES;
+        Require(tool.IsActiveLayer(tiles) && !tool.IsActiveLayer(neutronium), "Neutronium starts unchecked");
+        int FindTile(bool neutron) => Enumerable.Range(0, Grid.CellCount).First(c =>
+            Grid.WorldIdx[c] == ClusterManager.Instance.activeWorldId && Grid.Solid[c] && !Grid.Foundation[c] &&
+            (Grid.Element[c].id == SimHashes.Unobtanium) == neutron && Diggable.GetDiggable(c) == null);
+        int hard = FindTile(true), rock = FindTile(false);
+        Require(DigTool.PlaceDig(hard) == null && menu.TryClickToggle(neutronium) && tool.IsActiveLayer(tiles),
+            "Tiles excludes neutronium and both can be checked");
+        Require(menu.TryClickToggle(tiles) && !tool.IsActiveLayer(tiles) && tool.IsActiveLayer(neutronium) &&
+            DigTool.PlaceDig(rock) == null, "Neutronium alone excludes regular tiles");
+        var marker = DigTool.PlaceDig(hard);
+        yield return null;
+        Require(marker != null && marker.GetComponent<Diggable>().WillDigTile(), "Neutronium alone creates a dig order");
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "dig.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        Require(menu.TryClickToggle(neutronium) && DigTool.PlaceDig(hard) == null &&
+            marker.GetComponent<Diggable>().WillDigTile(), "Filter preserves existing orders");
+        allow(false);
+        yield return null;
+        Require(!menu.TryClickToggle(neutronium) && !tool.IsActiveLayer(tiles) && Diggable.GetDiggable(hard) == null,
+            "Disabling permission cancels orders and locks just the neutronium filter");
+        allow(true);
+        Require(!tool.IsActiveLayer(neutronium) && menu.TryClickToggle(neutronium), "Re-enable while tool is open");
+        menu.TryClickToggle(neutronium);
+        menu.TryClickToggle(tiles);
+        controller.ActivateTool(previous);
+
+        // Exercise the actual completion callback without breaching a world edge.
+        int cell = Enumerable.Range(0, Grid.CellCount).First(c => Grid.Visible[c] > 0 && !Grid.Solid[c] &&
+            Grid.WorldIdx[c] == ClusterManager.Instance.activeWorldId && Grid.Objects[c, (int)ObjectLayer.Pickupables] == null);
+        void Finish(SimHashes id, float mass) => WorldDamage.Instance.OnDigComplete(cell, mass, 295f,
+            ElementLoader.FindElementByHash(id).idx, byte.MaxValue, 0);
+        Finish(SimHashes.Unobtanium, 20000f);
+        yield return null;
+        Require(Grid.Objects[cell, (int)ObjectLayer.Pickupables] == null, "20 t neutronium yields no items");
+        Finish(SimHashes.SandStone, 200f);
+        yield return null;
+        var drop = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
+        Require(drop != null && drop.GetComponent<PrimaryElement>().Mass == 100f, "200 kg sandstone yields 100 kg");
+        Util.KDestroyGameObject(drop);
+    }
+
     private static IEnumerator Check()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -468,6 +519,13 @@ public sealed class PiProbe : KMod.UserMod2
                 "Additional buildings hidden by default");
             yield break;
         }
+        var digging = CheckDigging(enabled =>
+        {
+            var copy = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);
+            options.GetProperty("DigNeutronium").SetValue(copy, enabled);
+            Require((bool)save.Invoke(null, new[] { copy }), "Set neutronium permission " + enabled);
+        });
+        while (digging.MoveNext()) yield return digging.Current;
         var tile = Assets.GetBuildingDef(TileConfig.ID);
         var trim = tile.DecorBlockTileInfo.decor;
         Require(trim.Any(d => d.name == "tops_center" && d.variants != null && d.variants.Length > 0),

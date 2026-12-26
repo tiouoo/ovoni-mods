@@ -15,7 +15,8 @@
 
 ## 地形与建造
 
-- **挖掘** 隔砖挖自然背景墙, 开采中子质, 自动标记挖掘已探索区新落下的沙和雪
+- **挖掘** 隔砖挖自然背景墙, 自动标记挖掘已探索区新落下的沙和雪
+- **中子质** 在 Ovoni 选项的「挖掘」中开启「允许挖掘中子质」, 再在挖掘工具的「工具筛选项」勾选「中子质」(默认不勾选). 「格子」不包含中子质, 可单选或同时勾选. 挖掉中子质不掉落任何物品. 取消勾选只影响新指令, 关闭总开关也会取消已有的中子质挖掘任务
 - **野生种植** 在 "农业" 建造自然砖和背景墙 (1-2,000 kg/格), 成品质量可翻倍. 指定播种位置和变异, 硬度上限 0-255, 建造和播种各 1-60 秒
 - **布局** 免费即时建造, 即时拆除, 榨汁机缩至 3x3 格. 运输管可穿砖、与背景墙重叠、急弯或紧邻桥接
 - **防护** 建筑可防过热、低温、腐蚀、陨石、淹没及其他环境损伤. 太阳能板可免全部耐久损伤或单防过热、陨石, 底座可透光
@@ -57,7 +58,8 @@ Click a blank field, press one key per switch and save. Esc clears a binding. Ke
 
 ## Terrain and construction
 
-- **Digging** Mine neutronium, dig back walls through tiles and auto-mark fallen sand and snow in explored areas
+- **Digging** Dig back walls through tiles and auto-mark fallen sand and snow in explored areas
+- **Neutronium** Enable "Allow digging neutronium" under Excavation in Ovoni Options, then check Neutronium in the dig tool (unchecked by default). Tiles excludes neutronium. Select either filter or both. Mining neutronium drops nothing. Unchecking the filter affects new orders only. Turning off the option also cancels existing neutronium dig orders
 - **Farming** Build natural tiles and back walls (1-2,000 kg/cell, optional double mass). Choose wild planting sites, seed variants, hardness limit (0-255) and build and planting times (1-60 s each)
 - **Layout** Free instant builds, instant demolition and a 3x3 Juicer. Allow tubes through tiles, over drywall, around tight bends and beside crossings
 - **Protection** Block heat, cold, corrosion, meteors, flooding and other damage. Solar panels can resist all damage, heat or meteors and transmit light

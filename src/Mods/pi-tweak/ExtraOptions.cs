@@ -152,6 +152,8 @@ namespace Ovoni.Mods.PiTweak
                 property.SetValue(Active, property.GetValue(this));
             }
             if (Game.Instance == null) return;
+            if (DigNeutronium != previous.DigNeutronium && !Managed(nameof(DigNeutronium)))
+                Excavation.RefreshNeutronium();
             RefreshFacilities(previous);
             if (NoVignette != previous.NoVignette && !Managed(nameof(NoVignette)))
                 VisualRules.RefreshVignette();

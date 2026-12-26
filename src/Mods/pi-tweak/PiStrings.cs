@@ -9,6 +9,20 @@ namespace Ovoni.Mods.PiTweak
     {
         public static class UI
         {
+            public static class TOOLS
+            {
+                public static class FILTERLAYERS
+                {
+                    public static class OVONINEUTRONIUM
+                    {
+                        public static LocString NAME = L("Neutronium", "中子质");
+                        public static LocString TOOLTIP = L(
+                            "Enable Allow digging neutronium in Ovoni Options. Digging neutronium yields no resources",
+                            "需在 Ovoni 选项中开启「允许挖掘中子质」, 挖掘中子质不掉落任何物品");
+                    }
+                }
+            }
+
             public static class OVONIPITWEAK
             {
                 public static LocString ROLL = L("Reroll", "重抽");
