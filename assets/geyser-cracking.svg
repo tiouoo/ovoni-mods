@@ -1,6 +1,6 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
      data-accent="#ff9d77" stroke-linecap="round" stroke-linejoin="round">
-    <title>喷泉压裂增强版</title>
+    <title>喷泉压裂</title>
     <path d="M98 148Q100 108 54 99C26 91 48 59 70 77L91 94Q55 23 106 44Q128 9 150 43Q189 26 163 88Q210 34 218 82Q217 103 192 96Q161 91 155 151Z" fill="#76e1ec" stroke="#292236" stroke-width="7"/>
     <path d="M109 151L96 99L116 120Q86 42 109 55L123 81C111 30 154 30 138 72L134 109Q182 68 143 141Z" fill="#fffdf0"/>
     <path d="M54 84L62 86M199 76L191 78M89 56L93 55" fill="none" stroke="#fffdf0" stroke-width="6"/>
