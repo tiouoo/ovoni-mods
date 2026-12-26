@@ -63,6 +63,8 @@ public sealed class VaultProbe : KMod.UserMod2
         if (!File.Exists(Path.Combine(folder, "input.sav"))) return;
         Log("Loaded");
         base.OnLoad(harmony);
+        if (File.Exists(Path.Combine(folder, "profile")))
+            InstallTimers(harmony);
     }
 
     private static void Log(string line) => File.AppendAllText(Path.Combine(folder, "result.log"), line + "\n");
@@ -86,6 +88,11 @@ public sealed class VaultProbe : KMod.UserMod2
         private static IEnumerator Load()
         {
             for (int i = 0; i < 45; i++) yield return null;
+            if (File.Exists(Path.Combine(folder, "profile")))
+            {
+                LoadScreen.DoLoad(Path.Combine(folder, "input.sav"));
+                yield break;
+            }
             var menu = UnityEngine.Object.FindFirstObjectByType<MainMenu>();
             var mods = Util.KInstantiateUI<ModsScreen>(ScreenPrefabs.Instance.modsMenu.gameObject, menu.transform.parent.gameObject);
             for (int i = 0; i < 15; i++) yield return null;
@@ -623,6 +630,13 @@ public sealed class VaultProbe : KMod.UserMod2
         filter.SelectedTag = SimHashes.Water.CreateTag();
         var pipes = Conduit.GetFlowManager(ConduitType.Liquid);
         int cell = Grid.PosToCell(liquid);
+        // The shared test wire has no driver. Creating the temperature sensors
+        // can rebuild its circuit and clear the signal set by CheckVariants.
+        var wire = Game.Instance.logicCircuitManager.GetNetworkForCell(cell);
+        Log($"Network test wire before setup: {wire.IsBitActive(0)}");
+        Traverse.Create(wire).Field("outputValue").SetValue(1);
+        Require(port.Property("Ready").GetValue<bool>() && pipes.HasConduit(cell),
+            "Network test has a green signal and liquid pipe");
         pipes.RemoveElement(cell, float.MaxValue);
         var dispense = Traverse.Create(water.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
         dispense.GetValue();
@@ -1249,6 +1263,157 @@ public sealed class VaultProbe : KMod.UserMod2
         Log("Radbolt checks complete");
     }
 
+    // Inclusive timings on the simulation thread. Install only for a profiling run.
+    private sealed class Timer
+    {
+        internal long Ticks;
+        internal int Calls;
+    }
+
+    private static readonly Dictionary<System.Reflection.MethodBase, Timer> timers = new();
+    private static void BeginTiming(out long __state) => __state = System.Diagnostics.Stopwatch.GetTimestamp();
+
+    private static void EndTiming(System.Reflection.MethodBase __originalMethod, long __state)
+    {
+        long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - __state;
+        var timer = timers[__originalMethod];
+        timer.Ticks += ticks;
+        timer.Calls++;
+    }
+
+    private static bool compareTargets;
+    private static int comparisons, hits, differences;
+    private static readonly HashSet<SolidTransferArm> sampledArms = new();
+    private static readonly HashSet<Pickupable> uniqueStock = new();
+    private static int vaultCandidates, maxStations;
+
+    private static void CompareTargets(SolidTransferArm __instance, List<Pickupable> ___pickupables,
+        Storage destination, FetchChore chore, Pickupable __result, bool __runOriginal)
+    {
+        if (!compareTargets || __runOriginal)
+            return;
+        if (sampledArms.Add(__instance))
+        {
+            var stations = new HashSet<Storage>();
+            foreach (var item in ___pickupables)
+                if (item.storage is VaultStorage store)
+                {
+                    stations.Add(store);
+                    uniqueStock.Add(item);
+                    vaultCandidates++;
+                }
+            maxStations = Math.Max(maxStations, stations.Count);
+        }
+        comparisons++;
+        if (__result != null) hits++;
+        if (!ReferenceEquals(__result, FetchManager.FindFetchTarget(___pickupables, destination, chore)))
+            differences++;
+    }
+
+    private static void InstallTimers(Harmony harmony)
+    {
+        foreach (var name in new[] {
+            "VaultNetwork.DistributeSolids", "VaultNetwork.DistributeFluids", "VaultNetwork.SupplyRepairs",
+            "VaultNetwork.ReclaimStock", "VaultNetwork.RefreshSensors", "VaultNetwork.GetEntries",
+            "VaultPort.UpdateRail", "OutletGroup.Dispense", "InletGroup.Receive", "VaultSolidPort.Sim1000ms",
+            "VaultStorage.FindAvailable", "VaultPickupGroups.Prefix", "FetchManager.UpdatePickups",
+            "GlobalChoreProvider.UpdateFetches", "GlobalChoreProvider.CollectChores", "SolidTransferArm.BatchUpdate",
+            "SolidTransferArm.Sim", "SolidTransferArm.FindFetchTarget",
+            "Game.Update", "Game.LateUpdate", "WorldInventory.Update" })
+        {
+            var parts = name.Split('.');
+            var type = typeof(VaultInventory).Assembly.GetType(typeof(VaultInventory).Namespace + "." + parts[0])
+                ?? typeof(Game).Assembly.GetType(parts[0]);
+            var method = AccessTools.Method(type, parts[1]);
+            if (name == "SolidTransferArm.FindFetchTarget")
+                harmony.Patch(method, postfix: new HarmonyMethod(typeof(VaultProbe), nameof(CompareTargets)));
+            timers.Add(method, new Timer());
+            harmony.Patch(method, new HarmonyMethod(typeof(VaultProbe), nameof(BeginTiming)) { priority = Priority.First },
+                new HarmonyMethod(typeof(VaultProbe), nameof(EndTiming)));
+        }
+    }
+
+    private static IEnumerator Profile(VaultInventory root)
+    {
+        // Only change the running copy. Never write the modified colony back.
+        var path = Path.Combine(folder, "arm-limit");
+        int limit = File.Exists(path) ? int.Parse(File.ReadAllText(path)) : int.MaxValue;
+        var arms = UnityEngine.Object.FindObjectsByType<SolidTransferArm>(FindObjectsSortMode.None);
+        foreach (var group in arms.GroupBy(a => a.pickupRange))
+            Log($"Range {group.Key}: {group.Count()} arms");
+        int changed = 0;
+        foreach (var arm in arms)
+        {
+            if (arm.pickupRange <= limit ||
+                !(arm.GetComponent("DirectionalTransferArmControl") is IMultiSliderControl control))
+                continue;
+            var sliders = control.sliderControls;
+            for (int i = 0; i < sliders.Length; i++)
+                if (sliders[i].GetSliderValue(i) > limit)
+                    sliders[i].SetSliderValue(limit, i);
+            changed++;
+        }
+        if (limit < int.MaxValue)
+            Require(changed > 0 && arms.All(a => a.pickupRange <= limit), $"Capped {changed} arms at {limit}");
+        Log($"Frame target {Application.targetFrameRate}, vSync {QualitySettings.vSyncCount}, max dt {Time.maximumDeltaTime}");
+        var stations = UnityEngine.Object.FindObjectsByType<VaultSolidPort>(FindObjectsSortMode.None);
+        foreach (var group in stations.GroupBy(p => p.gameObject.PrefabID()))
+            Log($"{group.Key}: {group.Count()} stations, {group.Sum(p => p.GetComponent<VaultStorage>().items.Count)} stacks");
+        foreach (var group in UnityEngine.Object.FindObjectsByType<VaultPort>(FindObjectsSortMode.None)
+            .GroupBy(p => p.gameObject.PrefabID()))
+            Log($"{group.Key}: {group.Count()} ports");
+        Log($"Reserve stacks {root.GetComponent<VaultStorage>().items.Count}, sensors {UnityEngine.Object.FindObjectsByType<VaultSensor>(FindObjectsSortMode.None).Length}");
+        var screen = SpeedControlScreen.Instance;
+        screen.ultraSpeed = 10f;
+        screen.SetSpeed(2);
+        compareTargets = true;
+        ResumeSimulation();
+        yield return new WaitForSecondsRealtime(4);
+        compareTargets = false;
+        int cachedArms = 0;
+        foreach (var arm in arms)
+        {
+            var control = arm.GetComponent("DirectionalTransferArmControl");
+            if (control != null && Traverse.Create(control).Field("worldIds").GetValue<byte[]>() != null)
+                cachedArms++;
+        }
+        Log($"Large reach snapshots: {cachedArms}");
+        Log($"Compared {comparisons} accelerated searches ({hits} hits), {differences} differences");
+        Require(differences == 0, "Same pickup as full search");
+        Log($"First indexed search per arm: {sampledArms.Count} arms, up to {maxStations} vault stores per arm, " +
+            $"{uniqueStock.Count} distinct stacks in {vaultCandidates} candidate slots");
+        uniqueStock.Clear();
+        sampledArms.Clear();
+        foreach (var timer in timers.Values)
+        {
+            timer.Calls = 0;
+            timer.Ticks = 0;
+        }
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        float start = GameClock.Instance.GetTime();
+        var frameTimes = new List<double>();
+        double last = 0;
+        while (watch.Elapsed.TotalSeconds < 15)
+        {
+            yield return null;
+            double now = watch.Elapsed.TotalMilliseconds;
+            frameTimes.Add(now - last);
+            last = now;
+        }
+        double elapsed = watch.Elapsed.TotalSeconds;
+        double sim = GameClock.Instance.GetTime() - start;
+        frameTimes.Sort();
+        int frames = frameTimes.Count;
+        Log($"Median frame {frameTimes[frames / 2]:F1} ms, p95 {frameTimes[frames * 95 / 100]:F1} ms, max {frameTimes[frames - 1]:F1} ms");
+        Log($"Scale {Time.timeScale}, {sim:F2} sim seconds in {elapsed:F2}s, {frames / elapsed:F1} fps");
+        Require(Time.timeScale == 10 && sim > 0, "Simulation advanced at requested setting");
+        foreach (var pair in timers.OrderByDescending(p => p.Value.Ticks))
+        {
+            double ms = pair.Value.Ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            Log($"{pair.Key.DeclaringType.Name}.{pair.Key.Name}: {pair.Value.Calls} calls, {ms:F2} ms, {ms / sim:F3} ms/sim second");
+        }
+    }
+
     private static IEnumerator CheckMapAndLayout()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -1263,6 +1428,13 @@ public sealed class VaultProbe : KMod.UserMod2
                 notice.Deactivate();
         }
         var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
+        if (File.Exists(Path.Combine(folder, "profile")))
+        {
+            var profile = Profile(inventoryRoot);
+            while (profile.MoveNext())
+                yield return profile.Current;
+            yield break;
+        }
         if (File.Exists(Path.Combine(folder, "repairs")))
         {
             InspectRepairs(inventoryRoot);

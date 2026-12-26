@@ -115,14 +115,9 @@ namespace Ovoni.Mods.DimensionalVault
                     if (batch.Mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
                         continue;
                     Tag key = VaultGerms.Key(element.tag, batch.Strain);
-                    candidates.Clear();
-                    foreach (var port in Ports)
-                        if (port.Kind != VaultKind.Solid && port.Room(key) > 0)
-                            candidates.Add(port);
-                    if (candidates.Count > 1)
-                        candidates.Sort((a, b) => a.Room(key).CompareTo(b.Room(key)));
+                    FindOutputs(key, element.IsGas ? VaultKind.Gas : VaultKind.Liquid, 0);
                     int remaining = candidates.Count;
-                    foreach (var port in candidates)
+                    foreach (var (port, _) in candidates)
                     {
                         if (batch.Mass <= 0 || VaultGerms.Key(element.tag, batch.Strain) != key)
                             break;

@@ -61,7 +61,9 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (!(__instance.storage is VaultStorage))
                 return true;
-            return other != null && VaultNetwork.SameOwner(__instance, other) &&
+            // Storage tries every existing stack, including unrelated materials.
+            return other != null && __instance.KPrefabID.PrefabTag == other.KPrefabID.PrefabTag &&
+                 VaultNetwork.SameOwner(__instance, other) &&
                  !__instance.HasTag(GameTags.Liquid) && !__instance.HasTag(GameTags.Gas) &&
                  !__instance.HasTag(GameTags.Edible) && !__instance.HasTag(GameTags.CookingIngredient) &&
                  __instance.GetSMI<Rottable.Instance>() == null &&
@@ -499,7 +501,26 @@ namespace Ovoni.Mods.DimensionalVault
         internal bool Redistribute;
         internal bool PendingStock;
         private int nextOutput;
-        private readonly List<VaultSolidPort> candidates = new List<VaultSolidPort>();
+        private readonly List<(VaultSolidPort Port, float Room)> candidates = new();
+
+        // Snapshot each quota once for sorting. Room also checks the prefab, filter
+        // and automation, so avoid running it inside every sort comparison.
+        private void FindOutputs(Tag key, VaultKind kind, int first)
+        {
+            candidates.Clear();
+            for (int n = 0; n < Ports.Count; n++)
+            {
+                var port = Ports[(first + n) % Ports.Count];
+                if (port.Kind != kind)
+                    continue;
+                float room = port.Room(key);
+                if (room > 0)
+                    candidates.Add((port, room));
+            }
+            // Fill small quotas first so they cannot strand the remainder of a stack.
+            if (candidates.Count > 1)
+                candidates.Sort((a, b) => a.Room.CompareTo(b.Room));
+        }
 
         // Split only the outgoing portion. The remainder keeps its network ownership.
         internal Pickupable PrepareSolid(Pickupable item, float mass)
@@ -556,20 +577,11 @@ namespace Ovoni.Mods.DimensionalVault
                     continue;
                 var item = go.GetComponent<Pickupable>();
                 var tag = VaultGerms.Key(item);
-                candidates.Clear();
-                for (int n = 0; n < Ports.Count; n++)
-                {
-                    var port = Ports[(nextOutput + n) % Ports.Count];
-                    if (port.Kind == VaultKind.Solid && port.Room(tag) > 0)
-                        candidates.Add(port);
-                }
-                // Fill small quotas first so they cannot strand the remainder of a stack.
-                if (candidates.Count > 1)
-                    candidates.Sort((a, b) => a.Room(tag).CompareTo(b.Room(tag)));
+                FindOutputs(tag, VaultKind.Solid, nextOutput);
                 int count = candidates.Count;
                 for (int n = 0; n < candidates.Count && count > 0; n++)
                 {
-                    var port = candidates[n];
+                    var port = candidates[n].Port;
                     float room = port.Room(tag);
                     if (room <= 0)
                         continue;
