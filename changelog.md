@@ -2,6 +2,14 @@
 
 ## 发布记录
 
+### v0.14.21.23
+
+基准提交 [a1e24ac](https://github.com/tiouoo/ovoni-mods/commit/a1e24ac9622985bd95f2e850f6f2f827c6e13a87)
+
+- feat(direction-transfer-arm): 添加可重用的范围检查功能，优化性能 ([a1e24ac](https://github.com/tiouoo/ovoni-mods/commit/a1e24ac9622985bd95f2e850f6f2f827c6e13a87))
+- feat(vault): 添加流体和固体的输出查找功能，优化候选端口排序 ([fa556f2](https://github.com/tiouoo/ovoni-mods/commit/fa556f2a412b2dfa1c072a80e776447c805f8ebd))
+- fix(steam-hashes): 更新 OvoniPiTweak 的版本和哈希值 ([c910a41](https://github.com/tiouoo/ovoni-mods/commit/c910a41217604c5a890b1af11cd1be3f45568352))
+
 ### v0.14.19.13
 
 基准提交 [5e017c5](https://github.com/tiouoo/ovoni-mods/commit/5e017c52b535d1af540d9ea7246988d4d429f05d)
