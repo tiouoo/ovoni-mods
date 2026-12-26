@@ -44,6 +44,8 @@ namespace Ovoni.Mods.PiTweak
 
         public bool LiquidPipe { get; set; }
         public bool GasPipe { get; set; }
+        public bool PreventLiquidPipePhaseChange { get; set; }
+        public bool PreventGasPipePhaseChange { get; set; }
         public bool RailSafe { get; set; }
         public bool BigPipes { get; set; }
         public bool BigRails { get; set; }

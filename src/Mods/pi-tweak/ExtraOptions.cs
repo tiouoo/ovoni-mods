@@ -131,6 +131,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(NoVignette), nameof(CustomSpeed), nameof(Speed1), nameof(Speed2), nameof(Speed3),
             nameof(SolarSafe), nameof(SolarImpact), nameof(SolarHeat), nameof(NoHeat), nameof(NoCold),
             nameof(NoCorrosion), nameof(NoImpact), nameof(NoEnvironment), nameof(LiquidPipe), nameof(GasPipe),
+            nameof(PreventLiquidPipePhaseChange), nameof(PreventGasPipePhaseChange),
             nameof(RailSafe), nameof(Terrain), nameof(Storm), nameof(FreePower), nameof(Air), nameof(Healthy),
             nameof(Work), nameof(Skills), nameof(HeatSafe), nameof(ColdSafe), nameof(HarmSafe),
             nameof(AutoGene), nameof(AutoWarp), nameof(MiniPod), nameof(LargeDrainer), nameof(SandboxToggle), nameof(CleanSave),

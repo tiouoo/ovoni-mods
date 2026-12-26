@@ -261,6 +261,17 @@ public sealed class PiProbe : KMod.UserMod2
         Require(Section("WireWatts").gameObject.activeSelf == (Enabled && !Standalone) &&
             Row("WireWatts").Find("Value").GetComponent<TMP_InputField>().text == (Enabled ? "43210" : "100000"),
             "Cancel preserves saved settings");
+        var pipes = Section("LiquidPipe");
+        Require(Section("PreventLiquidPipePhaseChange") == pipes && Section("PreventGasPipePhaseChange") == pipes &&
+            pipes != Section("Freeze") && pipes != Section("Liquefy"), "Pipe and global phase options in separate groups");
+        Fold("LiquidPipe");
+        yield return null;
+        List().content.anchoredPosition = Vector2.up * -((RectTransform)pipes).anchoredPosition.y;
+        yield return null;
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "pipes.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        Fold("LiquidPipe");
+        List().verticalNormalizedPosition = 1f;
         Fold("SolarSafe");
         foreach (var pair in new[] { ("SolarSafe", KeyCode.F11), ("SolarHeat", KeyCode.F10), ("SolarClear", KeyCode.F9) })
         {
@@ -374,6 +385,59 @@ public sealed class PiProbe : KMod.UserMod2
         var drop = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
         Require(drop != null && drop.GetComponent<PrimaryElement>().Mass == 100f, "200 kg sandstone yields 100 kg");
         Util.KDestroyGameObject(drop);
+    }
+
+    private static IEnumerator CheckPipePhases(System.Action<bool, bool, bool> configure)
+    {
+        var speed = SpeedControlScreen.Instance;
+        var liquid = Game.Instance.liquidConduitFlow;
+        var gas = Game.Instance.gasConduitFlow;
+        var water = ElementLoader.FindElementByHash(SimHashes.Water);
+        var steam = ElementLoader.FindElementByHash(SimHashes.Steam);
+        float freeze = water.lowTemp, boil = water.highTemp, condense = steam.lowTemp;
+        var pipe = Build(LiquidConduitConfig.ID);
+        var vent = Build(GasConduitConfig.ID);
+        int l = Grid.PosToCell(pipe), g = Grid.PosToCell(vent);
+        speed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1.2f);
+        speed.Pause(false);
+        var liquidHP = pipe.GetComponent<BuildingHP>();
+        var gasHP = vent.GetComponent<BuildingHP>();
+        int hp = liquidHP.HitPoints, gasHp = gasHP.HitPoints;
+        configure(true, true, false);
+        Require(liquid.AddElement(l, SimHashes.Water, 8f, 200f, byte.MaxValue, 0) == 8f &&
+            gas.AddElement(g, SimHashes.Steam, 0.8f, 300f, byte.MaxValue, 0) == 0.8f, "Cold water and steam injected");
+        speed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1f);
+        speed.Pause(false);
+        var cold = liquid.GetContents(l);
+        var vapor = gas.GetContents(g);
+        Require(cold.element == SimHashes.Water && cold.mass == 8f && cold.temperature < freeze &&
+            vapor.element == SimHashes.Steam && vapor.mass == 0.8f && vapor.temperature < condense,
+            $"Pipes retain cold water ({cold.temperature} K) and steam ({vapor.temperature} K)");
+        liquid.RemoveElement(l, 8f);
+        Require(liquid.AddElement(l, SimHashes.Water, 8f, 500f, byte.MaxValue, 0) == 8f, "Hot water injected");
+        speed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1f);
+        speed.Pause(false);
+        var hot = liquid.GetContents(l);
+        Require(hot.element == SimHashes.Water && hot.mass == 8f && hot.temperature > boil &&
+            liquidHP.HitPoints == hp && gasHP.HitPoints == gasHp, $"Hot water retained at {hot.temperature} K without damage");
+        Require(water.lowTemp == freeze && water.highTemp == boil && steam.lowTemp == condense,
+            "Pipe options leave global transitions unchanged");
+
+        // Repeat threshold events while paused so the spills cannot affect adjacent cells.
+        configure(true, false, true);
+        liquid.MeltConduitContents(liquid.GetConduit(l).idx);
+        gas.FreezeConduitContents(gas.GetConduit(g).idx);
+        Require(liquid.GetContents(l).mass == 8f && gas.IsConduitEmpty(g) && gasHP.HitPoints == gasHp,
+            "Only liquid protected, gas HP protection still allows a spill");
+        configure(false, true, true);
+        gas.AddElement(g, SimHashes.Steam, 0.8f, 300f, byte.MaxValue, 0);
+        liquid.MeltConduitContents(liquid.GetConduit(l).idx);
+        gas.FreezeConduitContents(gas.GetConduit(g).idx);
+        Require(liquid.IsConduitEmpty(l) && gas.GetContents(g).mass == 0.8f && liquidHP.HitPoints == hp,
+            "Only gas protected, liquid HP protection still allows a spill");
     }
 
     private static IEnumerator Check()
@@ -513,6 +577,19 @@ public sealed class PiProbe : KMod.UserMod2
         TimeOfDay.Instance.SetEclipse(false);
         if (!Enabled)
         {
+            Require(!Value(Active(), "PreventLiquidPipePhaseChange") && !Value(Active(), "PreventGasPipePhaseChange"),
+                "Both pipe phase settings default off");
+            var phases = CheckPipePhases((liquid, gas, damage) =>
+            {
+                var copy = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);
+                options.GetProperty("PreventLiquidPipePhaseChange").SetValue(copy, liquid);
+                options.GetProperty("PreventGasPipePhaseChange").SetValue(copy, gas);
+                options.GetProperty("LiquidPipe").SetValue(copy, damage);
+                options.GetProperty("GasPipe").SetValue(copy, damage);
+                Require((bool)save.Invoke(null, new[] { copy }), $"Live pipe settings liquid={liquid} gas={gas} HP={damage}");
+            });
+            while (phases.MoveNext()) yield return phases.Current;
+            Require((bool)save.Invoke(null, new[] { savedOptions }), "Restore pipe settings");
             Require(Assets.GetBuildingDef(JuicerConfig.ID).PlacementOffsets.Length == 12, "Original juicer footprint");
             Require(!TUNING.BUILDINGS.PLANORDER.Any(p => p.buildingAndSubcategoryData != null &&
                 p.buildingAndSubcategoryData.Any(b => b.Key == "OvoniWildPlant" || b.Key.StartsWith("OvoniFrame"))),
@@ -757,6 +834,9 @@ public sealed class PiProbe : KMod.UserMod2
         var pipes = Game.Instance.liquidConduitFlow;
         Require(outlet - inlet == 4 && pipes.AddElement(inlet, SimHashes.Water, 4f, 295, byte.MaxValue, 0) == 4f,
             "Three-cell crossing inlet");
+        pipes.FreezeConduitContents(pipes.GetConduit(inlet).idx);
+        pipes.MeltConduitContents(pipes.GetConduit(inlet).idx);
+        Require(pipes.GetContents(inlet).mass == 4f, "Large pipe retains water on both phase callbacks");
         Traverse.Create(bridge.GetComponent<ConduitBridge>()).Method("ConduitUpdate", 0.2f).GetValue();
         Require(pipes.GetContents(inlet).mass == 0 && pipes.GetContents(outlet).mass == 4f, "Water crossed bridge");
         var dispenser = loader.GetComponent<SolidConduitDispenser>();

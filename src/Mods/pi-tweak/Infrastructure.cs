@@ -17,6 +17,18 @@ namespace Ovoni.Mods.PiTweak
             if (Active.BigPipes) max_conduit_mass = Packet;
         }
 
+        // Temperature exchange runs before these callbacks. Their events damage the pipe
+        // and empty its contents into the world, even when HP damage alone is disabled.
+        [HarmonyPrefix, HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.FreezeConduitContents))]
+        private static bool AllowCoolingTransition(ConduitFlow __instance) => AllowPhaseChange(__instance.conduitType);
+
+        [HarmonyPrefix, HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.MeltConduitContents))]
+        private static bool AllowHeatingTransition(ConduitFlow __instance) => AllowPhaseChange(__instance.conduitType);
+
+        private static bool AllowPhaseChange(ConduitType type) =>
+            !(type == ConduitType.Liquid && Active.PreventLiquidPipePhaseChange ||
+              type == ConduitType.Gas && Active.PreventGasPipePhaseChange);
+
         // The base game uses 10% of packet capacity as the threshold for thermal damage.
         // Increasing capacity must not silently grant thermal immunity to normal packets.
         [HarmonyTranspiler, HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.FreezeConduitContents))]

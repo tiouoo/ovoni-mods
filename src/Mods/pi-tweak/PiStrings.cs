@@ -100,8 +100,14 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.FastRemove), "Deconstruct instantly", "瞬间拆除");
 
             builder.Section(L("Liquid and gas pipes", "液管与气管"));
-            Add(nameof(PiOptions.LiquidPipe), "Protect liquid pipes from phase changes", "液管免相变损伤");
-            Add(nameof(PiOptions.GasPipe), "Protect gas pipes from phase changes", "气管免相变损伤");
+            string pipeDamage = L("Protects pipe HP only. Contents can still change phase and spill",
+                "只保护管道耐久, 内容物仍可能相变并泄漏");
+            string pipePhase = L("Contents exchange heat but keep their phase at any temperature. Global rules apply after exit",
+                "管内正常换热, 任何温度下都保持原物态. 离开管道后按全局规则处理");
+            Add(nameof(PiOptions.LiquidPipe), "Prevent phase change damage to liquid pipes", "液管免相变损伤", pipeDamage);
+            Add(nameof(PiOptions.GasPipe), "Prevent phase change damage to gas pipes", "气管免相变损伤", pipeDamage);
+            Add(nameof(PiOptions.PreventLiquidPipePhaseChange), "Prevent phase changes in liquid pipes", "液管内液体不相变", pipePhase);
+            Add(nameof(PiOptions.PreventGasPipePhaseChange), "Prevent phase changes in gas pipes", "气管内气体不相变", pipePhase);
             Add(nameof(PiOptions.BigPipes), "Large pipe packets", "管道大容量",
                 L("10000 kg per cell. Drain before disabling to avoid losing mass", "上限 10000 kg/格, 停用前排空, 防止读档损失"));
 
