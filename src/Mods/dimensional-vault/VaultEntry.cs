@@ -11,13 +11,13 @@ namespace Ovoni.Mods.DimensionalVault
     internal enum VaultKind { Energy, Solid, Liquid, Gas, Radbolts }
     internal enum VaultSort { Amount, Name, Type }
 
-    public sealed partial class VaultInventory
+    internal sealed partial class VaultNetwork
     {
         [Serialize] internal VaultSort Sort;
         [Serialize] internal bool Descending = true;
         [Serialize] internal List<string> Pins = new List<string>();
-        [Serialize] private bool pinsByStrain;
-        [Serialize] private List<Tag> seenSolids = new List<Tag>();
+        [Serialize] internal bool pinsByStrain;
+        [Serialize] internal List<Tag> seenSolids = new List<Tag>();
         private readonly List<VaultEntry> entries = new List<VaultEntry>();
         private readonly Dictionary<Tag, VaultEntry> byVariant = new Dictionary<Tag, VaultEntry>();
         private readonly VaultEntry power = new VaultEntry();
@@ -33,7 +33,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (entries.Count == 0)
             {
                 entries.Add(power);
-                if (RadiationEnabled)
+                if (VaultInventory.RadiationEnabled)
                 {
                     particles = new VaultEntry(RadboltCollectorConfig.ID, VaultKind.Radbolts);
                     entries.Add(particles);
@@ -115,7 +115,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             foreach (var item in store.items)
             {
-                if (item == null)
+                if (item == null || (store == Reserve && !Owns(item)))
                     continue;
                 var element = item.GetComponent<PrimaryElement>();
                 var entry = Entry(item.PrefabID(), kind, VaultGerms.Of(element));

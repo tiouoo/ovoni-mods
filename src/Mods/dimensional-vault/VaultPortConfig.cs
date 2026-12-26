@@ -89,6 +89,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         public override void DoPostConfigureComplete(GameObject go)
         {
+            go.AddOrGet<VaultLink>();
             go.AddOrGet<CopyBuildingSettings>().copyGroupTag = id;
             go.GetComponent<KPrefabID>().AddTag(GameTags.OverlayInFrontOfConduits);
             if (output && type != ConduitType.Solid)

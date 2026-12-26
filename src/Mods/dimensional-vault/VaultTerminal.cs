@@ -29,7 +29,8 @@ namespace Ovoni.Mods.DimensionalVault
         private TMP_InputField search, amount;
         private Image direction;
         private TextMeshProUGUI empty, count, selection, unit, state;
-        private VaultInventory vault;
+        private VaultNetwork vault;
+        private VaultLink link;
         private VaultSolidPort solid;
         private VaultPort pipe;
         private VaultGenerator power;
@@ -44,7 +45,9 @@ namespace Ovoni.Mods.DimensionalVault
         private RectTransform stop;
         private bool Overview { get; set; }
 
-        internal static void Open(GameObject target = null)
+        internal static void Open(GameObject target = null) => ShowTerminal(target, false);
+
+        internal static void ShowTerminal(GameObject target, bool pickNetwork)
         {
             var parent = GameScreenManager.Instance.ssOverlayCanvas.transform;
             if (parent.Find("DimensionalVaultTerminal") != null)
@@ -52,9 +55,10 @@ namespace Ovoni.Mods.DimensionalVault
             var root = Stretch(parent, "DimensionalVaultTerminal");
             var screen = root.gameObject.AddComponent<VaultTerminal>();
             screen.pause = false;
-            screen.Overview = target == null;
-            screen.vault = SaveGame.Instance.GetComponent<VaultInventory>();
-            if (target != null)
+            screen.Overview = target == null || pickNetwork;
+            screen.link = target == null ? null : target.GetComponent<VaultLink>();
+            screen.vault = screen.link?.Network ?? SaveGame.Instance.GetComponent<VaultInventory>().Current;
+            if (!screen.Overview)
             {
                 screen.solid = target.GetComponent<VaultSolidPort>();
                 screen.pipe = target.GetComponent<VaultPort>();
@@ -62,6 +66,8 @@ namespace Ovoni.Mods.DimensionalVault
                 screen.sensor = target.GetComponent<VaultSensor>();
             }
             screen.Build(target == null ? Text.WINDOW.ToString() : target.GetComponent<KSelectable>().GetName());
+            if (pickNetwork)
+                screen.ToggleNetworks();
         }
 
         private void Build(string title)
@@ -82,9 +88,9 @@ namespace Ovoni.Mods.DimensionalVault
             int width = power == null ? options.WindowWidth : 410;
             int height = power == null ? options.WindowHeight : 176;
             ui = new Widgets(PinnedResourcesPanel.Instance.headerButton.GetComponentInChildren<LocText>(true).font);
-            int searchLeft = Overview ? 148 : 252;
+            int searchLeft = link == null ? 148 : 252;
             panel = ui.Window(transform, "Window", title, width, height, Deactivate,
-                power == null ? searchLeft - 2 * Margin - 6 : 0);
+                power == null ? searchLeft - 2 * Margin - 6 : width - 244);
             if (power != null)
             {
                 ui.Label(panel, Text.MAX_POWER, 20, 62, 180, 34, 16, true);
@@ -105,10 +111,11 @@ namespace Ovoni.Mods.DimensionalVault
                     else
                         amount.text = power.Limit.ToString();
                 }, true);
+                BuildNetworks(width - 202);
                 return;
             }
 
-            search = ui.Search(panel, Text.SEARCH, searchLeft, FieldTop, width - searchLeft - 214);
+            search = ui.Search(panel, Text.SEARCH, searchLeft, FieldTop, width - searchLeft - 376);
             search.onValueChanged.AddListener(value =>
             {
                 query = value.Trim().ToLowerInvariant().Replace(" ", "").Replace("ü", "v");
@@ -173,6 +180,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (sensor != null)
                 BuildSensorEditor();
             BuildSortMenu(width - 204);
+            BuildNetworks(width - 366);
 
             if (solid != null && solid.Output)
                 solid.Account();
@@ -216,14 +224,16 @@ namespace Ovoni.Mods.DimensionalVault
         internal void CloseOverview()
         {
             // A printable shortcut should still type into the search field.
-            if (!Overview || (search != null && search.isFocused && !string.IsNullOrEmpty(Input.inputString)))
+            if (!Overview || networkMenu != null || (search != null && search.isFocused && !string.IsNullOrEmpty(Input.inputString)))
                 return;
             Deactivate();
         }
 
         public override void OnKeyDown(KButtonEvent e)
         {
-            if (sortMenu != null && sortMenu.gameObject.activeSelf && e.TryConsume(Action.Escape))
+            if (networkMenu != null && e.TryConsume(Action.Escape))
+                CloseNetworks();
+            else if (sortMenu != null && sortMenu.gameObject.activeSelf && e.TryConsume(Action.Escape))
                 sortMenu.gameObject.SetActive(false);
             else
                 base.OnKeyDown(e);
@@ -333,7 +343,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void LateUpdate()
         {
-            if (vault == null || (!Overview && solid == null && pipe == null && power == null && sensor == null))
+            if (vault == null || (!ReferenceEquals(link, null) && link == null))
             {
                 Deactivate();
                 return;
@@ -345,6 +355,13 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 ReadInventory();
                 RefreshList(false);
+            }
+            if (networkMenu != null && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
+            {
+                Vector2 mouse = KInputManager.GetMousePos();
+                if (!RectTransformUtility.RectangleContainsScreenPoint(networkMenu, mouse) &&
+                    !RectTransformUtility.RectangleContainsScreenPoint(networkField, mouse))
+                    CloseNetworks();
             }
             if (sortMenu != null && sortMenu.gameObject.activeSelf && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
             {

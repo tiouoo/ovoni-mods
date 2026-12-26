@@ -188,7 +188,9 @@ public sealed class VaultProbe : KMod.UserMod2
     private static Transform Terminal() => GameScreenManager.Instance.ssOverlayCanvas.transform
         .Find("DimensionalVaultTerminal/Window");
     private static void Press(Transform parent, string path) => parent.Find(path).GetComponent<Button>().onClick.Invoke();
-    private static List<string> Pins(VaultInventory vault) => Traverse.Create(vault).Field("Pins").GetValue<List<string>>();
+    private static Traverse DefaultNetwork(VaultInventory vault) => Traverse.Create(Traverse.Create(vault).Field("Default").GetValue());
+
+    private static List<string> Pins(VaultInventory vault) => DefaultNetwork(vault).Field("Pins").GetValue<List<string>>();
     private static void Open(GameObject target) => AccessTools.Method(typeof(VaultTerminal), "Open").Invoke(null, new object[] { target });
     private static void Configure(VaultSolidPort port, Tag tag, float amount, bool repeat = false) =>
         Traverse.Create(port).Method("Configure", tag, true, amount, repeat).GetValue();
@@ -204,7 +206,7 @@ public sealed class VaultProbe : KMod.UserMod2
         var tag = id.CreateTag();
         var input = deposit.GetComponent<VaultStorage>();
         var output = withdraw.GetComponent<VaultStorage>();
-        var stock = Traverse.Create(Traverse.Create(inventory).Method("GetStock", id).GetValue());
+        var stock = Traverse.Create(DefaultNetwork(inventory).Method("GetStock", id).GetValue());
         double Mass() => stock.Property("Mass").GetValue<double>();
         double start = Mass();
         bool liquid = ElementLoader.FindElementByHash(id).IsLiquid;
@@ -225,7 +227,7 @@ public sealed class VaultProbe : KMod.UserMod2
         var offered = output.FindPrimaryElement(id);
         Require(offered != null && offered.Mass == 12 && offered.Temperature == 300 && offered.DiseaseCount == 120 &&
             Mass() == start, "Filter offers native containers with temperature and germs " + id);
-        var entries = Traverse.Create(inventory).Method("GetEntries", true).GetValue<IEnumerable>();
+        var entries = DefaultNetwork(inventory).Method("GetEntries", true).GetValue<IEnumerable>();
         var entry = entries.Cast<object>().Single(e => Traverse.Create(e).Field("Tag").GetValue<Tag>() == tag);
         Require(Traverse.Create(entry).Property("Quantity").GetValue<double>() == start + 12 &&
             Traverse.Create(entry).Field("Kind").GetValue().ToString() == (liquid ? "Liquid" : "Gas"),
@@ -477,13 +479,187 @@ public sealed class VaultProbe : KMod.UserMod2
         SelectTool.Instance.Select(null);
     }
 
+    private static IEnumerator CheckNetworks(VaultInventory root, GameObject liquid, GameObject gasOut,
+        GameObject railIn, GameObject railOut, VaultSolidPort station)
+    {
+        Traverse Link(GameObject go) => Traverse.Create(go.GetComponent<VaultLink>());
+        object Network(GameObject go) => Link(go).Property("Network").GetValue();
+        object original = Network(liquid);
+        Require(original == DefaultNetwork(root).GetValue() && Link(liquid).Field("TargetKelvin").GetValue<float>() == 0,
+            "Unconfigured ports use default network and native temperature");
+        Open(null);
+        void Edit(string op, string name)
+        {
+            Press(Terminal(), "Network");
+            Press(Terminal(), "Networks/" + op);
+            Terminal().Find("Networks/Name").GetComponent<TMP_InputField>().text = name;
+            Press(Terminal(), "Networks/Apply");
+        }
+        Edit("Add", "Temporary");
+        Press(Terminal(), "Network");
+        Press(Terminal(), "Networks/Remove");
+        Press(Terminal(), "Networks/Apply");
+        Require(Traverse.Create(root).Property("Current").GetValue() == original, "Delete empty network returns to default");
+        Edit("Add", "Cold");
+        var isolated = Traverse.Create(root).Property("Current").GetValue();
+        Require(isolated != original && Network(liquid) == original && !VisibleKeys().Any(k => k.StartsWith("Solid/")),
+            "Creating a network isolates stock without moving ports");
+        Edit("Rename", "Thermal");
+        var custom = Traverse.Create(isolated);
+        var sensors = UnityEngine.Object.FindObjectsByType<VaultSensor>(FindObjectsSortMode.None)
+            .Where(s => Traverse.Create(s).Field("Item").GetValue<Tag>() == SimHashes.SourGas.CreateTag())
+            .Select(s => s.gameObject).Take(2).ToArray();
+        Link(sensors[0]).Method("Connect", isolated).GetValue();
+        sensors[1].Trigger((int)GameHashes.CopySettings, sensors[0]);
+        Require(Signal(sensors[0]) == 0 && Signal(sensors[1]) == 0 && Network(sensors[1]) == isolated,
+            "Copy settings binds sensors to isolated stock");
+        foreach (var sensor in sensors)
+            Link(sensor).Method("Connect", original).GetValue();
+        Require(custom.Field("Name").GetValue<string>() == "Thermal", "Rename keeps network identity");
+        Press(Terminal(), "Network");
+        yield return new WaitForSecondsRealtime(0.25f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "networks.png"));
+        yield return new WaitForSecondsRealtime(0.25f);
+        Press(Terminal(), "Networks/View/List/Network0");
+        Press(Terminal(), "Close");
+        yield return null;
+        SelectTool.Instance.Select(liquid.GetComponent<KSelectable>());
+        yield return new WaitForSecondsRealtime(0.35f);
+        var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>(true);
+        Press(side.transform, "Controls/Network/Select");
+        Press(Terminal(), "Networks/View/List/Network" + custom.Field("Id").GetValue<int>());
+        Require(Network(liquid) == isolated && Traverse.Create(root).Property("Current").GetValue() == original,
+            "Device picker independent of overview");
+        Press(Terminal(), "Close");
+        yield return null;
+        void Set(string celsius)
+        {
+            side.transform.Find("Controls/Temperature/Celsius").GetComponent<TMP_InputField>().text = celsius;
+            Press(side.transform, "Controls/Temperature/Apply");
+        }
+        Set("NaN");
+        Require(Link(liquid).Field("TargetKelvin").GetValue<float>() == 0, "Reject non-finite setpoint");
+        Set("10");
+        yield return new WaitForSecondsRealtime(0.25f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "temperature.png"));
+        yield return new WaitForSecondsRealtime(0.25f);
+        var water = Traverse.Create(custom.Method("GetStock", SimHashes.Water).GetValue());
+        var batch = Traverse.Create(water.Method("GetBatch", "").GetValue());
+        var mass = batch.Field("Mass");
+        var temp = batch.Field("Temperature");
+        mass.SetValue(100d);
+        temp.SetValue(303.15d);
+        var port = Traverse.Create(liquid.GetComponent<VaultPort>());
+        string previous = port.Field("Disease").GetValue<string>();
+        var filter = liquid.GetComponent<Filterable>();
+        Tag oldTag = filter.SelectedTag;
+        port.Field("Disease").SetValue("");
+        filter.SelectedTag = SimHashes.Water.CreateTag();
+        var pipes = Conduit.GetFlowManager(ConduitType.Liquid);
+        int cell = Grid.PosToCell(liquid);
+        pipes.RemoveElement(cell, float.MaxValue);
+        var dispense = Traverse.Create(water.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
+        dispense.GetValue();
+        dispense.GetValue();
+        var packet = pipes.RemoveElement(cell, float.MaxValue);
+        Log($"Network output {packet.mass} @ {packet.temperature}, remaining {mass.GetValue()} @ {temp.GetValue()}");
+        Require(packet.mass == 10 && Math.Abs(packet.temperature - 283.15) < 0.001 && mass.GetValue<double>() == 90 &&
+            Math.Abs(temp.GetValue<double>() * 90 + packet.temperature * 10 - 30315) < 0.01,
+            "Cool water warms remaining stock exactly once on a blocked pipe");
+        double warm = temp.GetValue<double>();
+        Set("60");
+        dispense.GetValue();
+        Require(Math.Abs(pipes.RemoveElement(cell, float.MaxValue).temperature - 333.15) < 0.001 &&
+            temp.GetValue<double>() < warm, "Hot output cools the network");
+        foreach (var test in new[] { ("-20", 50d, 300d), ("110", 50d, 300d), ("10", 11d, 370d),
+            ("10", 10.01d, 300d), ("10", 100d, 390d) })
+        {
+            Set(test.Item1);
+            mass.SetValue(test.Item2);
+            temp.SetValue(test.Item3);
+            dispense.GetValue();
+            Require(pipes.GetContents(cell).mass == 0 && mass.GetValue<double>() == test.Item2 &&
+                temp.GetValue<double>() == test.Item3, "Unsafe packet rejected atomically " + test);
+        }
+        var gasStock = Traverse.Create(custom.Method("GetStock", SimHashes.Hydrogen).GetValue());
+        var buffer = Traverse.Create(gasStock.Method("GetBatch", "").GetValue());
+        buffer.Method("Deposit", 100f, 500f, 0).GetValue();
+        mass.SetValue(20d);
+        temp.SetValue(300d);
+        Require(custom.Property("BufferTemperature").GetValue<double>() > 378.15, "Mixed network above 105 C");
+        Set("10");
+        dispense.GetValue();
+        Require(pipes.GetContents(cell).mass == 0 && mass.GetValue<double>() == 20, "Overheated network refuses cooling water");
+        Set("90");
+        dispense.GetValue();
+        Require(Math.Abs(pipes.RemoveElement(cell, float.MaxValue).temperature - 363.15) < 0.001 &&
+            buffer.Field("Temperature").GetValue<double>() < 500 && temp.GetValue<double>() < 300,
+            "Hot water can remove heat from an overheated mixed network");
+        buffer.Field("Mass").SetValue(0d);
+        mass.SetValue(100d);
+        temp.SetValue(300d);
+        Set("");
+        dispense.GetValue();
+        Require(pipes.RemoveElement(cell, float.MaxValue).temperature == 300 && temp.GetValue<double>() == 300,
+            "Clearing target restores original temperature");
+        port.Field("Disease").SetValue(previous);
+        filter.SelectedTag = oldTag;
+        Link(liquid).Method("Connect", original).GetValue();
+        SelectTool.Instance.Select(null);
+        Link(railIn).Method("Connect", isolated).GetValue();
+        var metal = Spawn(SimHashes.Tungsten.CreateTag().Name, 45, 300).GetComponent<Pickupable>();
+        yield return null;
+        var rails = Game.Instance.solidConduitFlow;
+        rails.AddPickupable(Grid.PosToCell(railIn), metal);
+        var input = Traverse.Create(railIn.GetComponent<VaultPort>());
+        var savedTag = input.Property("Selected").GetValue<Tag>();
+        input.Property("Selected").SetValue(GameTags.Void);
+        input.Method("UpdateRail", 1f).GetValue();
+        input.Property("Selected").SetValue(savedTag);
+        var send = Traverse.Create(railOut.GetComponent<VaultPort>()).Method("UpdateRail", 1f);
+        send.GetValue();
+        Require(rails.IsConduitEmpty(Grid.PosToCell(railOut)) && rails.IsConduitEmpty(Grid.PosToCell(railIn)),
+            "Default outlet cannot take private rail stock");
+        Link(railOut).Method("Connect", isolated).GetValue();
+        Link(railOut).Method("SetTemperature", 280f).GetValue();
+        send.GetValue();
+        var shipped = rails.RemovePickupable(Grid.PosToCell(railOut));
+        Require(shipped != null && shipped.PrimaryElement.Temperature == 280 && temp.GetValue<double>() > 300,
+            "Rail output shares heat with liquid stock");
+        Util.KDestroyGameObject(shipped.gameObject);
+        Link(railOut).Method("SetTemperature", 0f).GetValue();
+        Link(railOut).Method("Connect", original).GetValue();
+        Link(railIn).Method("Connect", original).GetValue();
+        var store = station.GetComponent<Storage>();
+        Link(station.gameObject).Method("Connect", isolated).GetValue();
+        Require(store.Count == 0, "Switch returns staged items to original network");
+        Link(station.gameObject).Method("SetTemperature", 290f).GetValue();
+        root.Sim1000ms(1);
+        Require(store.items.Any(go => go.PrefabID() == SimHashes.Tungsten.CreateTag() &&
+            go.GetComponent<PrimaryElement>().Temperature == 290), "Station stages conditioned solid from own network");
+        Link(station.gameObject).Method("Connect", original).GetValue();
+        Link(station.gameObject).Method("SetTemperature", 0f).GetValue();
+        root.Sim1000ms(1);
+        Link(gasOut).Method("Connect", isolated).GetValue();
+        Link(gasOut).Method("SetTemperature", 290f).GetValue();
+        buffer.Method("Deposit", 4f, 300f, 0).GetValue();
+        gasOut.GetComponent<Filterable>().SelectedTag = SimHashes.Hydrogen.CreateTag();
+        var air = Conduit.GetFlowManager(ConduitType.Gas);
+        air.RemoveElement(Grid.PosToCell(gasOut), float.MaxValue);
+        Traverse.Create(gasStock.Field("Outlets").GetValue()).Method("Dispense", 0.2f).GetValue();
+        Require(air.RemoveElement(Grid.PosToCell(gasOut), float.MaxValue).temperature == 290,
+            "Gas outlet uses target K");
+        Require(!Traverse.Create(root).Method("Remove", isolated).GetValue<bool>(), "Cannot remove active network");
+        Log("Network checks complete");
+    }
+
     private static void CheckPipeCapacity(VaultInventory inventory, GameObject outlet, ConduitType type, SimHashes id)
     {
         int cell = Grid.PosToCell(outlet);
         var flow = Conduit.GetFlowManager(type);
         var capacity = Traverse.Create(flow).Field("MaxMass");
         float normal = capacity.GetValue<float>();
-        var stock = Traverse.Create(Traverse.Create(inventory).Method("GetStock", id).GetValue());
+        var stock = Traverse.Create(DefaultNetwork(inventory).Method("GetStock", id).GetValue());
         var dispense = Traverse.Create(stock.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
         var filter = outlet.GetComponent<Filterable>();
         var previous = filter.SelectedTag;
@@ -570,13 +746,13 @@ public sealed class VaultProbe : KMod.UserMod2
         string key = "Liquid/" + tag.Name;
         string label = tag.ProperNameStripLink();
         string infected = label + "(" + Util.StripTextFormatting(GameUtil.GetFormattedDiseaseName(0)) + ")";
-        var stock = Traverse.Create(Traverse.Create(inventory).Method("GetStock", id).GetValue());
+        var stock = Traverse.Create(DefaultNetwork(inventory).Method("GetStock", id).GetValue());
         void Deposit(string strain, float mass, int count) =>
             Traverse.Create(stock.Method("GetBatch", strain).GetValue()).Method("Deposit", mass, 301f, count).GetValue();
         Deposit(food, 24, 240);
         Pins(inventory).Add(key);
-        Traverse.Create(inventory).Field("pinsByStrain").SetValue(false);
-        Traverse.Create(inventory).Method("GetEntries", true).GetValue();
+        DefaultNetwork(inventory).Field("pinsByStrain").SetValue(false);
+        DefaultNetwork(inventory).Method("GetEntries", true).GetValue();
         Require(Pins(inventory).Remove(key) && Pins(inventory).Remove(key + "/" + food),
             "Old material pin expands to both cards");
         Open(null);
@@ -697,7 +873,7 @@ public sealed class VaultProbe : KMod.UserMod2
             Grid.Objects[Grid.PosToCell(b), (int)ObjectLayer.Building]?.GetComponent<WaterPurifier>() != null);
         int cell = Grid.PosToCell(inlet);
         var port = Traverse.Create(inlet.GetComponent<VaultPort>());
-        var stock = Traverse.Create(Traverse.Create(inventory).Method("GetStock", SimHashes.Water).GetValue());
+        var stock = Traverse.Create(DefaultNetwork(inventory).Method("GetStock", SimHashes.Water).GetValue());
         var clean = Traverse.Create(stock.Method("GetBatch", "").GetValue());
         double Mass() => clean.Field("Mass").GetValue<double>();
         var receive = port.Method("Receive");
@@ -770,7 +946,7 @@ public sealed class VaultProbe : KMod.UserMod2
 
     private static IEnumerator CheckRadbolts(VaultInventory inventory)
     {
-        var balance = Traverse.Create(inventory).Field("Radbolts");
+        var balance = DefaultNetwork(inventory).Field("Radbolts");
         double Stored() => balance.GetValue<double>();
         Require(Stored() == 0, "Older save starts with zero Radbolts");
         var collectorDef = Assets.GetBuildingDef(RadboltCollectorConfig.ID);
@@ -904,7 +1080,7 @@ public sealed class VaultProbe : KMod.UserMod2
         SelectTool.Instance.Select(null);
         balance.SetValue(0.625d);
         // Power a fresh collector through the real circuit manager, with no flag overrides.
-        var power = Traverse.Create(inventory).Field("Joules");
+        var power = DefaultNetwork(inventory).Field("Joules");
         power.SetValue(10000d);
         int live = Enumerable.Range(0, Grid.CellCount).First(c => Grid.Radiation[c] > 1 && Free(c) && Free(c + 1) &&
             Grid.Objects[c, (int)ObjectLayer.Wire] == null && Grid.Objects[c + 1, (int)ObjectLayer.Wire] == null &&
@@ -962,18 +1138,31 @@ public sealed class VaultProbe : KMod.UserMod2
             yield break;
         }
         var reserve = inventoryRoot.GetComponent<VaultStorage>();
-        var energy = Traverse.Create(inventoryRoot).Field("Joules");
+        var energy = DefaultNetwork(inventoryRoot).Field("Joules");
         if (File.Exists(Path.Combine(folder, "reload")))
         {
+            Log($"Reload: power {energy.GetValue<double>()}, particles {DefaultNetwork(inventoryRoot).Field("Radbolts").GetValue<double>()}, pins {Pins(inventoryRoot).Count}");
+            if (File.Exists(Path.Combine(folder, "networks")))
+            {
+                var device = UnityEngine.Object.FindObjectsByType<VaultLink>(FindObjectsSortMode.None)
+                    .Single(o => o.gameObject.PrefabID() == GasOutConfig.ID && Traverse.Create(o).Field("TargetKelvin").GetValue<float>() == 290);
+                var saved = Traverse.Create(Traverse.Create(device).Property("Network").GetValue());
+                Require(saved.Field("Name").GetValue<string>() == "Thermal" &&
+                    Traverse.Create(saved.Method("GetStock", SimHashes.Hydrogen).GetValue()).Property("Mass").GetValue<double>() == 3,
+                    "Custom network, outlet temperature and gas persisted");
+                Require(saved.Method("GetEntries", true).GetValue<IEnumerable>().Cast<object>().Any(e =>
+                    Traverse.Create(e).Field("Tag").GetValue<Tag>() == SimHashes.Tungsten.CreateTag() &&
+                    Traverse.Create(e).Property("Quantity").GetValue<double>() == 25), "Solid ownership survived reload");
+            }
             if (File.Exists(Path.Combine(folder, "radbolts")))
             {
-                Require(Traverse.Create(inventoryRoot).Field("Radbolts").GetValue<double>() == 0.625 &&
+                Require(DefaultNetwork(inventoryRoot).Field("Radbolts").GetValue<double>() == 0.625 &&
                     UnityEngine.Object.FindObjectsByType<VaultRadboltEmitter>(FindObjectsSortMode.None)
                         .Any(e => e.Direction == EightDirection.Right && e.GetSliderValue(0) == 17),
                     "Fractional Radbolts, direction and packet size persisted");
             }
-            Require(Traverse.Create(inventoryRoot).Field("Sort").GetValue().ToString() == "Type" &&
-                !Traverse.Create(inventoryRoot).Field("Descending").GetValue<bool>(), "Terminal sort persisted");
+            Require(DefaultNetwork(inventoryRoot).Field("Sort").GetValue().ToString() == "Type" &&
+                !DefaultNetwork(inventoryRoot).Field("Descending").GetValue<bool>(), "Terminal sort persisted");
             Require(Pins(inventoryRoot).Count == 2 && Pins(inventoryRoot)[0].Contains("BasicFabric"), "Pin order persisted " + string.Join(", ", Pins(inventoryRoot)));
             // The input colony can already contain ports, and load order is not stable.
             var cells = File.ReadAllLines(Path.Combine(folder, "ports.txt"));
@@ -990,7 +1179,7 @@ public sealed class VaultProbe : KMod.UserMod2
             {
                 string food = Db.Get().Diseases.FoodGerms.Id;
                 var polluted = SimHashes.DirtyWater.CreateTag();
-                var restoredStock = Traverse.Create(inventoryRoot).Method("GetEntries", true).GetValue<IEnumerable>()
+                var restoredStock = DefaultNetwork(inventoryRoot).Method("GetEntries", true).GetValue<IEnumerable>()
                     .Cast<object>().Select(e => Traverse.Create(e)).Where(e => e.Field("Tag").GetValue<Tag>() == polluted)
                     .ToDictionary(e => e.Field("Disease").GetValue<string>(), e => e.Property("Quantity").GetValue<double>());
                 Require(restoredStock[""] == 365 && restoredStock[food] == 14, "Separate liquid balances persisted");
@@ -1078,7 +1267,7 @@ public sealed class VaultProbe : KMod.UserMod2
             var shipment = Spawn(SimHashes.Tungsten.CreateTag().Name, 7, 300);
             yield return null;
             reserve.Store(shipment, true);
-            Traverse.Create(inventoryRoot).Field("PendingStock").SetValue(true);
+            DefaultNetwork(inventoryRoot).Field("PendingStock").SetValue(true);
             int cell = Grid.PosToCell(sender);
             var wire = Assets.GetBuildingDef(LogicWireConfig.ID).Build(cell, Orientation.Neutral, null,
                 new List<Tag> { SimHashes.Copper.CreateTag() }, 295f, false);
@@ -1107,7 +1296,7 @@ public sealed class VaultProbe : KMod.UserMod2
                 "Reloaded rail sends the original stack during simulation");
             foreach (string kind in new[] { "Liquid", "Gas" })
             {
-                var entries = Traverse.Create(inventoryRoot).Method("GetEntries", true).GetValue<IEnumerable>();
+                var entries = DefaultNetwork(inventoryRoot).Method("GetEntries", true).GetValue<IEnumerable>();
                 double total = entries.Cast<object>().Select(e => Traverse.Create(e))
                     .Where(e => e.Field("Kind").GetValue().ToString() == kind)
                     .Sum(e => e.Property("Quantity").GetValue<double>());
@@ -1257,7 +1446,7 @@ public sealed class VaultProbe : KMod.UserMod2
         VaultOptions.Instance.WindowHeight = 620;
         VaultOptions.Instance.Dimmer = 63;
         if (!rows.gameObject.activeSelf) panel.headerButton.onClick();
-        var stock = Traverse.Create(inventoryRoot).Method("GetStock", SimHashes.Water).GetValue();
+        var stock = DefaultNetwork(inventoryRoot).Method("GetStock", SimHashes.Water).GetValue();
         var batch = Traverse.Create(Traverse.Create(stock).Method("GetBatch", string.Empty).GetValue());
         ResumeSimulation();
         energy.SetValue(15042d);
@@ -1314,7 +1503,7 @@ public sealed class VaultProbe : KMod.UserMod2
         foreach (var id in new[] { SimHashes.Oxygen, SimHashes.CarbonDioxide, SimHashes.DirtyWater, SimHashes.Methane,
             SimHashes.Steam, SimHashes.Hydrogen, SimHashes.SaltWater, SimHashes.Brine, SimHashes.Petroleum, SimHashes.ChlorineGas })
         {
-            var other = Traverse.Create(inventoryRoot).Method("GetStock", id).GetValue();
+            var other = DefaultNetwork(inventoryRoot).Method("GetStock", id).GetValue();
             Traverse.Create(Traverse.Create(other).Method("GetBatch", string.Empty).GetValue())
                 .Method("Deposit", 350f, ElementLoader.FindElementByHash(id).defaultValues.temperature, 0).GetValue();
         }
@@ -1669,7 +1858,7 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(air.GetContents(signalCell).mass == 0 && water.GetContents(signalCell).mass > 0,
             "Green receives gas and dispenses water");
         // A stale count with no disease ID used to wedge even an unrestricted inlet.
-        var oxygen = Traverse.Create(Traverse.Create(inventoryRoot).Method("GetStock", SimHashes.Oxygen).GetValue());
+        var oxygen = Traverse.Create(DefaultNetwork(inventoryRoot).Method("GetStock", SimHashes.Oxygen).GetValue());
         var cleanOxygen = Traverse.Create(oxygen.Method("GetBatch", "").GetValue());
         double gasBefore = cleanOxygen.Field("Mass").GetValue<double>();
         air.SetContents(signalCell, new ConduitFlow.ConduitContents(SimHashes.Oxygen, 1, 295, byte.MaxValue, 226));
@@ -1717,6 +1906,9 @@ public sealed class VaultProbe : KMod.UserMod2
         var variants = CheckVariants(inventoryRoot, liquid, gas, liquidDeposit, liquidWithdraw);
         while (variants.MoveNext())
             yield return variants.Current;
+        var checks = CheckNetworks(inventoryRoot, liquid, gasOut, railIn, railOut, outlet);
+        while (checks.MoveNext())
+            yield return checks.Current;
         // Existing charging ports may have changed the balance since setup.
         energy.SetValue(15042d);
         SaveLoader.Instance.Save(Path.Combine(folder, "vault.sav"), false, false);

@@ -36,6 +36,12 @@ namespace Ovoni.Mods.DimensionalVault
         private RectTransform body;
         private TextMeshProUGUI summary;
         private TextMeshProUGUI action;
+        private VaultLink link;
+        private TextMeshProUGUI networkLabel, temperatureStatus;
+        private RectTransform networkRow, temperatureRow;
+        private TMP_InputField temperature;
+        private VaultNetwork displayedNetwork;
+        private float displayedTarget;
         private VaultPort pipe;
         private VaultSolidPort solid;
         private VaultGenerator generator;
@@ -54,6 +60,7 @@ namespace Ovoni.Mods.DimensionalVault
         public override void SetTarget(GameObject go)
         {
             target = go;
+            link = go.GetComponent<VaultLink>();
             pipe = go.GetComponent<VaultPort>();
             solid = go.GetComponent<VaultSolidPort>();
             generator = go.GetComponent<VaultGenerator>();
@@ -70,10 +77,13 @@ namespace Ovoni.Mods.DimensionalVault
                 summary = ui.Label(body, "", 4, 8, 155, 38, 15);
                 summary.color = Widgets.Ink;
                 var open = ui.Button(body, "Open", "", 165, 10, 86, 36, () =>
-                    VaultTerminal.Open(HasSettings ? target : null));
+                    VaultTerminal.ShowTerminal(target, !HasSettings));
                 action = open.GetComponentInChildren<TextMeshProUGUI>();
                 BuildFilter();
+                BuildConnection();
             }
+            displayedNetwork = null;
+            displayedTarget = float.NaN;
             action.text = HasSettings ? Text.EDIT : Text.DETAILS;
             ShowMode();
             Render1000ms(0);
@@ -89,6 +99,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (target == null)
                 return;
+            RefreshConnection();
             if (pipe != null)
             {
                 Tag selected = pipe.Selected;
@@ -100,7 +111,7 @@ namespace Ovoni.Mods.DimensionalVault
                 if (solid.FilterMode)
                 {
                     if (knownCount != DiscoveredResources.Instance.GetDiscovered().Count ||
-                        knownStock != SaveGame.Instance.GetComponent<VaultInventory>().GetEntries().Count)
+                        knownStock != link.Network.GetEntries().Count)
                         LoadMaterials();
                     else
                         RefreshChecks();
@@ -112,7 +123,7 @@ namespace Ovoni.Mods.DimensionalVault
                 summary.text = sensor.Summary;
             else if (radbolt != null)
             {
-                summary.text = VaultInventory.FormatRadbolts(SaveGame.Instance.GetComponent<VaultInventory>().Radbolts);
+                summary.text = VaultInventory.FormatRadbolts(link.Network.Radbolts);
                 if (radbolt is VaultRadboltCollector collector)
                     summary.text += "\n" + string.Format(Text.YIELD, collector.PerCycle.ToString("#,0.###"));
             }
@@ -120,7 +131,7 @@ namespace Ovoni.Mods.DimensionalVault
                 summary.text = string.Format(Text.WATTS, GameUtil.GetFormattedWattage(generator.Delivered / VaultPower.Step),
                     generator.Limit == VaultGenerator.MaxWatts ? Text.AUTO_POWER.ToString() : GameUtil.GetFormattedWattage(generator.Limit));
             else
-                summary.text = GameUtil.GetFormattedJoules((float)SaveGame.Instance.GetComponent<VaultInventory>().Joules);
+                summary.text = GameUtil.GetFormattedJoules((float)link.Network.Joules);
         }
     }
 }

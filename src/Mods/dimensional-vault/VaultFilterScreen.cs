@@ -89,6 +89,13 @@ namespace Ovoni.Mods.DimensionalVault
             exactMode.color = filtered ? Slate : Selected;
             var layout = GetComponent<LayoutElement>();
             int height = filtered ? 380 : 56 + offset;
+            networkRow.anchoredPosition = Vector2.down * height;
+            height += 36;
+            bool adjustable = (pipe != null && pipe.Output) || (solid != null && solid.Output);
+            temperatureRow.gameObject.SetActive(adjustable);
+            temperatureRow.anchoredPosition = Vector2.down * height;
+            if (adjustable)
+                height += 58;
             layout.minHeight = layout.preferredHeight = height;
             body.sizeDelta = new Vector2(256, height);
             if (!filtered)
@@ -119,7 +126,7 @@ namespace Ovoni.Mods.DimensionalVault
             var tags = DiscoveredResources.Instance.GetDiscovered();
             knownCount = tags.Count;
             var items = new Dictionary<Tag, VaultEntry>();
-            var stock = SaveGame.Instance.GetComponent<VaultInventory>().GetEntries(true);
+            var stock = link.Network.GetEntries(true);
             knownStock = stock.Count;
             foreach (var entry in stock)
                 if (entry.Kind == solid.Kind)

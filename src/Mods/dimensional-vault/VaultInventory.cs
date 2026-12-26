@@ -73,9 +73,9 @@ namespace Ovoni.Mods.DimensionalVault
 
     // These types and serialized field names are part of the save format. Keep them stable across releases.
     [SerializationConfig(MemberSerialization.OptIn)]
-    public sealed partial class VaultInventory : KMonoBehaviour
+    internal sealed partial class VaultNetwork
     {
-        [Serialize] private Dictionary<int, FluidStock> stocks = new Dictionary<int, FluidStock>();
+        [Serialize] internal Dictionary<int, FluidStock> stocks = new Dictionary<int, FluidStock>();
 
         private readonly InletGroup gasInputs = new InletGroup();
         private readonly InletGroup liquidInputs = new InletGroup();

@@ -1,4 +1,4 @@
-using HarmonyLib;
+﻿using HarmonyLib;
 using KSerialization;
 using TUNING;
 using UnityEngine;
@@ -7,7 +7,6 @@ namespace Ovoni.Mods.DimensionalVault
 {
     public sealed partial class VaultInventory
     {
-        [Serialize] internal double Radbolts;
 
         internal static bool RadiationEnabled => DlcManager.FeatureRadiationEnabled() && Sim.IsRadiationEnabled();
         internal static string FormatRadbolts(double amount) => amount.ToString("#,0.000###");
@@ -73,6 +72,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         public override void DoPostConfigureComplete(GameObject go)
         {
+            go.AddOrGet<VaultLink>();
             go.AddOrGet<LogicOperationalController>();
             if (id == RadboltEmitterConfig.ID)
                 go.AddOrGet<VaultRadboltEmitter>();
@@ -86,14 +86,15 @@ namespace Ovoni.Mods.DimensionalVault
     [SerializationConfig(MemberSerialization.OptIn)]
     public abstract class VaultRadboltDevice : KMonoBehaviour
     {
-        protected VaultInventory inventory;
+        private VaultLink link;
+        internal VaultNetwork inventory => link.Network;
         [MyCmpReq] protected Operational operational;
         private bool? lit;
 
         protected override void OnSpawn()
         {
             base.OnSpawn();
-            inventory = SaveGame.Instance.GetComponent<VaultInventory>();
+            link = GetComponent<VaultLink>();
             Subscribe((int)GameHashes.OperationalChanged, OnOperationalChanged);
             OnOperationalChanged(null);
         }

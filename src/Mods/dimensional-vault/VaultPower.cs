@@ -8,7 +8,6 @@ namespace Ovoni.Mods.DimensionalVault
 {
     public sealed partial class VaultInventory
     {
-        [Serialize] internal double Joules;
         internal readonly List<VaultGenerator> Generators = new List<VaultGenerator>();
         internal readonly List<VaultCharger> Chargers = new List<VaultCharger>();
     }
@@ -18,7 +17,8 @@ namespace Ovoni.Mods.DimensionalVault
     [SkipSaveFileSerialization]
     public sealed class VaultCharger : KMonoBehaviour, IEnergyConsumer
     {
-        internal VaultInventory Inventory;
+        internal VaultLink Link;
+        private VaultInventory inventory;
         internal Operational Operational;
         public float WattsUsed { get; internal set; }
         public float WattsNeededWhenActive => WattsUsed;
@@ -35,8 +35,9 @@ namespace Ovoni.Mods.DimensionalVault
             base.OnSpawn();
             Operational = GetComponent<Operational>();
             PowerCell = GetComponent<Building>().GetPowerInputCell();
-            Inventory = SaveGame.Instance.GetComponent<VaultInventory>();
-            Inventory.Chargers.Add(this);
+            Link = GetComponent<VaultLink>();
+            inventory = SaveGame.Instance.GetComponent<VaultInventory>();
+            inventory.Chargers.Add(this);
             Game.Instance.circuitManager.Connect(this);
         }
 
@@ -47,7 +48,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         protected override void OnCleanUp()
         {
-            Inventory?.Chargers.Remove(this);
+            inventory?.Chargers.Remove(this);
             Game.Instance.circuitManager.Disconnect(this, true);
             base.OnCleanUp();
         }
@@ -59,18 +60,20 @@ namespace Ovoni.Mods.DimensionalVault
         internal const int MaxWatts = 1000000;
         [Serialize] internal int Limit = MaxWatts;
         private VaultInventory inventory;
+        private VaultLink link;
         internal float Offer;
         internal float Delivered;
         internal float RatedWatts => CircuitID == CircuitManager.INVALID_ID ? Limit :
             Mathf.Min(Limit, Game.Instance.circuitManager.GetMaxSafeWattageForCircuit(CircuitID));
         internal bool Ready => operational.IsOperational;
         public override float JoulesAvailable => inventory == null || !Ready ? 0 :
-            (float)Math.Min(Offer, inventory.Joules);
+            (float)Math.Min(Offer, link.Network.Joules);
         public override bool IsEmpty => JoulesAvailable <= 0;
         public override bool IsProducingPower() => Delivered > 0;
 
         protected override void OnSpawn()
         {
+            link = GetComponent<VaultLink>();
             inventory = SaveGame.Instance.GetComponent<VaultInventory>();
             base.OnSpawn();
             inventory.Generators.Add(this);
@@ -98,7 +101,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             float used = Mathf.Clamp(joules, 0, JoulesAvailable);
             Offer -= used;
-            inventory.Joules = Math.Max(0, inventory.Joules - used);
+            link.Network.Joules = Math.Max(0, link.Network.Joules - used);
             Delivered += used;
         }
     }
@@ -197,7 +200,7 @@ namespace Ovoni.Mods.DimensionalVault
         private static void Postfix(IEnergyConsumer c, float __state, float __result)
         {
             if (c is VaultCharger port && __state > __result)
-                port.Inventory.Joules += __state - __result;
+                port.Link.Network.Joules += __state - __result;
         }
     }
 }

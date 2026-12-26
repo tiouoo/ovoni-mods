@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace Ovoni.Mods.DimensionalVault
@@ -16,15 +16,14 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 if (!selected || !rails.IsConduitEmpty(Cell))
                     return;
-                var item = inventory.Reserve.FindAvailable(Selected, Disease);
-                if (item == null && inventory.ReclaimStock(Kind, Selected, Disease))
-                    item = inventory.Reserve.FindAvailable(Selected, Disease);
+                var item = Inventory.Reserve.FindAvailable(Selected, Disease, Inventory);
+                if (item == null && Inventory.ReclaimStock(Kind, Selected, Disease))
+                    item = Inventory.Reserve.FindAvailable(Selected, Disease, Inventory);
                 if (item == null)
                     return;
                 // Match the native loader: never split a single heavy unit.
                 float capacity = Mathf.Max(RailCapacity.At(Cell), item.PrimaryElement.MassPerUnit);
-                if (item.PrimaryElement.Mass > capacity)
-                    item = VaultGerms.Take(item, capacity);
+                item = Inventory.PrepareSolid(Link, item, capacity);
                 // AddPickupable removes whole stacks from their source storage.
                 if (item != null)
                     rails.AddPickupable(Cell, item);
@@ -40,9 +39,10 @@ namespace Ovoni.Mods.DimensionalVault
             var packet = rails.RemovePickupable(Cell);
             if (packet == null)
                 return;
-            inventory.NoticeSolid(tag, VaultGerms.Of(packet.PrimaryElement));
-            inventory.Reserve.Store(packet.gameObject, hide_popups: true);
-            inventory.PendingStock = true;
+            Inventory.NoticeSolid(tag, VaultGerms.Of(packet.PrimaryElement));
+            Inventory.Mark(packet.gameObject);
+            Inventory.Reserve.Store(packet.gameObject, hide_popups: true);
+            Inventory.PendingStock = true;
         }
     }
 

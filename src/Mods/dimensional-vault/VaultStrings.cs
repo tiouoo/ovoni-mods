@@ -6,6 +6,19 @@ namespace Ovoni.Mods.DimensionalVault
     {
         public static class BUILDINGS
         {
+            public static LocString DEFAULT_NETWORK = Current.Text("Default network", ("zh", "默认网络"));
+            public static LocString NETWORK = Current.Text("Network", ("zh", "网络"));
+            public static LocString ADD_NETWORK = Current.Text("Create network", ("zh", "创建网络"));
+            public static LocString RENAME_NETWORK = Current.Text("Rename current network", ("zh", "重命名当前网络"));
+            public static LocString DELETE_NETWORK = Current.Text("Delete empty network?", ("zh", "确认删除当前空网络?"));
+            public static LocString NETWORK_IN_USE = Current.Text("Empty stock and disconnect devices first", ("zh", "请先清空库存并移走所有接口"));
+            public static LocString NETWORK_NAME = Current.Text("Unique name (1–24 characters)", ("zh", "输入不重复的名称 (1–24 字)"));
+            public static LocString CANCEL_NETWORK = Current.Text("Cancel", ("zh", "取消"));
+            public static LocString OUTPUT_TEMP = Current.Text("Output °C", ("zh", "输出温度 °C"));
+            public static LocString NATIVE_TEMP = Current.Text("Original", ("zh", "原温"));
+            public static LocString TEMP_HINT = Current.Text("Clear to restore original temperature. Leave at least 1 kg to absorb the heat difference. Pauses before phase changes.", ("zh", "留空并应用恢复原温. 同网至少保留 1 千克库存承担温差, 热容量不足或会相变时暂停"));
+            public static LocString BUFFER_TEMP = Current.Text("Network average {0} °C", ("zh", "网络均温 {0} °C"));
+            public static LocString TEMP_BLOCKED = Current.Text("Paused: phase or heat limit", ("zh", "暂停输出: 相变或热容量限制"));
             public static LocString VAULT_TITLE = Current.Text("Dimensional Vault", ("zh", "异空间库存"));
             public static LocString VAULT_ALL = Current.Text("All", ("zh", "全部"));
             public static LocString VAULT_GAS = Current.Text("Gas", ("zh", "气体"));
@@ -116,7 +129,7 @@ namespace Ovoni.Mods.DimensionalVault
             public static class PREFABS
             {
                 private static readonly string Shared = Current.Text(
-                    "All asteroids share one vault", ("zh", "所有小行星共享同一片异空间"));
+                    "Devices on the same network share stock across asteroids", ("zh", "同一网络的接口跨星球共享库存"));
                 private static readonly string Input = Current.Text(
                     "Store all or one type of {0} from the pipe\nRemoving the port leaves the contents in the vault",
                     ("zh", "可接收全部或一种{0}, 容量不限\n拆除接口不会清空库存"));

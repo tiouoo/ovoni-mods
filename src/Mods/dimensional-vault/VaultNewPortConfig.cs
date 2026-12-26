@@ -112,6 +112,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         public override void DoPostConfigureComplete(GameObject go)
         {
+            go.AddOrGet<VaultLink>();
             go.AddOrGet<LogicOperationalController>();
             if (!power)
                 go.AddOrGet<VaultSolidPort>();

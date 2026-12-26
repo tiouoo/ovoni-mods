@@ -31,7 +31,7 @@ namespace Ovoni.Mods.DimensionalVault
             var inventory = SaveGame.Instance?.GetComponent<VaultInventory>();
             if (inventory == null)
                 return;
-            foreach (var port in inventory.Ports)
+            foreach (var port in inventory.AllStations)
                 if (!port.Output && port.Ready)
                     foreach (var key in port.ConfiguredKeys)
                     {

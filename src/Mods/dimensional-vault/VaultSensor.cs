@@ -31,6 +31,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         public override void DoPostConfigureComplete(GameObject go)
         {
+            go.AddOrGet<VaultLink>();
             go.GetComponent<KPrefabID>().AddTag(GameTags.OverlayInFrontOfConduits);
             go.AddOrGet<CopyBuildingSettings>().copyGroupTag = ID;
             go.AddOrGet<VaultSensor>();
@@ -47,7 +48,7 @@ namespace Ovoni.Mods.DimensionalVault
         [Serialize] internal string Disease = VaultGerms.Legacy;
         [Serialize] internal VaultComparison Comparison;
         [Serialize] internal double Threshold;
-        private VaultInventory inventory;
+        private VaultNetwork inventory;
         private int lastSignal = -1;
 
         internal static string TotalName(VaultKind kind) => kind switch
@@ -77,7 +78,7 @@ namespace Ovoni.Mods.DimensionalVault
         protected override void OnSpawn()
         {
             base.OnSpawn();
-            inventory = SaveGame.Instance.GetComponent<VaultInventory>();
+            inventory = GetComponent<VaultLink>().Network;
             inventory.RegisterSensor(this);
             Subscribe((int)GameHashes.CopySettings, Copy);
         }
@@ -87,6 +88,14 @@ namespace Ovoni.Mods.DimensionalVault
             if (inventory != null)
                 inventory.Sensors.Remove(this);
             base.OnCleanUp();
+        }
+
+        internal void Reconnect(VaultNetwork network)
+        {
+            inventory.Sensors.Remove(this);
+            inventory = network;
+            inventory.Sensors.Add(this);
+            Configure(Kind, Item, Comparison, Threshold, Disease);
         }
 
         private void Copy(object data)
@@ -129,7 +138,7 @@ namespace Ovoni.Mods.DimensionalVault
         }
     }
 
-    public sealed partial class VaultInventory : ISim200ms
+    internal sealed partial class VaultNetwork
     {
         internal readonly List<VaultSensor> Sensors = new List<VaultSensor>();
         private readonly Dictionary<Tag, double> quantities = new Dictionary<Tag, double>();
@@ -203,7 +212,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             foreach (var item in store.items)
             {
-                if (item == null)
+                if (item == null || (store == Reserve && !Owns(item)))
                     continue;
                 var element = item.GetComponent<PrimaryElement>();
                 bool solid = kind == VaultKind.Solid;

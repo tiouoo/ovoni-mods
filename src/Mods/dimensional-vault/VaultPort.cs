@@ -40,7 +40,8 @@ namespace Ovoni.Mods.DimensionalVault
             }
         }
 
-        private VaultInventory inventory;
+        internal VaultNetwork Inventory { get; private set; }
+        internal VaultLink Link { get; private set; }
         private ConduitFlow flow;
         private Filterable filter;
         private ConduitType type;
@@ -63,7 +64,8 @@ namespace Ovoni.Mods.DimensionalVault
         protected override void OnSpawn()
         {
             base.OnSpawn();
-            inventory = SaveGame.Instance.GetComponent<VaultInventory>();
+            Link = GetComponent<VaultLink>();
+            Inventory = Link.Network;
             Building building = GetComponent<Building>();
             operational = GetComponent<Operational>();
             filter = GetComponent<Filterable>();
@@ -93,7 +95,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
             else
             {
-                inlets = inventory.Inputs(type);
+                inlets = Inventory.Inputs(type);
                 inlets.Add(this, flow);
             }
         }
@@ -108,14 +110,30 @@ namespace Ovoni.Mods.DimensionalVault
             base.OnCleanUp();
         }
 
+        internal void Reconnect(VaultNetwork network)
+        {
+            Inventory = network;
+            if (type == ConduitType.Solid)
+                return;
+            if (Output)
+                SelectElement(filter.SelectedTag);
+            else
+            {
+                inlets.Remove(this);
+                inlets = network.Inputs(type);
+                inlets.Add(this, flow);
+            }
+        }
+
         private void SelectElement(Tag tag)
         {
+            Link.HeatBlocked = false;
             outlets?.Remove(this);
             outlets = null;
             Element element = ElementLoader.GetElement(tag);
             if (!Matches(element) || element.disabled)
                 return;
-            outlets = inventory.GetStock(element.id).Outlets;
+            outlets = Inventory.GetStock(element.id).Outlets;
             outlets.Add(this, element.id, flow);
         }
 
@@ -166,7 +184,7 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             packet = flow.RemoveElement(Cell, packet.mass);
             if (packet.mass > 0f)
-                inventory.GetStock(packet.element).GetBatch(disease)
+                Inventory.GetStock(packet.element).GetBatch(disease)
                     .Deposit(packet.mass, packet.temperature, disease.Length == 0 ? 0 : packet.diseaseCount);
         }
     }
@@ -248,8 +266,7 @@ namespace Ovoni.Mods.DimensionalVault
                 if (!port.Ready || !flow.HasConduit(port.Cell) || flow.GetContents(port.Cell).mass > 0f)
                     continue;
                 FluidBatch batch = stock.NextBatch(port.Disease, out byte disease);
-                if (batch == null && SaveGame.Instance.GetComponent<VaultInventory>()
-                    .ReclaimStock(port.Kind, element.CreateTag(), port.Disease))
+                if (batch == null && port.Inventory.ReclaimStock(port.Kind, element.CreateTag(), port.Disease))
                     batch = stock.NextBatch(port.Disease, out disease);
                 if (batch == null)
                     continue;
@@ -259,9 +276,25 @@ namespace Ovoni.Mods.DimensionalVault
                     continue;
                 // AddElement truncates fractional germs. Allocate from the actual accepted mass
                 // after it has applied this cell's capacity. The destination was empty.
+                var empty = flow.GetContents(port.Cell);
                 float accepted = flow.AddElement(port.Cell, element, requested, (float)batch.Temperature, byte.MaxValue, 0);
                 if (accepted > 0f)
                 {
+                    // Use the actual cell capacity, including third-party pipe patches.
+                    // This synchronous update owns the empty cell until it returns.
+                    if (port.Link.TargetKelvin != 0)
+                    {
+                        var material = ElementLoader.FindElementByHash(element);
+                        if (!port.Inventory.PlanHeat(port.Link, material, batch.Temperature, accepted, batch))
+                        {
+                            flow.SetContents(port.Cell, empty);
+                            continue;
+                        }
+                        var adjusted = flow.GetContents(port.Cell);
+                        adjusted.temperature = port.Link.TargetKelvin;
+                        flow.SetContents(port.Cell, adjusted);
+                        port.Inventory.ApplyHeat();
+                    }
                     int germs = batch.PacketGerms(accepted);
                     if (germs > 0)
                     {

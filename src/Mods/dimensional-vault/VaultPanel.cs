@@ -165,7 +165,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void Refresh()
         {
-            VaultInventory inventory = SaveGame.Instance?.GetComponent<VaultInventory>();
+            var inventory = SaveGame.Instance?.GetComponent<VaultInventory>()?.Current;
             if (inventory == null)
                 return;
 
@@ -251,7 +251,7 @@ namespace Ovoni.Mods.DimensionalVault
             int target = Mathf.Clamp(Mathf.FloorToInt(-point.y / RowHeight), 0, previousCount - 1);
             if (target == source)
                 return source;
-            var inventory = SaveGame.Instance.GetComponent<VaultInventory>();
+            var inventory = SaveGame.Instance.GetComponent<VaultInventory>().Current;
             inventory.MovePin(rows[source].current.Key, rows[target].current.Key);
             Refresh();
             float top = content.anchoredPosition.y;
