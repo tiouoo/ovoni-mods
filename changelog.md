@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.14.12.47
+
+基准提交 [48e2510](https://github.com/tiouoo/ovoni-mods/commit/48e251021c40221d87e5af5a0e9c3b866f539e92)
+
+- feat(sensor): 添加温度传感器功能，支持网络均温检测 ([48e2510](https://github.com/tiouoo/ovoni-mods/commit/48e251021c40221d87e5af5a0e9c3b866f539e92))
+- fix(steam-hashes): 更新异空间仓库的内容哈希、描述哈希和版本号 ([98a58c3](https://github.com/tiouoo/ovoni-mods/commit/98a58c35d8c0757ca1ef7cdb862a51014867468f))
+
 ### v0.14.12.23
 
 基准提交 [50ce7d9](https://github.com/tiouoo/ovoni-mods/commit/50ce7d94649c14dbe13de431b29f564fb146c3b7)
