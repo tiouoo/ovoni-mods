@@ -201,6 +201,35 @@ public sealed class VaultProbe : KMod.UserMod2
         Traverse.Create(Terminal().parent.GetComponent<VaultTerminal>()).Field("visible").GetValue<IEnumerable>()
             .Cast<object>().Select(e => Traverse.Create(e).Field("Key").GetValue<string>()).ToArray();
 
+    private static void CheckManualSupply(VaultSolidPort port, FetchChore order = null, Pickupable stock = null)
+    {
+        var mode = port.GetComponent<Automatable>();
+        Require(mode != null && !mode.GetAutomationOnly() && port.GetComponent<VaultStorage>().automatable == mode,
+            "Manual supply enabled by default on " + port.PrefabID());
+        var dupe = Components.LiveMinionIdentities.Items.First();
+        int carrier = dupe.GetComponent<KPrefabID>().InstanceID;
+        bool reachable = stock != null && stock.CouldBePickedUpByTransferArm(carrier);
+        foreach (bool manual in new[] { true, false, true })
+        {
+            mode.SetAutomationOnly(!manual);
+            if (order != null)
+            {
+                var rule = order.GetPreconditions().Single(p => p.condition.id == "IsAllowedByAutomation");
+                var state = new ChoreConsumerState(dupe.GetComponent<ChoreConsumer>());
+                var context = new Chore.Precondition.Context(order, state, false);
+                Require(order.automatable == mode && rule.condition.fn(ref context, rule.data) == manual,
+                    "Manual delivery " + manual);
+                state.hasSolidTransferArm = true;
+                Require(rule.condition.fn(ref context, rule.data), "Sweeper delivery stays enabled");
+            }
+            if (stock != null)
+                Require(stock.storage == port.GetComponent<VaultStorage>() &&
+                    stock.CouldBePickedUpByMinion(carrier) == manual &&
+                    stock.CouldBePickedUpByTransferArm(carrier) == reachable,
+                    "Manual pickup " + manual + " preserves staged stock and sweeper access");
+        }
+    }
+
     private static void CheckBottles(VaultInventory inventory, VaultSolidPort deposit, VaultSolidPort withdraw, SimHashes id)
     {
         var tag = id.CreateTag();
@@ -213,6 +242,17 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(!Traverse.Create(deposit).Method("Allows", tag).GetValue<bool>() &&
             deposit.GetComponent<VaultPort>() == null && withdraw.GetComponent<VaultPort>() == null,
             "Manual stations start empty and have no pipe component " + id);
+        if (liquid)
+        {
+            var niobium = SimHashes.MoltenNiobium.CreateTag();
+            Require(Assets.IsTagSolidTransferArmConveyable(niobium) &&
+                Traverse.Create(deposit).Method("Accepts", niobium).GetValue<bool>() &&
+                Traverse.Create(withdraw).Method("Accepts", niobium).GetValue<bool>(),
+                "Both liquid stations accept sweeper-conveyable molten niobium");
+        }
+        else
+            Require(deposit.GetComponent<Automatable>() == null && withdraw.GetComponent<Automatable>() == null,
+                "Gas stations have no manual supply toggle");
         Traverse.Create(deposit).Method("SetFilter", new Tag[] { tag }, true).GetValue();
         if (liquid)
             input.AddLiquid(id, 12, 300, 0, 120, false, false);
@@ -227,6 +267,11 @@ public sealed class VaultProbe : KMod.UserMod2
         var offered = output.FindPrimaryElement(id);
         Require(offered != null && offered.Mass == 12 && offered.Temperature == 300 && offered.DiseaseCount == 120 &&
             Mass() == start, "Filter offers native containers with temperature and germs " + id);
+        if (liquid)
+        {
+            CheckManualSupply(deposit, fetch.FetchOrders.Single().Chores.First());
+            CheckManualSupply(withdraw, stock: offered.GetComponent<Pickupable>());
+        }
         var entries = DefaultNetwork(inventory).Method("GetEntries", true).GetValue<IEnumerable>();
         var entry = entries.Cast<object>().Single(e => Traverse.Create(e).Field("Tag").GetValue<Tag>() == tag);
         Require(Traverse.Create(entry).Property("Quantity").GetValue<double>() == start + 12 &&
@@ -1247,6 +1292,9 @@ public sealed class VaultProbe : KMod.UserMod2
                 .GetComponent<VaultSolidPort>();
             var savedInlet = SavedPort(SolidInConfig.ID, 0);
             var savedOutlet = SavedPort(SolidOutConfig.ID, 1);
+            Require(!savedInlet.GetComponent<Automatable>().GetAutomationOnly() &&
+                savedOutlet.GetComponent<Automatable>().GetAutomationOnly() == File.Exists(Path.Combine(folder, "supply")),
+                "Manual supply persists per station and defaults on for legacy saves");
             foreach (var pair in new[] { (RailInConfig.ID, (Tag)"BasicFabric"), (RailOutConfig.ID, SimHashes.Tungsten.CreateTag()) })
                 Require(Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == pair.Item1 &&
                     Traverse.Create(b.GetComponent<VaultPort>()).Property("Selected").GetValue<Tag>() == pair.Item2),
@@ -1664,6 +1712,8 @@ public sealed class VaultProbe : KMod.UserMod2
         inlet.Sim1000ms(1);
         Require(Rule(inlet, stockItem).Field("Fetch").GetValue<FetchList2>()?.FetchOrders.Count == 1,
             "Creates a real fetch order for " + stockItem);
+        CheckManualSupply(inlet, Rule(inlet, stockItem).Field("Fetch").GetValue<FetchList2>()
+            .FetchOrders.Single().Chores.First());
         inlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
         Require(Rule(inlet, stockItem).Field("Fetch").GetValue() == null, "Red cancels delivery");
         inlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, true);
@@ -1678,6 +1728,7 @@ public sealed class VaultProbe : KMod.UserMod2
         inventoryRoot.Sim1000ms(1);
         var bin = outlet.GetComponent<VaultStorage>();
         Require(bin.GetUnitsAvailable(fiber) == 5, "Output limited to five units");
+        CheckManualSupply(outlet, stock: bin.items.First().GetComponent<Pickupable>());
         var taken = bin.items.First().GetComponent<Pickupable>().TakeUnit(4);
         reserve.Store(taken.gameObject, true);
         outlet.Sim1000ms(1);
@@ -1879,7 +1930,11 @@ public sealed class VaultProbe : KMod.UserMod2
                     Require(bin.GetUnitsAvailable(fiber) == 20, "Filter offers unlimited stock");
                     var otherOutlet = Build(SolidOutConfig.ID);
                     yield return new WaitForSecondsRealtime(0.35f);
+                    outlet.GetComponent<Automatable>().SetAutomationOnly(true);
                     otherOutlet.Trigger((int)GameHashes.CopySettings, outlet.gameObject);
+                    outlet.GetComponent<Automatable>().SetAutomationOnly(false);
+                    Require(otherOutlet.GetComponent<Automatable>().GetAutomationOnly(),
+                        "Copy settings transfers manual supply independently");
                     inventoryRoot.Sim1000ms(1);
                     var otherBin = otherOutlet.GetComponent<VaultStorage>();
                     Require(bin.GetUnitsAvailable(fiber) == 10 && otherBin.GetUnitsAvailable(fiber) == 10,
@@ -1958,6 +2013,15 @@ public sealed class VaultProbe : KMod.UserMod2
             SelectTool.Instance.Select(station.GetComponent<KSelectable>());
             yield return new WaitForSecondsRealtime(0.25f);
             var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>(true);
+            var manual = DetailsScreen.Instance.GetComponentInChildren<AutomatableSideScreen>(true);
+            Require(manual != null && manual.gameObject.activeInHierarchy == (station == liquidDeposit),
+                "Only liquid stations show the native toggle among bottle stations");
+            if (station == liquidDeposit)
+            {
+                manual.allowManualToggle.isOn = false;
+                Require(station.GetComponent<Automatable>().GetAutomationOnly(), "Unchecking blocks manual supply");
+                manual.allowManualToggle.isOn = true;
+            }
             var filter = side.transform.Find("Controls/Filter");
             var id = station == liquidDeposit ? SimHashes.Ethanol : SimHashes.SourGas;
             filter.Find("Search").GetComponent<TMP_InputField>().text = id.CreateTag().Name;
@@ -1987,7 +2051,10 @@ public sealed class VaultProbe : KMod.UserMod2
             yield return checks.Current;
         // Existing charging ports may have changed the balance since setup.
         energy.SetValue(15042d);
+        outlet.GetComponent<Automatable>().SetAutomationOnly(true);
+        Log("Manual supply checks complete");
         SaveLoader.Instance.Save(Path.Combine(folder, "vault.sav"), false, false);
+        outlet.GetComponent<Automatable>().SetAutomationOnly(false);
         Mode(inlet, false);
         Configure(inlet, stockItem, 1, true);
         inlet.GetComponent<Prioritizable>().SetMasterPriority(new PrioritySetting(PriorityScreen.PriorityClass.basic, 9));

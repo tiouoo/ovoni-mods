@@ -1,0 +1,91 @@
+﻿using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using UnityEngine;
+using FetchJob = FetchAreaChore.StatesInstance;
+using Native = STRINGS.UI.UISIDESCREENS.AUTOMATABLE_SIDE_SCREEN;
+
+namespace Ovoni.Mods.DimensionalVault
+{
+    [HarmonyPatch(typeof(AutomatableSideScreen), nameof(AutomatableSideScreen.SetTarget))]
+    internal static class VaultSupplyLabel
+    {
+        private static void Postfix(AutomatableSideScreen __instance, GameObject target)
+        {
+            // The same side screen is reused by conveyor loaders and other mods.
+            bool station = target != null && target.GetComponent<VaultSolidPort>() != null;
+            string original = Native.ALLOWMANUALBUTTON;
+            string supply = VaultStrings.BUILDINGS.MANUAL_SUPPLY;
+            foreach (var label in __instance.GetComponentsInChildren<LocText>(true))
+                if (label.text == (station ? original : supply))
+                    label.SetText(station ? supply : original);
+        }
+    }
+
+    // The native pickup check only covers the first stack. A fetch can reserve
+    // additional matching stacks from nearby storage in the same trip.
+    [HarmonyPatch(typeof(FetchJob), nameof(FetchJob.ReservePickupables))]
+    internal static class VaultGroupedPickup
+    {
+        private static void Prefix(FetchJob __instance, List<Pickupable> ___fetchables)
+        {
+            for (int i = ___fetchables.Count - 1; i >= 0; i--)
+            {
+                var item = ___fetchables[i];
+                if (item == null || !(item.storage is VaultStorage store) ||
+                    store.automatable == null || !store.automatable.GetAutomationOnly())
+                    continue;
+                if (__instance.sm.fetcher.Get<SolidTransferArm>(__instance) != null)
+                    return;
+                ___fetchables.RemoveAt(i);
+            }
+        }
+    }
+
+    [HarmonyPatch]
+    internal static class VaultManualSupply
+    {
+        private static readonly AccessTools.FieldRef<FetchJob, List<FetchJob.Reservation>> Reservations =
+            AccessTools.FieldRefAccess<FetchJob, List<FetchJob.Reservation>>("reservations");
+
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(Automatable), nameof(Automatable.SetAutomationOnly));
+            yield return AccessTools.Method(typeof(Automatable), "OnCopySettings");
+        }
+
+        private static void Prefix(Automatable __instance, out bool __state) =>
+            __state = __instance.GetAutomationOnly();
+
+        private static void Postfix(Automatable __instance, bool __state)
+        {
+            if (__state || !__instance.GetAutomationOnly() ||
+                !__instance.TryGetComponent<VaultSolidPort>(out var port) || port.Store == null)
+                return;
+
+            // Let the game release reservations and reissue unfinished orders.
+            // Never reclaim staged stock or stop a sweeper when changing permissions.
+            foreach (var dupe in Components.LiveMinionIdentities.Items)
+            {
+                var driver = dupe.GetComponent<ChoreDriver>();
+                if (driver != null && driver.GetCurrentChore() is FetchAreaChore job && Uses(job.smi, port.Store))
+                    driver.StopChore();
+            }
+        }
+
+        private static bool Uses(FetchJob job, VaultStorage store)
+        {
+            if (store.allowItemRemoval)
+            {
+                foreach (var reservation in Reservations(job))
+                    if (reservation.pickupable != null && reservation.pickupable.storage == store)
+                        return true;
+            }
+            else
+                foreach (var delivery in job.deliveries)
+                    if (delivery.destination == store)
+                        return true;
+            return false;
+        }
+    }
+}

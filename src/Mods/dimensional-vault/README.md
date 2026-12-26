@@ -22,6 +22,7 @@
 ## 接口与自动化
 
 - **基地 > 存储**的存取台可选固体、瓶装液体或罐装气体, 默认全不选. 存入可自动搬运或仅限清扫. 食物保鲜, 不收活体
+- 固体和液体存取台的**是否允许人力供应**默认勾选. 取消后仅机械臂可搬运原版支持的物资, 如瓶装熔融铌
 - **精确模式**按重量或件数下单. 存入备齐整批后单次或连续搬运. 取出可限额、追加或不限量, 领取才扣额度. 过滤模式保留额度
 - **运输、通风、水管**中建造轨道和气液接口. 输入默认全收, 可限定一种. 输出默认关闭, 选卡片供货, 堵塞时暂停. 轨道跳过预约物品. 同元素管道口轮流输出, 高压管须铺到出口格. 换元素前清空管道
 - **电力**输入和输出分接不同电路. 输入口可能耗尽电池, 建议用智能电池控制. 仓库不会向已有可用输入口的电路供电. 输出按需匹配线路安全功率, 可限 0–1,000,000 W, 0 停供
@@ -38,10 +39,10 @@ Share supplies, power and Radbolts across asteroids without a hub or capacity li
 
 ## Terminal and networks
 
-Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin or initials. Sort by amount, name or type. Hover for quantity, temperature, germs and freshness. Click cards to pin, drag sidebar rows to reorder and use the gear for shortcuts and layout
+Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin or initials. Sort by amount, name or type. Hover for details, click to pin, drag pins to reorder. Use the gear for shortcuts and layout
 
-- Old stock, existing ports and new buildings use the **Default network**. Open the top-right network menu to rename or create (**+**, unique name, 1–24 characters). Use **−** to delete an empty custom network after disconnecting all devices
-- Switching the overview changes only the view and pins. Change a building's network in its **sidebar** or settings. Stations, pipes and rails share stock within a network. Stock, heat, power, Radbolts and sensors are independent across networks
+- Old saves and new buildings use the **Default network**. Open the top-right network menu to rename or create (**+**, unique name, 1–24 characters). Use **−** to delete an empty custom network after disconnecting all devices
+- The overview switches views and pins. Assign buildings in the **sidebar** or settings. Stations, pipes and rails share stock within a network. Each network has separate stock, heat, power, Radbolts and sensors
 - Switching returns staged orders to the old network. Copying settings includes the network and outlet temperature
 - Stock and filters distinguish germ types. Old rules cover all strains until changed
 
@@ -50,12 +51,13 @@ Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin 
 Enter °C at a pipe outlet, rail outlet or withdrawal station and click **Apply**. Targets must stay within 1–9999 K and the material's phase limits. **Clear and apply** to restore original temperatures, the default for old saves
 
 - Cooling a shipment heats stock and vice versa, based on mass and specific heat. Taking 10 kg at 10°C from 100 kg of water at 30°C leaves 90 kg at 32.22°C
-- The average is weighted by heat capacity. Removing warmer water lowers it even at original temperature. Above water's boiling point, the network cannot cool outgoing water. Set the outlet above the stored water temperature but below boiling to remove heat
+- Removing warm stock lowers the heat-capacity-weighted average even at original temperature. Above boiling, the network cannot cool outgoing water. To remove heat, set output above stored water temperature but below boiling
 - Original or matching temperatures can drain stock. Heating or cooling needs 1 kg left. Output pauses if heat cannot balance or a phase would change. Stations settle heat when staging orders and keep them at the target
 
 ## Ports and automation
 
 - **Base > Storage** stations handle solids, bottled liquids and gas canisters. Filters start empty. Choose Auto-store or Sweep only. Food stays fresh. No live creatures
+- Uncheck **Allow manual supply** on solid or liquid stations for Auto-Sweepers only. Only supported items move, e.g. bottled molten niobium
 - **Exact mode** orders by mass or count. Deposit full batches once or repeatedly. Set, extend or remove withdrawal limits. Only pickups use quota. Filter mode preserves limits
 - **Shipping, Ventilation and Plumbing** inlets accept all or one material. Outlets start off. Select a card to load. Blockages pause output. Rails skip reserved items. Matching pipe outlets take turns. Extend high-pressure pipes to the outlet cell and clear pipes before switching elements
 - **Power** needs separate circuits. Inlets can drain batteries and block vault output on their circuit. Consider a Smart Battery. Outlets follow demand and safe wire ratings. Limit to 0–1,000,000 W, with 0 for off

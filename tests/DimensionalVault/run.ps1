@@ -35,6 +35,7 @@ try {
     if ($InspectInlets) { New-Item -ItemType File "$run/inlets" | Out-Null }
     if ($Reload) {
         $previous = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $Save) 'result.log')
+        if ($previous -contains 'Manual supply checks complete') { New-Item -ItemType File "$run/supply" | Out-Null }
         if ($previous -contains 'Radbolt checks complete') { New-Item -ItemType File "$run/radbolts" | Out-Null }
         if ($previous -contains 'Temperature sensor checks complete') { New-Item -ItemType File "$run/temperature-sensors" | Out-Null }
         if ($previous -contains 'Network checks complete') { New-Item -ItemType File "$run/networks" | Out-Null }

@@ -6,6 +6,7 @@ namespace Ovoni.Mods.DimensionalVault
     {
         public static class BUILDINGS
         {
+            public static LocString MANUAL_SUPPLY = Current.Text("Allow manual supply", ("zh", "是否允许人力供应"));
             public static LocString DEFAULT_NETWORK = Current.Text("Default network", ("zh", "默认网络"));
             public static LocString NETWORK = Current.Text("Network", ("zh", "网络"));
             public static LocString ADD_NETWORK = Current.Text("Create network", ("zh", "创建网络"));
@@ -163,28 +164,28 @@ namespace Ovoni.Mods.DimensionalVault
                 {
                     public static LocString NAME = Current.Text("Solid Deposit Station", ("zh", "固体存入台"));
                     public static LocString DESC = Shared;
-                    public static LocString EFFECT = Current.Text("Collect selected items or request exact amounts", ("zh", "按过滤条件自动搬运, 或指定数量送入异空间"));
+                    public static LocString EFFECT = Current.Text("Collect selected items or exact amounts. Can be limited to Auto-Sweepers", ("zh", "按过滤条件或指定数量存入物品, 可设为仅机械臂供应"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTSOLIDOUT
                 {
                     public static LocString NAME = Current.Text("Solid Withdrawal Station", ("zh", "固体取出台"));
                     public static LocString DESC = Shared;
-                    public static LocString EFFECT = Current.Text("Make selected items available for pickup", ("zh", "供复制人取用选定的物品"));
+                    public static LocString EFFECT = Current.Text("Offer selected items to Duplicants or Auto-Sweepers", ("zh", "供复制人或机械臂取用选定的物品"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTLIQUIDDEPOSIT
                 {
                     public static LocString NAME = Current.Text("Liquid Deposit Station", ("zh", "液体存入台"));
                     public static LocString DESC = Shared;
-                    public static LocString EFFECT = Current.Text("Collect selected bottled liquids or request exact amounts", ("zh", "由复制人按过滤条件或指定重量送入瓶装液体"));
+                    public static LocString EFFECT = Current.Text("Collect selected bottled liquids or exact amounts. Auto-Sweepers can only handle some liquids, such as molten niobium", ("zh", "按过滤条件或指定重量存入瓶装液体. 机械臂仅能搬运部分液体, 如熔融铌"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTLIQUIDWITHDRAW
                 {
                     public static LocString NAME = Current.Text("Liquid Withdrawal Station", ("zh", "液体取出台"));
                     public static LocString DESC = Shared;
-                    public static LocString EFFECT = Current.Text("Make selected bottled liquids available for pickup", ("zh", "供复制人取用选定的瓶装液体"));
+                    public static LocString EFFECT = Current.Text("Offer selected bottled liquids. Auto-Sweepers can only handle some liquids, such as molten niobium", ("zh", "供取用选定的瓶装液体. 机械臂仅能搬运部分液体, 如熔融铌"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTGASDEPOSIT

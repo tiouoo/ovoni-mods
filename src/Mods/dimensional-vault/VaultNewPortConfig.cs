@@ -115,7 +115,17 @@ namespace Ovoni.Mods.DimensionalVault
             go.AddOrGet<VaultLink>();
             go.AddOrGet<LogicOperationalController>();
             if (!power)
+            {
                 go.AddOrGet<VaultSolidPort>();
+                if (id is SolidInConfig.ID or SolidOutConfig.ID or LiquidDepositConfig.ID or LiquidWithdrawConfig.ID)
+                {
+                    go.AddOrGet<Automatable>().SetAutomationOnly(false);
+                    // Unity doesn't clone the private KSerialization field. Initialize before
+                    // loading saved settings so existing stations without it still allow dupes.
+                    go.GetComponent<KPrefabID>().instantiateFn += station =>
+                        station.GetComponent<Automatable>().SetAutomationOnly(false);
+                }
+            }
             else
             {
                 go.GetComponent<KPrefabID>().AddTag(GameTags.OverlayInFrontOfConduits);
