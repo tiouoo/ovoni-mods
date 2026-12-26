@@ -389,14 +389,21 @@ public sealed class VaultProbe : KMod.UserMod2
     private static IEnumerator CheckSensor(VaultInventory inventory, Traverse energy)
     {
         foreach (string id in new[] { SolidInConfig.ID, SolidOutConfig.ID, GasDepositConfig.ID,
-            GasWithdrawConfig.ID, LiquidDepositConfig.ID, LiquidWithdrawConfig.ID, VaultSensorConfig.ID })
+            GasWithdrawConfig.ID, LiquidDepositConfig.ID, LiquidWithdrawConfig.ID, VaultSensorConfig.ID, VaultTemperatureSensorConfig.ID })
         {
             var icon = Assets.GetBuildingDef(id).GetUISprite("ui", false);
             var size = icon.rect.size * (25f / icon.pixelsPerUnit);
             Require(Mathf.Abs(size.y - 40) < 0.1f &&
-                Mathf.Abs(size.x - (id == VaultSensorConfig.ID ? 40 : 20)) < 0.1f, $"Menu {id} {size}");
+                Mathf.Abs(size.x - (id is VaultSensorConfig.ID or VaultTemperatureSensorConfig.ID ? 40 : 20)) < 0.1f, $"Menu {id} {size}");
         }
 
+        foreach (string id in new[] { VaultSensorConfig.ID, VaultTemperatureSensorConfig.ID })
+        {
+            var def = Assets.GetBuildingDef(id);
+            Require(def.BuildingPreview != null && def.BuildingUnderConstruction != null &&
+                def.GetUISprite("place", false) != null && def.GetUISprite("on", false) != null &&
+                def.GetUISprite("off", false) != null, "Sensor preview, construction and signal frames " + id);
+        }
         var go = Build(VaultSensorConfig.ID);
         var copy = Build(VaultSensorConfig.ID);
         yield return new WaitForSecondsRealtime(0.3f);
@@ -523,6 +530,28 @@ public sealed class VaultProbe : KMod.UserMod2
         Press(Terminal(), "Networks/View/List/Network0");
         Press(Terminal(), "Close");
         yield return null;
+        var thermometer = Build(VaultTemperatureSensorConfig.ID);
+        var duplicate = Build(VaultTemperatureSensorConfig.ID);
+        yield return new WaitForSecondsRealtime(0.35f);
+        Open(thermometer);
+        Press(Terminal(), "Network");
+        Press(Terminal(), "Networks/View/List/Network" + custom.Field("Id").GetValue<int>());
+        Require(Network(thermometer) == isolated && Terminal().Find("View") == null, "Temperature editor selects network");
+        Press(Terminal(), "Editor/Greater");
+        Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = "-10";
+        Press(Terminal(), "Editor/Apply");
+        yield return null;
+        Require(Signal(thermometer) == 0, "An empty network sends red even above a negative threshold");
+        Open(thermometer);
+        Press(Terminal(), "Editor/Equal");
+        Terminal().Find("Editor/Amount").GetComponent<TMP_InputField>().text = "26.8";
+        yield return new WaitForSecondsRealtime(0.25f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "temperature-sensor.png"));
+        yield return new WaitForSecondsRealtime(0.25f);
+        Press(Terminal(), "Editor/Apply");
+        yield return null;
+        duplicate.Trigger((int)GameHashes.CopySettings, thermometer);
+        Require(Network(duplicate) == isolated, "Copy temperature sensor network");
         SelectTool.Instance.Select(liquid.GetComponent<KSelectable>());
         yield return new WaitForSecondsRealtime(0.35f);
         var side = DetailsScreen.Instance.GetComponentInChildren<VaultOutputScreen>(true);
@@ -602,6 +631,43 @@ public sealed class VaultProbe : KMod.UserMod2
         dispense.GetValue();
         Require(pipes.RemoveElement(cell, float.MaxValue).temperature == 300 && temp.GetValue<double>() == 300,
             "Clearing target restores original temperature");
+        // The UI converts °C to float Kelvin while stored batches average in double.
+        mass.SetValue(0.5d);
+        temp.SetValue(299.95d);
+        Set("26.801");
+        dispense.GetValue();
+        Require(pipes.IsConduitEmpty(cell) && mass.GetValue<double>() == 0.5 && Link(liquid).Field("HeatBlocked").GetValue<bool>(),
+            "A real temperature change still needs a heat buffer");
+        Set("26.8");
+        dispense.GetValue();
+        packet = pipes.RemoveElement(cell, float.MaxValue);
+        Require(packet.mass == 0.5f && packet.temperature == (float)299.95d && mass.GetValue<double>() == 0 &&
+            !Link(liquid).Field("HeatBlocked").GetValue<bool>(), "Matching temperature drains last half kilogram at native temperature");
+
+        // Two water batches, no heat exchange. Removing warmer water changes only the weights.
+        Set("");
+        mass.SetValue(20d);
+        temp.SetValue(300.58d);
+        var other = Traverse.Create(water.Method("GetBatch", Db.Get().Diseases.FoodGerms.Id).GetValue());
+        other.Field("Mass").SetValue(80d);
+        other.Field("Temperature").SetValue(299.7925d);
+        other.Field("Germs").SetValue(80L);
+        double MeanCelsius() => custom.Property("BufferTemperature").GetValue<double>() - 273.15;
+        root.Sim200ms(0.2f);
+        Require(Signal(thermometer) == 1 && Signal(duplicate) == 1, "Both sensors match displayed temperature");
+        Require(Math.Abs(MeanCelsius() - 26.80) < 0.00001, "Initial mixed-stock mean");
+        dispense.GetValue();
+        packet = pipes.RemoveElement(cell, float.MaxValue);
+        Require(packet.mass == 10 && packet.temperature == (float)300.58d && temp.GetValue<double>() == 300.58d &&
+            other.Field("Temperature").GetValue<double>() == 299.7925d && Math.Abs(MeanCelsius() - 26.73) < 0.00001,
+            "Native output lowers the mixed mean without cooling either batch");
+        root.Sim200ms(0.2f);
+        Require(Signal(thermometer) == 0 && Signal(duplicate) == 0, "Temperature sensors follow changing stock weights");
+        Log("Temperature sensor checks complete");
+        other.Field("Mass").SetValue(0d);
+        other.Field("Germs").SetValue(0L);
+        mass.SetValue(90d);
+        temp.SetValue(300d);
         port.Field("Disease").SetValue(previous);
         filter.SelectedTag = oldTag;
         Link(liquid).Method("Connect", original).GetValue();
@@ -1154,6 +1220,16 @@ public sealed class VaultProbe : KMod.UserMod2
                     Traverse.Create(e).Field("Tag").GetValue<Tag>() == SimHashes.Tungsten.CreateTag() &&
                     Traverse.Create(e).Property("Quantity").GetValue<double>() == 25), "Solid ownership survived reload");
             }
+            if (File.Exists(Path.Combine(folder, "temperature-sensors")))
+            {
+                var probes = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == VaultTemperatureSensorConfig.ID)
+                    .Where(b => Traverse.Create(Traverse.Create(b.GetComponent<VaultLink>()).Property("Network").GetValue())
+                        .Field("Name").GetValue<string>() == "Thermal").ToList();
+                Require(probes.Count == 2 && probes.All(b =>
+                    Traverse.Create(b.GetComponent<VaultSensor>()).Field("Threshold").GetValue<double>() == 26.8 &&
+                    Traverse.Create(b.GetComponent<VaultSensor>()).Field("Comparison").GetValue().ToString() == "Equal"),
+                    "Temperature threshold, comparison and network persisted");
+            }
             if (File.Exists(Path.Combine(folder, "radbolts")))
             {
                 Require(DefaultNetwork(inventoryRoot).Field("Radbolts").GetValue<double>() == 0.625 &&
@@ -1241,7 +1317,7 @@ public sealed class VaultProbe : KMod.UserMod2
                         GasWithdrawConfig.ID, LiquidDepositConfig.ID, LiquidWithdrawConfig.ID }
                     : category == "HEP" ? new[] { RadboltCollectorConfig.ID, RadboltReceiverConfig.ID, RadboltEmitterConfig.ID }
                     : category == "Conveyance" ? new[] { RailInConfig.ID, RailOutConfig.ID }
-                    : new[] { VaultSensorConfig.ID })
+                    : new[] { VaultSensorConfig.ID, VaultTemperatureSensorConfig.ID })
                 {
                     var toggle = toggles[Assets.GetBuildingDef(id)];
                     var icon = Traverse.Create(toggle).Field("buildingIcon").GetValue<Image>().rectTransform;

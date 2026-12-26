@@ -285,13 +285,13 @@ namespace Ovoni.Mods.DimensionalVault
                     if (port.Link.TargetKelvin != 0)
                     {
                         var material = ElementLoader.FindElementByHash(element);
-                        if (!port.Inventory.PlanHeat(port.Link, material, batch.Temperature, accepted, batch))
+                        if (!port.Inventory.PlanHeat(port.Link, material, batch.Temperature, accepted, out float output, batch))
                         {
                             flow.SetContents(port.Cell, empty);
                             continue;
                         }
                         var adjusted = flow.GetContents(port.Cell);
-                        adjusted.temperature = port.Link.TargetKelvin;
+                        adjusted.temperature = output;
                         flow.SetContents(port.Cell, adjusted);
                         port.Inventory.ApplyHeat();
                     }

@@ -57,9 +57,8 @@ namespace Ovoni.Mods.DimensionalVault
             if (added <= 0 || added > mass)
                 return;
             int germs = batch.PacketGerms(added);
-            if (!inventory.PlanHeat(Link, element, batch.Temperature, added, batch))
+            if (!inventory.PlanHeat(Link, element, batch.Temperature, added, out float temperature, batch))
                 return;
-            float temperature = Link.TargetKelvin == 0 ? (float)batch.Temperature : Link.TargetKelvin;
             if (current == null || current.DiseaseCount > int.MaxValue - germs)
             {
                 var position = transform.GetPosition();
@@ -73,7 +72,8 @@ namespace Ovoni.Mods.DimensionalVault
             }
             else
             {
-                float final = Link.TargetKelvin != 0 ? temperature : GameUtil.GetFinalTemperature(current.Temperature, present, temperature, added);
+                float final = current.Temperature == temperature ? temperature :
+                    GameUtil.GetFinalTemperature(current.Temperature, present, temperature, added);
                 current.SetMassTemperature(total, final);
                 current.AddDisease(disease, germs, nameof(VaultSolidPort));
                 Store.Trigger((int)GameHashes.OnStorageChange, current.gameObject);

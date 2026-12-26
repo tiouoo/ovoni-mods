@@ -16,6 +16,22 @@ namespace Ovoni.Mods.DimensionalVault
         private VaultComparison comparison;
         private Image[] totals, comparisons;
 
+        private bool TemperatureEditor => sensor != null && sensor.IsTemperature;
+
+        private void BuildTemperatureEditor(int width)
+        {
+            comparison = sensor.Comparison;
+            sensorItem = Tag.Invalid;
+            sensorDisease = VaultGerms.Legacy;
+            sensorKind = VaultKind.Solid;
+            ui.Label(panel, Text.TEMP_CONDITION, 18, 55, 305, 34, 16, true);
+            state = ui.Label(panel, "", 326, 55, width - 344, 34, 16);
+            state.color = Gold;
+            editor = Box(panel, "Editor", 0, 88, width, 82);
+            BuildCondition(width, 18);
+            UpdateSensorEditor();
+        }
+
         private void BuildSensorEditor()
         {
             sensorKind = sensor.Kind;
@@ -42,18 +58,24 @@ namespace Ovoni.Mods.DimensionalVault
             selection = ui.Label(editor, "", 18, 8, 212, 32, 17, true);
             state = ui.Label(editor, "", 18, 40, 212, 28, 14, true);
             state.color = Gold;
+            BuildCondition(width, 240);
+        }
+
+        private void BuildCondition(int width, int start)
+        {
             comparisons = new Image[5];
             for (int i = 0; i < comparisons.Length; i++)
             {
                 var op = (VaultComparison)i;
                 comparisons[i] = ui.Button(editor, op.ToString(), VaultSensor.Symbol(op),
-                    240 + i * 48, 23, 42, 34, () =>
+                    start + i * 48, 23, 42, 34, () =>
                     {
                         comparison = op;
                         UpdateSensorEditor();
                     }).GetComponent<Image>();
             }
-            amount = ui.Field(Box(editor, "Amount", 490, 25, width - 674, FieldHeight),
+            int left = start + 250;
+            amount = ui.Field(Box(editor, "Amount", left, 25, width - left - 184, FieldHeight),
                 Text.THRESHOLD, TMP_InputField.ContentType.Standard, 0);
             amount.richText = false;
             amount.text = sensor.Threshold.ToString("R");
@@ -64,10 +86,16 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void UpdateSensorEditor()
         {
-            for (int i = 0; i < totals.Length; i++)
-                totals[i].color = !sensorItem.IsValid && (int)sensorKind == i ? Selected : Slate;
             for (int i = 0; i < comparisons.Length; i++)
                 comparisons[i].color = (int)comparison == i ? Selected : Slate;
+            if (TemperatureEditor)
+            {
+                unit.text = "°C";
+                state.text = invalidAmount ? Text.INVALID_TEMPERATURE.ToString() : vault.TemperatureLabel;
+                return;
+            }
+            for (int i = 0; i < totals.Length; i++)
+                totals[i].color = !sensorItem.IsValid && (int)sensorKind == i ? Selected : Slate;
             selection.text = sensorItem.IsValid && sensorKind != VaultKind.Radbolts ? VaultGerms.Name(sensorItem, sensorDisease) : VaultSensor.TotalName(sensorKind);
             unit.text = VaultSensor.Unit(sensorKind, sensorItem);
             if (sensorKind is not (VaultKind.Energy or VaultKind.Radbolts))
@@ -82,13 +110,14 @@ namespace Ovoni.Mods.DimensionalVault
             string value = amount.text;
             if ((!double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out double n) &&
                  !double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out n)) ||
-                double.IsInfinity(n) || double.IsNaN(n))
+                double.IsInfinity(n) || double.IsNaN(n) ||
+                (TemperatureEditor && !VaultNetwork.ValidTemperature(n + 273.15)))
             {
                 invalidAmount = true;
-                state.text = Text.INVALID;
+                state.text = TemperatureEditor ? Text.INVALID_TEMPERATURE : Text.INVALID;
                 return;
             }
-            sensor.Configure(sensorKind, sensorItem, comparison, n, sensorDisease);
+            sensor.Configure(sensorKind, sensorItem, comparison, TemperatureEditor ? Math.Round(n, 2) : n, sensorDisease);
             Deactivate();
         }
     }

@@ -7,25 +7,40 @@ using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
 
 namespace Ovoni.Mods.DimensionalVault
 {
-    public sealed class VaultSensorConfig : IBuildingConfig
+    public sealed class VaultSensorConfig : VaultSensorConfigBase
     {
         public const string ID = "OvoniDimensionalVaultSensor";
+        public VaultSensorConfig() : base(ID) { }
+    }
+
+    public sealed class VaultTemperatureSensorConfig : VaultSensorConfigBase
+    {
+        public const string ID = "OvoniDimensionalVaultTemperatureSensor";
+        public VaultTemperatureSensorConfig() : base(ID) { }
+    }
+
+    public abstract class VaultSensorConfigBase : IBuildingConfig
+    {
+        private readonly string id;
+        protected VaultSensorConfigBase(string id) => this.id = id;
 
         public override BuildingDef CreateBuildingDef()
         {
-            var def = BuildingTemplates.CreateBuildingDef(ID, 1, 1, ID.ToLowerInvariant() + "_kanim",
+            var def = BuildingTemplates.CreateBuildingDef(id, 1, 1, id.ToLowerInvariant() + "_kanim",
                 30, 30f, BUILDINGS.CONSTRUCTION_MASS_KG.TIER0, MATERIALS.REFINED_METALS, 1600f,
                 BuildLocationRule.Anywhere, BUILDINGS.DECOR.NONE, NOISE_POLLUTION.NONE);
             def.Overheatable = def.Floodable = def.Entombable = false;
             def.AlwaysOperational = true;
             def.AudioCategory = "Metal";
+            def.SceneLayer = Grid.SceneLayer.Building;
             def.ViewMode = OverlayModes.Logic.ID;
             def.LogicOutputPorts = new List<LogicPorts.Port>
             {
-                LogicPorts.Port.OutputPort(LogicSwitch.PORT_ID, CellOffset.none, Text.SIGNAL,
+                LogicPorts.Port.OutputPort(LogicSwitch.PORT_ID, CellOffset.none,
+                    id == VaultTemperatureSensorConfig.ID ? Text.TEMP_SIGNAL : Text.SIGNAL,
                     Text.SIGNAL_GREEN, Text.SIGNAL_RED, true, false)
             };
-            GeneratedBuildings.RegisterWithOverlay(OverlayModes.Logic.HighlightItemIDs, ID);
+            GeneratedBuildings.RegisterWithOverlay(OverlayModes.Logic.HighlightItemIDs, id);
             return def;
         }
 
@@ -33,7 +48,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             go.AddOrGet<VaultLink>();
             go.GetComponent<KPrefabID>().AddTag(GameTags.OverlayInFrontOfConduits);
-            go.AddOrGet<CopyBuildingSettings>().copyGroupTag = ID;
+            go.AddOrGet<CopyBuildingSettings>().copyGroupTag = id;
             go.AddOrGet<VaultSensor>();
         }
     }
@@ -50,6 +65,8 @@ namespace Ovoni.Mods.DimensionalVault
         [Serialize] internal double Threshold;
         private VaultNetwork inventory;
         private int lastSignal = -1;
+        internal bool IsTemperature { get; private set; }
+        internal bool NeedsStock => !IsTemperature && Kind is not (VaultKind.Energy or VaultKind.Radbolts);
 
         internal static string TotalName(VaultKind kind) => kind switch
         {
@@ -72,12 +89,15 @@ namespace Ovoni.Mods.DimensionalVault
             _ => "="
         };
 
-        internal string Summary => (Item.IsValid && Kind != VaultKind.Radbolts ? VaultGerms.Name(Item, Disease) : TotalName(Kind)) +
+        internal string Summary => IsTemperature
+            ? $"{inventory.TemperatureLabel}\n{Symbol(Comparison)} {Threshold:0.##} °C"
+            : (Item.IsValid && Kind != VaultKind.Radbolts ? VaultGerms.Name(Item, Disease) : TotalName(Kind)) +
             $"\n{Symbol(Comparison)} {Threshold:R} {Unit(Kind, Item)}";
 
         protected override void OnSpawn()
         {
             base.OnSpawn();
+            IsTemperature = gameObject.PrefabID() == VaultTemperatureSensorConfig.ID;
             inventory = GetComponent<VaultLink>().Network;
             inventory.RegisterSensor(this);
             Subscribe((int)GameHashes.CopySettings, Copy);
@@ -101,7 +121,7 @@ namespace Ovoni.Mods.DimensionalVault
         private void Copy(object data)
         {
             var other = ((GameObject)data).GetComponent<VaultSensor>();
-            if (other != null)
+            if (other != null && other.IsTemperature == IsTemperature)
                 Configure(other.Kind, other.Item, other.Comparison, other.Threshold, other.Disease);
         }
 
@@ -112,14 +132,15 @@ namespace Ovoni.Mods.DimensionalVault
             Disease = disease;
             Comparison = comparison;
             Threshold = threshold;
-            if (kind is not (VaultKind.Energy or VaultKind.Radbolts))
+            if (NeedsStock)
                 inventory.SampleStock();
-            UpdateSignal();
+            UpdateSignal(IsTemperature ? inventory.TemperatureCelsius : double.NaN);
         }
 
-        internal void UpdateSignal()
+        internal void UpdateSignal(double temperature)
         {
-            double value = inventory.Reading(Kind, Item, Disease);
+            // No thermal stock yields NaN, which fails all five comparisons.
+            double value = IsTemperature ? temperature : inventory.Reading(Kind, Item, Disease);
             bool green = Comparison switch
             {
                 VaultComparison.Greater => value > Threshold,
@@ -162,15 +183,18 @@ namespace Ovoni.Mods.DimensionalVault
         private void RefreshSensors()
         {
             refreshQueued = false;
-            // Sample once for all worlds. Energy and Radbolt readings need no storage scan.
+            // Each network needs at most one scan per measurement per tick.
+            bool stock = false, heat = false;
             foreach (var sensor in Sensors)
-                if (sensor.Kind is not (VaultKind.Energy or VaultKind.Radbolts))
-                {
-                    SampleStock();
-                    break;
-                }
+            {
+                stock |= sensor.NeedsStock;
+                heat |= sensor.IsTemperature;
+            }
+            if (stock)
+                SampleStock();
+            double temperature = heat ? TemperatureCelsius : double.NaN;
             foreach (var sensor in Sensors)
-                sensor.UpdateSignal();
+                sensor.UpdateSignal(temperature);
         }
 
         internal double Reading(VaultKind kind, Tag item, string disease)

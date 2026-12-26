@@ -16,7 +16,7 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString CANCEL_NETWORK = Current.Text("Cancel", ("zh", "取消"));
             public static LocString OUTPUT_TEMP = Current.Text("Output °C", ("zh", "输出温度 °C"));
             public static LocString NATIVE_TEMP = Current.Text("Original", ("zh", "原温"));
-            public static LocString TEMP_HINT = Current.Text("Clear to restore original temperature. Leave at least 1 kg to absorb the heat difference. Pauses before phase changes.", ("zh", "留空并应用恢复原温. 同网至少保留 1 千克库存承担温差, 热容量不足或会相变时暂停"));
+            public static LocString TEMP_HINT = Current.Text("Clear and apply for original temperature. Only heating or cooling needs 1 kg of stock left. Output pauses before phase changes.", ("zh", "留空并应用恢复原温. 仅升温或降温时需要留出 1 千克换热, 热量不足或会相变时暂停"));
             public static LocString BUFFER_TEMP = Current.Text("Network average {0} °C", ("zh", "网络均温 {0} °C"));
             public static LocString TEMP_BLOCKED = Current.Text("Paused: phase or heat limit", ("zh", "暂停输出: 相变或热容量限制"));
             public static LocString VAULT_TITLE = Current.Text("Dimensional Vault", ("zh", "异空间库存"));
@@ -69,6 +69,10 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString TOTAL_SOLID = Current.Text("All solids", ("zh", "固体总量"));
             public static LocString TOTAL_LIQUID = Current.Text("All liquids", ("zh", "液体总量"));
             public static LocString TOTAL_GAS = Current.Text("All gases", ("zh", "气体总量"));
+            public static LocString TEMP_SIGNAL = Current.Text("Network temperature", ("zh", "网络温度信号"));
+            public static LocString NO_TEMPERATURE = Current.Text("No thermal stock", ("zh", "无可换热库存"));
+            public static LocString INVALID_TEMPERATURE = Current.Text("Enter −272.15 to 9725.85 °C", ("zh", "请输入 −272.15 至 9725.85 °C"));
+            public static LocString TEMP_CONDITION = Current.Text("Send green when the network average is", ("zh", "网络均温满足以下条件时输出绿信号"));
             public static LocString SIGNAL = Current.Text("Vault sensor", ("zh", "异空间库存信号"));
             public static LocString SIGNAL_GREEN = Current.Text("Green when the condition is met", ("zh", "满足条件时输出绿色信号"));
             public static LocString SIGNAL_RED = Current.Text("Red otherwise", ("zh", "不满足时输出红色信号"));
@@ -136,6 +140,15 @@ namespace Ovoni.Mods.DimensionalVault
                 private static readonly string Output = Current.Text(
                     "Choose a {0} to send into the pipe\nWaits when stock runs out or the pipe is blocked",
                     ("zh", "选择一种{0}输出到管道\n库存不足或管道堵塞时自动等待"));
+
+                public static class OVONIDIMENSIONALVAULTTEMPERATURESENSOR
+                {
+                    public static LocString NAME = Current.Text("Vault Temperature Sensor", ("zh", "异空间温度传感器"));
+                    public static LocString DESC = Shared;
+                    public static LocString EFFECT = Current.Text(
+                        "Reads the selected network's average temperature, weighted by heat capacity. Sends green when the condition is met. No eligible stock sends red",
+                        ("zh", "检测所选网络的热容量加权均温. 满足条件时发绿信号, 无可换热库存时发红信号"));
+                }
 
                 public static class OVONIDIMENSIONALVAULTSENSOR
                 {

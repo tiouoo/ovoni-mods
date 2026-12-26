@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Text = Ovoni.Mods.DimensionalVault.VaultStrings.BUILDINGS;
 
 namespace Ovoni.Mods.DimensionalVault
 {
@@ -77,11 +78,32 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal double BufferTemperature => Measure(null).Mean;
 
-        internal bool PlanHeat(VaultLink link, Element material, double source, float mass,
+        // Compare the same hundredths of a degree that the player sees in the sidebar.
+        internal double TemperatureCelsius
+        {
+            get
+            {
+                double mean = BufferTemperature;
+                return ValidTemperature(mean) ? Math.Round(mean - 273.15, 2) : double.NaN;
+            }
+        }
+
+        internal string TemperatureLabel
+        {
+            get
+            {
+                double celsius = TemperatureCelsius;
+                return double.IsNaN(celsius) ? Text.NO_TEMPERATURE.ToString() :
+                    string.Format(Text.BUFFER_TEMP, celsius.ToString("0.##"));
+            }
+        }
+
+        internal bool PlanHeat(VaultLink link, Element material, double source, float mass, out float output,
             FluidBatch batch = null, PrimaryElement solid = null)
         {
             sinks.Clear();
             link.HeatBlocked = false;
+            output = (float)source;
             float target = link.TargetKelvin;
             if (target == 0)
                 return true;
@@ -90,6 +112,14 @@ namespace Ovoni.Mods.DimensionalVault
                 !Stable(material, source, source) ||
                 !(material.specificHeatCapacity > 0))
                 return false;
+
+            // Match the setpoint field's 0.001 °C precision, including Kelvin conversion
+            // roundoff. Keep the native packet temperature so no heat is created or lost.
+            if (Math.Round(output - 273.15, 3) == Math.Round(target - 273.15, 3))
+            {
+                link.HeatBlocked = false;
+                return true;
+            }
 
             var buffer = Measure(sinks, mass, batch, solid);
             if (buffer.Mass < MinimumBufferKg || !(buffer.Capacity > 0) || !ValidTemperature(buffer.Mean))
@@ -125,6 +155,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
             if (!(Math.Abs(error) <= Math.Abs(heat) * 0.0001))
                 return false;
+            output = target;
             link.HeatBlocked = false;
             return true;
         }
@@ -144,7 +175,7 @@ namespace Ovoni.Mods.DimensionalVault
             var source = item.PrimaryElement;
             bool split = mass < source.Mass && item.OnTake != null;
             float amount = split ? mass : source.Mass;
-            if (!PlanHeat(link, source.Element, source.Temperature, amount, solid: source))
+            if (!PlanHeat(link, source.Element, source.Temperature, amount, out float output, solid: source))
                 return null;
             if (split)
             {
@@ -154,7 +185,7 @@ namespace Ovoni.Mods.DimensionalVault
                 // The native splitter rounds countable items to whole units.
                 if (item.PrimaryElement.Mass != amount &&
                     !PlanHeat(link, item.PrimaryElement.Element, item.PrimaryElement.Temperature,
-                        item.PrimaryElement.Mass, solid: item.PrimaryElement))
+                        item.PrimaryElement.Mass, out output, solid: item.PrimaryElement))
                 {
                     Mark(item.gameObject);
                     Reserve.Store(item.gameObject, hide_popups: true);
@@ -165,7 +196,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (link.TargetKelvin != 0)
             {
                 ApplyHeat();
-                item.PrimaryElement.Temperature = link.TargetKelvin;
+                item.PrimaryElement.Temperature = output;
             }
             return item;
         }

@@ -132,6 +132,11 @@ namespace Ovoni.Mods.DimensionalVault
             networkLabel.text = next.Title;
             if (power != null)
                 return;
+            if (TemperatureEditor)
+            {
+                UpdateSensorEditor();
+                return;
+            }
             if (Overview)
             {
                 sort = vault.Sort;
@@ -178,7 +183,7 @@ namespace Ovoni.Mods.DimensionalVault
                      !float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out celsius)) ||
                     !VaultNetwork.ValidTemperature(celsius + 273.15f))
                 {
-                    temperatureStatus.text = Text.INVALID;
+                    temperatureStatus.text = Text.INVALID_TEMPERATURE;
                     return;
                 }
                 kelvin = celsius + 273.15f;
@@ -204,10 +209,9 @@ namespace Ovoni.Mods.DimensionalVault
                 displayedTarget = link.TargetKelvin;
                 temperature.SetTextWithoutNotify(value);
             }
-            double mean = link.Network.BufferTemperature;
             string mode = value.Length == 0 ? Text.NATIVE_TEMP.ToString() : value + " °C";
             temperatureStatus.text = link.HeatBlocked ? Text.TEMP_BLOCKED.ToString() :
-                mean > 0 ? mode + "    " + string.Format(Text.BUFFER_TEMP, (mean - 273.15).ToString("0.##")) : mode;
+                mode + "    " + link.Network.TemperatureLabel;
         }
     }
 }

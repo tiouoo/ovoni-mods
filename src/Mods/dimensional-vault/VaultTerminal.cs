@@ -85,12 +85,19 @@ namespace Ovoni.Mods.DimensionalVault
                 tint.a = options.Dimmer / 100f;
                 background.color = tint;
             }
-            int width = power == null ? options.WindowWidth : 410;
-            int height = power == null ? options.WindowHeight : 176;
+            bool compact = power != null || TemperatureEditor;
+            int width = TemperatureEditor ? 570 : power != null ? 410 : options.WindowWidth;
+            int height = compact ? 176 : options.WindowHeight;
             ui = new Widgets(PinnedResourcesPanel.Instance.headerButton.GetComponentInChildren<LocText>(true).font);
             int searchLeft = link == null ? 148 : 252;
             panel = ui.Window(transform, "Window", title, width, height, Deactivate,
-                power == null ? searchLeft - 2 * Margin - 6 : width - 244);
+                compact ? width - 244 : searchLeft - 2 * Margin - 6);
+            if (TemperatureEditor)
+            {
+                BuildTemperatureEditor(width);
+                BuildNetworks(width - 202);
+                return;
+            }
             if (power != null)
             {
                 ui.Label(panel, Text.MAX_POWER, 20, 62, 180, 34, 16, true);
@@ -350,6 +357,11 @@ namespace Ovoni.Mods.DimensionalVault
             }
             if (panel != null)
                 Fit(panel);
+            if (TemperatureEditor && Time.unscaledTime >= nextRefresh)
+            {
+                nextRefresh = Time.unscaledTime + 0.4f;
+                UpdateSensorEditor();
+            }
             // Never reorder a card between pointer down and click.
             if (grid != null && Time.unscaledTime >= nextRefresh && !Input.GetMouseButton(0))
             {

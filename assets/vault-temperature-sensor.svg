@@ -1,0 +1,20 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     stroke="#241c2d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <title>异空间温度传感器</title>
+    <path fill="#655973" d="M42 106h172v105l-19 21H61l-19-21z"/>
+    <path fill="#b5a5a7" d="M25 66l35-35h136l35 35v115q0 17-17 17H42q-17 0-17-17z"/>
+    <path fill="#766781" stroke="none" d="M30 152h170V42l26 26v113q0 12-12 12H42q-12 0-12-12z"/>
+    <path fill="none" stroke="#fff0d6" stroke-width="6" d="M36 97V71l29-29h99"/>
+    <path fill="#302b41" d="M49 77l22-22h114l22 22v80H49z"/>
+    <path stroke="#ff7164" stroke-width="13" d="M150 78h27"/>
+    <path stroke="#ffcb62" stroke-width="13" d="M150 105h18"/>
+    <path stroke="#76e1ec" stroke-width="13" d="M150 132h27"/>
+    <rect x="80" y="167" width="96" height="47" rx="14" fill="#241f32"/>
+    <rect x="92" y="178" width="72" height="24" rx="7" fill="#66f8ae" stroke="none"/>
+    <path stroke="#fffee6" stroke-width="5" d="M101 184h28"/>
+    <path fill="#ffefd1" d="M79 112V46a23 23 0 0 1 46 0v66a36 36 0 1 1-46 0Z"/>
+    <path stroke="#ff665f" stroke-width="17" d="M102 65v76"/>
+    <circle cx="102" cy="140" r="22" fill="#ff665f" stroke="none"/>
+    <path stroke="#fff6d8" stroke-width="6" d="M89 138q2-8 9-10"/>
+    <path stroke="#413648" stroke-width="7" d="M46 178h13m138 0h13M61 212h9m116 0h9"/>
+</svg>
