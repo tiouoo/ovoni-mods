@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.15.17.34
+
+基准提交 [1372e78](https://github.com/tiouoo/ovoni-mods/commit/1372e78a6d8b49b07d70b8df12f149d418ce9dfa)
+
+- fix(pi-tweak): 更新 OvoniPiTweak 的描述哈希和版本号 ([1372e78](https://github.com/tiouoo/ovoni-mods/commit/1372e78a6d8b49b07d70b8df12f149d418ce9dfa))
+- feat(vault): 添加餐食管理功能，优化固体供应和库存管理 ([34c33ec](https://github.com/tiouoo/ovoni-mods/commit/34c33ec982d92ae2d3c89bcabe068cea6ea1230d))
+
 ### v0.15.15.22
 
 基准提交 [78b767c](https://github.com/tiouoo/ovoni-mods/commit/78b767cf1a9fa1f61dd6464013895c502374732a)
