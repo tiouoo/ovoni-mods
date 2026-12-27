@@ -201,6 +201,12 @@ public sealed class VaultProbe : KMod.UserMod2
     private static void Open(GameObject target) => AccessTools.Method(typeof(VaultTerminal), "Open").Invoke(null, new object[] { target });
     private static void Configure(VaultSolidPort port, Tag tag, float amount, bool repeat = false) =>
         Traverse.Create(port).Method("Configure", tag, true, amount, repeat).GetValue();
+    private static Pickupable Stage(VaultSolidPort port, Pickupable item, float units) =>
+        Traverse.Create(port).Method("Stage", item, units).GetValue<Pickupable>();
+
+    private static float Shared(VaultSolidPort port, Tag id) =>
+        Traverse.Create(SaveGame.Instance.GetComponent<VaultInventory>())
+            .Method("SharedAmount", port.GetMyWorld(), id, false).GetValue<float>();
     private static Traverse Rule(VaultSolidPort port, Tag tag) => Traverse.Create(
         Traverse.Create(port).Method("Rule", tag).GetValue());
 
@@ -736,9 +742,9 @@ public sealed class VaultProbe : KMod.UserMod2
         Link(station.gameObject).Method("Connect", isolated).GetValue();
         Require(store.Count == 0, "Switch returns staged items to original network");
         root.Sim1000ms(1);
-        Require(store.items.Any(go => go.PrefabID() == SimHashes.Tungsten.CreateTag() &&
+        Require(store.Count == 0 && root.GetComponent<VaultStorage>().items.Any(go => go.PrefabID() == SimHashes.Tungsten.CreateTag() &&
             go.GetComponent<PrimaryElement>().Temperature == 315) && temp.GetValue<double>() == 300,
-            "Station stages the remaining solid at its own temperature");
+            "Changing networks leaves the remaining solid in shared storage at its own temperature");
         Link(station.gameObject).Method("Connect", original).GetValue();
         root.Sim1000ms(1);
         Link(gasOut).Method("Connect", isolated).GetValue();
@@ -816,7 +822,8 @@ public sealed class VaultProbe : KMod.UserMod2
             "Rail accepts all solids and outlet starts off");
         Configure(station, tag, 43);
         inventory.Sim1000ms(1);
-        Require(station.GetComponent<Storage>().GetUnitsAvailable(tag) == 43, "Station sees rail deposit");
+        Require(Shared(station, tag) == 43 && station.GetComponent<Storage>().GetUnitsAvailable(tag) == 0,
+            "Station sees the rail deposit without removing it from shared stock");
         Open(outlet);
         Terminal().Find("Search").GetComponent<TMP_InputField>().text = tag.Name;
         int index = Array.IndexOf(VisibleKeys(), "Solid/" + tag.Name);
@@ -834,7 +841,7 @@ public sealed class VaultProbe : KMod.UserMod2
         }
         station.Sim1000ms(1);
         Require(Rule(station, tag).Field("Left").GetValue<float>() == 43 && reserve.GetUnitsAvailable(tag) == 0,
-            "Rail reclaims staged stock without charging pickup quota");
+            "Rail takes shared stock without charging pickup quota");
         input.Property("Selected").SetValue((Tag)"BasicFabric");
     }
 
@@ -976,54 +983,26 @@ public sealed class VaultProbe : KMod.UserMod2
         var ports = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == SolidOutConfig.ID)
             .Select(b => b.GetComponent<VaultSolidPort>()).Where(p =>
                 Traverse.Create(p.GetComponent<VaultLink>()).Property("Network").GetValue() == network.GetValue()).ToArray();
-        var stores = ports.Select(p => p.GetComponent<VaultStorage>()).ToArray();
-        var suit = stores.SelectMany(s => s.items).Single(go => go != null && go.PrefabID() == tag)
-            .GetComponent<Pickupable>();
-        var source = suit.storage;
-        var origin = source.GetMyWorld();
+        var reserve = inventory.GetComponent<VaultStorage>();
+        var suit = reserve.items.Single(go => go != null && go.PrefabID() == tag).GetComponent<Pickupable>();
         var worlds = ports.Select(p => p.GetMyWorld()).Distinct().ToArray();
-        var target = worlds.Single(w => w != origin);
-        Require(stores.Length > worlds.Length && suit.ReservedAmount == 0, "One idle worn suit among multiple outlets");
-        var forges = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == SuitFabricatorConfig.ID)
-            .Select(b => b.GetComponent<ComplexFabricator>()).ToArray();
-        var forge = forges.First(f => f.GetMyWorld() == target);
+        Require(worlds.Length >= 2 && suit.ReservedAmount == 0, "Shared worn suit across multiple worlds");
+        var forge = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == SuitFabricatorConfig.ID)
+            .Select(b => b.GetComponent<ComplexFabricator>()).First(f =>
+                f.GetRecipes().Any(r => r.ingredients.Any(i => i.material == tag) && f.IsRecipeQueued(r)));
         var recipe = forge.GetRecipes().First(r => r.ingredients.Any(i => i.material == tag) && forge.IsRecipeQueued(r));
-        foreach (var f in forges)
-            Traverse.Create(f).Method("RefreshQueue").GetValue();
-        Require(target.materialNeeds[tag] > 0 && origin.materialNeeds[tag] > 0, "Both worlds queued suit repairs");
-        var original = suit.PrimaryElement.ElementID;
+        var port = ports.First(p => p.GetMyWorld() == forge.GetMyWorld() && p.GetComponent<Operational>().IsOperational &&
+            Traverse.Create(p).Method("Allows", (Tag)(tag.Name + "|")).GetValue<bool>());
         float temperature = suit.PrimaryElement.Temperature;
-        float CountVault() => network.Method("GetEntries", true).GetValue<IEnumerable>().Cast<object>()
-            .Select(e => Traverse.Create(e)).Where(e => e.Field("Tag").GetValue<Tag>() == tag)
-            .Sum(e => (float)e.Property("Quantity").GetValue<double>());
-        float Refresh(WorldContainer world)
-        {
-            var local = world.worldInventory;
-            var update = Traverse.Create(local).Method("Update");
-            int count = Traverse.Create(local).Field("Inventory").GetValue<Dictionary<Tag, HashSet<Pickupable>>>().Count;
-            for (int i = 0; i <= count; i++)
-                update.GetValue();
-            return local.GetTotalAmount(tag, false);
-        }
-        var route = network.Method("SupplyRepairs");
-        float before = worlds.Sum(Refresh);
-        Require(CountVault() == 1 && Refresh(target) == 0, "Only the source has public stock");
+        Require(worlds.All(w => w.worldInventory.GetTotalAmount(tag, false) == 1),
+            "Each colony sees one shared repair item");
         int ticket = suit.Reserve("VaultProbe", forge.GetComponent<KPrefabID>().InstanceID, suit.FetchTotalAmount);
-        route.GetValue();
-        Require(suit.storage == source, "A reserved suit stays at its outlet");
+        Require(Stage(port, suit, 1) == null && suit.storage == reserve, "Reserved suit remains protected");
         suit.Unreserve("VaultProbe", ticket);
-        route.GetValue();
-        Require(suit.storage is VaultStorage && suit.storage.GetMyWorld() == target &&
-            suit.PrimaryElement.ElementID == original && suit.PrimaryElement.Temperature == temperature,
-            "The same equipment reaches the waiting colony intact");
-        for (int i = 0; i < 10; i++)
-            route.GetValue();
-        Require(stores.Sum(s => s.GetUnitsAvailable(tag)) == 1 && CountVault() == 1 &&
-            !inventory.GetComponent<VaultStorage>().items.Contains(suit.gameObject),
-            "Repeated repair requests do not copy the suit");
-        Require(Refresh(target) == 1 && worlds.Sum(Refresh) == before &&
-            worlds.Sum(w => w.worldInventory.GetPickupables(tag)?.Count(p => p == suit) ?? 0) == 1,
-            "Vanilla resource counts move between worlds once, independent of station count");
+        Require(Stage(port, suit, 1) == suit && suit.PrimaryElement.Temperature == temperature &&
+            ports.All(p => Shared(p, tag) == 0), "Same suit, withdrawn once");
+        inventory.Sim1000ms(1);
+        Require(suit.storage == reserve && Shared(port, tag) == 1, "Unclaimed suit becomes available again");
         var status = forge.GetComponent<FabricatorIngredientStatusManager>();
         status.Sim1000ms(1);
         status.Sim1000ms(1);
@@ -1361,6 +1340,8 @@ public sealed class VaultProbe : KMod.UserMod2
         harmony.Patch(reserve, prefix: new HarmonyMethod(typeof(VaultProbe), nameof(AfterFilter)) { priority = Priority.Last });
         foreach (var name in new[] {
             "VaultNetwork.DistributeSolids", "VaultNetwork.DistributeFluids", "VaultNetwork.SupplyRepairs",
+            "VaultInventory.FindStock", "VaultInventory.Dispatch", "VaultNetwork.ReturnIdleSolids",
+            "VaultInventory.FindMeal", "VaultInventory.ServeMeal", "VaultInventory.SharedAmount",
             "VaultNetwork.ReclaimStock", "VaultNetwork.RefreshSensors", "VaultNetwork.GetEntries",
             "VaultPort.UpdateRail", "OutletGroup.Dispense", "InletGroup.Receive", "VaultSolidPort.Sim1000ms",
             "VaultStorage.FindAvailable", "VaultPickupGroups.Prefix", "FetchManager.UpdatePickups",
@@ -1371,7 +1352,10 @@ public sealed class VaultProbe : KMod.UserMod2
             var parts = name.Split('.');
             var type = typeof(VaultInventory).Assembly.GetType(typeof(VaultInventory).Namespace + "." + parts[0])
                 ?? typeof(Game).Assembly.GetType(parts[0]);
-            var method = AccessTools.Method(type, parts[1]);
+            var method = type.GetMethod(parts[1], System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.Instance);
+            if (method == null) continue; // Compare builds with different supply implementations.
             if (name == "SolidTransferArm.FindFetchTarget")
                 harmony.Patch(method, postfix: new HarmonyMethod(typeof(VaultProbe), nameof(CompareTargets)));
             timers.Add(method, new Timer());
@@ -1412,6 +1396,11 @@ public sealed class VaultProbe : KMod.UserMod2
         Log($"Reserve stacks {root.GetComponent<VaultStorage>().items.Count}, sensors {UnityEngine.Object.FindObjectsByType<VaultSensor>(FindObjectsSortMode.None).Length}");
         var screen = SpeedControlScreen.Instance;
         screen.ultraSpeed = 10f;
+        var waiting = UnityEngine.Object.FindObjectsByType<SuitLocker>(FindObjectsSortMode.None)
+            .Where(d => d.GetMyWorld().IsModuleInterior && d.GetStoredOutfit() == null &&
+                d.GetComponent<Automatable>()?.GetAutomationOnly() == true &&
+                Traverse.Create(d).Field("fetchChore").GetValue<FetchChore>() != null).ToArray();
+        Log($"Rocket docks awaiting automatic delivery: {waiting.Length}");
         screen.SetSpeed(2);
         compareTargets = true;
         ResumeSimulation();
@@ -1457,6 +1446,13 @@ public sealed class VaultProbe : KMod.UserMod2
         Log($"Median frame {frameTimes[frames / 2]:F1} ms, p95 {frameTimes[frames * 95 / 100]:F1} ms, max {frameTimes[frames - 1]:F1} ms");
         Log($"Scale {Time.timeScale}, {sim:F2} sim seconds in {elapsed:F2}s, {frames / elapsed:F1} fps");
         Require(Time.timeScale == 10 && sim > 0, "Simulation advanced at requested setting");
+        var filled = waiting.Where(d => d.GetStoredOutfit() != null).ToArray();
+        Log($"Rocket docks filled: {filled.Length}/{waiting.Length}, reserve {root.GetComponent<VaultStorage>().Count}, " +
+            $"public solid stacks {stations.Where(p => p.PrefabID() == SolidOutConfig.ID).Sum(p => p.GetComponent<Storage>().Count)}");
+        if (File.Exists(Path.Combine(folder, "rocket-docks")))
+            Require(waiting.Length >= 3 && filled.Length == waiting.Length &&
+                filled.Select(d => d.GetStoredOutfit().InstanceID).Distinct().Count() == filled.Length,
+                "All waiting rocket docks received distinct suits");
         foreach (var pair in timers.OrderByDescending(p => p.Value.Ticks))
         {
             double ms = pair.Value.Ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -1988,7 +1984,11 @@ public sealed class VaultProbe : KMod.UserMod2
         Configure(outlet, fiber, 5);
         inventoryRoot.Sim1000ms(1);
         var bin = outlet.GetComponent<VaultStorage>();
-        Require(bin.GetUnitsAvailable(fiber) == 5, "Output limited to five units");
+        var sharedStack = fabric.GetComponent<Pickupable>();
+        Require(Shared(outlet, fiber) == 5 && bin.Count == 0 && Stage(outlet, sharedStack, 6) == null,
+            "Exact quota caps visible supply and rejects excess demand");
+        Require(Stage(outlet, sharedStack, 5) != null && bin.GetUnitsAvailable(fiber) == 5,
+            "Output stages five units only when requested");
         CheckManualSupply(outlet, stock: bin.items.First().GetComponent<Pickupable>());
         var taken = bin.items.First().GetComponent<Pickupable>().TakeUnit(4);
         reserve.Store(taken.gameObject, true);
@@ -1999,10 +1999,11 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(bin.Count == 0 && reserve.GetUnitsAvailable(fiber) == 20, "Red signal reclaims uncollected units");
         op.SetFlag(LogicOperationalController.LogicOperationalFlag, true);
         inventoryRoot.Sim1000ms(1);
-        Require(bin.GetUnitsAvailable(fiber) == 1, "Green respects remaining limit");
+        Require(Shared(outlet, fiber) == 1 && bin.Count == 0, "Green respects remaining limit");
         Configure(outlet, "MushBar", -1);
         inventoryRoot.Sim1000ms(1);
-        Require(bin.items.Count(x => x.PrefabID() == "MushBar") == 2, "Food remains separate at outlet");
+        Require(bin.Count == 0 && Shared(outlet, "MushBar") == 2 &&
+            reserve.items.Count(x => x.PrefabID() == "MushBar") == 2, "Food stays separate until a meal is selected");
         Traverse.Create(outlet).Method("Configure", (Tag)"MushBar", false, -1f, false).GetValue();
         Require(reserve.items.Count(x => x.PrefabID() == "MushBar") == 2, "Filter returns both food items");
         pressedKey = KeyCode.CapsLock;
@@ -2188,7 +2189,7 @@ public sealed class VaultProbe : KMod.UserMod2
                 else
                 {
                     inventoryRoot.Sim1000ms(1);
-                    Require(bin.GetUnitsAvailable(fiber) == 20, "Filter offers unlimited stock");
+                    Require(Shared(outlet, fiber) == 20 && bin.Count == 0, "Filter offers unlimited shared stock");
                     var otherOutlet = Build(SolidOutConfig.ID);
                     yield return new WaitForSecondsRealtime(0.35f);
                     outlet.GetComponent<Automatable>().SetAutomationOnly(true);
@@ -2198,23 +2199,32 @@ public sealed class VaultProbe : KMod.UserMod2
                         "Copy settings transfers manual supply independently");
                     inventoryRoot.Sim1000ms(1);
                     var otherBin = otherOutlet.GetComponent<VaultStorage>();
-                    Require(bin.GetUnitsAvailable(fiber) == 10 && otherBin.GetUnitsAvailable(fiber) == 10,
-                        "Two filtered outlets share stock after copying settings");
+                    var second = otherOutlet.GetComponent<VaultSolidPort>();
+                    Require(bin.Count == 0 && otherBin.Count == 0 && Shared(outlet, fiber) == 20 &&
+                        reserve.GetUnitsAvailable(fiber) == 20, "Two outlets expose one shared balance");
+                    var sharedBatch = reserve.items.First(go => go.PrefabID() == fiber).GetComponent<Pickupable>();
+                    int ticket = sharedBatch.Reserve("VaultProbe", outlet.GetComponent<KPrefabID>().InstanceID, sharedBatch.FetchTotalAmount);
+                    Require(Stage(second, sharedBatch, 1) == null, "A competing outlet cannot move a reserved sharedBatch");
+                    sharedBatch.Unreserve("VaultProbe", ticket);
+                    Require(Stage(second, sharedBatch, 12) != null && otherBin.GetUnitsAvailable(fiber) == 12 &&
+                        Shared(outlet, fiber) == 8, "One outlet can draw more than half without duplicating stock");
+                    inventoryRoot.Sim1000ms(1);
+                    Require(otherBin.Count == 0 && Shared(outlet, fiber) == 20, "Cancelled demand releases its stock");
                     otherOutlet.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
                     Traverse.Create(otherOutlet.GetComponent<VaultSolidPort>()).Method("SetFilter",
                         new Tag[] { "BasicFabric|" }, false).GetValue();
                     inventoryRoot.Sim1000ms(1);
-                    Require(bin.GetUnitsAvailable(fiber) == 20 && otherBin.GetUnitsAvailable(fiber) == 0,
-                        "Blocked outlet returns its share");
+                    Require(Shared(outlet, fiber) == 20 && otherBin.Count == 0 && Stage(second, sharedBatch, 1) == null,
+                        "Blocked outlet cannot withdraw");
                     Press(filter, "None");
-                    Require(bin.GetUnitsAvailable(fiber) == 0, "Clearing filter reclaims all");
+                    Require(Shared(outlet, fiber) == 0, "Clearing filter hides shared stock");
                 }
                 yield return new WaitForSecondsRealtime(0.25f);
                 ScreenCapture.CaptureScreenshot(Path.Combine(folder, port == inlet ? "filter.png" : "outlet.png"));
                 yield return new WaitForSecondsRealtime(0.25f);
                 Press(side.transform, "Controls/Modes/Exact");
                 inventoryRoot.Sim1000ms(1);
-                Require(bin.GetUnitsAvailable(fiber) == 1, "Exact balance survives mode change");
+                Require(Shared(outlet, fiber) == 1, "Exact balance survives mode change");
             }
         }
         SelectTool.Instance.Select(null);
@@ -2344,7 +2354,7 @@ public sealed class VaultProbe : KMod.UserMod2
         Press(Terminal(), "Close");
         Require(Rule(outlet, "BasicFabric|").Field("Left").GetValue<float>() == 3, "Append two to one remaining");
         inventoryRoot.Sim1000ms(1);
-        Require(bin.GetUnitsAvailable(fiber) == 3, "Staged three after increase");
+        Require(Shared(outlet, fiber) == 3 && bin.Count == 0, "Three available with no preallocation");
         var delivery = new FetchList2(inlet.GetComponent<Storage>(), Db.Get().ChoreTypes.FetchCritical);
         delivery.Add(fiber, null, FetchChore.GetMassPerUnit(fiber) * 3);
         bool delivered = false;

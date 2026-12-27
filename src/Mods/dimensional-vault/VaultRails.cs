@@ -42,7 +42,6 @@ namespace Ovoni.Mods.DimensionalVault
             Inventory.NoticeSolid(tag, VaultGerms.Of(packet.PrimaryElement));
             Inventory.Mark(packet.gameObject);
             Inventory.Reserve.Store(packet.gameObject, hide_popups: true);
-            Inventory.PendingStock = true;
         }
     }
 

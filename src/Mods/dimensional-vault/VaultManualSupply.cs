@@ -58,9 +58,11 @@ namespace Ovoni.Mods.DimensionalVault
 
         private static void Postfix(Automatable __instance, bool __state)
         {
-            if (__state || !__instance.GetAutomationOnly() ||
+            if (__state == __instance.GetAutomationOnly() ||
                 !__instance.TryGetComponent<VaultSolidPort>(out var port) || port.Store == null)
                 return;
+            if (port.Output && port.Kind == VaultKind.Solid) VaultInventory.Live?.InvalidateAmounts();
+            if (__state) return;
 
             // Let the game release reservations and reissue unfinished orders.
             // Never reclaim staged stock or stop a sweeper when changing permissions.

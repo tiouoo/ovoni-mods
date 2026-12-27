@@ -167,7 +167,7 @@ namespace Ovoni.Mods.DimensionalVault
                 {
                     public static LocString NAME = Current.Text("Solid Withdrawal Station", ("zh", "固体取出台"));
                     public static LocString DESC = Shared;
-                    public static LocString EFFECT = Current.Text("Offer selected items to Duplicants or Auto-Sweepers", ("zh", "供复制人或机械臂取用选定的物品"));
+                    public static LocString EFFECT = Current.Text("Duplicants and Auto-Sweepers collect selected solids on demand from shared stock.", ("zh", "复制人和机械臂按需领取选定的固体，同网取出台共享库存。"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTLIQUIDDEPOSIT

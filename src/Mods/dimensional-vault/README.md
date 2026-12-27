@@ -16,7 +16,8 @@
 
 - **基地 > 存储**的存取台可选固体、瓶装液体或罐装气体, 默认全不选. 存入可自动搬运或仅限清扫. 食物保鲜, 不收活体
 - 固体和液体存取台的**是否允许人力供应**默认勾选. 取消后仅机械臂可搬运原版支持的物资, 如瓶装熔融铌
-- 维修缺料时, 同网取出台可跨星球调拨过滤模式下未预约的磨损装备. 每件只计一次
+- **固体按需取货** 同网取出台共享一份库存, 不预先平分. 复制人或机械臂选定任务后, 从范围内符合过滤和限额的取出台领货. 已预约物品不会重复分配, 取消后未领取的物品自动归还
+- 火箭内补给气压服时, 让同一台机械臂覆盖取出台和存放柜. 在同网取出台勾选气压服, 并向空柜发出运送请求. 旧档载入时自动收回各取出台闲置的固体
 - **精确模式**按重量或件数下单. 存入备齐整批后单次或连续搬运. 取出可限额、追加或不限量, 领取才扣额度. 过滤模式保留额度
 - **运输、通风、水管**中建造轨道和气液接口. 输入默认全收, 可限定一种. 输出默认关闭, 选卡片供货, 堵塞时暂停. 轨道跳过预约物品. 同元素管道口轮流输出, 高压管须铺到出口格. 换元素前清空管道
 - **电力**输入和输出分接不同电路. 输入口可能耗尽电池, 建议用智能电池控制. 仓库不会向已有可用输入口的电路供电. 输出按需匹配线路安全功率, 可限 0–1,000,000 W, 0 停供
@@ -45,7 +46,8 @@ Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin 
 
 - **Base > Storage** stations handle solids, bottled liquids and gas canisters. Filters start empty. Choose Auto-store or Sweep only. Food stays fresh. No live creatures
 - Disable **Allow manual supply** for sweeper-only solid or liquid handling (e.g. bottled molten niobium)
-- Repairs can draw unreserved worn gear from filter stations on other asteroids. Each item counts once
+- **Solids on demand** Stations share one stock pool per network. Duplicants and Auto-Sweepers collect items from a reachable station after choosing a task. Filters, quotas and reservations apply. Cancelled pickups return to stock
+- For rocket suits, let one Auto-Sweeper reach both the station and the docks. Allow Atmo Suits at the station and request delivery at each empty dock. Loading an old save returns idle solids to shared stock
 - **Exact mode** orders by mass or count. Deposit full batches once or repeatedly. Set, extend or remove withdrawal limits. Only pickups use quota. Filter mode preserves limits
 - **Shipping, Ventilation and Plumbing** inlets accept all or one material. Select a card to enable output. Blockages pause flow. Rails skip reservations. Matching outlets take turns. Extend high-pressure pipes to the outlet. Clear pipes before switching
 - **Power** needs separate circuits. Inlets can drain batteries and block vault output on their circuit. Consider a Smart Battery. Outlets follow demand and safe wire ratings. Limit to 0–1,000,000 W, with 0 for off
