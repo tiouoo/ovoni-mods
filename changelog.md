@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.15.15.22
+
+基准提交 [78b767c](https://github.com/tiouoo/ovoni-mods/commit/78b767cf1a9fa1f61dd6464013895c502374732a)
+
+- feat(pi-tweak): 新增背景梯子配置和相关选项 ([78b767c](https://github.com/tiouoo/ovoni-mods/commit/78b767cf1a9fa1f61dd6464013895c502374732a))
+- fix(pi-tweak): 更新 OvoniPiTweak 的描述哈希和版本号 ([c4463b4](https://github.com/tiouoo/ovoni-mods/commit/c4463b484b0d555023217ab1fed773e4bf247a25))
+
 ### v0.15.13.21
 
 基准提交 [127a75e](https://github.com/tiouoo/ovoni-mods/commit/127a75ec6f2b4cdc30cd6578ece8d029db966702)
