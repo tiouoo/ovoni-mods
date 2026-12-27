@@ -5,6 +5,11 @@ namespace Ovoni.Mods.PiTweak
 {
     internal static partial class PiStrings
     {
+        internal static string BackgroundLadder => L("Background Ladder", "背景梯子");
+        internal static string BackgroundLadderTip => L(
+            "Duplicants can climb behind buildings and in front of background panels. Cannot share a cell with a tile, door or another ladder.",
+            "复制人可以在建筑后方攀爬。可与背景板共用一格，不能与地砖、门或其他梯子重叠。");
+
         internal static string SiteName(string id) => id == NaturalSite.Tile ? L("Natural Tile", "自然砖") :
             id == NaturalSite.Wall ? L("Natural Back Wall", "自然背景墙") : L("Wild Plant", "野生播种");
 
@@ -90,13 +95,16 @@ namespace Ovoni.Mods.PiTweak
                 L("149 follows Pip rules. 255 removes the limit", "149 沿用树鼠的硬度限制, 255 不限硬度"), Plant);
 
             builder.Section(L("Building placement", "建筑占地与放置"));
+            Add(nameof(PiOptions.BackgroundLadder), "Build Background Ladders", "可建造背景梯子",
+                L("Adds a ladder next to the standard Ladder in Base. It can share space with buildings.",
+                    "在「基地」的普通梯子旁新增「背景梯子」，可与建筑重叠，适合火箭舱内使用。"));
             Add(nameof(PiOptions.SmallJuicer), "Juicer footprint 3 × 3", "榨汁机占地改为 3 × 3");
             Add(nameof(PiOptions.TubeLayers), "Allow transit tubes inside tiles and over drywall", "运输管可穿砖并与背景墙重叠");
             Add(nameof(PiOptions.TubeEntranceOverlap), "Allow Transit Tube Access to overlap background panels", "运载管道入口可与背景板重叠",
                 L("Shares space with buildings but still needs a floor", "可与建筑共用空间, 仍需地面支撑"));
             Add(nameof(PiOptions.TubeTurns), "Allow tight transit tube turns and adjacent crossings", "允许运输管急弯与紧邻桥接");
             Add(nameof(PiOptions.MouldingOverlap), "Allow crown and corner mouldings over background panels", "天花板饰件和边角饰件可与背景板重叠",
-                L("Shares space with buildings but still needs a ceiling or corner", "可与建筑共用空间, 仍需安装在天花板或墙角"));
+                L("Counts as room decor and still needs a ceiling or corner", "仍计入房间的装饰建筑，需安装在天花板或墙角"));
             builder.Section(L("Screen layers", "显示层级"));
             Add(nameof(PiOptions.DrywallCover), "Drywall covers utilities", "干板遮挡管线与轨道");
             Add(nameof(PiOptions.PlateCover), "Tempshift plates cover utilities", "变温板遮挡管线与轨道");

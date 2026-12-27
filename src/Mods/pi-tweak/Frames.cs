@@ -32,6 +32,8 @@ namespace Ovoni.Mods.PiTweak
             types.Remove(typeof(NaturalSite));
             types.Remove(typeof(LargePipe));
             LargePipe.Register();
+            Declare(BackgroundLadderConfig.LadderId, PiStrings.BackgroundLadder, PiStrings.BackgroundLadderTip,
+                "Base", LadderConfig.ID, Active.BackgroundLadder);
             if (DlcManager.IsExpansion1Active())
                 Declare(FuelPortConfig.PortId, PiStrings.FuelPort, PiStrings.FuelPortTip, "Plumbing",
                     ModularLaunchpadPortLiquidConfig.ID, Active.RocketFuelPort);
@@ -80,7 +82,7 @@ namespace Ovoni.Mods.PiTweak
 
         private static void Postfix(BuildingDef def, UnityEngine.UI.Image ___buildingIcon, UnityEngine.UI.Image ___buildingIcon_listView)
         {
-            if (def.PrefabID is LargePipe.Liquid or LargePipe.Gas or FuelPortConfig.PortId)
+            if (def.PrefabID is LargePipe.Liquid or LargePipe.Gas or FuelPortConfig.PortId or BackgroundLadderConfig.LadderId)
                 ___buildingIcon.color = ___buildingIcon_listView.color = def.PrefabID == FuelPortConfig.PortId ? Fuel : Pipe;
         }
     }

@@ -93,6 +93,37 @@ namespace Ovoni.Mods.PiTweak
     }
 
     [HarmonyPatch]
+    internal static class MouldingRooms
+    {
+        private static bool Prepare() => Active.MouldingOverlap;
+
+        // The game watches Building and Backwall. Changes to the separate trim layer must
+        // also invalidate the room, including removal when the new grid value is null.
+        [HarmonyPostfix, HarmonyPatch(typeof(RoomProber), MethodType.Constructor)]
+        private static void WatchLayer(RoomProber __instance)
+        {
+            var partitioner = GameScenePartitioner.Instance;
+            partitioner.AddGlobalLayerListener(partitioner.objectLayers[(int)ObjectLayer.Canvases],
+                __instance.TriggerBuildingChangedEvent);
+        }
+
+        // Keep the normal occupant of each cell and include finished trim before room classification.
+        [HarmonyPrefix, HarmonyPatch(typeof(RoomProber), "CreateRoom")]
+        private static void IncludeMouldings(CavityInfo cavity)
+        {
+            foreach (int cell in cavity.cells)
+            {
+                var go = Grid.Objects[cell, (int)ObjectLayer.Canvases];
+                if (go == null) continue;
+                var id = go.GetComponent<KPrefabID>();
+                if (id != null && (id.IsPrefabID(CrownMouldingConfig.ID) || id.IsPrefabID(CornerMouldingConfig.ID)) &&
+                    id.HasTag(GameTags.RoomProberBuilding) && !cavity.buildings.Contains(id))
+                    cavity.AddBuilding(id);
+            }
+        }
+    }
+
+    [HarmonyPatch]
     internal static class TubeEntrancePlacement
     {
         private const ObjectLayer Layer = ObjectLayer.TravelTubeConnection;

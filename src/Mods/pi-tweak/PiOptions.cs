@@ -41,6 +41,7 @@ namespace Ovoni.Mods.PiTweak
         public bool DryBuildings { get; set; }
         public bool FastBuild { get; set; }
         public bool FastRemove { get; set; }
+        public bool BackgroundLadder { get; set; }
 
         public bool LiquidPipe { get; set; }
         public bool GasPipe { get; set; }
