@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.15.13.21
+
+基准提交 [127a75e](https://github.com/tiouoo/ovoni-mods/commit/127a75ec6f2b4cdc30cd6578ece8d029db966702)
+
+- feat(pi-tweak): 新增大容量液管和气管，支持独立设置流量限制 ([127a75e](https://github.com/tiouoo/ovoni-mods/commit/127a75ec6f2b4cdc30cd6578ece8d029db966702))
+- fix(steam-hashes): 更新 OvoniPiTweak 的描述哈希和版本号 ([d37d6c8](https://github.com/tiouoo/ovoni-mods/commit/d37d6c8c507fd24a5b063994105f768c2604c0d5))
+
 ### v0.15.1.3
 
 基准提交 [c1bc858](https://github.com/tiouoo/ovoni-mods/commit/c1bc858bd07fa5b58ebec9e351672584b530e082)
