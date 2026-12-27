@@ -42,6 +42,16 @@ namespace Ovoni.Mods.PiTweak
 
         private static string L(string en, string zh) => Current.Text(en, ("zh", zh));
 
+        internal static string LargeLiquid => L("High-Capacity Liquid Pipe", "大容量液管");
+        internal static string LargeGas => L("High-Capacity Gas Pipe", "大容量气管");
+        internal static string LargePipeTip(int kg) => string.Format(
+            L("Carries up to {0} kg per cell. Standard pipes keep their own limits",
+                "每格最多输送 {0} kg, 混接时普通管段仍按原容量输送"), kg);
+        internal static string FuelPort => L("Fuel Rocket Port Loader", "火箭端口燃料装载器");
+        internal static string FuelPortTip => L(
+            "Spaced Out! Connect to a Rocket Platform, power and liquid fuel. Fills engine and external fuel tanks to their targets. Other liquids stay in the pipe",
+            "需「眼冒金星!」. 连接火箭平台, 接入电力和液体燃料. 按引擎所需燃料补给内置油箱和大型液缸燃料舱, 达到设定值后停止. 不匹配的液体留在管内");
+
         internal static string Miserable => L("Miserable critters have reduced metabolism and will not lay eggs",
             "这只小动物的需求得不到满足, 新陈代谢降低且不会产蛋");
 
@@ -108,8 +118,16 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.GasPipe), "Prevent phase change damage to gas pipes", "气管免相变损伤", pipeDamage);
             Add(nameof(PiOptions.PreventLiquidPipePhaseChange), "Prevent phase changes in liquid pipes", "液管内液体不相变", pipePhase);
             Add(nameof(PiOptions.PreventGasPipePhaseChange), "Prevent phase changes in gas pipes", "气管内气体不相变", pipePhase);
-            Add(nameof(PiOptions.BigPipes), "Large pipe packets", "管道大容量",
-                L("10000 kg per cell. Drain before disabling to avoid losing mass", "上限 10000 kg/格, 停用前排空, 防止读档损失"));
+            Add(nameof(PiOptions.BigPipes), "Build high-capacity pipes", "可建造大容量液管和气管",
+                L("Adds separate pipes in Plumbing and Ventilation. Turning this off only hides their build buttons",
+                    "在「水管」和「通风」中新增管道, 原版管道容量不变. 关闭只隐藏建造入口"));
+            string packetTip = L("Applies to new and existing high-capacity pipes after restarting. Pumps keep their flow rates",
+                "重启后对新建和已建的大容量管道生效, 不改变泵的流量");
+            Add(nameof(PiOptions.LiquidPacket), "High-capacity liquid pipe (kg/cell)", "大容量液管 (kg/格)",
+                packetTip, o => o.BigPipes);
+            Add(nameof(PiOptions.GasPacket), "High-capacity gas pipe (kg/cell)", "大容量气管 (kg/格)",
+                packetTip, o => o.BigPipes);
+            builder.Add(nameof(PiOptions.RocketFuelPort), FuelPort, FuelPortTip, enabledWhen: _ => DlcManager.IsExpansion1Active());
 
             builder.Section(L("Conveyor rails", "运输轨道"));
             Add(nameof(PiOptions.RailSafe), "Protect rails from temperature damage", "运输轨道免温度损伤",

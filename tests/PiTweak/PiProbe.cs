@@ -11,7 +11,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-public sealed class PiProbe : KMod.UserMod2
+public sealed partial class PiProbe : KMod.UserMod2
 {
     private static string folder;
     private static bool started;
@@ -268,6 +268,13 @@ public sealed class PiProbe : KMod.UserMod2
             pipes != Section("Freeze") && pipes != Section("Liquefy"), "Pipe and global phase options in separate groups");
         Fold("LiquidPipe");
         yield return null;
+        var liquidPacket = Row("LiquidPacket").Find("Value").GetComponent<TMP_InputField>();
+        var gasPacket = Row("GasPacket").Find("Value").GetComponent<TMP_InputField>();
+        Require(liquidPacket.text == (Enabled ? "137" : "10000") && gasPacket.text == (Enabled ? "23" : "10000") &&
+            liquidPacket.IsInteractable() == Enabled && gasPacket.IsInteractable() == Enabled, "Separate pipe limits and defaults");
+        Toggle("BigPipes");
+        Require(liquidPacket.IsInteractable() != Enabled && gasPacket.IsInteractable() != Enabled, "Pipe fields follow switch");
+        Toggle("BigPipes");
         List().content.anchoredPosition = Vector2.up * -((RectTransform)pipes).anchoredPosition.y;
         yield return null;
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "pipes.png"));
@@ -323,11 +330,13 @@ public sealed class PiProbe : KMod.UserMod2
         App.Quit();
     }
 
-    private static GameObject Build(string id)
+    private static GameObject Build(string id, int avoidEndpoint = -1)
     {
         BuildingDef def = Assets.GetBuildingDef(id);
         for (int cell = Grid.WidthInCells * 10; cell < Grid.CellCount - Grid.WidthInCells * 10; cell++)
         {
+            if (avoidEndpoint >= 0 && (Grid.OffsetCell(cell, def.UtilityInputOffset) == avoidEndpoint ||
+                Grid.OffsetCell(cell, def.UtilityOutputOffset) == avoidEndpoint)) continue;
             if (Grid.WorldIdx[cell] != ClusterManager.Instance.activeWorldId || Grid.Visible[cell] == 0 ||
                 Grid.Solid[cell] || !def.IsValidPlaceLocation(null, cell, Orientation.Neutral, out _)) continue;
             var go = def.Build(cell, Orientation.Neutral, null, def.DefaultElements(), 295f, false);
@@ -615,6 +624,7 @@ public sealed class PiProbe : KMod.UserMod2
             Require(history != null && Traverse.Create(history).Field("id").GetValue<string>() == "Algae",
                 "Package history restored from save");
             Require(Immigration.Instance.RandomCarePackage().id == "Algae", "Restored package offered");
+            CheckSavedPipes();
             yield break;
         }
         if (!Components.LiveMinionIdentities.Items.Any())
@@ -653,6 +663,7 @@ public sealed class PiProbe : KMod.UserMod2
         TimeOfDay.Instance.SetEclipse(true);
         Require(Traverse.Create(TimeOfDay.Instance).Field("isEclipse").GetValue<bool>() != Enabled, "Eclipse event switch");
         TimeOfDay.Instance.SetEclipse(false);
+        CheckUtilityPlans();
         if (!Enabled)
         {
             Require(!Value(Active(), "PreventLiquidPipePhaseChange") && !Value(Active(), "PreventGasPipePhaseChange"),
@@ -796,7 +807,6 @@ public sealed class PiProbe : KMod.UserMod2
         Require(research.GetOrAdd(target).IsComplete(), "Instant research " + target.Id);
         var world = ClusterManager.Instance.activeWorld;
         Require(world.currentSunlightIntensity == world.sunlight * 1.25f, "Fixed daylight");
-        Require(Traverse.Create(Game.Instance.liquidConduitFlow).Field("MaxMass").GetValue<float>() == 10000, "Pipe capacity");
         var gasSensor = Build(LogicPressureSensorGasConfig.ID);
         var timer = Build(LogicTimerSensorConfig.ID);
         var loader = Build(SolidConduitInboxConfig.ID);
@@ -900,9 +910,9 @@ public sealed class PiProbe : KMod.UserMod2
         }
         int rail = loader.GetComponent<Building>().GetUtilityOutputCell();
         Place(SolidConduitConfig.ID, rail);
-        var bridge = Build("OvoniFrameLiquid3").GetComponent<Building>();
+        var bridge = Build("OvoniFrameLiquid3", drainer.GetComponent<Building>().GetUtilityOutputCell()).GetComponent<Building>();
         int inlet = bridge.GetUtilityInputCell(), outlet = bridge.GetUtilityOutputCell();
-        Place(LiquidConduitConfig.ID, inlet);
+        Place(LargeLiquid, inlet);
         Place(LiquidConduitConfig.ID, outlet);
         screenSpeed.Unpause(false);
         yield return new WaitForSecondsRealtime(1.2f);
@@ -915,6 +925,8 @@ public sealed class PiProbe : KMod.UserMod2
         Require(pipes.GetContents(inlet).mass == 4f, "Large pipe retains water on both phase callbacks");
         Traverse.Create(bridge.GetComponent<ConduitBridge>()).Method("ConduitUpdate", 0.2f).GetValue();
         Require(pipes.GetContents(inlet).mass == 0 && pipes.GetContents(outlet).mass == 4f, "Water crossed bridge");
+        var utilities = CheckUtilities();
+        while (utilities.MoveNext()) yield return utilities.Current;
         var dispenser = loader.GetComponent<SolidConduitDispenser>();
         var freight = Util.KInstantiate(Assets.GetPrefab("Dirt"), loader.transform.position);
         freight.GetComponent<PrimaryElement>().Mass = 1;

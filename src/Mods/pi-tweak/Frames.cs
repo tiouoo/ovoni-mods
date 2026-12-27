@@ -30,6 +30,11 @@ namespace Ovoni.Mods.PiTweak
             types = new List<Type>(types);
             types.Remove(typeof(Frame));
             types.Remove(typeof(NaturalSite));
+            types.Remove(typeof(LargePipe));
+            LargePipe.Register();
+            if (DlcManager.IsExpansion1Active())
+                Declare(FuelPortConfig.PortId, PiStrings.FuelPort, PiStrings.FuelPortTip, "Plumbing",
+                    ModularLaunchpadPortLiquidConfig.ID, Active.RocketFuelPort);
             NaturalSite.Register();
             foreach (int span in new[] { 3, 2 })
             {
@@ -46,6 +51,37 @@ namespace Ovoni.Mods.PiTweak
                 category, after, show);
             // Existing bridges must still load after disabling their menu entry.
             BuildingConfigManager.Instance.RegisterBuilding(frame);
+        }
+    }
+
+    [HarmonyPatch(typeof(Database.Techs), nameof(Database.Techs.Init))]
+    internal static class UtilityResearch
+    {
+        private static void Postfix(Database.Techs __instance)
+        {
+            if (Active.BigPipes)
+            {
+                __instance.TryGetTechForTechItem(LiquidConduitConfig.ID)?.AddUnlockedItemIDs(LargePipe.Liquid);
+                __instance.TryGetTechForTechItem(GasConduitConfig.ID)?.AddUnlockedItemIDs(LargePipe.Gas);
+            }
+            if (Active.RocketFuelPort && DlcManager.IsExpansion1Active())
+                __instance.TryGetTechForTechItem(ModularLaunchpadPortLiquidConfig.ID)?.AddUnlockedItemIDs(FuelPortConfig.PortId);
+        }
+    }
+
+    [HarmonyPatch(typeof(PlanBuildingToggle), nameof(PlanBuildingToggle.Config))]
+    internal static class UtilityColors
+    {
+        private static readonly Color32 Pipe = new(110, 233, 255, 255);
+        private static readonly Color32 Fuel = new(255, 175, 76, 255);
+
+        internal static void Tint(GameObject go) =>
+            go.GetComponent<KBatchedAnimController>().TintColour = go.PrefabID() == FuelPortConfig.PortId ? Fuel : Pipe;
+
+        private static void Postfix(BuildingDef def, UnityEngine.UI.Image ___buildingIcon, UnityEngine.UI.Image ___buildingIcon_listView)
+        {
+            if (def.PrefabID is LargePipe.Liquid or LargePipe.Gas or FuelPortConfig.PortId)
+                ___buildingIcon.color = ___buildingIcon_listView.color = def.PrefabID == FuelPortConfig.PortId ? Fuel : Pipe;
         }
     }
 

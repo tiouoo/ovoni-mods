@@ -77,6 +77,8 @@ function Set-PiProbeOptions {
         $settings.Stats = 100
         $settings.WireWatts = 43210
         $settings.WireBridgeWatts = 12345
+        $settings.LiquidPacket = 137
+        $settings.GasPacket = 23
         $settings.Unlimited = [bool]$Standalone
     }
     if ((Split-Path $Save -Leaf) -eq 'printed.sav') { New-Item "$run/reload" -ItemType File | Out-Null }

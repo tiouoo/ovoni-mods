@@ -10,13 +10,6 @@ namespace Ovoni.Mods.PiTweak
     {
         private const float Packet = 10000f, Capacity = 1000000f;
 
-        [HarmonyPrefix, HarmonyPatch(typeof(ConduitFlow), MethodType.Constructor,
-            typeof(ConduitType), typeof(int), typeof(IUtilityNetworkMgr), typeof(float), typeof(float))]
-        private static void Pipes(ref float max_conduit_mass)
-        {
-            if (Active.BigPipes) max_conduit_mass = Packet;
-        }
-
         // Temperature exchange runs before these callbacks. Their events damage the pipe
         // and empty its contents into the world, even when HP damage alone is disabled.
         [HarmonyPrefix, HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.FreezeConduitContents))]
@@ -28,29 +21,6 @@ namespace Ovoni.Mods.PiTweak
         private static bool AllowPhaseChange(ConduitType type) =>
             !(type == ConduitType.Liquid && Active.PreventLiquidPipePhaseChange ||
               type == ConduitType.Gas && Active.PreventGasPipePhaseChange);
-
-        // The base game uses 10% of packet capacity as the threshold for thermal damage.
-        // Increasing capacity must not silently grant thermal immunity to normal packets.
-        [HarmonyTranspiler, HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.FreezeConduitContents))]
-        private static IEnumerable<CodeInstruction> Freeze(IEnumerable<CodeInstruction> instructions) =>
-            DamageThreshold(instructions);
-
-        [HarmonyTranspiler, HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.MeltConduitContents))]
-        private static IEnumerable<CodeInstruction> DamageThreshold(IEnumerable<CodeInstruction> instructions)
-        {
-            var field = AccessTools.Field(typeof(ConduitFlow), "MaxMass");
-            foreach (var instruction in instructions)
-            {
-                if (Active.BigPipes && instruction.LoadsField(field))
-                {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = AccessTools.Method(typeof(Infrastructure), nameof(OriginalMass));
-                }
-                yield return instruction;
-            }
-        }
-
-        private static float OriginalMass(ConduitFlow flow) => flow == Game.Instance.gasConduitFlow ? 1f : 10f;
 
         [HarmonyTranspiler, HarmonyPatch(typeof(SolidConduitDispenser), "ConduitUpdate")]
         private static IEnumerable<CodeInstruction> Rails(IEnumerable<CodeInstruction> instructions)

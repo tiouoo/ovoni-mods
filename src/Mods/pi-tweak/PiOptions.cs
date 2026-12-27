@@ -48,6 +48,25 @@ namespace Ovoni.Mods.PiTweak
         public bool PreventGasPipePhaseChange { get; set; }
         public bool RailSafe { get; set; }
         public bool BigPipes { get; set; }
+        internal const int MaxPacket = 10000;
+        private const int MinLiquid = 11, MinGas = 2;
+        private int liquidPacket = MaxPacket, gasPacket = MaxPacket;
+
+        [Option(MinLiquid, MaxPacket)]
+        public int LiquidPacket
+        {
+            get => liquidPacket;
+            set => liquidPacket = Clamp(value, MinLiquid, MaxPacket);
+        }
+
+        [Option(MinGas, MaxPacket)]
+        public int GasPacket
+        {
+            get => gasPacket;
+            set => gasPacket = Clamp(value, MinGas, MaxPacket);
+        }
+
+        public bool RocketFuelPort { get; set; }
         public bool BigRails { get; set; }
         public bool Fresh { get; set; }
         public bool BigStorage { get; set; }
