@@ -32,10 +32,12 @@ namespace Ovoni.Mods.DimensionalVault
         private static bool Available(ref Context context, object data)
         {
             bool supplied = context.data != null;
-            if (FetchChore.IsFetchTargetAvailable.fn(ref context, data)) return true;
-            if (supplied || VaultFetch.Active != context.consumerState.consumer) return false;
+            int initialCost = context.cost;
+            bool found = FetchChore.IsFetchTargetAvailable.fn(ref context, data);
+            if (supplied || VaultFetch.Active != context.consumerState.consumer ||
+                (found && context.data is not Pickupable { storage: VaultStorage })) return found;
             var inventory = VaultInventory.Live;
-            return inventory != null && inventory.FindStock(ref context);
+            return (inventory != null && inventory.FindStock(ref context, initialCost, found)) || found;
         }
     }
 
@@ -53,16 +55,18 @@ namespace Ovoni.Mods.DimensionalVault
 
         private static void Postfix(ref Context out_context, ref bool __result)
         {
-            if (__result && out_context.chore is EatChore && VaultInventory.Live != null)
+            if (!__result || VaultInventory.Live == null) return;
+            var inventory = VaultInventory.Live;
+            if (out_context.chore is EatChore or ReloadElectrobankChore)
             {
-                __result = VaultInventory.Live.ServeMeal(out_context.consumerState);
+                __result = out_context.chore is ReloadElectrobankChore
+                    ? inventory.SupplyElectrobank(out_context.consumerState)
+                    : inventory.ServeMeal(out_context.consumerState);
                 if (!__result) out_context = default;
                 return;
             }
-            if (!__result || out_context.chore is not FetchChore chore ||
-                out_context.data is not Pickupable item || item.storage is not VaultStorage source) return;
-            var inventory = VaultInventory.Live;
-            if (inventory == null || source != inventory.Stock) return;
+            if (out_context.chore is not FetchChore chore || out_context.data is not Pickupable item ||
+                item.storage != inventory.Stock) return;
 
             // Only the winning job may split/move an item. Replace the context before
             // FetchAreaChore builds its pickup list and reserves this exact object.
@@ -100,42 +104,48 @@ namespace Ovoni.Mods.DimensionalVault
                 if (state.consumer.GetNavigationCost(port.Store, out int cost))
                     reachable.Add((port, cost));
             }
-            if (reachable.Count > 1) reachable.Sort((a, b) => a.Cost.CompareTo(b.Cost));
+            if (reachable.Count > 1) reachable.Sort((a, b) => a.Cost != b.Cost ? a.Cost.CompareTo(b.Cost) :
+                b.Port.Store.masterPriority.CompareTo(a.Port.Store.masterPriority));
         }
 
-        internal bool FindStock(ref Context context)
+        internal bool FindStock(ref Context context, int initialCost, bool found)
         {
             var chore = (FetchChore)context.chore;
             if (chore.destination == null || chore.requiredTag == GameTags.Garbage) return false;
+            int bestCost = found ? context.cost - initialCost : int.MaxValue;
+            Pickupable best = null;
             if (chore.criteria == FetchChore.MatchCriteria.MatchID)
             {
                 foreach (var id in chore.tags)
-                    if (FindStack(id, chore, ref context)) return true;
+                    if (FindStack(id, chore, context.consumerState, ref best, ref bestCost)) break;
             }
-            else
+            else if (!FindStack(chore.tagsFirst, chore, context.consumerState, ref best, ref bestCost))
             {
-                if (FindStack(chore.tagsFirst, chore, ref context)) return true;
                 foreach (var id in Category(chore.tagsFirst))
-                    if (id != chore.tagsFirst && FindStack(id, chore, ref context)) return true;
+                    if (id != chore.tagsFirst && FindStack(id, chore, context.consumerState, ref best, ref bestCost)) break;
             }
-            return false;
+            if (best == null) return false;
+            context.data = best;
+            context.cost = initialCost + bestCost;
+            return true;
         }
 
-        private bool FindStack(Tag id, FetchChore chore, ref Context context)
+        // Stop only when no other material or network can offer a shorter path.
+        private bool FindStack(Tag id, FetchChore chore, ChoreConsumerState state, ref Pickupable best, ref int bestCost)
         {
             var group = Stacks(id);
-            if (group.Count == 0 || (context.consumerState.hasSolidTransferArm &&
+            if (group.Count == 0 || (state.hasSolidTransferArm &&
                 !Assets.IsTagSolidTransferArmConveyable(id))) return false;
-            FindPorts(context.consumerState);
-            if (reachable.Count == 0) return false;
+            FindPorts(state);
+            if (reachable.Count == 0 || reachable[0].Cost >= bestCost) return true;
             foreach (var go in group)
             {
                 if (go == null) continue;
                 var item = go.GetComponent<Pickupable>();
-                if (!Eligible(item, chore) || !Locate(item, chore, out _, out _, out int cost)) continue;
-                context.data = item;
-                context.cost += cost;
-                return true;
+                if (!Eligible(item, chore) || !Locate(item, chore, out _, out _, out int cost) || cost >= bestCost) continue;
+                best = item;
+                bestCost = cost;
+                if (cost == reachable[0].Cost) return true;
             }
             return false;
         }
@@ -156,7 +166,8 @@ namespace Ovoni.Mods.DimensionalVault
                 float count = Mathf.Min(port.Room(key), Mathf.Min(requested, item.TotalAmount));
                 if (perUnit != 1f || Assets.IsTagCountable(item.PrefabID()))
                     count = PrimaryElement.IsWholeUnits(count) ? Mathf.Round(count) : Mathf.Floor(count);
-                if (count <= 0 || (count < item.TotalAmount && item.OnTake == null)) continue;
+                if (count <= 0 || (count < item.TotalAmount && item.OnTake == null) ||
+                    !port.CanSupply(chore.destination, key)) continue;
                 station = port;
                 units = count;
                 cost = distance;

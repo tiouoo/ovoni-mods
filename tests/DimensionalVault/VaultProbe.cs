@@ -88,7 +88,7 @@ public sealed class VaultProbe : KMod.UserMod2
         private static IEnumerator Load()
         {
             for (int i = 0; i < 45; i++) yield return null;
-            if (File.Exists(Path.Combine(folder, "profile")))
+            if (File.Exists(Path.Combine(folder, "profile")) || File.Exists(Path.Combine(folder, "solid-supply")))
             {
                 LoadScreen.DoLoad(Path.Combine(folder, "input.sav"));
                 yield break;
@@ -156,7 +156,7 @@ public sealed class VaultProbe : KMod.UserMod2
         App.Quit();
     }
 
-    private static GameObject Build(string id, bool reservePower = false, int avoidCell = -1)
+    private static GameObject Build(string id, bool reservePower = false, int avoidCell = -1, int minRange = 0)
     {
         BuildingDef def = Assets.GetBuildingDef(id);
         int origin = Grid.PosToCell(Components.LiveMinionIdentities.Items.First().gameObject);
@@ -164,6 +164,9 @@ public sealed class VaultProbe : KMod.UserMod2
             ClusterManager.Instance.activeWorldId).OrderBy(c => Math.Abs(Grid.CellColumn(c) - Grid.CellColumn(origin)) + Math.Abs(Grid.CellRow(c) - Grid.CellRow(origin))))
         {
             bool power = reservePower || id == PowerInConfig.ID || id == PowerOutConfig.ID;
+            if (minRange > 0 && Grid.GetCellRange(origin, cell) < minRange) continue;
+            if (id == PlanterBoxConfig.ID && (!MinionGroupProber.Get().IsReachable(cell) ||
+                Grid.Solid[Grid.CellAbove(Grid.CellAbove(cell))])) continue;
             if (def.BuildingComplete.GetComponent<VaultSolidPort>() != null &&
                 !MinionGroupProber.Get().IsReachable(cell)) continue;
             if (Math.Abs(cell - avoidCell) <= 1 ||
@@ -1460,6 +1463,162 @@ public sealed class VaultProbe : KMod.UserMod2
         }
     }
 
+    // Use a fresh colony with DLC3, a regular duplicant, free building space and no vault ports.
+    private static IEnumerator CheckSolidSupply(VaultInventory root)
+    {
+        void PriorityOf(Component building, int value) => building.GetComponent<Prioritizable>()
+            .SetMasterPriority(new PrioritySetting(PriorityScreen.PriorityClass.basic, value));
+        void Filter(VaultSolidPort port, Tag tag, bool allow) =>
+            Traverse.Create(port).Method("SetFilter", new[] { tag }, allow).GetValue();
+
+        var reserve = root.GetComponent<VaultStorage>();
+        Require(reserve.Count == 0 && !Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == SolidOutConfig.ID),
+            "Fresh colony with no existing solid supply");
+        var inlet = Build(SolidInConfig.ID).GetComponent<VaultSolidPort>();
+        var first = Build(SolidOutConfig.ID, minRange: 6).GetComponent<VaultSolidPort>();
+        var second = Build(SolidOutConfig.ID, avoidCell: Grid.PosToCell(first)).GetComponent<VaultSolidPort>();
+        var locker = Build(StorageLockerConfig.ID).GetComponent<Storage>();
+        var plot = Build(PlanterBoxConfig.ID).GetComponent<PlantablePlot>();
+        var worker = Components.LiveMinionIdentities.Items.First();
+        var bionic = new MinionStartingStats(BionicMinionConfig.MODEL, false).Deliver(worker.transform.position);
+        SpeedControlScreen.Instance.SetSpeed(2);
+        ResumeSimulation();
+        yield return new WaitForSecondsRealtime(3);
+        SpeedControlScreen.Instance.Pause(false);
+        var world = first.GetMyWorld().worldInventory;
+        Tag metal = SimHashes.Tungsten.CreateTag();
+        var ore = Spawn(metal.Name, 10, 293).GetComponent<Pickupable>();
+        var loose = Spawn(metal.Name, 1, 293).GetComponent<Pickupable>();
+        var meal = Spawn("MushBar", 2, 293).GetComponent<Edible>();
+        var bank = Spawn(DisposableElectrobankConfig.ID_METAL_ORE, 1, 293).GetComponent<Electrobank>();
+        var isolatedBank = Spawn(DisposableElectrobankConfig.ID_METAL_ORE, 1, 293).GetComponent<Electrobank>();
+        var seed = Spawn(BasicSingleHarvestPlantConfig.SEED_ID, 2, 293).GetComponent<Pickupable>();
+        yield return null;
+        locker.Store(ore.gameObject, true);
+        PriorityOf(locker, 5);
+        PriorityOf(inlet, 1);
+        Filter(inlet, metal, true);
+        inlet.Sim1000ms(1);
+        var order = Traverse.Create(inlet).Field("filterFetch").GetValue<FetchList2>().FetchOrders.Single().Chores.First();
+        bool Accepts(Pickupable item) => FetchManager.IsFetchablePickup(item, order, order.destination);
+        Require(!Accepts(ore) && Accepts(loose), "Priority 1 accepts debris but leaves priority 5 storage alone");
+        PriorityOf(inlet, 5);
+        Require(!Accepts(ore), "Equal priority blocks storage transfers");
+        PriorityOf(inlet, 9);
+        Require(Accepts(ore), "Existing order sees raised priority");
+        Traverse.Create(inlet).Method("SetMode", false).GetValue();
+        Configure(inlet, metal, 10, true);
+        PriorityOf(inlet, 1);
+        inlet.Sim1000ms(1);
+        Require(Rule(inlet, metal).Field("Fetch").GetValue() == null, "Exact batch excludes protected bin stock");
+        PriorityOf(inlet, 9);
+
+        var dupe = Components.LiveMinionIdentities.Items.Select(m => m.GetComponent<ChoreConsumer>()).First(c =>
+        {
+            bool a = c.GetNavigationCost(first.GetComponent<Storage>(), out int x);
+            bool b = c.GetNavigationCost(second.GetComponent<Storage>(), out int y);
+            return a && b && x != y;
+        });
+        dupe.GetNavigationCost(first.GetComponent<Storage>(), out int firstCost);
+        dupe.GetNavigationCost(second.GetComponent<Storage>(), out int secondCost);
+        var near = firstCost < secondCost ? first : second;
+        var far = near == first ? second : first;
+        Log($"Outlet costs {firstCost}, {secondCost}");
+        Filter(near, metal, true);
+        Filter(far, metal, true);
+        PriorityOf(near, 1);
+        PriorityOf(far, 1);
+        reserve.Store(loose.gameObject, true);
+        var refill = new FetchChore(Db.Get().ChoreTypes.StorageFetch, locker, 1, new HashSet<Tag> { metal },
+            FetchChore.MatchCriteria.MatchID, Tag.Invalid);
+        Pickupable Locate()
+        {
+            Traverse.Create(root).Method("BeginSearch").GetValue();
+            var args = new object[] { new Chore.Precondition.Context(refill, dupe.consumerState, false), 0, false };
+            if (!(bool)AccessTools.Method(typeof(VaultInventory), "FindStock").Invoke(root, args)) return null;
+            return (Pickupable)((Chore.Precondition.Context)args[0]).data;
+        }
+        Require(Locate() == null, "No return trip from priority 1 outlet to bin drained by priority 9 inlet");
+        Traverse.Create(inlet).Method("SetMode", true).GetValue();
+        Require(Locate() == null, "Automatic inlet also blocks the return trip");
+        PriorityOf(inlet, 1);
+        PriorityOf(near, 5);
+        PriorityOf(far, 5);
+        Require(Locate() == null, "Equal output and storage priorities block refill");
+        PriorityOf(far, 1);
+        Require(Locate() == loose, "Higher priority bin can request vault stock");
+        var isolated = AccessTools.Method(typeof(VaultInventory), "SaveName").Invoke(root, new object[] { null, "Nearby" });
+        Traverse.Create(near.GetComponent<VaultLink>()).Method("Connect", isolated).GetValue();
+        Traverse.Create(isolated).Method("TransferFrom", locker, ore.gameObject).GetValue();
+        PriorityOf(near, 1);
+        Require(Locate() == ore, "Closest eligible network wins over earlier stock");
+        near.GetComponent<Automatable>().SetAutomationOnly(true);
+        Require(Locate() == loose, "Manual fetch skips nearer automation-only station");
+        refill.Cancel("Probe complete");
+        Filter(inlet, metal, false);
+
+        isolatedBank.RemovePower(60000, false);
+        locker.Store(isolatedBank.gameObject, true);
+        Traverse.Create(isolated).Method("TransferFrom", locker, isolatedBank.gameObject).GetValue();
+        reserve.Store(seed.gameObject, true);
+        reserve.Store(meal.gameObject, true);
+        reserve.Store(bank.gameObject, true);
+        Tag seedId = seed.PrefabID();
+        Tag variant = seed.GetComponent<MutantPlant>().SubSpeciesID;
+        SelectTool.Instance.Select(plot.GetComponent<KSelectable>());
+        yield return new WaitForSecondsRealtime(0.25f);
+        var planter = Traverse.Create(UnityEngine.Object.FindFirstObjectByType<PlanterSideScreen>());
+        float ListedSeeds() => planter.Method("GetAvailableAmount", seedId).GetValue<float>();
+        float listedBefore = ListedSeeds();
+        var rations = WorldResourceAmountTracker<RationTracker>.Get();
+        var power = WorldResourceAmountTracker<ElectrobankTracker>.Get();
+        float foodBefore = rations.CountAmount(null, world);
+        float bankBefore = power.CountAmount(null, world);
+        float specificBefore = rations.CountAmountForItemWithID(meal.FoodID, world);
+        int seedBefore = world.GetCountWithAdditionalTag(seedId, variant);
+        foreach (var id in new[] { seedId, meal.PrefabID(), bank.PrefabID() }) Filter(far, id, true);
+        Require(ListedSeeds() == listedBefore + 2 && world.GetTotalAmount(variant, true) >= 2 &&
+            world.GetCountWithAdditionalTag(seedId, variant) > seedBefore &&
+            world.GetCountWithAdditionalTag(seedId, (Tag)"VaultProbeMissingVariant") == 0,
+            "Planter lists two seeds and accepts only matching subspecies");
+        var counts = new Dictionary<string, float>();
+        float calories = rations.CountAmount(counts, world);
+        Log($"Food {foodBefore} -> {calories}, expected +{meal.Calories}, banks {bankBefore} -> {power.CountAmount(null, world)}");
+        Require(Mathf.Approximately(calories - foodBefore, meal.Calories) && counts[meal.FoodID] >= 2 &&
+            rations.CountAmountForItemWithID(meal.FoodID, world) - specificBefore == meal.Calories, "Ration meter and food detail");
+        Require(power.CountAmount(null, world) - bankBefore == bank.Charge, "Native meter skips inaccessible half-charged bank");
+        SelectTool.Instance.Select(null);
+        var sensor = bionic.GetComponent<Sensors>().GetSensor<ClosestElectrobankSensor>();
+        sensor.Update();
+        Require(sensor.GetItem() == bank && reserve.items.Contains(bank.gameObject), "Bionic sensor finds unstaged metal power bank");
+        far.GetComponent<Automatable>().SetAutomationOnly(true);
+        sensor.Update();
+        Require(sensor.GetItem() != bank, "Automation-only bank cannot be reloaded manually");
+        far.GetComponent<Automatable>().SetAutomationOnly(false);
+        var monitor = bionic.GetSMI<BionicBatteryMonitor.Instance>();
+        monitor.ConsumePower(monitor.CurrentCharge - 60000);
+        var eater = worker.GetComponent<ConsumableConsumer>();
+        foreach (var prefab in Assets.GetPrefabsWithTag(GameTags.Edible))
+            eater.forbiddenTagSet.Add(prefab.PrefabID());
+        eater.forbiddenTagSet.Remove(meal.PrefabID());
+        var foodSensor = worker.GetComponent<Sensors>().GetSensor<ClosestEdibleSensor>();
+        foodSensor.Update();
+        Require(foodSensor.GetEdible() == meal, "Duplicant sensor selects allowed vault food");
+        var hunger = Db.Get().Amounts.Calories.Lookup(worker);
+        hunger.SetValue(300000);
+        PriorityOf(plot, 9);
+        plot.CreateOrder(seedId, variant);
+        Require(plot.ValidPlant && plot.GetActiveRequest != null, "Planter accepts order");
+        ResumeSimulation();
+        for (int i = 0; i < 120 && (plot.Occupant == null || !monitor.storage.items.Contains(bank.gameObject) || hunger.value <= 300000); i++)
+            yield return new WaitForSecondsRealtime(0.25f);
+        SpeedControlScreen.Instance.Pause(false);
+        Log($"Plant {plot.Occupant}, seed stock {Shared(far, seedId)}, banks {monitor.ChargedElectrobankCount}, charge {monitor.CurrentCharge}");
+        Require(monitor.storage.items.Contains(bank.gameObject), "Bionic duplicant collected and installed the metal power bank");
+        Require(plot.Occupant != null, "Duplicant delivered vault seed to planter");
+        Require(hunger.value > 300000 && Shared(far, "MushBar") < 2, "Duplicant ate a vault meal");
+    }
+
     private static IEnumerator CheckMapAndLayout()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -1474,6 +1633,12 @@ public sealed class VaultProbe : KMod.UserMod2
                 notice.Deactivate();
         }
         var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
+        if (File.Exists(Path.Combine(folder, "solid-supply")))
+        {
+            var supply = CheckSolidSupply(inventoryRoot);
+            while (supply.MoveNext()) yield return supply.Current;
+            yield break;
+        }
         if (File.Exists(Path.Combine(folder, "profile")))
         {
             var profile = Profile(inventoryRoot);

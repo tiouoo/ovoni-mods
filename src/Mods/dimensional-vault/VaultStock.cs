@@ -12,6 +12,7 @@ namespace Ovoni.Mods.DimensionalVault
         internal VaultStorage Stock { get; private set; }
         private readonly Dictionary<Tag, List<GameObject>> byId = new();
         private readonly Dictionary<Tag, List<Tag>> categories = new();
+        private readonly Dictionary<Tag, Tag> seedTypes = new();
         private static readonly List<GameObject> EmptyStack = new();
 
         protected override void OnSpawn()
@@ -19,7 +20,7 @@ namespace Ovoni.Mods.DimensionalVault
             base.OnSpawn();
             Live = this;
             Stock = GetComponent<VaultStorage>();
-            // Apply the same source priority rule as a public withdrawal station.
+            // The reserve has no building priority. Compare the actual outlet in Locate.
             Stock.ignoreSourcePriority = true;
             foreach (var go in Stock.items)
                 if (go != null) AddStock(go);
@@ -60,6 +61,8 @@ namespace Ovoni.Mods.DimensionalVault
                 byId.Add(id, group = new List<GameObject>());
             group.Add(go);
             if (go.HasTag(GameTags.Edible)) IndexMeal(go);
+            if (go.TryGetComponent<PlantableSeed>(out _) && go.TryGetComponent<MutantPlant>(out var seed))
+                seedTypes[seed.SubSpeciesID] = id;
         }
 
         private void StockChanged(GameObject go)

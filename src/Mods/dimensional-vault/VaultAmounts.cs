@@ -27,23 +27,23 @@ namespace Ovoni.Mods.DimensionalVault
             if (amounts.TryGetValue(id, out var entry)) entry.Dirty = true;
         }
 
-        private void CountStacks(Tag id, Supply entry)
+        private VaultNetwork OwnerOf(GameObject item)
+        {
+            if (!Default.Owns(item))
+                foreach (var network in networks)
+                    if (network.Owns(item)) return network;
+            return Default;
+        }
+
+        private void CountStacks(Tag id, Supply entry, Tag additionalTag = default)
         {
             entry.Quantities.Clear();
             foreach (var go in Stacks(id))
             {
-                if (go == null) continue;
+                if (go == null || (additionalTag.IsValid && !go.HasTag(additionalTag))) continue;
                 var item = go.GetComponent<Pickupable>();
                 if (item.ReservedAmount > 0 || item.HasTag(GameTags.MarkedForMove)) continue;
-                var network = Default;
-                if (!Default.Owns(go))
-                    foreach (var candidate in networks)
-                        if (candidate.Owns(go))
-                        {
-                            network = candidate;
-                            break;
-                        }
-                var key = (network, VaultGerms.Key(item));
+                var key = (OwnerOf(go), VaultGerms.Key(item));
                 entry.Quantities.TryGetValue(key, out float previous);
                 entry.Quantities[key] = previous + item.TotalAmount;
             }
@@ -55,7 +55,9 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (!amounts.TryGetValue(id, out var entry))
             {
-                if (Stacks(id).Count == 0) return 0;
+                // A planter's pending delivery status also queries the subspecies tag directly.
+                if (Stacks(id).Count == 0)
+                    return seedTypes.TryGetValue(id, out var seed) ? SeedAmount(world, seed, id, related) : 0;
                 amounts.Add(id, entry = new Supply());
             }
             if (entry.Dirty) CountStacks(id, entry);
@@ -64,35 +66,52 @@ namespace Ovoni.Mods.DimensionalVault
                 entry.Visible.Clear();
                 entry.Revision = portRevision;
             }
+            return VisibleAmount(world, id, related, entry);
+        }
+
+        internal float SeedAmount(WorldContainer world, Tag id, Tag subspecies, bool related)
+        {
+            if (!subspecies.IsValid) return SharedAmount(world, id, related);
+            if (Stacks(id).Count == 0) return 0;
+            var seeds = new Supply();
+            CountStacks(id, seeds, subspecies);
+            return VisibleAmount(world, id, related, seeds);
+        }
+
+        private float VisibleAmount(WorldContainer world, Tag id, bool related, Supply entry)
+        {
             int scope = related ? world.ParentWorldId : world.id;
             var cacheKey = (scope, related);
             if (entry.Visible.TryGetValue(cacheKey, out float value)) return value;
             countedQuotas.Clear();
             foreach (var pair in entry.Quantities)
-            {
-                float limit = 0;
-                foreach (var port in pair.Key.Network.Ports)
-                {
-                    if (!port.Output || port.Kind != VaultKind.Solid || !port.Ready ||
-                        (related ? port.GetMyParentWorldId() : port.GetMyWorldId()) != scope) continue;
-                    if (port.Store.automatable != null && port.Store.automatable.GetAutomationOnly() &&
-                        !Assets.IsTagSolidTransferArmConveyable(id)) continue;
-                    float room = port.Room(pair.Key.Variant);
-                    if (room <= 0) continue;
-                    // Legacy ports can share one finite quota across several germ variants.
-                    if (entry.Quantities.Count > 1 && room < float.MaxValue)
-                    {
-                        var rule = port.Rule(pair.Key.Variant);
-                        countedQuotas.TryGetValue(rule, out float used);
-                        room = Mathf.Max(0, room - used);
-                        countedQuotas[rule] = used + Mathf.Min(room, pair.Value - limit);
-                    }
-                    limit += room;
-                    if (limit >= pair.Value) break;
-                }
-                value += Mathf.Min(pair.Value, limit);
-            }
+                value += VisibleUnits(pair.Key.Network, pair.Key.Variant, id, pair.Value, scope, related);
             return entry.Visible[cacheKey] = value;
+        }
+
+        // Count each finite port quota once across all stacks and germ variants of this prefab.
+        private float VisibleUnits(VaultNetwork network, Tag key, Tag id, float amount, int scope, bool related)
+        {
+            float limit = 0;
+            foreach (var port in network.Ports)
+            {
+                if (!port.Output || port.Kind != VaultKind.Solid || !port.Ready ||
+                    (related ? port.GetMyParentWorldId() : port.GetMyWorldId()) != scope) continue;
+                if (port.Store.automatable != null && port.Store.automatable.GetAutomationOnly() &&
+                    !Assets.IsTagSolidTransferArmConveyable(id)) continue;
+                float room = port.Room(key);
+                if (room <= 0) continue;
+                if (room < float.MaxValue)
+                {
+                    var rule = port.Rule(key);
+                    countedQuotas.TryGetValue(rule, out float used);
+                    room = Mathf.Max(0, room - used);
+                    countedQuotas[rule] = used + Mathf.Min(room, amount - limit);
+                }
+                limit += room;
+                if (limit >= amount) return amount;
+            }
+            return limit;
         }
     }
 

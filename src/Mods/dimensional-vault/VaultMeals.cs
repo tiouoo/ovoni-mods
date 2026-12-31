@@ -30,15 +30,10 @@ namespace Ovoni.Mods.DimensionalVault
         private void IndexMeal(GameObject go)
         {
             var item = go.GetComponent<Pickupable>();
-            foreach (var network in Networks)
-            {
-                if (!network.Owns(go)) continue;
-                var key = (network, VaultGerms.Key(item));
-                if (!meals.TryGetValue(key, out var list)) meals.Add(key, list = new List<Pickupable>());
-                list.Add(item);
-                mealGroups[go] = list;
-                break;
-            }
+            var key = (OwnerOf(go), VaultGerms.Key(item));
+            if (!meals.TryGetValue(key, out var list)) meals.Add(key, list = new List<Pickupable>());
+            list.Add(item);
+            mealGroups[go] = list;
         }
 
         private void RemoveMeal(GameObject go)
@@ -107,20 +102,15 @@ namespace Ovoni.Mods.DimensionalVault
             BeginSearch();
             FindPorts(state);
             var key = VaultGerms.Key(item);
-            foreach (var network in Networks)
-            {
-                if (!network.Owns(item.gameObject)) continue;
-                var port = MealPort(network, key, item, out _);
-                if (port == null) return false;
-                var calories = Db.Get().Amounts.Calories.Lookup(state.consumer);
-                float need = (calories.GetMax() - calories.value) / food.FoodInfo.CaloriesPerUnit;
-                float units = item.OnTake == null ? item.TotalAmount : Mathf.Min(need, item.TotalAmount);
-                var portion = port.Stage(item, Mathf.Min(port.Room(key), units));
-                if (portion == null) return false;
-                SelectedMeal(sensor) = portion.GetComponent<Edible>();
-                return true;
-            }
-            return false;
+            var port = MealPort(OwnerOf(item.gameObject), key, item, out _);
+            if (port == null) return false;
+            var calories = Db.Get().Amounts.Calories.Lookup(state.consumer);
+            float need = (calories.GetMax() - calories.value) / food.FoodInfo.CaloriesPerUnit;
+            float units = item.OnTake == null ? item.TotalAmount : Mathf.Min(need, item.TotalAmount);
+            var portion = port.Stage(item, Mathf.Min(port.Room(key), units));
+            if (portion == null) return false;
+            SelectedMeal(sensor) = portion.GetComponent<Edible>();
+            return true;
         }
     }
 }

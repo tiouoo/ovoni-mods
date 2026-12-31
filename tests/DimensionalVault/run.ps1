@@ -1,6 +1,6 @@
 ﻿#requires -Version 7.0
 param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload, [switch]$InspectInlets, [switch]$InspectRepairs, [switch]$Profile,
-    [ValidateRange(1,128)][int]$ArmLimit, [switch]$RocketDocks)
+    [ValidateRange(1,128)][int]$ArmLimit, [switch]$RocketDocks, [switch]$SolidSupply)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -34,6 +34,7 @@ try {
         $state | ConvertTo-Json -Depth 30 | Set-Content "$root/mods/mods.json" -Encoding utf8NoBOM
     }
     if ($Profile) { New-Item -ItemType File "$run/profile" | Out-Null }
+    if ($SolidSupply) { New-Item -ItemType File "$run/solid-supply" | Out-Null }
     if ($Profile -and $RocketDocks) { New-Item -ItemType File "$run/rocket-docks" | Out-Null }
     if ($Profile -and $ArmLimit) { Set-Content "$run/arm-limit" $ArmLimit }
     if ($InspectRepairs) { New-Item -ItemType File "$run/repairs" | Out-Null }

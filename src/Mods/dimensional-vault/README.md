@@ -16,7 +16,8 @@
 
 - **基地 > 存储**的存取台可选固体、瓶装液体或罐装气体, 默认全不选. 存入可自动搬运或仅限清扫. 食物保鲜, 不收活体
 - 固体和液体存取台的**是否允许人力供应**默认勾选. 取消后仅机械臂可搬运原版支持的物资, 如瓶装熔融铌
-- **固体按需取货** 同网取出台共享一份库存, 不预先平分. 复制人或机械臂选定任务后, 从范围内符合过滤和限额的取出台领货. 已预约物品不会重复分配, 取消后未领取的物品自动归还
+- **固体优先级**用原版侧栏调整. 存入台只从更低优先级的储物箱收货. 取出台只向更高优先级的储物箱补货, 会跳过同网存入台会收回的物品. 例如存入台设 1, 储物箱设 5, 箱内物品就会保留
+- **固体按需取货** 同网共享库存. 复制人和机械臂优先去路径最短且符合过滤和限额的取出台, 取消任务后归还未领物品. 在取出台放行种子、食物或移动电源, 即可供种植、进食或仿生复制人换电
 - 火箭内补给气压服时, 让同一台机械臂覆盖取出台和存放柜. 在同网取出台勾选气压服, 并向空柜发出运送请求. 旧档载入时自动收回各取出台闲置的固体
 - **精确模式**按重量或件数下单. 存入备齐整批后单次或连续搬运. 取出可限额、追加或不限量, 领取才扣额度. 过滤模式保留额度
 - **运输、通风、水管**中建造轨道和气液接口. 输入默认全收, 可限定一种. 输出默认关闭, 选卡片供货, 堵塞时暂停. 轨道跳过预约物品. 同元素管道口轮流输出, 高压管须铺到出口格. 换元素前清空管道
@@ -46,7 +47,8 @@ Press **Caps Lock** or open Dimensional Vault > Details. Search by name, pinyin 
 
 - **Base > Storage** stations handle solids, bottled liquids and gas canisters. Filters start empty. Choose Auto-store or Sweep only. Food stays fresh. No live creatures
 - Disable **Allow manual supply** for sweeper-only solid or liquid handling (e.g. bottled molten niobium)
-- **Solids on demand** Stations share one stock pool per network. Duplicants and Auto-Sweepers collect items from a reachable station after choosing a task. Filters, quotas and reservations apply. Cancelled pickups return to stock
+- **Solid priorities** Use the vanilla sidebar. Deposits take from lower-priority bins only. Withdrawals refill higher-priority bins only and skip items a local deposit on the same network would take back. A priority 1 deposit leaves a priority 5 bin alone
+- **Solids on demand** Duplicants and Auto-Sweepers use the shortest eligible path. Stations share stock per network. Filters and quotas apply. Cancelled pickups return to stock. Allow seeds, food or Power Banks at a withdrawal station for planting, eating or Bionic Duplicant reloading
 - For rocket suits, let one Auto-Sweeper reach both the station and the docks. Allow Atmo Suits at the station and request delivery at each empty dock. Loading an old save returns idle solids to shared stock
 - **Exact mode** orders by mass or count. Deposit full batches once or repeatedly. Set, extend or remove withdrawal limits. Only pickups use quota. Filter mode preserves limits
 - **Shipping, Ventilation and Plumbing** inlets accept all or one material. Select a card to enable output. Blockages pause flow. Rails skip reservations. Matching outlets take turns. Extend high-pressure pipes to the outlet. Clear pipes before switching

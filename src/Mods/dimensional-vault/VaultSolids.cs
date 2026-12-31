@@ -144,6 +144,12 @@ namespace Ovoni.Mods.DimensionalVault
                 _ => VaultKind.Solid
             };
             operational = GetComponent<Operational>();
+            if (Kind == VaultKind.Solid)
+            {
+                // A private inlet is still a storage destination for priority comparisons.
+                Store.onlyTransferFromLowerPriority = !Output;
+                Store.ignoreSourcePriority = false;
+            }
             inventory = GetComponent<VaultLink>().Network;
             inventory.Ports.Add(this);
             // Existing ports with orders keep their precise settings after upgrading.
@@ -312,6 +318,32 @@ namespace Ovoni.Mods.DimensionalVault
             RequestDistribution();
         }
 
+        private bool CanCollect(Pickupable item)
+        {
+            var source = item.storage;
+            return source == null || (source is not VaultStorage && (source.ignoreSourcePriority ||
+                !Store.ShouldOnlyTransferFromLowerPriority || source.masterPriority < Store.masterPriority));
+        }
+
+        internal bool CanSupply(Storage destination, Tag key)
+        {
+            if (!destination.ShouldOnlyTransferFromLowerPriority) return true;
+            var priority = destination.masterPriority;
+            if (priority <= Store.masterPriority) return false;
+            if (destination.fetchCategory != Storage.FetchCategory.GeneralStorage) return true;
+
+            // A higher-priority inlet could immediately take this delivery back, even
+            // when the player has set the outlet itself below the storage bin.
+            foreach (var inlet in inventory.Ports)
+            {
+                if (inlet.Output || inlet.Kind != VaultKind.Solid || !inlet.Ready ||
+                    (inlet.FilterMode && inlet.SweepOnly) || inlet.Store.masterPriority <= priority ||
+                    inlet.GetMyParentWorldId() != destination.GetMyParentWorldId()) continue;
+                if (inlet.Allows(key)) return false;
+            }
+            return true;
+        }
+
         internal float Available(Tag key)
         {
             var (tag, disease) = VaultGerms.Split(key);
@@ -320,7 +352,7 @@ namespace Ovoni.Mods.DimensionalVault
                 return 0;
             double available = 0, total = 0;
             foreach (var item in items)
-                if (item != null && item.PrefabID() == tag && !(item.storage is VaultStorage) &&
+                if (item != null && item.PrefabID() == tag && CanCollect(item) &&
                     (disease == VaultGerms.Legacy ? !rules.ContainsKey(VaultGerms.Key(item)) :
                         disease == VaultGerms.Of(item.PrimaryElement)) &&
                     !item.HasTag(GameTags.StoredPrivate) && !item.HasTag(GameTags.MarkedForMove) &&

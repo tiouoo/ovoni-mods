@@ -5,16 +5,19 @@ using UnityEngine;
 
 namespace Ovoni.Mods.DimensionalVault
 {
-    // Only the vault's own fetch orders use this exclusion array. Unrelated chores
-    // can still take items from withdrawal stations.
+    // Check both the station's own orders and items already staged for public pickup.
     [HarmonyPatch(typeof(FetchManager), nameof(FetchManager.IsFetchablePickup))]
     internal static class VaultDeliveryFilter
     {
         private static void Postfix(FetchChore chore, Pickupable pickup, ref bool __result)
         {
-            if (__result && ReferenceEquals(chore.forbiddenTags, VaultStorage.Excluded) &&
-                chore.destination is VaultStorage store)
+            if (!__result) return;
+            if (ReferenceEquals(chore.forbiddenTags, VaultStorage.Excluded) && chore.destination is VaultStorage store)
                 __result = store.GetComponent<VaultSolidPort>().MatchesOrder(chore, pickup);
+            else if (pickup.storage is VaultStorage source && source.allowItemRemoval &&
+                chore.destination.ShouldOnlyTransferFromLowerPriority &&
+                source.TryGetComponent<VaultSolidPort>(out var port) && port.Kind == VaultKind.Solid)
+                __result = port.CanSupply(chore.destination, VaultGerms.Key(pickup));
         }
     }
 
@@ -130,6 +133,8 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal bool MatchesOrder(FetchChore chore, Pickupable pickup)
         {
+            // Grouped fetches can pass the carrier's storage instead of the actual destination.
+            if (!CanCollect(pickup)) return false;
             var key = VaultGerms.Key(pickup);
             if (FilterMode)
                 return FilterAllows(key);
