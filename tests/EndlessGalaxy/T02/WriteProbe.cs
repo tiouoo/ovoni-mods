@@ -20,6 +20,10 @@ internal static class WriteProbe
         try
         {
             using (var write = Create()) Commit(write, out _);
+            var grid = ClusterGrid.Instance;
+            AxialI other = grid.cellContents.First(pair => pair.Value.Count == 0 && !grid.IsCellVisible(pair.Key)).Key;
+            using (var second = new AsteroidWrite(other))
+                Reject<InvalidOperationException>(() => second.Commit(null), "Prototype already registered");
         }
         finally
         {
@@ -62,6 +66,7 @@ internal static class WriteProbe
             CheckSaving(0);
             Log("Rejections verified. Committing asteroid");
             world = write.Commit(terrain);
+            CheckMarker(world);
             Log(Describe(world));
             Require(world.id == 9 && world.ParentWorldId == 9 && world.WorldOffset == Offset &&
                 world.WorldSize == Size && world.IsDiscovered && !world.IsDupeVisited && !world.IsStartWorld &&
@@ -77,6 +82,18 @@ internal static class WriteProbe
         {
             WriteTrace.End();
         }
+    }
+
+    internal static void CheckMarker(WorldContainer generated)
+    {
+        foreach (var world in ClusterManager.Instance.WorldContainers)
+        {
+            bool marked = world.HasTag(GeneratedAsteroid.Marker);
+            int monitors = world.GetComponents<AsteroidVisit>().Length;
+            Require(marked == (world == generated) && monitors == (marked ? 1 : 0),
+                $"Marker mismatch world={world.id} marked={marked} monitors={monitors}");
+        }
+        Log($"Generated marker and visit monitor unique on world {generated.id}");
     }
 
     internal static void CheckSaving(int expected)

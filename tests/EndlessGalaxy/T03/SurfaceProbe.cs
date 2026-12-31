@@ -80,6 +80,7 @@ internal static class SurfaceProbe
                     while (trial.MoveNext()) yield return null;
                 }
                 original?.CheckReturn(world);
+                WriteProbe.CheckMarker(world);
                 WriteProbe.CheckSaving(1);
             }
         }

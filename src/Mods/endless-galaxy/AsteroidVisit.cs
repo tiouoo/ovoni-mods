@@ -1,6 +1,18 @@
 ﻿namespace Ovoni.Mods.EndlessGalaxy
 {
+    [HarmonyLib.HarmonyPatch(typeof(AsteroidGridEntity), "OnSpawn")]
+    internal static class GeneratedAsteroid
+    {
+        internal static readonly Tag Marker = new Tag("OvoniEndlessGalaxy.Asteroid");
+
+        private static void Postfix(AsteroidGridEntity __instance)
+        {
+            if (__instance.HasTag(Marker)) __instance.gameObject.AddOrGet<AsteroidVisit>();
+        }
+    }
+
     // Walking through a rocket door changes the occupied grid without a MinionMigration event.
+    [SkipSaveFileSerialization]
     internal sealed class AsteroidVisit : KMonoBehaviour, ISim200ms
     {
         [MyCmpReq] private WorldContainer world = null;

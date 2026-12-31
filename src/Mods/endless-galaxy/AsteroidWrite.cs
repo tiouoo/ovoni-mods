@@ -43,7 +43,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 ClusterGrid.Instance.cellContents[location].Count != 0 || ClusterGrid.Instance.IsCellVisible(location))
                 throw new InvalidDataException("Expected an empty, unrevealed cluster cell.");
             foreach (WorldContainer registered in manager.WorldContainers)
-                if (registered.GetComponent<AsteroidGridEntity>()?.Name == Name)
+                if (registered.HasTag(GeneratedAsteroid.Marker))
                     throw new InvalidOperationException("Prototype already registered.");
 
             var cells = (TerrainCell[])terrain?.Clone();
@@ -71,7 +71,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             world.SetWorldDetails(details);
             AsteroidGridEntity entity = asteroid.GetComponent<AsteroidGridEntity>();
             entity.Init(Name, location, details.Settings.world.asteroidIcon);
-            asteroid.AddComponent<AsteroidVisit>();
+            asteroid.GetComponent<KPrefabID>().AddTag(GeneratedAsteroid.Marker, true);
             asteroid.SetActive(true);
             // Start may run next frame. Register before discovery listeners inspect the map.
             entity.Spawn();
