@@ -207,6 +207,16 @@ SaveScreen.DoSaveWhenSafe 在 CanSave 为假时会无限等待且禁用退出操
 
 **重试夹具**　Substance.SpawnResource 通过 GameUtil.KInstantiate 建立散料，传入 Grid.CellToPosCCC 的矿石层坐标。按 T02 封闭地形，(632,110) 和 (634,110) 是真空。Allocate 批次 %TEMP%/ovoni-endless-galaxy-070a1ee4-e66b-41f1-b6b6-0f87cd9af7b4/ 注入后原生标记归零，同局直接保存与重试被阻止。Retry 批次 %TEMP%/ovoni-endless-galaxy-950f81a9-2531-4106-a40c-7974ff0069b4/ 在完整输入新副本恢复，17 kg 花岗岩和 23 kg 铜持久编号 7112977、7112978。Reopen 批次 %TEMP%/ovoni-endless-galaxy-9be2cb11-e6f4-44eb-9ce1-d6674a092de1/，10 世界、4046 建筑、2 人、2 物品及时间的序列化对照均为 362A4DDA772AEAC75D4619CA2C7C0955E7C4A3F2823CEAF5E453BE1BF603ABEA，8192 格逐项检查通过。
 
+**五阶段恢复**　d77fda3 的保存保护与 db234e8 的[重试流程](../../tests/EndlessGalaxy/README.md#t05-重试与读回)。每行是 %TEMP%/ovoni-endless-galaxy- 下的批次后缀，详见[台账](progress.md)。失败时原生阻止计数 1→0，隔离实例拒绝手动、自动保存和同局重试。五次从完整档重试后，均有唯一世界 9、编号空余 245、物品各一件。再次重读的对照哈希均与 Allocate 相同。
+
+| 故障点 | 已写格 / 已放物品 | Fault | Retry | Reopen |
+| --- | --- | --- | --- | --- |
+| Allocate | 0 / 0 | 070a1ee4-e66b-41f1-b6b6-0f87cd9af7b4 | 950f81a9-2531-4106-a40c-7974ff0069b4 | 9be2cb11-e6f4-44eb-9ce1-d6674a092de1 |
+| Bind | 0 / 0 | 12bfca5d-927b-496d-a936-928be8094e75 | 736b22de-8782-4f18-b9aa-2504ca4fa6f9 | 2516d795-067a-4520-b19e-1633d2cd6150 |
+| Cells | 3000 / 0 | f1c6bd47-7b90-4594-979d-17c5155bf213 | 04b29283-7bad-43fc-9568-c54238e62862 | 51db9ca4-3051-4622-8557-42668500b36a |
+| Objects | 5999 / 1 | 216e04cf-7cd8-4e65-a7a0-693cf0e9447b | 9894c4b1-d1cb-4b79-8238-19667be19a11 | c848fbd6-b286-46ef-88e3-776c9d359a07 |
+| Save | 5999 / 2 | 5d3d6031-15a3-4a70-a8ed-c0e314fda1a5 | 6203633c-6821-4b0a-a12e-d60439ea53cc | 9e03408b-7d7d-47d5-935a-962d6750b1ab |
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
@@ -228,6 +238,10 @@ SaveScreen.DoSaveWhenSafe 在 CanSave 为假时会无限等待且禁用退出操
 | 8 | RegolithMoonlet | 360,155 | 160×96 |
 
 首个空编号 9，空闲 246 个。64×128 首选 (602,0)，所需网格 736×304。假设占用一块，剩 245 个编号。当前舱尺寸 **28×22**，按原版查找顺序重复估算，舱位从 95 降至 85。实际建舱由 T03 验证。
+
+## Steam 启动停在清单检查
+
+T05 最后读回有两批启动超时，Steam 的 logs/console_log.txt 仅见 CheckShaderDepotManifest。Running=0，无游戏进程，Player.log 仍为上一批，应以本次目录和结果为准。确认脚本恢复、无其他游戏或更新、云同步已完成后正常重启 Steam。第一次正常登录后仍停住，再次启动带临时 -silent -tcp，登录后沿用 -applaunch 457140 成功。连接日志的 PingWebSocketCM 超时在正常批也有，尚不能确定原因。
 
 ## Steam 提示游戏已在运行
 

@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4d3 Allocate 完整恢复通过 |
-| 最近通过 | M1.4c2 手动和自动保存、独立进程重读和操作通过。 |
-| 工作现场 | M1.4d3 Allocate 完整恢复通过 |
+| 当前步骤 | M1.4d4 T05 通过 |
+| 最近通过 | T05 五阶段故障隔离、完整档重试与再读回。 |
+| 工作现场 | M1.4d4 T05 通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4d4 依次验证剩余四个阶段。 |
+| 下一步 | M1.4e1 用当前提交两次 Control、一次 Physics 按 compare.py 对照，再用 Manual、Auto 和对应 Reload 回归 T03、T04。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
-| 已知风险 | 专用输入、一组模组、预建平台。建舱有端口警告，故障恢复、封存、首次无平台开拓和容量待测。 |
+| 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1、M1.4d1～d3 通过，M1.4d4 待开始 | T01 PASS，T02～T04 需回归，T05 进行中 |
+| M1 单星登陆 | M1.1、M1.4d1～d4 通过，M1.4e 回归 | T01、T05 PASS，T02～T04 需回归 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -1001,6 +1001,198 @@ Sim.Save 经 SIM_BeginSave 和 SIM_EndSave 从原生层写入。保留运行中�
 ### 2026-12-31 23:15 · M1.4d3 Allocate 完整恢复通过
 
 两种探针构建、15 项构建列表、156 链接、84 锚点与暂存差异检查通过。五阶段中首个阶段完成隔离、重试和再次读档。
+
+### 2026-12-31 23:15 · M1.4d4 剩余四阶段故障矩阵
+
+起点 db234e8。依次 Bind、Cells、Objects、Save，逐批验证拒绝时机与恢复、标识稳定性，每次从前批指定输入创建副本。
+
+### 2026-12-31 23:15 · M1.4d4 Bind 待实测
+
+故障探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Fault -Stage Bind -Save <上方专用输入>，独立批次与恢复同前。核验故障位置、保存阻止、拒绝直接写盘及同局重试。
+
+### 2026-12-31 23:15 · M1.4d4 Fault Bind 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-12bfca5d-927b-496d-a936-928be8094e75/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:16 · M1.4d4 Bind Fault 通过
+
+%TEMP%/ovoni-endless-galaxy-12bfca5d-927b-496d-a936-928be8094e75/ Bind Fault PASS。10 世界、1 次分配和注册、8064 分区、0 次写格、0 件夹具散料后触发异常。原生阻止 1→0，重试和两类保存拒绝，只留输入。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:16 · M1.4d4 Retry 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Retry -Save "$env:TEMP/ovoni-endless-galaxy-12bfca5d-927b-496d-a936-928be8094e75/input.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:16 · M1.4d4 Retry BindRetry 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-736b22de-8782-4f18-b9aa-2504ca4fa6f9/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:17 · M1.4d4 Bind Retry 通过
+
+%TEMP%/ovoni-endless-galaxy-736b22de-8782-4f18-b9aa-2504ca4fa6f9/ Bind Retry PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。manual.sav 指纹 FF16D1DF3A66CA5DE24A437634831722BE823BC6E199113EDF5708F39C3F7AEA。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:17 · M1.4d4 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-736b22de-8782-4f18-b9aa-2504ca4fa6f9/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:17 · M1.4d4 Reopen BindReopen 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-2516d795-067a-4520-b19e-1633d2cd6150/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:18 · M1.4d4 Bind Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-2516d795-067a-4520-b19e-1633d2cd6150/ Bind Reopen PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。读写时刻、布局与对象指纹完全一致 362A4DDA772AEAC75D4619CA2C7C0955E7C4A3F2823CEAF5E453BE1BF603ABEA。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:18 · M1.4d4 Cells 待实测
+
+故障探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Fault -Stage Cells -Save <上方专用输入>，独立批次与恢复同前。核验故障位置、保存阻止、拒绝直接写盘及同局重试。
+
+### 2026-12-31 23:18 · M1.4d4 Fault Cells 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-f1c6bd47-7b90-4594-979d-17c5155bf213/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:19 · M1.4d4 Cells Fault 通过
+
+%TEMP%/ovoni-endless-galaxy-f1c6bd47-7b90-4594-979d-17c5155bf213/ Cells Fault PASS。10 世界、1 次分配和注册、8064 分区、3000 次写格、0 件夹具散料后触发异常。原生阻止 1→0，重试和两类保存拒绝，只留输入。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:19 · M1.4d4 Retry 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Retry -Save "$env:TEMP/ovoni-endless-galaxy-f1c6bd47-7b90-4594-979d-17c5155bf213/input.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:19 · M1.4d4 Retry CellsRetry 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-04b29283-7bad-43fc-9568-c54238e62862/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:20 · M1.4d4 Cells Retry 通过
+
+%TEMP%/ovoni-endless-galaxy-04b29283-7bad-43fc-9568-c54238e62862/ Cells Retry PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。manual.sav 指纹 20F2802AC9D88FEFB592F6169751A67E41960F95A6952789F4F72CC03AB58435。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:20 · M1.4d4 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-04b29283-7bad-43fc-9568-c54238e62862/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:20 · M1.4d4 Reopen CellsReopen 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-51db9ca4-3051-4622-8557-42668500b36a/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:21 · M1.4d4 Cells Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-51db9ca4-3051-4622-8557-42668500b36a/ Cells Reopen PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。读写时刻、布局与对象指纹完全一致 362A4DDA772AEAC75D4619CA2C7C0955E7C4A3F2823CEAF5E453BE1BF603ABEA。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:21 · M1.4d4 Objects 待实测
+
+故障探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Fault -Stage Objects -Save <上方专用输入>，独立批次与恢复同前。核验故障位置、保存阻止、拒绝直接写盘及同局重试。
+
+### 2026-12-31 23:21 · M1.4d4 Fault Objects 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-216e04cf-7cd8-4e65-a7a0-693cf0e9447b/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:22 · M1.4d4 Objects Fault 通过
+
+%TEMP%/ovoni-endless-galaxy-216e04cf-7cd8-4e65-a7a0-693cf0e9447b/ Objects Fault PASS。10 世界、1 次分配和注册、8064 分区、5999 次写格、1 件夹具散料后触发异常。原生阻止 1→0，重试和两类保存拒绝，只留输入。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:22 · M1.4d4 Retry 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Retry -Save "$env:TEMP/ovoni-endless-galaxy-216e04cf-7cd8-4e65-a7a0-693cf0e9447b/input.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:22 · M1.4d4 Retry ObjectsRetry 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-9894c4b1-d1cb-4b79-8238-19667be19a11/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:22 · M1.4d4 Objects Retry 通过
+
+%TEMP%/ovoni-endless-galaxy-9894c4b1-d1cb-4b79-8238-19667be19a11/ Objects Retry PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。manual.sav 指纹 AFED9846EC2684CD73C4600B53CE30CB3BD25149B38897506F9FE56DF32AFB9D。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:22 · M1.4d4 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-9894c4b1-d1cb-4b79-8238-19667be19a11/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:23 · M1.4d4 Reopen ObjectsReopen 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-c848fbd6-b286-46ef-88e3-776c9d359a07/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:23 · M1.4d4 Objects Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-c848fbd6-b286-46ef-88e3-776c9d359a07/ Objects Reopen PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。读写时刻、布局与对象指纹完全一致 362A4DDA772AEAC75D4619CA2C7C0955E7C4A3F2823CEAF5E453BE1BF603ABEA。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:23 · M1.4d4 Save 待实测
+
+故障探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Fault -Stage Save -Save <上方专用输入>，独立批次与恢复同前。核验故障位置、保存阻止、拒绝直接写盘及同局重试。
+
+### 2026-12-31 23:23 · M1.4d4 Fault Save 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-5d3d6031-15a3-4a70-a8ed-c0e314fda1a5/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:24 · M1.4d4 Save Fault 通过
+
+%TEMP%/ovoni-endless-galaxy-5d3d6031-15a3-4a70-a8ed-c0e314fda1a5/ Save Fault PASS。10 世界、1 次分配和注册、8064 分区、5999 次写格、2 件夹具散料后触发异常。原生阻止 1→0，重试和两类保存拒绝，只留输入。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:24 · M1.4d4 Retry 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Retry -Save "$env:TEMP/ovoni-endless-galaxy-5d3d6031-15a3-4a70-a8ed-c0e314fda1a5/input.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:24 · M1.4d4 Retry SaveRetry 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-6203633c-6821-4b0a-a12e-d60439ea53cc/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:25 · M1.4d4 Save Retry 通过
+
+%TEMP%/ovoni-endless-galaxy-6203633c-6821-4b0a-a12e-d60439ea53cc/ Save Retry PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。manual.sav 指纹 CC0552C9A1223356F9D7371FDCEDFAF0A4BA69A0EAC601DD3D774CB99A40A8E6。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:25 · M1.4d4 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-6203633c-6821-4b0a-a12e-d60439ea53cc/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:25 · M1.4d4 Reopen SaveReopen 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-cb3a235d-8319-44d1-b8ca-3fc61847420d/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:27 · M1.4d4 Save 重读等待 Steam 启动
+
+批次 cb3a235d，23:25:35 起 Steam 日志 ActionID 81 停在 CheckShaderDepotManifest，Running=0、两个进程均不存在、标记完整，前次已在 23:25:29 移出运行列表。原脚本仍在等待，监测任务结果，不并发启动。
+
+### 2026-12-31 23:31 · M1.4d4 Save 重读启动超时
+
+%TEMP%/ovoni-endless-galaxy-cb3a235d-8319-44d1-b8ca-3fc61847420d/。Steam ActionID 81 到 5 分钟期限仍停在 CheckShaderDepotManifest，Player.log 为前次 23:25:26，未创建本批 result.log。脚本退出 1，配置和存档哈希通过，已复核无进程、Running=0、临时 DLL 与标记均已清理。以同一份已通过的 Retry 产物重开新批。
+
+### 2026-12-31 23:31 · M1.4d4 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-6203633c-6821-4b0a-a12e-d60439ea53cc/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:31 · M1.4d4 Reopen SaveReopen 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-82c8ad64-38dd-4f77-9c8e-dd93d214777f/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:32 · M1.4d4 Steam 启动队列恢复
+
+第二批 82c8ad64 的命令 23:31:07 已到达 Steam，仍无新游戏进程。ActionID 81 超过六分钟只有 CheckShaderDepotManifest。查 Steam Apps 无运行中和更新中的应用，最近游戏退出正常，云同步 23:25:30 完成。以 Steam 自身 -shutdown 和正常启动恢复客户端，脚本仍等待，核对标记和期限后接续。
+
+### 2026-12-31 23:33 · M1.4d4 Steam 登录恢复
+
+客户端正常退出，23:32:54 重启后自动登录成功。一次性标记仍属 82c8ad64 且在脚本期限内，游戏和 Running 复核为空，已向新客户端再次发出 -applaunch 457140。
+
+### 2026-12-31 23:36 · M1.4d4 Save 重读再次启动超时
+
+%TEMP%/ovoni-endless-galaxy-82c8ad64-38dd-4f77-9c8e-dd93d214777f/ 仍无 result.log，脚本超时 1，清理、配置和哈希通过。Player.log 是 23:25 的旧 SaveRetry 批次。新客户端 ActionID 1 在 23:33:13 同样停在 CheckShaderDepotManifest。登录已成功，日志伴有连接超时提示，先复核客户端状态，再试 Steam 临时连接参数。
+
+### 2026-12-31 23:37 · M1.4d4 重试 Steam 启动
+
+复核无活动游戏和更新，正常重启 Steam，临时参数 -silent -tcp，23:36:46 自动登录完成。再次走标准脚本并检查启动和读取。
+
+### 2026-12-31 23:37 · M1.4d4 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-6203633c-6821-4b0a-a12e-d60439ea53cc/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:37 · M1.4d4 Reopen SaveReopen 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-9e03408b-7d7d-47d5-935a-962d6750b1ab/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:37 · M1.4d4 Save Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-9e03408b-7d7d-47d5-935a-962d6750b1ab/ Save Reopen PASS。10 世界、4046 建筑、8192 格，花岗岩 17 kg 和铜 23 kg 各一件。读写时刻、布局与对象指纹完全一致 362A4DDA772AEAC75D4619CA2C7C0955E7C4A3F2823CEAF5E453BE1BF603ABEA。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:38 · M1.4d4 T05 通过
+
+23:37:12 Steam 正常启动，Save 读回通过。五个阶段的故障、重试、读回证据均列于 runtime-reference.md。原生阻止归零，失败局禁止保存和继续生成，完整副本可重试、可保存。恢复都只含唯一世界 9 和两件指定物品。
 
 ## 追加记录模板
 
