@@ -201,6 +201,13 @@ release 766861，沿用上方缓存。补查 SaveScreen、GameClock、SaveActive
 
 **自动重读通过**　%TEMP%/ovoni-endless-galaxy-ba3bfdf2-7a2d-43f6-bdcb-26cb30db343d/ 运行中写入，SaveLoader.Save 返回才暂停。入口到第一帧 dt=0 的回读均为 4216.592821121216 秒，世界、对象和原边界相同，局部 y=99 有 8 格真空与 CO₂ 互换，645 格质量、640 格温度不同。自动档 SHA-256 E9903A8A2E735D4B51C135EDE0B66EE5EDF2FF2037AB138E12F48AE973F0C04A。[Reload](../../tests/EndlessGalaxy/README.md#t04-自动档重读) %TEMP%/ovoni-endless-galaxy-b1d98e02-f9dc-499f-8c00-5545ba452f6a/，首次零步快照与重读结果均为 3F151CD9480F2F111A5ED37FF549BBBF35E886C1CAD56FF318DFFFAD67805A2E。11 世界、4139 建筑、2 人、2 物品、8165 原边界和 8192 格全部相同，释放库存和再次登舱通过。
 
+**保存保护后回归**　2ae4012，沿用 T03 的预建平台与技能供氧准备。两批均经真实往返、开挖、建箱与入库。下表后缀接在 %TEMP%/ovoni-endless-galaxy- 后。独立进程重读均匹配 11 世界、4139 建筑、2 人、2 物品、8165 原边界和全部 8192 格元素、质量与温度，且恢复交互、释放库存并再次登舱。
+
+| 类型 | 写入 | 重读 | 时刻 (秒) | 读写对照 SHA-256 |
+| --- | --- | --- | --- | --- |
+| Manual | 7e8d2e8c-2cc9-431f-bbdd-9d577cf287e6 | 5d4d25a5-aae6-4a99-8a92-c57d931cf212 | 4094.6517639160156 | 16806C629D08B3BEEE7DE91BD5102BF40AE407C479FD22DEDC085CF18FB125AB |
+| Auto | 9cafe18e-8e0f-49c2-ac19-aac270c8f699 | 4fd0506e-73b8-4223-8e24-b2f293010bae | 4216.559488296509 | 247FF1312591EE4EA762AE4E13E14AC62D104C31C1D134E472E3AD9595F49D55 |
+
 ## T05 故障隔离接口
 
 release 766861，复核缓存 Grid、WorldContainer、SaveLoader、SaveScreen 和 ClusterManager。GetFreeGridSpace(Vector2I, out Vector2I) 返回 true 时已经提交原生分配。新星完成星图登记与网格归属后调用 SetDiscovered(bool)，再分层写格。AddSaveBlocker 按次递增计数和非零编号，RemoveSaveBlocker 只递减计数，重复移除会误伤其他持有者。
