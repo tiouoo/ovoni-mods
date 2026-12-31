@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4c1 周期写入与建筑差异核验通过 |
-| 最近通过 | M1.4b4 手动保存与独立进程重读通过。 |
-| 工作现场 | 首批自动档 %TEMP%/ovoni-endless-galaxy-8e537487-b61c-4df2-80ed-a720bcd9b0c0/auto_save/input Cycle 8.sav。 |
+| 当前步骤 | M1.4c2 T04 通过 |
+| 最近通过 | M1.4c2 手动和自动保存、独立进程重读和操作通过。 |
+| 工作现场 | T04 同刻逐格对照和手动档回归通过。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4c2 用 Reload 新进程读取 auto_save/input Cycle 8.sav 副本，核对活动路径、同刻数据和操作。 |
+| 下一步 | M1.4d1 核对 AsteroidWrite 与原生保存入口，按 persistence.md 制定 T05 隔离、故障注入与安全重试方案。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
-| 已知风险 | 当前试验使用预建平台、专用输入和一组模组。建舱有端口警告；首次无平台开拓、跨进程恢复、异常回滚和容量待测。 |
+| 已知风险 | 专用输入、一组模组、预建平台。建舱有端口警告，故障恢复、封存、首次无平台开拓和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～c1 通过，M1.4c2 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
+| M1 单星登陆 | M1.1～M1.3、M1.4a～c2 通过，M1.4d 待开始 | T01～T04 PASS，T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -861,6 +861,62 @@ Timelapser 从 300 秒处判断周期截图，BuildScreenshotPath 和 RetireColo
 ### 2026-12-31 22:57 · M1.4c1 周期写入与建筑差异核验通过
 
 手动及自动批与 Physics 基线按持久编号、类型和格号比对，各 4046 座全在。两批建筑差异仅世界 1 的临时 StaterpillarGenerator，已核对睡眠起止和生成清理逻辑，见[自动写入](runtime-reference.md#t04-保存与重读接口)。
+
+### 2026-12-31 22:57 · M1.4c2 原生自动档独立重读
+
+起点 07bbe6a，前步 15 项构建、149 链接、79 锚点、暂存区通过。复用 Reload 并从写入批 case、输出哈希及文件头核对类型。
+
+### 2026-12-31 22:57 · M1.4c2 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-8e537487-b61c-4df2-80ed-a720bcd9b0c0/auto_save/input Cycle 8.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 22:57 · M1.4c2 Reload reloadAuto1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-527352fb-0008-4d43-87e2-ca0bac8d3525/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:58 · M1.4c2 自动档 Reload 待复测
+
+%TEMP%/ovoni-endless-galaxy-527352fb-0008-4d43-87e2-ca0bac8d3525/。自动档时刻 4216.9928150177、4139 建筑、物品、封闭腔和原边界一致。首个差异局部 (19,89) 二氧化碳 0.2492666→0.2331885 kg、301.86792→302.01343 K。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。比较全部差异并核对 Sim.Save 与托管回读时序，维持原容差。
+
+### 2026-12-31 23:00 · M1.4c2 自动档逐格差异定位
+
+首批重读全部差异统计，11 格元素变化均在 y=99 的 CO₂ 与真空之间。质量差 647 格（645 格 CO₂、2 格氧气），最大 0.02966 kg，温度差 651 格，CO₂ 总量 89.543806→89.338328 kg。Game.UnsafeSim200ms 先发 NewGameFrame 再由 StepTheSim 经 PrepareGameData 刷新托管指针。检查原生保存后同一时刻的下一次零步回读。
+
+### 2026-12-31 23:01 · M1.4c2 Auto 待实测
+
+Sim.Save 经 SIM_BeginSave 和 SIM_EndSave 从原生层写入。保留运行中入口 at-save.json，保存返回后暂停，限定第一个 UnsafeSim200ms 回读 dt=0 且时间完全相同，对照对象和边界，独立记录 expected.json 供跨进程逐格验证。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Auto -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 23:01 · M1.4c2 Auto auto2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-ba3bfdf2-7a2d-43f6-bdcb-26cb30db343d/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:02 · M1.4c2 Auto 通过
+
+%TEMP%/ovoni-endless-galaxy-ba3bfdf2-7a2d-43f6-bdcb-26cb30db343d/ Auto PASS。实际保存 4216.592821121216 秒，文件 E9903A8A…F0C04A，保存返回后第一帧 dt=0、时钟完全相同、对象全匹配。两视图仍有 8 格元素、645 格质量、640 格温度变化，CO₂ 88.251994→88.048875 kg，呈现首批同类差异。摘要和周期图原路径哈希稳定。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:02 · M1.4c2 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-ba3bfdf2-7a2d-43f6-bdcb-26cb30db343d/auto_save/input Cycle 8.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:03 · M1.4c2 Reload reloadAuto2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-b1d98e02-f9dc-499f-8c00-5545ba452f6a/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:04 · M1.4c2 Reload 通过
+
+%TEMP%/ovoni-endless-galaxy-b1d98e02-f9dc-499f-8c00-5545ba452f6a/ Reload PASS。自动档时刻 4216.592821121216，头标记正确，expected 与 actual 同为 3F151CD9…805A2E，11 世界、4139 建筑、2 人、2 物品、8165 原边界、8192 星球格（含全部温度与质量）零差异。切换、释放库存至 520 kg、航线、驾驶员进舱和发射就绪通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:04 · M1.4c2 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-617df051-ff37-4297-92e7-9410933d8561/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 23:04 · M1.4c2 Reload reloadManual3 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-10672dc9-edc8-46b7-ae35-83b9a59f42a3/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:05 · M1.4c2 T04 通过
+
+手动档回归 %TEMP%/ovoni-endless-galaxy-10672dc9-edc8-46b7-ae35-83b9a59f42a3/ PASS。4109.081573486328 秒、4153 建筑，同刻快照哈希 5E6CA634…A660DA 再次一致，释放库存和登舱通过。两种档的重读均已验证，57 DLL、已知提示同前，游戏和脚本退出 0，原路径摘要及截图哈希稳定，清理恢复通过。验证对象限当前地形、样本、挖格、箱及散料、火箭、人员和原边界。管网、喷泉、植物和封存计时待 M2。
 
 ## 追加记录模板
 

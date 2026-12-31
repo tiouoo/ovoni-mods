@@ -51,10 +51,15 @@ Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
 if ($Case -eq 'Reload') {
-    $source = (Get-Item -LiteralPath $Save).DirectoryName
+    $checkpoint = Get-Item -LiteralPath $Save
+    $automatic = $checkpoint.Directory.Name -eq 'auto_save'
+    $source = if ($automatic) { $checkpoint.Directory.Parent.FullName } else { $checkpoint.DirectoryName }
+    $mode = if ($automatic) { 'Auto' } else { 'Manual' }
     $manifest = Get-Content -LiteralPath "$source/output.json" -Raw | ConvertFrom-Json
-    if ((Split-Path $Save -Leaf) -ne 'manual.sav' -or $hash -ne ($manifest | Where-Object File -eq 'manual.sav').Hash -or
-        (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS') { throw 'Invalid manual checkpoint.' }
+    if ((Get-Content -LiteralPath "$source/case.txt" -First 1) -cne $mode -or
+        (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS' -or $checkpoint.Extension -ne '.sav' -or
+        $hash -ne ($manifest | Where-Object File -eq $checkpoint.Name).Hash) { throw "Invalid $mode checkpoint." }
+    Set-Content -LiteralPath "$run/source.txt" -Value $mode
     Copy-Item -LiteralPath "$source/expected.json" -Destination $run
     if ((Get-FileHash "$run/expected.json").Hash -ne ($manifest | Where-Object File -eq 'expected.json').Hash) {
         throw 'Checkpoint fingerprint mismatch.'

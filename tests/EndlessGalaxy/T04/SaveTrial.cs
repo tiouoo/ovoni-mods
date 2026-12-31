@@ -13,6 +13,8 @@ internal static class SaveTrial
     private static int cycle = -1;
     private static bool requested;
     private static string automaticPath;
+    private static SaveSnapshot atSave;
+    private static SaveSnapshot synchronized;
     private static Exception failure;
 
     [HarmonyPatch(typeof(GameClock), "DoAutoSave")]
@@ -36,7 +38,8 @@ internal static class SaveTrial
         requested = false;
         try
         {
-            WriteExpected(folder);
+            atSave = SaveSnapshot.Capture();
+            File.WriteAllText(Path.Combine(folder, "at-save.json"), JsonConvert.SerializeObject(atSave));
             automaticPath = filename;
             Log($"Auto save permitted {Path.GetFileName(filename)}");
             return true;
@@ -45,6 +48,36 @@ internal static class SaveTrial
         {
             failure = error;
             return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(SaveLoader), nameof(SaveLoader.Save), new[] { typeof(string), typeof(bool), typeof(bool) })]
+    private static class AfterSave
+    {
+        private static void Postfix(string filename)
+        {
+            if (automaticPath != null && filename == automaticPath) SpeedControlScreen.Instance.Pause(false);
+        }
+    }
+
+    [HarmonyPatch(typeof(Game), "UnsafeSim200ms")]
+    private static class FirstReadback
+    {
+        private static void Postfix(float dt)
+        {
+            if (automaticPath == null || synchronized != null || failure != null) return;
+            try
+            {
+                Log($"First readback after auto save dt={dt:R} time={GameClock.Instance.GetTimeAsDouble():R}");
+                Require(dt == 0 && SpeedControlScreen.Instance.IsPaused && GameClock.Instance.GetTimeAsDouble() == atSave.Time,
+                    "Simulation advanced after automatic save");
+                synchronized = SaveSnapshot.Capture();
+                atSave.CompareObjects(synchronized);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
         }
     }
 
@@ -61,13 +94,14 @@ internal static class SaveTrial
         Log($"Waiting for natural cycle={cycle} from t={clock.GetTimeAsDouble():R}");
         SurfaceProbe.Resume();
         float deadline = Time.realtimeSinceStartup + 90;
-        while (automaticPath == null)
+        while (synchronized == null && failure == null)
         {
-            if (failure != null) throw new InvalidOperationException("Auto capture failed", failure);
             if (Time.realtimeSinceStartup > deadline || clock.GetTimeAsDouble() > cycle * 600.0 + 30)
                 throw new InvalidOperationException($"No auto save at t={clock.GetTimeAsDouble():R} requested={requested}");
             yield return null;
         }
+        if (failure != null) throw new InvalidOperationException("Auto capture failed", failure);
+        File.WriteAllText(Path.Combine(folder, "expected.json"), JsonConvert.SerializeObject(synchronized));
         Require(SaveLoader.GetActiveSaveFilePath() == input && File.Exists(automaticPath), "Auto output or pointer");
         CheckHeader(automaticPath, true);
         for (int i = 0; i < 15; i++) yield return null;
@@ -107,7 +141,9 @@ internal static class SaveTrial
         WriteProbe.CheckSaving(0);
         string path = Path.Combine(folder, "input.sav");
         Require(SaveLoader.GetActiveSaveFilePath() == path && SpeedControlScreen.Instance.IsPaused, "Reload isolation");
-        CheckHeader(path, false);
+        string mode = File.ReadAllText(Path.Combine(folder, "source.txt")).Trim();
+        Require(mode == "Manual" || mode == "Auto", "Unknown checkpoint type");
+        CheckHeader(path, mode == "Auto");
         var expected = JsonConvert.DeserializeObject<SaveSnapshot>(File.ReadAllText(Path.Combine(folder, "expected.json")));
         var actual = SaveSnapshot.Capture();
         File.WriteAllText(Path.Combine(folder, "actual.json"), JsonConvert.SerializeObject(actual));

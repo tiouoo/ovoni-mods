@@ -136,7 +136,15 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Auto -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ~~~
 
-新副本重复 Store，全程保护输入。在本批空目录核对活动指针和轮换路径，存档内自动保存间隔设为 1，正常推进到下一周期。监听 GameClock.DoAutoSave，只允许该周期经原生延迟流程写入 auto_save 子目录的预期文件，在保存入口记录 expected.json。检查自动档文件头、周期、活动路径、唯一输出与 output.json。
+新副本重复 Store，全程保护输入。在本批空目录核对活动指针和轮换路径，存档内自动保存间隔设为 1，正常推进到下一周期。监听 GameClock.DoAutoSave，只允许该周期经原生延迟流程写入 auto_save 子目录的预期文件。保存入口保留 at-save.json，写盘返回后立即暂停，取[同刻首次零步回读](../../docs/endless-galaxy/runtime-reference.md#t04-保存与重读接口)作为 expected.json。检查自动档文件头、周期、活动路径、唯一输出与 output.json。
+
+### T04 自动档重读
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Reload -Save (Read-Host '通过 Auto 的批次目录下 auto_save 内 .sav 的绝对路径')
+~~~
+
+脚本按 auto_save 父目录找到写入批次，对照 case.txt、output.json 和结果。使用新副本验证头 isAutoSave=true、活动指针、同刻快照和与手动档相同的操作。核对 Player.log 中实际加载位置，比较 expected.json 与 actual.json。
 
 ## 测试写入隔离
 

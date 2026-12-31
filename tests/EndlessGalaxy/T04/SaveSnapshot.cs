@@ -54,7 +54,7 @@ internal sealed class SaveSnapshot
         return result;
     }
 
-    internal void Compare(SaveSnapshot actual)
+    internal void CompareObjects(SaveSnapshot actual)
     {
         Require(Math.Abs(Time - actual.Time) <= 0.01 && Visited == actual.Visited,
             $"Clock {Time:R} -> {actual.Time:R}, visit {Visited:R} -> {actual.Visited:R}");
@@ -63,6 +63,11 @@ internal sealed class SaveSnapshot
         Match("person", People, actual.People);
         Match("item", Items, actual.Items);
         Require(Boundaries.SequenceEqual(actual.Boundaries), "Boundary positions differ");
+    }
+
+    internal void Compare(SaveSnapshot actual)
+    {
+        CompareObjects(actual);
         for (int i = 0; i < actual.Elements.Length; i++)
         {
             int x = i % 64;
