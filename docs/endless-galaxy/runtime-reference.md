@@ -171,6 +171,16 @@ release 766861。DigTool.PlaceDig 依据挖掘工具的当前图层创建 Diggab
 
 **T03 通过**　[Store](../../tests/EndlessGalaxy/README.md#t03-地表取放与往返验收) 两批 %TEMP%/ovoni-endless-galaxy-e7d4b817-7148-4aea-be21-23ad45c47de4/、%TEMP%/ovoni-endless-galaxy-6b72225c-9f76-4252-b383-11a4c077b186/。驾驶员执行 StorageFetch，先背包 150 kg 再入箱 150 kg，箱容量 150 kg，仅花岗岩。返航后散料 370 kg、空格 (643,84)、箱及设置通过，原 9 世界、4046 座建筑、8165 格中子物质边界与两人通过。第二批额外断言取放时任务类型和星图行星唯一。沿用 T01 输入、57 DLL、预建双平台和供氧准备。本阶段只验证内存中的单星往返。
 
+## T04 保存与重读接口
+
+release 766861，沿用上方缓存。补查 SaveScreen、GameClock、SaveActive、SaveGame、SaveLoadRoot、RetireColonyUtility、Timelapser 和 firstpass 的 KPrefabID。
+
+- 手动保存从 SaveScreen.DoSaveWhenSafe 等待 Game.CanSave()，TrySave 调用 SaveLoader.Instance.Save(filename)，默认 isAutoSave=false、updateSavePointer=true。已有 [HarvestProbe](../../tests/PlantAutoHarvest/HarvestProbe.cs) 使用同一写盘入口并保留活动指针。SaveLoader.Save 本身不等待保存阻止，I/O 失败可能返回旧路径，须检查返回值、文件和头。
+- GameClock.AddTime 自然跨 600 秒周期且 AutoSaveCycleInterval 命中时调用 DoAutoSave。GenericGameSettings.disableAutosave 可阻止自动保存。原生文件名含 Cycle，目录 SaveLoader.GetActiveAutoSavePath() 取自活动路径所在目录的 auto_save。Game.StartDelayedSave 经指示器、拖动检查和 CanSave 后调用 Save(filename, true, false)。轮换也查该目录，同殖民地按 GUID 筛选，旧档及预览有删除逻辑。
+- SaveLoader.Load 开始写入活动指针；自动档含 originalSaveName 时可能按玩家本地或云目录重设指针。测试重读必须将活动路径约束在批次目录。RetireColonyUtility.SaveColonySummaryData 和 Timelapser.BuildScreenshotPath 还使用 Path.Combine(Util.RootFolder(), Util.GetRetiredColoniesFolderName())，预览图取存档同名 png。测试要隔离这些路径。
+- 二进制写入顺序为 PrepSaveFile、Game.SaveSettings、Sim.Save、SaveManager.Save、Game.Save。GameSaveData.worldDetail 来自 clusterDetailSave。读取为 Sim.LoadWorld、SaveManager.Load、Game.Load、ClusterManager.InitializeWorldGrid 填 WorldIdx、标记导航脏格、DefineWorldOffsets。WorldContainer 序列化编号、矩形、发现、访问和时间，AsteroidGridEntity 序列化名字和图标。
+- SaveLoadRoot.LoadInternal 按预制体已有组件或登记的可选组件匹配，缺失时跳过该段。临时挂上的 AsteroidVisit 要在读档时重新接入。KPrefabID.AddTag(tag, true) 写入 serializedTags，适合识别本模组创建的星球。SkipSaveFileSerialization 可排除无持久字段的运行组件。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
