@@ -226,6 +226,15 @@ SaveScreen.DoSaveWhenSafe 在 CanSave 为假时会无限等待且禁用退出操
 | Objects | 5999 / 1 | 216e04cf-7cd8-4e65-a7a0-693cf0e9447b | 9894c4b1-d1cb-4b79-8238-19667be19a11 | c848fbd6-b286-46ef-88e3-776c9d359a07 |
 | Save | 5999 / 2 | 5d3d6031-15a3-4a70-a8ed-c0e314fda1a5 | 6203633c-6821-4b0a-a12e-d60439ea53cc | 9e03408b-7d7d-47d5-935a-962d6750b1ab |
 
+## T06 目录与绑定接口
+
+release 766861。复用 [SweepData](../../src/Mods/sweep-presets/SweepData.cs) 和 [SweepPatches](../../src/Mods/sweep-presets/SweepPatches.cs) 的 SaveGame.OnPrefabInit 后置 AddOrGet、ISaveLoadable 和 OptIn 字段模式。SaveLoadRoot.LoadInternal 按类型名和顺序匹配现存组件。Game.LateUpdate 首次调用 OnSpawnComplete 后清空委托。使用前也应检查绑定，避免依赖多个委托的先后次序。
+
+- SaveLoader 初始化新游戏时设置 GameInfo.colonyGuid，存档头保留它。手动和自动分支共用同一殖民地身份，目录必须随各自 .sav 保存。老档可能为 Guid.Empty。当前专用输入与 T04 自动重读的 colonyGuid 相同。
+- AxialI 的构造参数顺序是 r、q，两个字段都序列化，Equals 比较两者，GetHashCode 只取异或。永久键必须保留两个有符号分量。T02、T05 目标为 r=−11、q=0，T03、T04 为 r=0、q=−2。WorldContainer.worldName 取模板 filePath，worldType 是名称键，WorldTraitIds 来自设置。AsteroidGridEntity.Name 是保存的实体名，ClusterGridEntity.Location 为星图位置。
+- WorldContainer.OnPrefabInit 向 ClusterManager 追加容器，OnCleanUp 清除材料选择、取消订阅。UnregisterWorldContainer 另行移除。ClusterGridEntity.OnSpawn 注册星图，OnCleanUp 注销。GetWorld 按 id 查找，Game.StepTheSim 对固体变化另以 WorldIdx 直接索引 WorldContainers 决定是否清除顶部格子，编号空洞有错位风险。
+- Components 提供 LiveMinionIdentities、MinionIdentities、StoredMinionIdentities、MinionStorages、NavTeleporters、Teleporters、WarpReceivers、Clustercrafts、LaunchPads。Clustercraft.Destination 转到模块目标选择器，另查 Location、Status、GetDestinationPad 和 ParentWorldId。后续按具体引用源逐类验证。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
