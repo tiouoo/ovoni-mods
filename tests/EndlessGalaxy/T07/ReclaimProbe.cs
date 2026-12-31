@@ -183,7 +183,7 @@ internal static class ReclaimProbe
         Game.Instance.roomProber.Refresh();
     }
 
-    private sealed class GridCheck
+    internal sealed class GridCheck
     {
         private readonly (byte, ushort, float, float, byte, int, byte)[] original =
             Enumerable.Range(0, Grid.CellCount).Select(ReadCell).ToArray();

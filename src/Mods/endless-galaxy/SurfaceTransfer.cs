@@ -13,10 +13,10 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal int PausedFrames { get; private set; }
         internal SurfaceTransfer Moving { get; private set; }
 
-        internal SurfaceTransfer BeginRelease(WorldContainer world)
+        internal SurfaceTransfer BeginRelease(WorldContainer world, SurfaceRequest owner = null)
         {
             if (!Game.IsOnMainThread() || !HasExclusiveLock || Restoring || Moving != null || Pending != null ||
-                PausedFrames < 3 || !IsFrozen(world))
+                transfer != owner || PausedFrames < 3 || !IsFrozen(world))
                 throw new InvalidOperationException("Planet release requires a locked, paused archive.");
             VerifyFrozen(world);
             var move = new SurfaceTransfer(this, world);
@@ -46,6 +46,31 @@ namespace Ovoni.Mods.EndlessGalaxy
             private readonly int id;
             private Phase phase;
             private int ready;
+
+            internal bool Free => phase == Phase.Free;
+            public override string ToString() => $"{phase} ({record.location.r},{record.location.q}) id={id} offset=({origin})";
+
+            internal void Advance(bool rollback)
+            {
+                if (catalog.PausedFrames < ready) return;
+                switch (phase)
+                {
+                    case Phase.Releasing:
+                        FinishRelease();
+                        break;
+                    case Phase.Free:
+                        if (rollback) Allocate();
+                        break;
+                    case Phase.Allocating:
+                        Restore();
+                        break;
+                    case Phase.Writing:
+                        FinishRestore();
+                        break;
+                    default:
+                        throw new InvalidOperationException($"Unexpected transfer phase {phase}.");
+                }
+            }
 
             internal SurfaceTransfer(PlanetCatalog catalog, WorldContainer world)
             {

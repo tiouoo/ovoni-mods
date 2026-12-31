@@ -72,7 +72,10 @@ internal sealed class DetachProbe
         navigation.SetWorldCameraStartPosition(Id, new Vector3(634, 42, 0));
         materials.SetSelectedElement(Id, 0, StorageLockerConfig.ID, SimHashes.Granite.CreateTag());
         camera = Cameras[Id];
-        Hotkeys[0] = Hotkeys[1] = hotkey = camera;
+        hotkey = camera;
+        reassigned = camera;
+        Hotkeys[0] = hotkey;
+        Hotkeys[1] = hotkey;
         Require(camera != null && Selections[Id] != null && trackers.Length > 0 && row != null, "Missing world settings");
         Log($"Detach original trackers={trackers.Length} display={display.Count} criteria={disabled.Count} mute={mute}");
     }
@@ -158,11 +161,18 @@ internal sealed class DetachProbe
         for (int cell = 0; cell < Grid.CellCount; cell++)
             if (Grid.VisMasks[cell] != visibility[cell])
                 throw new System.InvalidOperationException($"Visibility at {cell} {visibility[cell]} -> {Grid.VisMasks[cell]}");
+        var locations = Traverse.Create(catalog).Field<Dictionary<AxialI, WorldContainer>>("byLocation").Value;
+        if (catalog.RecoveryRequired)
+        {
+            WriteProbe.Reject<InvalidDataException>(() => catalog.Find(world), catalog.LoadError);
+            WriteProbe.Reject<InvalidDataException>(() => catalog.Find(record.location), catalog.LoadError);
+        }
+        else Require(catalog.Find(world) == record && catalog.Find(record.location) == world, "Lookup mismatch");
         var current = Trackers;
         Require(current.Length == trackers.Length && !current.Intersect(trackers).Any() &&
             manager.GetWorld(Id) == world && manager.WorldContainers[Id] == world && world.ParentWorldId == Id &&
             world.worldInventory.enabled && world.worldInventory.WorldContainer == world &&
-            catalog.Find(world) == record && catalog.Find(record.location) == world && ObjectProbe.MuteLabel(world) == mute,
+            ById[Id] == record && locations[record.location] == world && ObjectProbe.MuteLabel(world) == mute,
             "Wrong world or trackers after registration");
         Require(zones.Last() == region && hotkey.Equals(Hotkeys[0]) && reassigned.Equals(Hotkeys[1]), "Zone or hotkey lost");
         Require(diagnostics.diagnosticDisplaySettings[Id]["StressDiagnostic"] == ColonyDiagnosticUtility.DisplaySetting.Never &&

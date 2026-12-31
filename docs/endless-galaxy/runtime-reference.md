@@ -324,6 +324,10 @@ release 766861，[Detach](../../tests/EndlessGalaxy/README.md#t07-末项解绑) 
 
 [正式释放与原位回填](../../src/Mods/endless-galaxy/SurfaceTransfer.cs)批 %TEMP%/ovoni-endless-galaxy-972b88d1-aac7-42be-b6e9-a0dc7177c3a8/。目录 2 冻结档加载后，13 项拒绝、直接保存保护及全部原位核对通过。UserNavigation 的两个私有集合均保存 NavPoint 值类型，pos 为 Vector3，orthoSize 为 0 表示无效。[设置转移](../../src/Mods/endless-galaxy/SurfaceSettings.cs)将镜头与有效定位键的位置相对化，移除原键，恢复时只填空位。绑定到 (634,42) 的两个键在释放后均无效，重新设置到母星的第二键保留新值，第一键与原镜头恢复。UI 操作后物理时钟未推进，全图、5135 个对象和 397 个星图格核对通过。
 
+[目录托管的撤销](../../tests/EndlessGalaxy/README.md#t07-释放撤销与隔离)批 %TEMP%/ovoni-endless-galaxy-43c4352c-023e-4cf1-ad36-fb491c7914cf/。ClusterManager 的阻止标记是非零序号，RemoveSaveBlocker 实际只按计数移除。SpeedControlScreen.Pause 每次累加 pauseCount。外部锁插入时计数 2，保持 5 个零步再移除，之后本请求完成复原降至 0。即刻撤销、截止时间已过、锁内记录的视角变更、拦截最后一次 Unpause 均通过。5 次循环的时钟未推进，全部 19 张寻路表一致。
+
+故障批 %TEMP%/ovoni-endless-galaxy-649482e2-dd87-4b4e-8884-a72a990f426a/ 在 Writing 阶段按原快照发完消息后人为截断持久快照。原始绑定和 223744 格均完整，但最终复核报告 Missing planet snapshot。隔离后手动、自动保存与两条 Find 路径拒绝，退出后同一源档新副本可重试。
+
 ### T07 双星目录
 
 目录版本 3 继续读取版本 1、2。[PlanetSeed](../../src/Mods/endless-galaxy/PlanetSeed.cs) 的规则 0 直接使用殖民地种子并保留原快照身份字节。规则 1 由 BinaryWriter 写入四个小端有符号 Int32，顺序为全局种子、q、r、规则号，再写入带长度前缀的 UTF-8 字符串 terrain。SHA-256 的前四字节按小端 Int32 读取。输入 703825761、−2、0、1 得 −1619280120。新星在创建和读回时按相同规则核对。未识别的规则会阻止写入。

@@ -113,7 +113,8 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 request == "Fault" || request == "Retry" || request == "Reopen" || request == "Catalog" ||
                 request == "Eligibility" || request == "Transport" || request == "Tasks" || request == "Survey" || request == "Region" ||
                 request == "Freeze" || request == "Thaw" || request == "Passengers" || request == "Access" || request == "Menu" ||
-                request == "Reclaim" || request == "Detach" || request == "Dual" || request == "Rebind",
+                request == "Reclaim" || request == "Detach" || request == "Rollback" || request == "Isolate" ||
+                request == "Dual" || request == "Rebind",
                 "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
@@ -126,6 +127,11 @@ public sealed class GalaxyProbe : KMod.UserMod2
             else if (request == "Dual" || request == "Rebind")
             {
                 var trial = DualProbe.Run(folder, request);
+                while (trial.MoveNext()) yield return null;
+            }
+            else if (request == "Rollback" || request == "Isolate")
+            {
+                var trial = RollbackProbe.Run(folder, request);
                 while (trial.MoveNext()) yield return null;
             }
             else if (request == "Reclaim" || request == "Detach")

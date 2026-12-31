@@ -47,6 +47,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal void CheckReadback(float dt)
         {
             if (blocker != 0) PausedFrames = dt == 0 ? PausedFrames + 1 : 0;
+            if (Moving != null && dt != 0) Isolate(new InvalidDataException("Simulation advanced during transfer."));
             if (restoring == null) return;
             try
             {
@@ -82,7 +83,8 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         internal bool HasExclusiveLock => blocker != 0 && this == Current && manager == ClusterManager.Instance &&
             save == SaveLoader.Instance && speed == SpeedControlScreen.Instance && Ready(manager) &&
-            active == manager.activeWorld && speed.IsPaused && SaveBlockers(manager) == 1;
+            speed.IsPaused && SaveBlockers(manager) == 1 &&
+            (active == manager.activeWorld || (transfer?.Cancelled == true && !Locked(manager.activeWorld)));
 
         internal void Hold(string description)
         {
@@ -98,7 +100,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         internal void Release(bool unpause = true)
         {
-            if (Moving != null) throw new InvalidOperationException("Cannot unlock a moving planet.");
+            if (transfer != null || Moving != null) throw new InvalidOperationException("Cannot unlock a moving planet.");
             if (blocker == 0) return;
             if (manager != null) manager.RemoveSaveBlocker(blocker);
             blocker = 0;
@@ -111,6 +113,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         protected override void OnCleanUp()
         {
+            transfer = null;
             Moving = null;
             Pending?.Cancel();
             restoring = null;
@@ -122,6 +125,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private void LateUpdate()
         {
             Pending?.Update();
+            transfer?.Update();
             if (!refreshRows) return;
             refreshRows = false;
             ArchiveAccess.RefreshRows();
@@ -134,8 +138,13 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 if (___pauseCount != 1) return true;
                 var catalog = Current;
-                if (catalog == null || catalog.speed != __instance) return true;
-                if (catalog.Restoring || catalog.Moving != null) return false;
+                if (catalog == null) return true;
+                if (catalog.RecoveryRequired) return false;
+                if (catalog.speed != __instance) return true;
+                if (catalog.Restoring) return false;
+                // Unbinding has native side effects. Keep the last pause until rollback is verified.
+                catalog.transfer?.Cancel(false);
+                if (catalog.Moving != null) return false;
                 // The original method will consume the last pause itself.
                 catalog.Pending?.Cancel(false);
                 return true;
@@ -164,7 +173,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal string SaveError()
         {
             if (LoadError != null) return LoadError;
-            if (Pending != null || restoring != null || Moving != null) return "Planet archive in progress.";
+            if (Pending != null || restoring != null || transfer != null || Moving != null) return "Planet archive in progress.";
             if (version == 0 && colony == null && planets?.Count == 0 && byId.Count == 0 && byLocation.Count == 0 && frozen.Count == 0)
                 return null;
             try
