@@ -106,6 +106,15 @@ release 766861、提交 1910f01，输入与 T01 相同。Control A、B、C 和 P
 
 同模拟时刻的动态值有差异。A/B 在 0、1、10、30 秒分别有 1281、1290、1407、1611 个原世界格不同，A/Physics 分别为 1260、1291、1424、1627。30 秒时母星格子总质量 B−A 为 −0.001733 kg，C−A 为 +0.004612 kg，Physics−A 为 +0.001712 kg。原有世界 1、2、4 中可见真空与少量物质的差异，两组纯对照也复现。10 秒时世界 1 的 Physics−A 为 −1.783334 kg，其中格 37868 约 −1.087 kg，写入前 Physics 的 Puft 6976520 已位于该格且停留至 10 秒，三组对照该格都没有这只生物。PuftConfig 以污染氧为食。该处与生物位置差异相符，未逐条追踪消费消息。动态计数用于本次对照，不能作为其他输入的固定容差。
 
+## T03 航行与登陆接口
+
+2026-12-31，release 766861。沿用上述缓存的 ClusterManager、WorldContainer、ClusterGrid，ilspycmd -t 核对下列类型。运行时配置以启用 CustomRocketInterior、BetterRocketryMerged 的实测为准。
+
+- **地表**　WorldContainer.maximumBounds.y 为偏移加高度减 hiddenYOffset 再减 1。RevealSurface 从顶部逐列向下，遇固体或液体即停，且有一次性标志。须等模拟回读岩层后再揭地表。ConditionFlightPathIsClear.HasModuleAccessToSpace 逐列查至该上界。降落的 CheckFlightPathClear 用 PadTopEdgeDistanceToCeilingEdge，按各模块宽、高、相对位置查净空和 WorldIdx。T02 的 y=125 封顶会挡住火箭。
+- **平台和舱室**　复用 [PiTweak 夹具](../../tests/PiTweak/Utilities.cs) 的 BuildingDef.Build 和 LaunchPad.AddBaseModule。原生 LaunchPadConfig 为 7×2，RocketBottomPosition 在中心上方两格。CO2EngineConfig 为 3×2，FuelTank 使用二氧化碳，无氧化剂。HabitatModuleSmallConfig 为 3×3，带鼻锥、乘员和外门。RocketModuleCluster.OnSpawn 从附着建筑查找 CraftInterface。ClustercraftExteriorDoor.OnSpawn 用该接口创建世界，ClusterManager.CreateRocketInteriorWorld 分配、标记归属和导航、放模板后配对内外门，触发 RocketInteriorComplete。HasTargetWorld、GetTargetWorld 和 GetInteriorDoor 可查配对结果。
+- **星图**　ClusterDestinationSideScreen 使用 ClusterMapScreen.ShowInSelectDestinationMode。用 GetClusterMapHexAtLocation 取真实格，SelectHex 在目的地模式下检查 ClusterGrid.GetPath，成功才调用选择器 SetDestination。路径列表含终点、不含起点，按选择器检查迷雾和平台。指定落点用 RocketClusterDestinationSelector.SetDestinationPad。Clustercraft.CanLandAtPad 校验平台占用、净空、启用状态及实际模块占位。到达后根据目标平台 Land 和 CraftModuleInterface.DoLand，移动模块并触发事件。
+- **驾驶**　AssignmentGroupController.SetMember 管理 MinionAssignablesProxy。PassengerRocketModule.GetDupePilot 检查 CanUseRocketControlStation，CheckPilotBoarded 核对飞行员所在世界与内门目标。ConditionHasControlStation 按舱世界查控制台。LaunchButtonSideScreen.TriggerLaunch 经 CraftModuleInterface.TriggerLaunch 调用 Clustercraft.RequestLaunch。准备阶段检查 RocketPrep、RocketStorage、RocketFlight，发射还需 RocketBoard。载人火箭由 RocketControlStation 的发射工作触发 Launch，检查后耗油并推进航线。InstantBuildMode 可绕过部分条件，正常航行验收应关闭。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
