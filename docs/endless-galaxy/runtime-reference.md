@@ -199,6 +199,12 @@ release 766861，沿用上方缓存。补查 SaveScreen、GameClock、SaveActive
 
 **自动重读通过**　%TEMP%/ovoni-endless-galaxy-ba3bfdf2-7a2d-43f6-bdcb-26cb30db343d/ 运行中写入，SaveLoader.Save 返回才暂停。入口到第一帧 dt=0 的回读均为 4216.592821121216 秒，世界、对象和原边界相同，局部 y=99 有 8 格真空与 CO₂ 互换，645 格质量、640 格温度不同。自动档 SHA-256 E9903A8A2E735D4B51C135EDE0B66EE5EDF2FF2037AB138E12F48AE973F0C04A。[Reload](../../tests/EndlessGalaxy/README.md#t04-自动档重读) %TEMP%/ovoni-endless-galaxy-b1d98e02-f9dc-499f-8c00-5545ba452f6a/，首次零步快照与重读结果均为 3F151CD9480F2F111A5ED37FF549BBBF35E886C1CAD56FF318DFFFAD67805A2E。11 世界、4139 建筑、2 人、2 物品、8165 原边界和 8192 格全部相同，释放库存和再次登舱通过。
 
+## T05 故障隔离接口
+
+release 766861，复核缓存 Grid、WorldContainer、SaveLoader、SaveScreen 和 ClusterManager。GetFreeGridSpace(Vector2I, out Vector2I) 返回 true 时已经提交原生分配。新星完成星图登记与网格归属后调用 SetDiscovered(bool)，再分层写格。AddSaveBlocker 按次递增计数和非零编号，RemoveSaveBlocker 只递减计数，重复移除会误伤其他持有者。
+
+SaveScreen.DoSaveWhenSafe 在 CanSave 为假时会无限等待且禁用退出操作。TrySave 只在 SaveLoader.Save 抛 IOException 时进入原生失败提示并返回 false，忽略 Save 返回路径。Game.DelayedSave 不捕获该异常。SaveLoader.Save 在写二进制之前已经更新摘要并可能轮换旧档，必须在整个三参数方法的前置阶段保护。自动保存拒绝时沿用原生失败返回活动路径的约定。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
