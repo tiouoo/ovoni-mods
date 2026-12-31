@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using Delaunay.Geo;
+using HarmonyLib;
 using Klei;
+using Ovoni.Common;
 using ProcGenGame;
 using UnityEngine;
 using ZoneType = ProcGen.SubWorld.ZoneType;
@@ -15,11 +18,15 @@ namespace Ovoni.Mods.EndlessGalaxy
     {
         private const string Template = "expansion1::worlds/TundraMoonlet";
         private const string Name = "OvoniEndlessGalaxy";
+        private static readonly ConditionalWeakTable<SaveLoader, AsteroidWrite> ProtectedSaves =
+            new ConditionalWeakTable<SaveLoader, AsteroidWrite>();
         private readonly ClusterManager manager;
         private readonly SaveLoader save;
         private readonly WorldContainer active;
         private readonly AxialI location;
         private int blocker;
+        private WorldContainer created;
+        private bool complete;
         private bool closed;
 
         internal AsteroidWrite(AxialI location)
@@ -35,6 +42,8 @@ namespace Ovoni.Mods.EndlessGalaxy
         {
             if (!Game.IsOnMainThread()) throw new InvalidOperationException("Main thread required.");
             if (closed || blocker != 0) throw new InvalidOperationException("Request already consumed.");
+            if (save != null && ProtectedSaves.TryGetValue(save, out _))
+                throw new InvalidOperationException("Unfinished asteroid write. Reload the last complete save.");
             if (manager == null || manager != ClusterManager.Instance || save == null || save != SaveLoader.Instance ||
                 active == null || manager.activeWorld != active || Game.IsQuitting() || Game.Instance.IsLoading() ||
                 !manager.CanSave || !DlcManager.IsExpansion1Active() || !Game.IsDlcActiveForCurrentSave(DlcManager.EXPANSION1_ID))
@@ -61,6 +70,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
             blocker = manager.AddSaveBlocker(Name);
             if (blocker == 0 || manager.CanSave) throw new InvalidOperationException("Could not block saves.");
+            ProtectedSaves.Add(save, this);
             // Allocation initializes native cells. On failure discard the session, never free its neighbours.
             if (!Grid.GetFreeGridSpace(Size, out Vector2I actual) || actual != offset)
                 throw new InvalidOperationException($"Allocation changed from ({offset}) to ({actual}).");
@@ -106,6 +116,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             WriteLayer(cells, offset, id, samples: true);
             Game.Instance.roomProber.Refresh();
             manager.BoxingTrigger((int)GameHashes.WorldAdded, id);
+            created = world;
             return world;
         }
 
@@ -158,11 +169,45 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
+        // The caller also owns object placement and verification after Commit returns.
+        internal void Complete()
+        {
+            if (!Game.IsOnMainThread() || closed || complete || created == null || save != SaveLoader.Instance ||
+                manager != ClusterManager.Instance || manager.CanSave || manager.GetWorld(created.id) != created ||
+                ClusterGrid.Instance.GetAsteroidAtCell(location) != created.GetComponent<AsteroidGridEntity>())
+                throw new InvalidOperationException("Cannot confirm asteroid write.");
+            complete = true;
+        }
+
         public void Dispose()
         {
             if (closed) return;
             closed = true;
-            if (blocker != 0) manager.RemoveSaveBlocker(blocker);
+            if (blocker == 0) return;
+            manager.RemoveSaveBlocker(blocker);
+            if (complete)
+            {
+                ProtectedSaves.Remove(save);
+                return;
+            }
+
+            if (save == SaveLoader.Instance && SpeedControlScreen.Instance != null)
+                SpeedControlScreen.Instance.Pause(false);
+            OvoniMod.Log.Warning($"Incomplete asteroid at ({location.r},{location.q}). Reload the last complete save.");
+        }
+
+        // SaveLoader can be invoked directly even while ClusterManager.CanSave is false.
+        [HarmonyPatch(typeof(SaveLoader), nameof(SaveLoader.Save), new[] { typeof(string), typeof(bool), typeof(bool) })]
+        private static class SaveGuard
+        {
+            [HarmonyPriority(Priority.First)]
+            private static bool Prefix(SaveLoader __instance, bool isAutoSave, ref string __result)
+            {
+                if (!ProtectedSaves.TryGetValue(__instance, out _)) return true;
+                if (!isAutoSave) throw new IOException("Incomplete asteroid write. Reload the last complete save.");
+                __result = SaveLoader.GetActiveSaveFilePath();
+                return false;
+            }
         }
     }
 }

@@ -1,12 +1,14 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload')]
-    [string]$Case = 'Layout'
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload','Fault')]
+    [string]$Case = 'Layout',
+    [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
 
 $ErrorActionPreference = 'Stop'
 $Case = (Get-Culture).TextInfo.ToTitleCase($Case.ToLowerInvariant())
+if (($Case -eq 'Fault') -ne [bool]$Stage) { throw 'Specify -Stage only and always for Fault.' }
 function Test-GameRunning {
     return [bool](Get-Process OniMoono,OxygenNotIncluded -ErrorAction Ignore)
 }
@@ -82,6 +84,7 @@ try {
     $installed += $probe
     Get-FileHash -LiteralPath $installed | Format-Table Hash,Path -AutoSize | Out-String -Width 300 | Set-Content "$run/build.txt"
     Set-Content -LiteralPath "$run/case.txt" -Value $Case
+    if ($Stage) { Set-Content -LiteralPath "$run/stage.txt" -Value ((Get-Culture).TextInfo.ToTitleCase($Stage.ToLowerInvariant())) }
     [IO.File]::WriteAllText($marker, $run)
     Start-Process -FilePath $steam -ArgumentList '-applaunch 457140' -WindowStyle Hidden
     $deadline = (Get-Date).AddMinutes(5)
@@ -107,6 +110,9 @@ try {
     }
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
+    }
+    if ($Case -eq 'Fault' -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+        throw 'Fault session wrote a save.'
     }
     if ($Case -in 'Manual','Auto') {
         $saved = if ($Case -eq 'Manual') { Get-Item -LiteralPath "$run/manual.sav" }

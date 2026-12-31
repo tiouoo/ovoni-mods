@@ -122,6 +122,7 @@ internal static class SimulationProbe
                     if (committed) PhysicsProbe.Check(terrain, elapsed);
                 }
                 Require(covered == (committed ? 150 : 0), "Incorrect target coverage");
+                write?.Complete();
             }
             Require(sent == steps + zeroFrames && sent == returned, "Simulation trace incomplete");
             Log($"T02 {request} verified frames={sent} positive={steps} zero={zeroFrames}");

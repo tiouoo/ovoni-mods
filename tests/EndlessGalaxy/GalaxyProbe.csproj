@@ -14,6 +14,6 @@
     <Reference Include="EndlessGalaxy" HintPath="$(RepositoryRoot)dist/mods/endless-galaxy/EndlessGalaxy.dll" Private="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(T02)' != 'true'">
-    <Compile Remove="T02/**/*.cs;T03/**/*.cs;T04/**/*.cs" />
+    <Compile Remove="T02/**/*.cs;T03/**/*.cs;T04/**/*.cs;T05/**/*.cs" />
   </ItemGroup>
 </Project>

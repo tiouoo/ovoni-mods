@@ -146,6 +146,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 脚本按 auto_save 父目录找到写入批次，对照 case.txt、output.json 和结果。使用新副本验证头 isAutoSave=true、活动指针、同刻快照和与手动档相同的操作。核对 Player.log 中实际加载位置，比较 expected.json 与 actual.json。
 
+## T05 故障隔离
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Fault -Stage Allocate -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+按[五个故障点](../../docs/endless-galaxy/persistence.md#t05-失败隔离与重试)分别运行 Allocate、Bind、Cells、Objects、Save。每批独立启动，先核对 T01，再由 [FaultProbe](T05/FaultProbe.cs) 触发指定异常。检查 result.log 的 Injected、Trace、阻止计数和两次保存拒绝，Player.log 的 Incomplete asteroid 提示，以及输出仅有一个 input.sav。正式保护优先于测试目录的兜底拦截，出现 Unexpected save blocked 即失败。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

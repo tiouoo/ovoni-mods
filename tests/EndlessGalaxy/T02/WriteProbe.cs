@@ -19,7 +19,11 @@ internal static class WriteProbe
     {
         try
         {
-            using (var write = Create()) Commit(write, out _);
+            using (var write = Create())
+            {
+                Commit(write, out _);
+                write.Complete();
+            }
             var grid = ClusterGrid.Instance;
             AxialI other = grid.cellContents.First(pair => pair.Value.Count == 0 && !grid.IsCellVisible(pair.Key)).Key;
             using (var second = new AsteroidWrite(other))

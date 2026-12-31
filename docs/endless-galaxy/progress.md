@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4d1 T05 方案通过 |
+| 当前步骤 | M1.4d2 保存保护与 Allocate 通过 |
 | 最近通过 | M1.4c2 手动和自动保存、独立进程重读和操作通过。 |
-| 工作现场 | 故障恢复方案和接口已登记，尚未接入。 |
+| 工作现场 | M1.4d2 保存保护与 Allocate 通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4d2 修改 AsteroidWrite 成功确认与 SaveLoader.Save 防护，接入 T02～T04，实测正常写入与失败隔离。 |
+| 下一步 | M1.4d3 增加 Retry、Reopen，取 Allocate 批次 input.sav 新副本重试。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱有端口警告，故障恢复、封存、首次无平台开拓和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.3、M1.4a～d1 通过，M1.4d2 待开始 | T01～T04 PASS，T05 待验证 |
+| M1 单星登陆 | M1.1、M1.4d1～d2 通过，M1.4d3 待开始 | T01 PASS，T02～T04 需回归，T05 进行中 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -925,6 +925,38 @@ Sim.Save 经 SIM_BeginSave 和 SIM_EndSave 从原生层写入。保留运行中�
 ### 2026-12-31 23:06 · M1.4d1 T05 方案通过
 
 核对保存前置副作用、原生失败返回与保存阻止计数，按五个注入点登记隔离、恢复、唯一性和独立读回条件。原生写格后用完整输入重试，禁止释放活网格。
+
+### 2026-12-31 23:07 · M1.4d2 保护未完成的正式写入
+
+起点 865bfe5，前步 15 项列表、153 链接、83 锚点、diff 检查通过。已确认 SaveLoader.Instance 随生命周期创建与销毁。正式入口在分配前登记保存保护，成功确认后解除，失败会话保留隔离。
+
+### 2026-12-31 23:07 · M1.4d2 Commit 待实测
+
+正式和探针均构建通过，正式目录 6 件。AsteroidWrite.Complete 成功确认，按 SaveLoader 实例保护直接保存。复核全部拒绝、重复请求与正常释放。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Commit -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 23:07 · M1.4d2 Commit guardCommit 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-6b97885c-34b6-48aa-ae83-4b839335d15c/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:08 · M1.4d2 Commit 通过
+
+%TEMP%/ovoni-endless-galaxy-6b97885c-34b6-48aa-ae83-4b839335d15c/ Commit PASS。正式正常路径与 T01 通过，215552 格、5127 对象与397 星图格符合，分配 1、注册 1、分区 8064、写格 5999，保存阻止 1→0，重复请求均拒绝。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:09 · M1.4d2 Allocate 待实测
+
+故障探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Fault -Stage Allocate -Save <上方专用输入>，独立批次与恢复同前。核验故障位置、保存阻止、拒绝直接写盘及同局重试。
+
+### 2026-12-31 23:09 · M1.4d2 Fault Allocate 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-070a1ee4-e66b-41f1-b6b6-0f87cd9af7b4/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:10 · M1.4d2 Fault Allocate 通过
+
+%TEMP%/ovoni-endless-galaxy-070a1ee4-e66b-41f1-b6b6-0f87cd9af7b4/ Fault Allocate PASS。分配成功返回 offset=(602,0) 后抛错，9 世界，注册、分区、写格均 0，保存阻止 1→0，同局重试拒绝，直接手动保存 IOException，直接自动保存返回 input 路径，未产生文件。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:10 · M1.4d2 保存保护与 Allocate 通过
+
+正式和两种探针零警告零错误。正式保护按 SaveLoader 实例生效，事后原生标记释放，Player.log 确认 Incomplete asteroid 警告，档案摘要与周期图哈希稳定。已验证 T01、T02 同帧提交和分配后失败拦截。T02 物理、T03 与 T04 待回归，其他故障点待实测。
 
 ## 追加记录模板
 

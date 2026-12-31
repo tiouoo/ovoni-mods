@@ -82,6 +82,7 @@ internal static class SurfaceProbe
                 original?.CheckReturn(world);
                 WriteProbe.CheckMarker(world);
                 WriteProbe.CheckSaving(1);
+                write.Complete();
             }
         }
         finally
