@@ -47,7 +47,7 @@ internal static class RecoveryProbe
         Log($"T05 {request} verified");
     }
 
-    private static string CheckRecoveredWorld()
+    internal static string CheckRecoveredWorld()
     {
         var manager = ClusterManager.Instance;
         var worlds = manager.WorldContainers.ToArray();

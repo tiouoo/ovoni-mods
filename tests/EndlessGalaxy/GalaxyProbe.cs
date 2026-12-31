@@ -110,13 +110,14 @@ public sealed class GalaxyProbe : KMod.UserMod2
             LayoutProbe.Require(request == "Commit" || request == "Surface" || request == "Rocket" ||
                 request == "Board" || request == "Flight" || request == "Return" || request == "Mine" ||
                 request == "Build" || request == "Store" || request == "Manual" || request == "Auto" ||
-                request == "Fault" || request == "Retry" || request == "Reopen", "Missing trial request");
+                request == "Fault" || request == "Retry" || request == "Reopen" || request == "Catalog", "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
             LayoutProbe.Run();
 #if T02
             if (request == "Commit") WriteProbe.Run();
             else if (request == "Fault") FaultProbe.Run(folder);
+            else if (request == "Catalog") CatalogProbe.Run(folder);
             else if (request == "Retry" || request == "Reopen")
             {
                 var recovery = RecoveryProbe.Run(folder, request);

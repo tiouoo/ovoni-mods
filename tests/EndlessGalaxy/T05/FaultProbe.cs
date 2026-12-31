@@ -115,7 +115,7 @@ internal static class FaultProbe
         Log("T05 Fault verified");
     }
 
-    private static void CheckSaveGuard(string folder)
+    internal static void CheckSaveGuard(string folder, string reason = "Incomplete asteroid write")
     {
         string input = Path.Combine(folder, "input.sav");
         string manual = Path.Combine(folder, "blocked.sav");
@@ -125,7 +125,7 @@ internal static class FaultProbe
             SaveLoader.Instance.Save(manual);
             throw new InvalidOperationException("Manual save reported success");
         }
-        catch (IOException error) when (error.Message.StartsWith("Incomplete asteroid write"))
+        catch (IOException error) when (error.Message.StartsWith(reason, StringComparison.Ordinal))
         {
             Log("Manual save rejected");
         }

@@ -38,7 +38,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private readonly Dictionary<AxialI, WorldContainer> byLocation = new Dictionary<AxialI, WorldContainer>();
         private readonly Dictionary<int, PlanetRecord> byId = new Dictionary<int, PlanetRecord>();
         private bool initialized;
-        private string error;
+        internal string LoadError { get; private set; }
 
         internal static PlanetCatalog Current => SaveGame.Instance.GetComponent<PlanetCatalog>();
         internal int Count => planets.Count;
@@ -54,12 +54,14 @@ namespace Ovoni.Mods.EndlessGalaxy
         protected override void OnSpawn()
         {
             base.OnSpawn();
-            Game.Instance.OnSpawnComplete += Initialize;
+            Game.Instance.OnSpawnComplete += RebuildBindings;
         }
 
-        private void Initialize()
+        internal void RebuildBindings()
         {
-            if (initialized) return;
+            byLocation.Clear();
+            byId.Clear();
+            LoadError = null;
             initialized = true;
             try
             {
@@ -69,15 +71,15 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 byLocation.Clear();
                 byId.Clear();
-                error = failure.Message;
+                LoadError = failure.Message;
                 OvoniMod.Log.Warning($"Planet catalog unavailable: {failure}");
             }
         }
 
         internal void CheckReady()
         {
-            Initialize();
-            if (error != null) throw new InvalidDataException(error);
+            if (!initialized) RebuildBindings();
+            if (LoadError != null) throw new InvalidDataException(LoadError);
         }
 
         private void Restore()
@@ -92,13 +94,23 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Migrated = true;
                 return;
             }
-            if (version != CurrentVersion || planets == null || planets.Count != worlds.Length ||
-                !Guid.TryParseExact(colony, "N", out Guid identity) || identity == Guid.Empty ||
-                (save.GameInfo.colonyGuid != Guid.Empty && identity != save.GameInfo.colonyGuid) ||
-                clusterSeed != save.clusterDetailSave.globalWorldSeed)
-                throw new InvalidDataException($"Invalid planet catalog version {version}, identity or bindings.");
-
-            var records = planets.ToDictionary(p => p.location);
+            if (version != CurrentVersion)
+                throw new InvalidDataException($"Unsupported planet catalog version {version}.");
+            if (!Guid.TryParseExact(colony, "N", out Guid identity) || identity == Guid.Empty ||
+                (save.GameInfo.colonyGuid != Guid.Empty && identity != save.GameInfo.colonyGuid))
+                throw new InvalidDataException("Planet catalog colony mismatch.");
+            if (clusterSeed != save.clusterDetailSave.globalWorldSeed)
+                throw new InvalidDataException("Planet catalog seed mismatch.");
+            if (planets == null) throw new InvalidDataException("Missing planet list.");
+            var records = new Dictionary<AxialI, PlanetRecord>();
+            foreach (var record in planets)
+            {
+                if (record == null) throw new InvalidDataException("Missing planet record.");
+                if (records.ContainsKey(record.location))
+                    throw new InvalidDataException($"Duplicate planet at ({record.location.r},{record.location.q}).");
+                records.Add(record.location, record);
+            }
+            if (records.Count != worlds.Length) throw new InvalidDataException("Planet binding count mismatch.");
             foreach (var world in worlds)
             {
                 var actual = Inspect(world);
@@ -152,7 +164,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         internal void Register(WorldContainer world)
         {
-            if (!initialized || error != null || planets.Count != 0)
+            if (!initialized || LoadError != null || planets.Count != 0)
                 throw new InvalidOperationException("Cannot register another prototype.");
             var record = Inspect(world);
             var id = SaveLoader.Instance.GameInfo.colonyGuid;

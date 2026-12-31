@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload','Fault','Retry','Reopen')]
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -52,11 +52,11 @@ $run = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP "ovoni-endless-g
 Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
-if ($Case -in 'Reload','Reopen') {
+if ($Case -in 'Reload','Reopen','Catalog') {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
     $source = if ($automatic) { $checkpoint.Directory.Parent.FullName } else { $checkpoint.DirectoryName }
-    $mode = if ($Case -eq 'Reopen') { 'Retry' } elseif ($automatic) { 'Auto' } else { 'Manual' }
+    $mode = if ($Case -in 'Reopen','Catalog') { 'Retry' } elseif ($automatic) { 'Auto' } else { 'Manual' }
     $manifest = Get-Content -LiteralPath "$source/output.json" -Raw | ConvertFrom-Json
     if ((Get-Content -LiteralPath "$source/case.txt" -First 1) -cne $mode -or
         (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS' -or $checkpoint.Extension -ne '.sav' -or
@@ -113,8 +113,8 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if ($Case -eq 'Fault' -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
-        throw 'Fault session wrote a save.'
+    if ($Case -in 'Fault','Catalog' -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+        throw "$Case session wrote a save."
     }
     if ($Case -in 'Manual','Auto','Retry') {
         $saved = if ($Case -ne 'Auto') { Get-Item -LiteralPath "$run/manual.sav" }

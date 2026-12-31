@@ -207,8 +207,11 @@ namespace Ovoni.Mods.EndlessGalaxy
             [HarmonyPriority(Priority.First)]
             private static bool Prefix(SaveLoader __instance, bool isAutoSave, ref string __result)
             {
-                if (!ProtectedSaves.TryGetValue(__instance, out _)) return true;
-                if (!isAutoSave) throw new IOException("Incomplete asteroid write. Reload the last complete save.");
+                string failure = ProtectedSaves.TryGetValue(__instance, out _) ? "Incomplete asteroid write." : null;
+                if (failure == null && __instance == SaveLoader.Instance && SaveGame.Instance != null)
+                    failure = PlanetCatalog.Current?.LoadError;
+                if (failure == null) return true;
+                if (!isAutoSave) throw new IOException(failure + " Reload the last complete save.");
                 __result = SaveLoader.GetActiveSaveFilePath();
                 return false;
             }
