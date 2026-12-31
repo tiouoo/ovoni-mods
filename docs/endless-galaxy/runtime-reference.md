@@ -265,6 +265,13 @@ Granite#7112977 和 Copper#7112978 分别在格 81592、81594，均同时存在�
 
 查看空星时相机、选择框等随视角进入同一矩形。当前世界已有 Current 限制，只对非当前世界附加场景补查，其他各组照常查。调整后空星视角仅 Current，Survey 批 ovoni-endless-galaxy-dd3d5e68-bb00-4b15-b443-75058bf6490a 的 13 个时点仍通过。
 
+### T06 活动区域冻结
+
+release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域冻结) 批 ovoni-endless-galaxy-1df5fa3d-76f8-46da-b377-de9affb1f8d4。Game.UnsafeSim200ms 根据 WorldContainers 的 IsDiscovered、WorldOffset 和 WorldSize 收集活动区域，SimMessages.NewGameFrame 在 StepTheSim 之前发送。探针以替代列表保留母星 [0,160) × [0,274)，排除 [602,666) × [0,128) 150 个正步。星图、世界根、发现状态、编号和归属一直保留。
+
+- 游戏时钟推进 30.026 秒，5、50、150 步时 8192 格均相同。物理项为归属、元素索引、质量、温度、病菌索引与数量、属性。环境项为 Visible、Spawnable、Damage、Radiation、LightCount、ExposedToSunlight、StrengthInfo、Insulation、背墙有无和太空分区。容器 currentSunlightIntensity 仍随时钟从 9790.098 变到 9268.261，不能用作地表是否推进的判据。
+- 原铜格在第 50 步就达到 T02 记录的稳定温差，首批 ovoni-endless-galaxy-73d7a994-9cb1-49c0-b448-bb2abb3cb87b 恢复后的铜温断言失败。预热后重设 280/320 K 梯度，排除期间保持，恢复 50 步后收敛到 299.6875/300.3125 K。氧气源从 0.28250748 降到 0.25117347 kg，水总量 500 kg。此试验只验证原生模拟区域，其他脚本和计时器仍需逐项适配。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

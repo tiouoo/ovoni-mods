@@ -111,7 +111,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 request == "Board" || request == "Flight" || request == "Return" || request == "Mine" ||
                 request == "Build" || request == "Store" || request == "Manual" || request == "Auto" ||
                 request == "Fault" || request == "Retry" || request == "Reopen" || request == "Catalog" ||
-                request == "Eligibility" || request == "Transport" || request == "Tasks" || request == "Survey",
+                request == "Eligibility" || request == "Transport" || request == "Tasks" || request == "Survey" || request == "Region",
                 "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
@@ -121,9 +121,14 @@ public sealed class GalaxyProbe : KMod.UserMod2
             else if (request == "Fault") FaultProbe.Run(folder);
             else if (request == "Catalog") CatalogProbe.Run(folder);
             else if (request == "Tasks") TaskProbe.Run(folder);
-            else if (request == "Transport" || request == "Survey")
+            else if (request == "Transport" || request == "Survey" || request == "Region")
             {
-                var inspection = request == "Transport" ? TransportProbe.Run(folder) : SurveyProbe.Run();
+                var inspection = request switch
+                {
+                    "Transport" => TransportProbe.Run(folder),
+                    "Region" => RegionProbe.Run(),
+                    _ => SurveyProbe.Run()
+                };
                 while (inspection.MoveNext()) yield return null;
             }
             else if (request == "Retry" || request == "Reopen")

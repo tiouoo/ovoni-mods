@@ -210,6 +210,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用[封闭星盘点](#t06-封闭星盘点)的两条命令。[ObjectProbe](T06/ObjectProbe.cs) 在 Survey 的空星上逐项挂载测试组件、停用子节点和独立对象，模拟仅有格子层记录、缺失根登记、额外状态机、活动警报、非空静音设置和季节。注入仅发生在副本内，逐项核验原状态并还原。要求空星和还原后无阻塞，异常均给出具体引用。无通知控制模组时跳过静音设置注入。两件散料在同帧尚未登记、登记后及 Reopen 读回时都应各命中一次。
 
+### T06 活动区域冻结
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Region -Save (Read-Host 'T01 专用副本绝对路径')
+~~~
+
+[RegionProbe](T06/RegionProbe.cs) 创建封闭星，推进 50 个 0.2 秒模拟步等水沉降。暂停后重设两块铜为 280 和 320 K，等待读回。独立探针在 SimMessages.NewGameFrame 中仅保留母星区域，分别在 5、50、150 步后等 3 个零时长帧，要求[17 项格值](../../docs/endless-galaxy/runtime-reference.md#t06-活动区域冻结)逐格完全一致。恢复该星区域 50 步后再验热传导、氧气扩散、物质总量、边界和星图。全程沿用创建阶段的保存阻止，退出时归零。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

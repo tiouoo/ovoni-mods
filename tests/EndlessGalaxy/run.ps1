@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$Save,
     [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build',
-        'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey')]
+        'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
