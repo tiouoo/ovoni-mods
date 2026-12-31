@@ -1,0 +1,128 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using ProcGenGame;
+using UnityEngine;
+using static Ovoni.Mods.EndlessGalaxy.AsteroidPlacement;
+
+namespace Ovoni.Mods.EndlessGalaxy
+{
+    // One in-memory asteroid. Keep saves blocked through simulation and inspection.
+    internal sealed class AsteroidWrite : IDisposable
+    {
+        private const string Template = "expansion1::worlds/TundraMoonlet";
+        private const string Name = "OvoniEndlessGalaxy";
+        private readonly ClusterManager manager;
+        private readonly SaveLoader save;
+        private readonly WorldContainer active;
+        private readonly AxialI location;
+        private int blocker;
+        private bool closed;
+
+        internal AsteroidWrite(AxialI location)
+        {
+            if (!Game.IsOnMainThread()) throw new InvalidOperationException("Main thread required.");
+            manager = ClusterManager.Instance;
+            active = manager.activeWorld;
+            save = SaveLoader.Instance;
+            this.location = location;
+        }
+
+        internal WorldContainer Commit(TerrainCell[] terrain)
+        {
+            if (!Game.IsOnMainThread()) throw new InvalidOperationException("Main thread required.");
+            if (closed || blocker != 0) throw new InvalidOperationException("Request already consumed.");
+            if (manager == null || manager != ClusterManager.Instance || save == null || save != SaveLoader.Instance ||
+                active == null || manager.activeWorld != active || Game.IsQuitting() || Game.Instance.IsLoading() ||
+                !manager.CanSave || !DlcManager.IsExpansion1Active() || !Game.IsDlcActiveForCurrentSave(DlcManager.EXPANSION1_ID))
+                throw new InvalidOperationException("Colony unavailable or busy.");
+            if (DebugHandler.RevealFogOfWar || !ClusterGrid.Instance.IsValidCell(location) ||
+                ClusterGrid.Instance.cellContents[location].Count != 0 || ClusterGrid.Instance.IsCellVisible(location))
+                throw new InvalidDataException("Expected an empty, unrevealed cluster cell.");
+            foreach (WorldContainer registered in manager.WorldContainers)
+                if (registered.GetComponent<AsteroidGridEntity>()?.Name == Name)
+                    throw new InvalidOperationException("Prototype already registered.");
+
+            var cells = (TerrainCell[])terrain?.Clone();
+            LocalTerrain.Validate(cells, ElementLoader.elementTable, ElementLoader.elements);
+            Vector2I offset = Find(manager.WorldContainers, manager.PendingRocketInteriorDestructions);
+            int id = manager.WorldContainers.Count;
+            WorldGen details = PrepareDetails(offset);
+            GameObject prefab = Assets.GetPrefab(AsteroidConfig.ID);
+            if (prefab == null || prefab.GetComponent<WorldContainer>() == null ||
+                prefab.GetComponent<WorldInventory>() == null || prefab.GetComponent<AsteroidGridEntity>() == null ||
+                Pathfinding.Instance == null || Game.Instance.roomProber == null)
+                throw new InvalidOperationException("Missing asteroid components or game services.");
+
+            blocker = manager.AddSaveBlocker(Name);
+            if (blocker == 0 || manager.CanSave) throw new InvalidOperationException("Could not block saves.");
+            // Allocation initializes native cells. On failure discard the session, never free its neighbours.
+            if (!Grid.GetFreeGridSpace(Size, out Vector2I actual) || actual != offset)
+                throw new InvalidOperationException($"Allocation changed from ({offset}) to ({actual}).");
+
+            GameObject asteroid = Util.KInstantiate(prefab);
+            WorldContainer world = asteroid.GetComponent<WorldContainer>();
+            world.SetID(id);
+            world.SetWorldDetails(details);
+            asteroid.GetComponent<AsteroidGridEntity>().Init(Name, location, details.Settings.world.asteroidIcon);
+            asteroid.SetActive(true);
+            if (manager.WorldContainers.Count != id + 1 || manager.WorldContainers[id] != world ||
+                manager.GetWorld(id) != world || world.ParentWorldId != id || world.WorldOffset != offset ||
+                world.WorldSize != Size || world.IsStartWorld || world.IsModuleInterior || world.IsDupeVisited ||
+                world.worldInventory == null || manager.activeWorld != active)
+                throw new InvalidOperationException($"Invalid asteroid registration for id {id} at ({offset}).");
+
+            for (int i = 0; i < cells.Length; i++)
+            {
+                int cell = GameCell(offset, i);
+                if (Grid.WorldIdx[cell] != ClusterManager.INVALID_WORLD_IDX)
+                    throw new InvalidOperationException($"Cell {cell} claimed during allocation.");
+                Grid.WorldIdx[cell] = (byte)id;
+                Pathfinding.Instance.AddDirtyNavGridCell(cell);
+            }
+            world.SetDiscovered(false);
+            if (!world.IsDiscovered || manager.activeWorld != active || manager.CanSave)
+                throw new InvalidOperationException("Unexpected discovery or save state.");
+            WriteLayer(cells, offset, id, samples: false);
+            WriteLayer(cells, offset, id, samples: true);
+            Game.Instance.roomProber.Refresh();
+            return world;
+        }
+
+        private WorldGen PrepareDetails(Vector2I offset)
+        {
+            if (!ProcGen.SettingsCache.worlds.HasWorld(Template))
+                throw new InvalidDataException($"Missing template {Template}.");
+            // WorldGenSettings clones the template. Use its metadata without offline generation.
+            var details = new WorldGen(Template, null, null, false);
+            details.SetWorldSize(Size.x, Size.y);
+            details.SetPosition(offset);
+            details.SetClusterLocation(location);
+            details.data.globalWorldSeed = save.clusterDetailSave.globalWorldSeed;
+            details.Settings.world.generatedSubworlds = new List<string>();
+            details.Settings.world.seasons.Clear();
+            return details;
+        }
+
+        private static void WriteLayer(TerrainCell[] cells, Vector2I offset, int id, bool samples)
+        {
+            for (int i = 0; i < cells.Length; i++)
+            {
+                TerrainCell value = cells[i];
+                if (value.Element == SimHashes.Vacuum) continue;
+                bool sample = value.Element == SimHashes.Oxygen || value.Element == SimHashes.Water || value.Element == SimHashes.Copper;
+                if (sample != samples) continue;
+                int cell = GameCell(offset, i);
+                if (Grid.WorldIdx[cell] != id) throw new InvalidOperationException($"Lost ownership at {cell}.");
+                SimMessages.ReplaceElement(cell, value.Element, CellEventLogger.Instance.SandBoxTool, value.Mass, value.Temperature);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (closed) return;
+            closed = true;
+            if (blocker != 0) manager.RemoveSaveBlocker(blocker);
+        }
+    }
+}

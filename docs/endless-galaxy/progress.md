@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.2b 局部数据离线通过，M1.2c 待开始 |
+| 当前步骤 | M1.2c 正式写入入口构建通过，游戏内待验证 |
 | 最近通过 | M1.2b 离线 135 个种子、43 项拒绝、重试通过。游戏内最近一次通过 M1.1 / T01，见[实测基线](runtime-reference.md#t01-实测基线)。 |
-| 工作现场 | 正式项目基线 348f1a9，LocalTerrain 和独立 TerrainChecks 已完成。Release 产物在 dist/mods/endless-galaxy/，未安装。 |
+| 工作现场 | 起点 9603675，正式写入入口已构建到 dist/mods/endless-galaxy/，未安装。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.2c 按[隔离流程](persistence.md#t02-隔离验证)在 src/Mods/endless-galaxy 接入局部预检、分配与运行中写入，tests/EndlessGalaxy 独立触发并取证。用 release 766861 专用档新副本，种子 703825761、64×128，先跑 T01，核对运行时元素表、编号、待拆舱、空间、保存阻止及容器初始化。拒绝路径要求零副作用，成功时核对实际偏移、归属、消息范围和主世界完整性。M1.2d 再跑 T02 零写入对照、物理采样和回归。 |
+| 下一步 | 在 tests/EndlessGalaxy 接入独立调用和 Harmony 取证，先跑 T01，再以专用副本验证拒绝、分配与同帧提交。 |
 | 通过条件 | [T02](verification.md#世界生命周期) 仍待在运行中验证拒绝、分配、物质、温度、边界及原世界对照。 |
 | 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。局部消息生效、偏移表同步和边界稳定性待 T02 实测。建舱、回访及并发容量未测。 |
 | 待处理现场 | 无运行中游戏、探针标记、待恢复配置或后台测试。临时缓存和探针日志位置见速查。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1a～c 通过，M1.2a 静态核对、M1.2b 离线验证通过，M1.2c～d、M1.3～M1.4 待开始 | T01 PASS，T02 运行中验证与 T03～T05 未运行 |
+| M1 单星登陆 | M1.1a～c、M1.2a～b 通过，M1.2c 进行中，M1.2d、M1.3～M1.4 待开始 | T01 PASS，T02 运行中验证与 T03～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -205,6 +205,18 @@ Steam gameprocess_log.txt 指向 PID 29504，Get-Process -Module 确认 VS Code 
 固定首轮摘要，补索引边界、容量和相变点修改。新进程按[离线检查](../../tests/EndlessGalaxy/README.md#t02-局部地形离线检查)重跑，SHA-256 与上轮一致，135 个种子、43 项拒绝、重试均通过。基线 376 格边界、5405 格花岗岩、214 格铁矿、2193 格真空、各 1 格气液、2 格铜，质量与坐标见[局部地形基准](persistence.md#局部地形基准)。正式项目全量重建与探针 Release 构建均 0 警告、0 错误。PowerShell 检查分发 6 文件、清单无 BOM 且可还原、图标与说明哈希相符。`ilspycmd -l c` 核对正式 DLL、探针与离线测试隔离。`git diff --check`、构建列表 15 项、文档链接检查通过。
 
 `Get-FileHash` 确认专用输入与 T01 一致。未安装、启动游戏或写档，T02 运行时结果待 M1.2c～d。下一步接入局部预检和写入，禁止在已分配后盲目释放邻格。
+
+### 2026-12-31 20:37 · M1.2c 进行中，核对动态容器与写入条件
+
+起始 9603675，git status --short --untracked-files=all 为空。按 T02 隔离流程验证 703825761、64×128，新副本仅内存写入。零写入对照与物理采样留给 M1.2d。
+
+### 2026-12-31 20:40 · M1.2c 动态接口已核对，接入预检与写入
+
+Get-FileHash 核对两个程序集和专用输入均与 T01 相同。用 ilspycmd 及缓存复查 WorldContainer、WorldInventory、AsteroidConfig、AsteroidGridEntity、ClusterGrid、Klei.Data、ProcGen.WorldGenSettings / MutatedWorldData、SaveManager 和 SimMessages。原生 Asteroid 在 OnSpawn 注册实体，探针须选未揭示空坐标并核对原有实体。WorldGenSettings 拷贝模板，另设尺寸、位置、空生成子世界和季节，避免启动全图生成。Game.IsOnMainThread、IsLoading、IsQuitting、CanSave 与保存阻止计数可复核。
+
+### 2026-12-31 20:43 · M1.2c 正式写入入口构建通过，游戏内待验证
+
+AsteroidPlacement 检查编号连续性、间距、待拆区域、归属、对象层及存档对象。AsteroidWrite 在主线程核对现场，以保存阻止标记覆盖分配、初始化、归属、导航、分层替换和检查，调用方 using 释放。已补[动态容器](runtime-reference.md#t02-动态容器)。./scripts/build.ps1 -Mod endless-galaxy -Detailed 零警告零错误，分发 6 文件。TerrainChecks 重跑 135 个种子、43 项拒绝与重试 PASS，摘要一致。
 
 ## 追加记录模板
 

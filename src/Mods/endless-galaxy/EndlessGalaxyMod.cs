@@ -1,6 +1,8 @@
 ﻿using System;
 using Ovoni.Mods.EndlessGalaxy;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GalaxyProbe")]
+
 namespace Ovoni.Common
 {
     public sealed partial class OvoniMod

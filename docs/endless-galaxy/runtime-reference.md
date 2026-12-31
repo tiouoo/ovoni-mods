@@ -44,6 +44,14 @@ release 766861 的 `KMod.Mod` 读取 `mod_info.yaml` 时，在 `requiredDlcIds`�
 - **模拟回读**。Game.SimEveryTick 可调用 UnsafeSim200ms(0.2f) 或 UnsafeSim200ms(0f)。后者同样会发帧。UnsafeSim200ms 仅把 IsDiscovered 的容器加入活动区域，携带矩形、日照与宇宙辐射。调试揭雾也能令 IsDiscovered 返回真。SimMessages.NewGameFrame 会裁剪坐标，右界最大为网格宽，上界最大为网格高减一。Game.StepTheSim 通过 PrepareGameData 更新 Grid 指针，numFramesProcessed 大于零时 UnsafeSim200ms 才调用 world.UpdateCellInfo 和 UpdateNavGrids。取样复制数值，禁止跨帧持有原生指针。
 - **顶部与编号**。StepTheSim 收到变为固体的有效世界格时，在编号小于列表长度的条件下用 WorldContainers[编号] 取容器。非舱格若 y > offset.y + size.y − Grid.TopBorderHeight 则发送 Dig。TopBorderHeight 初值 2。读档 SaveLoader 在 InitializeWorldGrid 后按容器顺序发送 DefineWorldOffsets，内容为数量及逐项偏移和尺寸，没有 id 字段。CreateRocketInteriorWorld 内未直接发这条消息。运行中新增行星是否需要重发全表待测。
 
+### T02 动态容器
+
+2026-12-31 复核 release 766861。用 ilspycmd 核对 AsteroidConfig、AsteroidGridEntity、ClusterGridEntity、ClusterGrid、WorldInventory、SaveManager、Klei.Data 及 firstpass 的 ProcGen.WorldGenSettings、ProcGen.MutatedWorldData、ProcGen.World。仍可按上文临时缓存读取。
+
+- Game.IsOnMainThread() 对照主线程。Game.IsLoading()、Game.IsQuitting() 和 ClusterManager.CanSave 用于检查切换与保存状态。Game.DelayedSave 在调用 SaveLoader.Save 前等待 CanSave。SaveLoader.Instance.saveManager.GetLists() 按 Tag 取 SaveLoadRoot 列表，配合 Grid.ObjectLayers 检查目标区。
+- 原生 Asteroid 预制体包含 WorldInventory、WorldContainer、AsteroidGridEntity、OrbitalMechanics、季节和警报组件。SetID 同步 ParentWorldId。WorldGen 的字符串构造函数会加载设置，WorldGenSettings 通过 MutatedWorldData 复制模板。expansion1::worlds/TundraMoonlet 在 ForestStartCluster.yaml 和对应世界 YAML 中为 64×128。仅借用模板元数据，独立设置尺寸和偏移，清空副本季节，初始化 generatedSubworlds 空列表，Klei.Data 构造函数初始化 biomes。SetWorldDetails 使用上述数据，生成局部地形仍由 LocalTerrain 负责。
+- AsteroidGridEntity.Init 在激活前传名称、坐标和图标。OnSpawn 在已揭示位置会引发揭雾，基类向 cellContents[Location] 追加实体。隔离测试只用现有星图内未揭示的空格。SetDiscovered(false) 中 false 控制是否揭示地表，世界本身会设为已发现。
+
 ### T02 元素约束
 
 release 766861 的 `StreamingAssets/elements/` 下 special、solid、gas、liquid 四份 YAML 及 `ilspycmd -t ElementLoader`、`-t Element` 核对如下。FindElementByHash 和 GetElementIndex 读 elementTable[(int)hash]，ModifyCell 按 idx 取 elements 列表，检查两个位置指向同一有效对象。IsState 按低两位取相态。加载器默认低温 0 K、高温 10000 K，气体 maxMass 设为 1.8 kg。下表为原始值，游戏内预检以加载后的表为准。对本模板按 maxMass 限制初始质量，温度严格位于相变点之间，真空为零质量零温度。ModifyCell 对温度高于 10000 K、负温和正质量零温会使用默认温度。
