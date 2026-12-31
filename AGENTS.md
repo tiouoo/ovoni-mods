@@ -2,7 +2,7 @@
 
 ## 开始工作
 
-接手 Ovoni 无尽星海时，先读[当前交接点与接续规则](docs/endless-galaxy/progress.md)、[项目首页](docs/endless-galaxy/README.md)和[游戏数据与接口速查](docs/endless-galaxy/runtime-reference.md)。先复用文档中的版本、接口和实测数据，按缺口查询。每次只做当前任务，按接续规则分步提交，完成后自动在 Codex 新建交接对话，由新对话直接开始下一项。
+接手 Ovoni 无尽星海时，先读[当前交接点与接续规则](docs/endless-galaxy/progress.md)、[项目首页](docs/endless-galaxy/README.md)和[游戏数据与接口速查](docs/endless-galaxy/runtime-reference.md)。先复用文档中的版本、接口和实测数据，按缺口查询。每次只做当前任务，按接续规则分步提交，完成后在当前 Codex 对话直接开始下一项。仅当大量无关历史已明显妨碍继续工作时，按[交接说明](docs/endless-galaxy/handoff.md#上下文过重时交接)自动开启新对话并发送接续提示词。
 
 修改已有模组时, 从 [README 的模组列表](README.md#模组列表)确认模组, 按下载文件名找到 `src/Mods/<模组目录>/README.md` 阅读玩家说明, 核对同目录下的 `.csproj`、`mod.yaml` 和源码. 新增模组时从项目规范开始
 
