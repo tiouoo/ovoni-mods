@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.19.19.43
+
+基准提交 [f565809](https://github.com/tiouoo/ovoni-mods/commit/f565809ae91a805e90ba3eea65797a734e7c1351)
+
+- feat(vault): 增加对种子、食品和电池的库存管理功能 ([f565809](https://github.com/tiouoo/ovoni-mods/commit/f565809ae91a805e90ba3eea65797a734e7c1351))
+- fix(dimensional-vault): 更新 Ovoni 异空间仓库的内容哈希、描述哈希和版本号 ([9a8766e](https://github.com/tiouoo/ovoni-mods/commit/9a8766ebc80dfedc1718f92d0187b474311e8e1c))
+
 ### v0.15.17.34
 
 基准提交 [1372e78](https://github.com/tiouoo/ovoni-mods/commit/1372e78a6d8b49b07d70b8df12f149d418ce9dfa)
