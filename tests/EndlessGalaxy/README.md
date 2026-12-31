@@ -154,6 +154,15 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 按[五个故障点](../../docs/endless-galaxy/persistence.md#t05-失败隔离与重试)分别运行 Allocate、Bind、Cells、Objects、Save。每批独立启动，先核对 T01，再由 [FaultProbe](T05/FaultProbe.cs) 触发指定异常。检查 result.log 的 Injected、Trace、阻止计数和两次保存拒绝，Player.log 的 Incomplete asteroid 提示，以及输出仅有一个 input.sav。正式保护优先于测试目录的兜底拦截，出现 Unexpected save blocked 即失败。
 
+### T05 重试与读回
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Retry -Save (Read-Host '上批 Fault 目录内 input.sav 的绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save (Read-Host '上批 Retry 目录内 manual.sav 的绝对路径')
+~~~
+
+[RecoveryProbe](T05/RecoveryProbe.cs) 每批从新副本进入 T01。Retry 复用同帧提交检查，在原位置放 17 kg 花岗岩和 23 kg 铜，保持暂停，等待 5 帧。验证 8192 格归属、地形、质量、分区和唯一星图实体，确认后解除阻止，存入本批 manual.sav。Reopen 校验写入批 case、结果和指纹，再独立读档复核相同断言和存档时刻、世界、建筑、人员、物品标识及格号。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

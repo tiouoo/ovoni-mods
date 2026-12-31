@@ -37,11 +37,8 @@ internal sealed class SaveSnapshot
             Time = GameClock.Instance.GetTimeAsDouble(),
             Visited = asteroid.DupeVisitedTimestamp,
             Worlds = worlds.Select(w => $"{Describe(w)} parent={w.ParentWorldId}").ToArray(),
-            Buildings = SaveLoader.Instance.saveManager.GetLists().SelectMany(group => group.Value)
-                .Where(root => root.GetComponent<BuildingComplete>() != null)
-                .Select(b => Identity(b.GetComponent<KPrefabID>())).OrderBy(s => s, StringComparer.Ordinal).ToArray(),
-            People = Components.LiveMinionIdentities.Items.Select(p => Identity(p.GetComponent<KPrefabID>()))
-                .OrderBy(s => s, StringComparer.Ordinal).ToArray(),
+            Buildings = BuildingIdentities(),
+            People = PersonIdentities(),
             Items = Components.Pickupables.GetWorldItems(9).Select(p => Identity(p.GetComponent<KPrefabID>()) +
                 $" stored={p.storage != null}").OrderBy(s => s, StringComparer.Ordinal).ToArray(),
             Boundaries = Enumerable.Range(0, Grid.CellCount).Where(c => Grid.WorldIdx[c] < 9 &&
@@ -90,7 +87,14 @@ internal sealed class SaveSnapshot
         Require(expected.Length == actual.Length, $"{kind} count {expected.Length} -> {actual.Length}");
     }
 
-    private static string Identity(KPrefabID id) => $"{id.InstanceID} {id.PrefabTag} cell={Grid.PosToCell(id)}";
+    internal static string[] BuildingIdentities() => SaveLoader.Instance.saveManager.GetLists()
+        .SelectMany(group => group.Value).Where(root => root.GetComponent<BuildingComplete>() != null)
+        .Select(b => Identity(b.GetComponent<KPrefabID>())).OrderBy(s => s, StringComparer.Ordinal).ToArray();
+
+    internal static string[] PersonIdentities() => Components.LiveMinionIdentities.Items
+        .Select(p => Identity(p.GetComponent<KPrefabID>())).OrderBy(s => s, StringComparer.Ordinal).ToArray();
+
+    internal static string Identity(KPrefabID id) => $"{id.InstanceID} {id.PrefabTag} cell={Grid.PosToCell(id)}";
 
     private void CapturePlanet()
     {

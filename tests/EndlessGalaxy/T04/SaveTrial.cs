@@ -159,7 +159,7 @@ internal static class SaveTrial
         Log("T04 Reload verified");
     }
 
-    private static void CheckHeader(string path, bool automatic)
+    internal static void CheckHeader(string path, bool automatic)
     {
         var info = SaveLoader.LoadHeader(path, out var header);
         var source = SaveLoader.Instance.GameInfo;

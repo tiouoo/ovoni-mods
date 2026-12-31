@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload','Fault')]
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload','Fault','Retry','Reopen')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -52,11 +52,11 @@ $run = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP "ovoni-endless-g
 Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
-if ($Case -eq 'Reload') {
+if ($Case -in 'Reload','Reopen') {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
     $source = if ($automatic) { $checkpoint.Directory.Parent.FullName } else { $checkpoint.DirectoryName }
-    $mode = if ($automatic) { 'Auto' } else { 'Manual' }
+    $mode = if ($Case -eq 'Reopen') { 'Retry' } elseif ($automatic) { 'Auto' } else { 'Manual' }
     $manifest = Get-Content -LiteralPath "$source/output.json" -Raw | ConvertFrom-Json
     if ((Get-Content -LiteralPath "$source/case.txt" -First 1) -cne $mode -or
         (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS' -or $checkpoint.Extension -ne '.sav' -or
@@ -114,8 +114,8 @@ try {
     if ($Case -eq 'Fault' -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw 'Fault session wrote a save.'
     }
-    if ($Case -in 'Manual','Auto') {
-        $saved = if ($Case -eq 'Manual') { Get-Item -LiteralPath "$run/manual.sav" }
+    if ($Case -in 'Manual','Auto','Retry') {
+        $saved = if ($Case -ne 'Auto') { Get-Item -LiteralPath "$run/manual.sav" }
                  else { Get-ChildItem -LiteralPath "$run/auto_save" -Filter '*.sav' -File }
         $output = @($saved) + @(Get-Item -LiteralPath "$run/expected.json")
         if (!$saved -or $output.Count -ne 2 -or $output.Where({ $_.Length -eq 0 }).Count) { throw "Incomplete $Case save." }

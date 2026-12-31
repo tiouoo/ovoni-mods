@@ -205,6 +205,8 @@ release 766861，复核缓存 Grid、WorldContainer、SaveLoader、SaveScreen �
 
 SaveScreen.DoSaveWhenSafe 在 CanSave 为假时会无限等待且禁用退出操作。TrySave 只在 SaveLoader.Save 抛 IOException 时进入原生失败提示并返回 false，忽略 Save 返回路径。Game.DelayedSave 不捕获该异常。SaveLoader.Save 在写二进制之前已经更新摘要并可能轮换旧档，必须在整个三参数方法的前置阶段保护。自动保存拒绝时沿用原生失败返回活动路径的约定。
 
+**重试夹具**　Substance.SpawnResource 通过 GameUtil.KInstantiate 建立散料，传入 Grid.CellToPosCCC 的矿石层坐标。按 T02 封闭地形，(632,110) 和 (634,110) 是真空。Allocate 批次 %TEMP%/ovoni-endless-galaxy-070a1ee4-e66b-41f1-b6b6-0f87cd9af7b4/ 注入后原生标记归零，同局直接保存与重试被阻止。Retry 批次 %TEMP%/ovoni-endless-galaxy-950f81a9-2531-4106-a40c-7974ff0069b4/ 在完整输入新副本恢复，17 kg 花岗岩和 23 kg 铜持久编号 7112977、7112978。Reopen 批次 %TEMP%/ovoni-endless-galaxy-9be2cb11-e6f4-44eb-9ce1-d6674a092de1/，10 世界、4046 建筑、2 人、2 物品及时间的序列化对照均为 362A4DDA772AEAC75D4619CA2C7C0955E7C4A3F2823CEAF5E453BE1BF603ABEA，8192 格逐项检查通过。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
