@@ -163,6 +163,10 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 [RecoveryProbe](T05/RecoveryProbe.cs) 每批从新副本进入 T01。Retry 复用同帧提交检查，在原位置放 17 kg 花岗岩和 23 kg 铜，保持暂停，等待 5 帧。验证 8192 格归属、地形、质量、分区和唯一星图实体，确认后解除阻止，存入本批 manual.sav。Reopen 校验写入批 case、结果和指纹，再独立读档复核相同断言和存档时刻、世界、建筑、人员、物品标识及格号。
 
+## T06 目录与迁移
+
+用 Retry 和 Manual 分别生成封闭与开放星球，再用 Reopen 和 Reload 读各自的 manual.sav。也用 M1 的 Retry 和 Auto 产物独立读档。脚本根据已通过写入批的 result.log 是否有 Catalog migrated 取证行确定迁移预期。要求新档读回为 False、M1 档为 True。按[目录接口](../../docs/endless-galaxy/runtime-reference.md#t06-目录与绑定接口)复核原星和舱排除、坐标与反向索引、模板、分区、访问和时间。开放星除封闭样本外，按[读档判据](../../docs/endless-galaxy/persistence.md#t04-隔离保存与重读)比较全部正质量格和非太空格温度，另查 Zero mass in space 日志。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

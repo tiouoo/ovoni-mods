@@ -39,6 +39,7 @@ internal static class RecoveryProbe
         {
             SaveTrial.CheckHeader(input, false);
             string actual = CheckRecoveredWorld();
+            WriteProbe.CheckMigration(folder);
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
             Require(File.ReadAllText(expected) == actual, "Recovered object identities or clock changed");
         }

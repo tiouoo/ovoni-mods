@@ -241,6 +241,8 @@ release 766861。复用 [SweepData](../../src/Mods/sweep-presets/SweepData.cs) �
 - 旧开放自动档 Reload 批 ovoni-endless-galaxy-05b15c2d-5ac5-4b0b-9438-e7b20f4979fe，migrated=True、r=0 q=−2、已到访、时间 7.6435194，11 世界仅一条记录，库存和登舱验证通过。
 - 无标记专用输入 Retry 批 ovoni-endless-galaxy-2c736232-2030-44a1-b4d9-fe40f31eba90，原 9 世界目录为空，新建后唯一目标。Reopen 批 ovoni-endless-galaxy-9dd8268c-7424-45f8-84a6-e7c3526cecf9，migrated=False，实际从存档读取目录，8192 格与两件散料通过。
 
+**新格式首次到访**　Manual 批 ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501，r=0 q=−2，访问时间 7.64052。独立读回 ovoni-endless-galaxy-139a2521-b738-4bce-bee7-f2a14150200d 和 ovoni-endless-galaxy-7b7b915c-0825-4369-82d5-ca8da184d661，均直读目录，操作恢复。原始网格唯一温差在局部 (33,101)，CO₂ 0 kg、0→293 K，元素和质量未变。该格属于太空。Sim 的 SetValues 允许零质量零温，LoadWorld 直接交给原生层，gas.yaml 的 CO₂ 默认温度为 300 K，尚未定位实际归一化位置。两批全部正质量格和非太空格温度逐格一致。M1 自动档对照 ovoni-endless-galaxy-d1d96938-066c-4afc-9bc7-57a407cee5bd 通过迁移断言。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

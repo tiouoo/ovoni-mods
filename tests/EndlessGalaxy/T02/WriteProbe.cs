@@ -92,6 +92,13 @@ internal static class WriteProbe
         }
     }
 
+    internal static void CheckMigration(string folder)
+    {
+        bool expected = bool.Parse(File.ReadAllText(Path.Combine(folder, "expect-migration.txt")));
+        Require(PlanetCatalog.Current.Migrated == expected, $"Unexpected migration, expected {expected}");
+        Log($"Migration verified expected={expected}");
+    }
+
     internal static void CheckMarker(WorldContainer generated)
     {
         var catalog = PlanetCatalog.Current;

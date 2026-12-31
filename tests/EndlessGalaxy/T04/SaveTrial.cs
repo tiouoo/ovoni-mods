@@ -146,6 +146,7 @@ internal static class SaveTrial
         CheckHeader(path, mode == "Auto");
         var expected = JsonConvert.DeserializeObject<SaveSnapshot>(File.ReadAllText(Path.Combine(folder, "expected.json")));
         var actual = SaveSnapshot.Capture();
+        WriteProbe.CheckMigration(folder);
         File.WriteAllText(Path.Combine(folder, "actual.json"), JsonConvert.SerializeObject(actual));
         expected.Compare(actual);
 

@@ -69,10 +69,11 @@ internal sealed class SaveSnapshot
         {
             int x = i % 64;
             int y = i / 64;
-            bool sample = (y == 24 && x >= 10 && x <= 15) || (x == 30 && y >= 20 && y <= 25) ||
-                (y == 23 && (x == 48 || x == 49));
+            bool emptySpace = y >= 99 && Mass[i] == 0 && actual.Mass[i] == 0;
+            if (emptySpace && Temperature[i] != actual.Temperature[i])
+                Log($"Zero mass in space ({x},{y}) {(SimHashes)Elements[i]} {Temperature[i]:R} -> {actual.Temperature[i]:R} K");
             if (Elements[i] != actual.Elements[i] || !(Math.Abs(Mass[i] - actual.Mass[i]) <= 0.01f) ||
-                (sample && !(Math.Abs(Temperature[i] - actual.Temperature[i]) <= 0.01f)))
+                (!emptySpace && !(Math.Abs(Temperature[i] - actual.Temperature[i]) <= 0.01f)))
                 throw new InvalidOperationException($"Planet ({x},{y}) {(SimHashes)Elements[i]}/{Mass[i]:R}/{Temperature[i]:R} " +
                     $"-> {(SimHashes)actual.Elements[i]}/{actual.Mass[i]:R}/{actual.Temperature[i]:R}");
         }
@@ -110,6 +111,9 @@ internal sealed class SaveSnapshot
             Elements[i] = (int)element;
             Mass[i] = Grid.Mass[cell];
             Temperature[i] = Grid.Temperature[cell];
+            if (!(Mass[i] >= 0 && Mass[i] < float.PositiveInfinity && Temperature[i] >= 0 && Temperature[i] <= 10000) ||
+                (Mass[i] > 0 && Temperature[i] == 0))
+                throw new InvalidOperationException($"Invalid mass or temperature at ({x},{y})");
             if (Grid.WorldIdx[cell] != 9 || Grid.IsCellBiomeSpaceBiome(cell) != (y >= 99))
                 throw new InvalidOperationException($"Wrong planet grid at ({x},{y})");
             if (element == SimHashes.Unobtanium) boundary++;

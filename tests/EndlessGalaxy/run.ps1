@@ -62,6 +62,8 @@ if ($Case -in 'Reload','Reopen') {
         (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS' -or $checkpoint.Extension -ne '.sav' -or
         $hash -ne ($manifest | Where-Object File -eq $checkpoint.Name).Hash) { throw "Invalid $mode checkpoint." }
     Set-Content -LiteralPath "$run/source.txt" -Value $mode
+    $hasCatalog = Select-String -LiteralPath "$source/result.log" -SimpleMatch 'Catalog migrated=' -Quiet
+    Set-Content -LiteralPath "$run/expect-migration.txt" -Value (!$hasCatalog)
     Copy-Item -LiteralPath "$source/expected.json" -Destination $run
     if ((Get-FileHash "$run/expected.json").Hash -ne ($manifest | Where-Object File -eq 'expected.json').Hash) {
         throw 'Checkpoint fingerprint mismatch.'

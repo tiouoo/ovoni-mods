@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1b1 目录与两种 M1 档迁移通过 |
+| 当前步骤 | M2.1b2 首次到访和读回判据通过 |
 | 最近通过 | M1.1～M1.4 通过，T01～T05 PASS。 |
-| 工作现场 | M2.1b1 目录与两种 M1 档迁移通过 |
+| 工作现场 | M2.1b2 首次到访和读回判据通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.1b2 将 migrated 标记纳入自动断言，验证新格式登陆保存、读回和无效目录拒绝。 |
+| 下一步 | M2.1b3 用新封闭档副本验证未知版本、重复、缺失和错位记录拒绝，检查保存保护。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 原版证据保留，目录接入后需回归 |
-| M2 封存恢复 | M2.1a～b1 通过，M2.1b2 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M2 封存恢复 | M2.1a～b2 通过，M2.1b3 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -1421,6 +1421,78 @@ M1.1～M1.4 在 release 766861 专用输入上 T01～T05 PASS。T03、T04 新保
 ### 2027-01-01 00:09 · M2.1b1 目录与两种 M1 档迁移通过
 
 目录使用 SaveGame.OnPrefabInit 与 OnSpawnComplete，沿用游戏访问时间。两种 M1 档和一个新建封闭档通过，未验证新格式首次到访与异常目录。
+
+### 2027-01-01 00:10 · M2.1b2 新目录跨进程与异常绑定
+
+起点 60f1e8f，前步两种探针和正式构建零警告零错误，15 项列表、163 链接、86 锚点及差异检查通过。由写入批日志判定读回预期迁移状态。先走 Manual 与 Reload，再对独立目录加载过程注入错误。
+
+### 2027-01-01 00:10 · M2.1b2 Manual 待实测
+
+新格式 T03 Store 与 T04 手动保存，核对正式到访更新与读回迁移判据。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Manual -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:11 · M2.1b2 Manual newOpen6 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:12 · M2.1b2 Manual 通过
+
+%TEMP%/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/ Manual PASS。新建开放星完整 T03 往返后，记录 migrated=False、visited=True、time=7.64052。4093.7186584472656 秒手动保存，4139 建筑、两个物品。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:12 · M2.1b2 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/manual.sav"，新目录与恢复流程同前。
+
+### 2027-01-01 00:12 · M2.1b2 Reload newOpenRead6 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-139a2521-b738-4bce-bee7-f2a14150200d/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:15 · M2.1b2 首次到访读回通过，查一格温度差异
+
+%TEMP%/ovoni-endless-galaxy-139a2521-b738-4bce-bee7-f2a14150200d/ Reload PASS。11 世界、4139 建筑、两名复制人和两件物品通过，r=0 q=−2、migrated=False 已自动断言，首次到访 7.64052，库存释放和再次登舱通过。57 DLL，游戏和脚本退出 0，清理与哈希通过。扩展比对发现唯一温差为局部 (33,101) CO₂，0→293 K，同时刻元素与质量相同。复核质量和原生层对空格处理。
+
+### 2027-01-01 00:16 · M2.1b2 确认温差格质量为零
+
+局部 (33,101) 位于太空，存读均为 CO₂ 0 kg，0→293 K。全星所有正质量格、全部封闭样本、元素及质量零差异。Sim.Cell.SetValues 的约束允许零质量零温，Sim.LoadWorld 将整块交给原生层，气体 YAML 默认 300 K，无法断定原生赋值点。加严所有有质量格的温差检查；额外记录空质量太空格。保持原封闭样本判据并复读同一文件。
+
+### 2027-01-01 00:16 · M2.1b2 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/manual.sav"，新目录与恢复流程同前。
+
+### 2027-01-01 00:16 · M2.1b2 Reload newOpenRead6b 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-7b7b915c-0825-4369-82d5-ca8da184d661/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:17 · M2.1b2 Reload 通过
+
+%TEMP%/ovoni-endless-galaxy-7b7b915c-0825-4369-82d5-ca8da184d661/ Reload PASS。新判据读回通过，migrated=False、time=7.64052，原封闭样本与所有正质量格温度通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:17 · M2.1b2 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-9cafe18e-8e0f-49c2-ac19-aac270c8f699/auto_save/input Cycle 8.sav"，新目录与恢复流程同前。
+
+### 2027-01-01 00:17 · M2.1b2 Reload oldOpenRead6b 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-d1d96938-066c-4afc-9bc7-57a407cee5bd/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:18 · M2.1b2 Reload 通过
+
+%TEMP%/ovoni-endless-galaxy-d1d96938-066c-4afc-9bc7-57a407cee5bd/ Reload PASS。旧自动档 migrated=True、时间 7.6435194，新温差和原有操作均通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:18 · M2.1b2 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-2c736232-2030-44a1-b4d9-fe40f31eba90/manual.sav"，新目录与恢复流程同前。
+
+### 2027-01-01 00:19 · M2.1b2 Reopen newClosedRead6b 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-1598b966-1e31-4c4a-bc95-1721536d6e6c/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:20 · M2.1b2 Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-1598b966-1e31-4c4a-bc95-1721536d6e6c/ Reopen PASS。封闭新目录 migrated=False，重读断言、两堆资源和全部格子通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:20 · M2.1b2 首次到访和读回判据通过
+
+两种地形新档读回均无二次迁移。开放旧档确实触发迁移。新手动档复读两次同一零质量太空格温差，保留原始记录。按正常路径与异常注入分开提交。
 
 ## 追加记录模板
 
