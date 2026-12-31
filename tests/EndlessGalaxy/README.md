@@ -189,6 +189,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 [TransportProbe](T06/TransportProbe.cs) 暂停时在标准导航表添加临时入站和出站关系并移除，另用真实 RailGunPayload 组件调用 Launch。检查起飞和只保留目标世界编号两种状态，再移除测试投递物。通过综合入口检查[运输引用](../../src/Mods/endless-galaxy/ArchiveTransport.cs) 及前后格子、对象、星图与保存许可。此处覆盖导航表和投递组件的直接调用，未运行完整发射器生产流程。
 
+### T06 乘员与设备
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Passengers -Save (Read-Host '带目录的 Retry 批 manual.sav 绝对路径')
+~~~
+
+[PassengerProbe](T06/PassengerProbe.cs) 在暂停的专用副本建造母星投递器，指定新星后清除。远星放传送接收器和未开封的休眠舱。另创建一名测试复制人，存入逃生舱后启动 TravellingCargoLander，改选母星。分别核对设备、舱室和保留的目标编号，原两名复制人、额外乘员和各对象仍可定位。测试覆盖选择、装载与在途状态，退出丢弃准备工作。
+
 ### T06 移动与搬运
 
 ~~~powershell

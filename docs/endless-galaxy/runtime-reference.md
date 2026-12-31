@@ -286,6 +286,8 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 - [Catalog](../../tests/EndlessGalaxy/T06/CatalogProbe.cs) 批 ovoni-endless-galaxy-33ac89f0-c3ad-4a83-82c8-0d725301c46f。13 组，含 archived 为真却无快照、常驻星有快照。重建前后共拒绝 26 次手动与 26 次自动保存。
 - [ArchiveProbe.Reject](../../tests/EndlessGalaxy/T06/ArchiveProbe.cs) 实际请求并与预检逐项比对。Eligibility 批 ovoni-endless-galaxy-4a821c3a-db15-4914-b30b-1fbe44548355，Survey 批 ovoni-endless-galaxy-b5613fd7-d9ae-44a1-9dcf-4c3e4b61eace，Tasks 批 ovoni-endless-galaxy-47e31369-bbca-4ded-95e1-17ba7d126d76，Transport 批 ovoni-endless-galaxy-becb0ac5-6dda-4c62-aa8a-3171de31bf86，分别为 10、13、6、7 个时点。拒绝未改变暂停计数、最后保存阻止编号、目标和原星数据。
 
+**乘员和休眠舱**　[Passengers](../../tests/EndlessGalaxy/README.md#t06-乘员与设备) 批 ovoni-endless-galaxy-d0098ac8-b6e2-4bb4-8580-2658d6b96df8。MinionStorage.SerializeMinion 创建位于 Vector3.zero 的 StoredMinion，沿用复制人实例编号。按持有者位置检查才识别目标星上的逃生舱。TravellingCargoLander.Travel 调用 BallisticClusterGridEntity.Configure 并写入 destinationWorld，移动到太空后改选仍保留 9。未开封的 CryoTank.HasDefrostedFriend() 返回真，DropContents 时才生成复制人，不经过 MinionStorage。检测到时报告 StoredResident 并保留地表对象阻止。另通过母星 RailGun 改选与清空、远星 WarpReceiver 不查询配对端的检查，8 个时点 223744 格与已有对象一致。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

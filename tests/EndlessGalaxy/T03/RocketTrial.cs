@@ -160,7 +160,7 @@ internal sealed partial class RocketTrial
         throw new InvalidOperationException($"No clear pad site on home world, ceiling={ceiling}");
     }
 
-    private static GameObject Place(string id, int cell)
+    internal static GameObject Place(string id, int cell)
     {
         BuildingDef def = Assets.GetBuildingDef(id);
         var building = def.Build(cell, Orientation.Neutral, null, def.DefaultElements(), 295f, false);

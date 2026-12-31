@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1d2b2 封存请求与中断保护通过 |
-| 最近通过 | M2.1d2b2 正式封存拒绝、锁中断、快照损坏、T04 自动档重读。 |
-| 工作现场 | M2.1d2b2 封存请求与中断保护通过 |
+| 当前步骤 | M2.1d2b3 特殊引用验证通过 |
+| 最近通过 | M2.1d2b3 休眠、舱内人员与逃生舱、投递选择及接收器。 |
+| 工作现场 | M2.1d2b3 特殊引用验证通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 在 tests/EndlessGalaxy/T06 补充逃生舱、休眠人员、传送器、投递选择器准入用例，保留原始副本。 |
+| 下一步 | 核对星图和原生世界列表入口，接入玩家封存、解冻确认与状态提示，保护封存区访问。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1a～d2b2 通过，M2.1d2b3 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M2 封存恢复 | M2.1a～d2b3 通过，M2.1d3 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -2205,6 +2205,42 @@ T04 正式保存预检版自动档重读并复核人员、库存、边界、放�
 ### 2027-01-01 02:36 · M2.1d2b2 封存请求与中断保护通过
 
 正式请求已在 36 个时点与预检逐项比较，冻结、异常修复、正常与中断保存、真实自动档重读通过，详见[实测](runtime-reference.md#t06-活动区域冻结)。
+
+### 2027-01-01 02:37 · M2.1d2b3 特殊人员与投递引用开始
+
+起点 b3eedf6，已核对提交及干净工作区。上步构建 15 项、正式和两种探针零警告零错误，链接 202、锚点 105 和产物 6 件通过。本步复用本轮 Retry 新副本和正式请求，增加 T06 舱内人员、逃生舱、传送器、待投递。
+
+### 2027-01-01 02:40 · M2.1d2b3 逃生舱与冷冻舱接口核对
+
+WorldContainer.SpacePodAllDupes 会逐人 MinionStorage.SerializeMinion，再执行 TravellingCargoLander.StartSM 与 Travel。存入人员位于零坐标，须检查持有者。CryoTank 的关闭状态 HasDefrostedFriend 为真，DropContents 时才新建复制人，先验证关闭状态。RailGunConfig 通过 ClusterDestinationSelector 保存目标。WarpReceiver 不查询配对端。
+
+### 2027-01-01 02:42 · M2.1d2b3 Passengers 待实测
+
+CryoTank 关闭时按 StoredResident 报告。正式与写探针构建零警告零错误、差异检查通过。通过 RailGun 改选、WarpReceiver、CryoTank、额外测试复制人和载人 EscapePod 测正式拒绝。 ./tests/EndlessGalaxy/run.ps1 -Case Passengers -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 02:42 · M2.1d2b3 Passengers 进行中
+
+%TEMP%/ovoni-endless-galaxy-d0098ac8-b6e2-4bb4-8580-2658d6b96df8/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 02:43 · M2.1d2b3 Passengers 通过
+
+%TEMP%/ovoni-endless-galaxy-d0098ac8-b6e2-4bb4-8580-2658d6b96df8/ PASS。8 次完整性对照，母星 RailGun#7113309 改选与清空、WarpReceiver#7113310、关闭 CryoTank#7113312、EscapePod#7113319 的人员与在途和改选后保留的编号均命中。新增乘员 7113314 保留，原二人一致，只留 input.sav。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 02:43 · M2.1d2b3 Thaw 待实测
+
+复核新增休眠舱检查后，原冷冻档无误报，损坏拒绝和恢复推进仍通过。 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save "$env:TEMP/ovoni-endless-galaxy-2a707d93-f358-4b31-84f6-a969c657434f/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 02:43 · M2.1d2b3 Thaw 进行中
+
+%TEMP%/ovoni-endless-galaxy-335c0565-08da-4474-94d6-d85f6627b9f2/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 02:45 · M2.1d2b3 Thaw 通过
+
+%TEMP%/ovoni-endless-galaxy-335c0565-08da-4474-94d6-d85f6627b9f2/ PASS。原封存档解冻回归，通过四组保护、150 步冻结与 50 步恢复，铜 299.6875/300.3125 K。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 02:45 · M2.1d2b3 特殊引用验证通过
+
+[Passengers](runtime-reference.md#t06-活动区域冻结) 补测休眠舱、乘员、定向投递、接收端和载人逃生舱。对实际封存请求逐项核对，初版封存地表读回通过。
 
 ## 追加记录模板
 

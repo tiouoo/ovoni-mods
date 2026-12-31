@@ -47,6 +47,10 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
             foreach (var entry in objects)
             {
+                // An unopened ancient tank only creates its duplicant when opened.
+                var tank = entry.Key.GetComponent<CryoTank>();
+                if (tank != null && tank.smi != null && tank.HasDefrostedFriend())
+                    yield return (ArchiveBlock.StoredResident, Describe(tank));
                 var prefab = entry.Key.GetComponent<KPrefabID>();
                 string name = prefab == null ? entry.Key.name : Describe(prefab);
                 yield return (ArchiveBlock.UnsupportedObject, $"{name} cell={entry.Value}");

@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Save,
     [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build',
         'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region',
-        'Freeze','Thaw')]
+        'Freeze','Thaw','Passengers')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -54,7 +54,7 @@ $run = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP "ovoni-endless-g
 Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
-$retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks'
+$retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks','Passengers'
 if ($Case -in 'Reload','Thaw' -or $retryInput) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
