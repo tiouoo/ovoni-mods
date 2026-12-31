@@ -6,12 +6,12 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.2b 正式项目构建通过，局部生成待接入 |
-| 最近通过 | M1.1 / T01。`%TEMP%/ovoni-endless-galaxy-6ac366f5-76e9-47a7-8d8b-0bf8aae44ac7/` 的 result.log 末行 PASS，Player.log 退出 0。 |
-| 工作现场 | 已建立 src/Mods/endless-galaxy 和分发目录，未安装或启动游戏。 |
+| 当前步骤 | M1.2b 局部数据离线通过，M1.2c 待开始 |
+| 最近通过 | M1.2b 离线 135 个种子、43 项拒绝、重试通过。游戏内最近一次通过 M1.1 / T01，见[实测基线](runtime-reference.md#t01-实测基线)。 |
+| 工作现场 | 正式项目基线 348f1a9，LocalTerrain 和独立 TerrainChecks 已完成。Release 产物在 dist/mods/endless-galaxy/，未安装。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 提交正式项目基线，实现局部数据、物性预检和异常输入测试。 |
-| 通过条件 | [T01](verification.md#世界生命周期) 通过。下项 T02 需在运行中验证物质、温度、边界和原世界完整性。 |
+| 下一步 | M1.2c 按[隔离流程](persistence.md#t02-隔离验证)在 src/Mods/endless-galaxy 接入局部预检、分配与运行中写入，tests/EndlessGalaxy 独立触发并取证。用 release 766861 专用档新副本，种子 703825761、64×128，先跑 T01，核对运行时元素表、编号、待拆舱、空间、保存阻止及容器初始化。拒绝路径要求零副作用，成功时核对实际偏移、归属、消息范围和主世界完整性。M1.2d 再跑 T02 零写入对照、物理采样和回归。 |
+| 通过条件 | [T02](verification.md#世界生命周期) 仍待在运行中验证拒绝、分配、物质、温度、边界及原世界对照。 |
 | 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。局部消息生效、偏移表同步和边界稳定性待 T02 实测。建舱、回访及并发容量未测。 |
 | 待处理现场 | 无运行中游戏、探针标记、待恢复配置或后台测试。临时缓存和探针日志位置见速查。 |
 
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1a～c 通过，M1.2a 静态核对通过，M1.2b 进行中，M1.2c～d、M1.3～M1.4 待开始 | T01 第 1 批重启后 PASS，T02～T05 未运行 |
+| M1 单星登陆 | M1.1a～c 通过，M1.2a 静态核对、M1.2b 离线验证通过，M1.2c～d、M1.3～M1.4 待开始 | T01 PASS，T02 运行中验证与 T03～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -187,6 +187,24 @@ Steam gameprocess_log.txt 指向 PID 29504，Get-Process -Module 确认 VS Code 
 ### 2026-12-31 20:29 · M1.2b 正式项目构建通过，局部生成待接入
 
 复核两程序集指纹与 T01 相同，`ilspycmd -t KMod.Mod` 核对 EXPANSION1_ID。`gh api repos/tiouoo/oni-mods --jq .full_name` 确认仓库 tiouoo/ovoni-mods。工坊记录无 OvoniEndlessGalaxy，保留纯文本名称和预定下载链接。`node assets/render.cjs endless-galaxy` 导出 128 RGBA、512 RGB，深浅底及 56/64 缩图检查通过。`./scripts/update-steam-description.ps1 -Mod endless-galaxy` 本地预览 1111 字节。`./scripts/build.ps1 -Mod endless-galaxy -Detailed` Release 零警告零错误，仅 DLL、两份无 BOM 清单、说明和两张图。修正临时链接检查表达式的转义后 113 个相对链接、30 个锚点通过。`git diff --check` 通过，`./scripts/build.ps1 -List` 列出 15 项。
+
+### 2026-12-31 20:31 · M1.2b 元素约束已核对，局部生成进行中
+
+已提交正式项目 348f1a9。用 rg 核对四份元素 YAML，用 ilspycmd 核对 Element、ElementLoader 与已有 SimMessages 缓存。记录[七种元素](runtime-reference.md#t02-元素约束)的容量、相变温度及索引对应关系。下一步用稠密行序数组隐式保证每格只有一个地址，测试时传入独立元素表，实际写入前复用同一校验入口读取游戏表。
+
+### 2026-12-31 20:32 · M1.2b 局部生成与预检已构建，离线验证进行中
+
+`LocalTerrain.Generate` 按固定整数序列逐列生成表面和矿层，`Validate` 用哈希表、索引表、相态、质量和温度检查每格，复核边界与封闭样本。`./scripts/build.ps1 -Mod endless-galaxy -Detailed` 通过，零警告、零错误。下一步独立构建离线测试，核对固定样本、摘要、边界种子、错误输入和探针编译。
+
+### 2026-12-31 20:33 · M1.2b 离线首轮通过，复核回归覆盖
+
+`dotnet run --project tests/EndlessGalaxy/TerrainChecks -c Release -- (& ./scripts/game-dir.ps1)` 末行 PASS，135 种子、40 项拒绝和恢复后重试通过。703825761 逐格重现，SHA-256 `09F042C61527DCACC505C9347F5B32617AEAD68257A90CE40FD418053601A74A`，703825762 改变 999 格元素。`dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release --nologo` 和 `./scripts/build.ps1 -Mod endless-galaxy -Rebuild -Detailed` 通过，零警告、零错误。下一步固定跨进程对照摘要并复核异常路径与分发内容。
+
+### 2026-12-31 20:35 · M1.2b 局部数据离线通过，M1.2c 待开始
+
+固定首轮摘要，补索引边界、容量和相变点修改。新进程按[离线检查](../../tests/EndlessGalaxy/README.md#t02-局部地形离线检查)重跑，SHA-256 与上轮一致，135 个种子、43 项拒绝、重试均通过。基线 376 格边界、5405 格花岗岩、214 格铁矿、2193 格真空、各 1 格气液、2 格铜，质量与坐标见[局部地形基准](persistence.md#局部地形基准)。正式项目全量重建与探针 Release 构建均 0 警告、0 错误。PowerShell 检查分发 6 文件、清单无 BOM 且可还原、图标与说明哈希相符。`ilspycmd -l c` 核对正式 DLL、探针与离线测试隔离。`git diff --check`、构建列表 15 项、文档链接检查通过。
+
+`Get-FileHash` 确认专用输入与 T01 一致。未安装、启动游戏或写档，T02 运行时结果待 M1.2c～d。下一步接入局部预检和写入，禁止在已分配后盲目释放邻格。
 
 ## 追加记录模板
 

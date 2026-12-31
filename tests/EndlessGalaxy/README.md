@@ -1,4 +1,18 @@
-﻿# Endless Galaxy · T01 只读布局探针
+﻿# Endless Galaxy 测试
+
+## T02 局部地形离线检查
+
+在仓库根目录用 PowerShell 和配置好的游戏目录运行，末行应为 PASS，失败退出码为 1。
+
+```powershell
+dotnet run --project tests/EndlessGalaxy/TerrainChecks -c Release -- (& ./scripts/game-dir.ps1)
+```
+
+[独立控制台项目](TerrainChecks/TerrainChecks.csproj)编译正式项目的 [LocalTerrain.cs](../../src/Mods/endless-galaxy/LocalTerrain.cs)，用游戏的 Element 类型和[构建 766861 的物性](../../docs/endless-galaxy/runtime-reference.md#t02-元素约束)建立隔离表。检查 703825761 的 8192 格逐项一致和固定摘要，比较 703825762 的变化，再检查 128 个后续种子及 5 个整数边界样本。覆盖四周及顶部、地形与矿层、封闭气液腔、真空隔热铜格，注入错误长度、缺格、坏表、异常物性、漏口与异常矿层，最后用原输入重试。
+
+摘要按局部索引递增，逐格小端写入 SimHashes 的 Int32、质量与温度的两个 Single 后取 SHA-256。各样本坐标见[局部地形基准](../../docs/endless-galaxy/persistence.md#局部地形基准)。此命令仅验证数据，运行中写入和物理响应另按 [T02 隔离验证](../../docs/endless-galaxy/persistence.md#t02-隔离验证)测试。
+
+## T01 只读布局探针
 
 按[游戏内自动化测试](../../docs/agents/game-testing.md)准备 PowerShell 7、Steam 和启用《眼冒金星》的专用测试档。当前用已启用的本地 `camera-zoom` 加载独立 DLL。沿用现有模组组合，火箭相关模组可能改变舱尺寸。先查[上次结果](../../docs/endless-galaxy/progress.md#当前交接点)。
 

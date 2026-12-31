@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\src\Mods\endless-galaxy\LocalTerrain.cs" Link="LocalTerrain.cs" />
+    <Reference Include="Assembly-CSharp;Assembly-CSharp-firstpass;UnityEngine.CoreModule;netstandard"
+               HintPath="$(ManagedDir)\%(Identity).dll" Private="false" />
+  </ItemGroup>
+</Project>

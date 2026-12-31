@@ -44,6 +44,20 @@ release 766861 的 `KMod.Mod` 读取 `mod_info.yaml` 时，在 `requiredDlcIds`�
 - **模拟回读**。Game.SimEveryTick 可调用 UnsafeSim200ms(0.2f) 或 UnsafeSim200ms(0f)。后者同样会发帧。UnsafeSim200ms 仅把 IsDiscovered 的容器加入活动区域，携带矩形、日照与宇宙辐射。调试揭雾也能令 IsDiscovered 返回真。SimMessages.NewGameFrame 会裁剪坐标，右界最大为网格宽，上界最大为网格高减一。Game.StepTheSim 通过 PrepareGameData 更新 Grid 指针，numFramesProcessed 大于零时 UnsafeSim200ms 才调用 world.UpdateCellInfo 和 UpdateNavGrids。取样复制数值，禁止跨帧持有原生指针。
 - **顶部与编号**。StepTheSim 收到变为固体的有效世界格时，在编号小于列表长度的条件下用 WorldContainers[编号] 取容器。非舱格若 y > offset.y + size.y − Grid.TopBorderHeight 则发送 Dig。TopBorderHeight 初值 2。读档 SaveLoader 在 InitializeWorldGrid 后按容器顺序发送 DefineWorldOffsets，内容为数量及逐项偏移和尺寸，没有 id 字段。CreateRocketInteriorWorld 内未直接发这条消息。运行中新增行星是否需要重发全表待测。
 
+### T02 元素约束
+
+release 766861 的 `StreamingAssets/elements/` 下 special、solid、gas、liquid 四份 YAML 及 `ilspycmd -t ElementLoader`、`-t Element` 核对如下。FindElementByHash 和 GetElementIndex 读 elementTable[(int)hash]，ModifyCell 按 idx 取 elements 列表，检查两个位置指向同一有效对象。IsState 按低两位取相态。加载器默认低温 0 K、高温 10000 K，气体 maxMass 设为 1.8 kg。下表为原始值，游戏内预检以加载后的表为准。对本模板按 maxMass 限制初始质量，温度严格位于相变点之间，真空为零质量零温度。ModifyCell 对温度高于 10000 K、负温和正质量零温会使用默认温度。
+
+| 元素 | 相态 | maxMass (kg) | 低温 / 高温 (K) |
+| --- | --- | --- | --- |
+| Vacuum | Vacuum | 0 | 0 / 0 |
+| Unobtanium | Solid | 20000 | 0 / 10000 |
+| Granite | Solid | 1840 | 0 / 942 |
+| IronOre | Solid | 1840 | 0 / 1808 |
+| Copper | Solid | 3870 | 0 / 1357 |
+| Oxygen | Gas | 1.8 | 90.19 / 10000 |
+| Water | Liquid | 1000 | 272.5 / 372.5 |
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
