@@ -14,13 +14,23 @@ dotnet run --project tests/EndlessGalaxy/TerrainChecks -c Release -- (& ./script
 
 ## T02 同帧提交
 
-在仓库根目录用 [T01 专用输入](../../docs/endless-galaxy/runtime-reference.md#t01-实测基线)运行。默认 Layout 只编译和加载只读探针。显式指定 Commit 才构建正式项目和带 T02 的探针，校验两份游戏程序集及专用输入哈希，检查同名 DLL 与启用项冲突。
+在仓库根目录用 [T01 专用输入](../../docs/endless-galaxy/runtime-reference.md#t01-实测基线)运行。默认 Layout 只编译和加载只读探针。T02 各批次均构建正式项目和带 T02 的探针，校验两份游戏程序集及专用输入哈希，检查同名 DLL 与启用项冲突。
 
 ```powershell
 ./tests/EndlessGalaxy/run.ps1 -Case Commit -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ```
 
 脚本在 T01 同一加载目录临时加入 EndlessGalaxy.dll，记录本批 case.txt 和 build.txt。读档后先通过 T01，然后按[隔离流程](../../docs/endless-galaxy/persistence.md#t02-隔离验证)检查拒绝和单次提交。Harmony 记录分配、注册和 ModifyCell，要求各 1、1、5999 次，逐项核对消息、保存阻止与归属。比较同帧原世界、目标外格值、保存对象、星图和迷雾。末尾应有 T02 Commit verified 和 PASS。退出后核对 Player.log 和清理结果，超时按 T01 的恢复步骤额外移除本批 EndlessGalaxy.dll。此批只检查同帧结果，物理回读另测。
+
+## T02 模拟采样
+
+用相同专用输入各建新副本，沿用上节的加载和恢复步骤。Control 通过游戏速度接口推进模拟，保留现有 9 个世界。
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Control -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+从 OnSpawnComplete 开始观察每次 NewGameFrame 的活动区域和 UnsafeSim200ms 返回。以第 50 个正步为起点，此时先执行 T01。相对步 0、5、50、150 对应 0、1、10、30 模拟秒。要求 200 个 0.2 秒正步，零时长帧另计。每次检查世界、格子归属及存活复制人，输出 layout.txt、step-步号.bin 和 step-步号.tsv。二进制按全图格号依次保存归属、元素、质量、温度、病菌编号、病菌数和属性，格式为小端 B H f f B i B。对象表每行按制表符分隔持久编号、类型、类别、所在世界和格号。所有采样留在本批临时目录。
 
 ## T01 只读布局探针
 

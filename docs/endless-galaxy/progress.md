@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.2c 同帧提交通过，M1.2d 待开始 |
-| 最近通过 | M1.2c 第四批 T01 与 Commit PASS，见[同帧结果](runtime-reference.md#t02-同帧结果)。 |
-| 工作现场 | 基线 b694360，星图生成修复、断言及记录待提交。 |
+| 当前步骤 | M1.2d1 零写入采样通过，写入采样待接入 |
+| 最近通过 | M1.2d1 第二批 Control 通过。M1.2c 同帧通过。 |
+| 工作现场 | cf9764d 上已完成 Control 脚本和运行记录，待提交。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.2d 在 tests/EndlessGalaxy 接入 UnsafeSim200ms 和 NewGameFrame 取样，按 persistence.md 在相同模拟步对照零写入与单星，检查 1、10、30 模拟秒物理响应及原世界。 |
+| 下一步 | M1.2d2 复用 WriteProbe，在第 50 正步提交一次并持有保存阻止到第 200 正步。接入气液、铜格、铁矿与边界读回。 |
 | 通过条件 | [T02](verification.md#世界生命周期) 仍待在运行中验证拒绝、分配、物质、温度、边界及原世界对照。 |
 | 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。局部消息生效、偏移表同步和边界稳定性待 T02 实测。建舱、回访及并发容量未测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1a～c、M1.2a～c 通过，M1.2d、M1.3～M1.4 待开始 | T01 PASS，T02 同帧通过，物理与对照待测，T03～T05 未运行 |
+| M1 单星登陆 | M1.1a～c、M1.2a～c 通过，M1.2d 进行中，M1.3～M1.4 待开始 | T01 PASS，T02 同帧通过，物理与对照待测，T03～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -277,6 +277,34 @@ ilspycmd -t KMonoBehaviour 和 -t AxialI 复核 firstpass。激活后调用带�
 ### 2026-12-31 21:02 · M1.2c 同帧提交通过，M1.2d 待开始
 
 批次 %TEMP%/ovoni-endless-galaxy-734288a2-6782-451e-aee0-93f18aa6bca9/。./tests/EndlessGalaxy/run.ps1 -Case Commit -Save <上方专用输入> 第四批 T01、同帧检查和脚本均通过，末行 PASS，游戏及脚本退出 0。Player.log 57 条加载，相比 T01 仅多 EndlessGalaxy.dll，早期 ActionToBinding 警告同前。配置、存档、临时文件清理通过。12 项写前拒绝零分配、注册或写格，重复请求被拒。保存阻止计数 0→1→0，分配与注册各 1，5999 条 ModifyCell 及目标外 215552 格、5127 对象、397 星图格检查通过。构建列表 15 项，git diff --check 和文档链接检查通过。未修改随包说明。T02 物理响应与零写入对照待测。
+
+### 2026-12-31 21:02 · M1.2d 接入模拟步取样及原世界对照
+
+起点 cf9764d，工作区干净。按 T02 在 tests/EndlessGalaxy 接入相同步号的两组采样，验证实际活动区域、物理响应、边界与对象。
+
+### 2026-12-31 21:03 · M1.2d1 接入零写入采样
+
+复核 Game.SimEveryTick、UnsafeSim200ms、SimMessages.NewGameFrame、ilspycmd -t FallingWater。dt 每次最多 0.2 秒，正时长每 12 个子步调用一次。FallingWater.GetInfo 按格返回元素索引和下落质量。分为 d1 基准和采样、d2 写入及物理检查、d3 对照回归。以 OnSpawnComplete 后第 50 个正步为起点，取相对 0、5、50、150 步。
+
+### 2026-12-31 21:04 · M1.2d1 Control 已构建，待游戏验证
+
+首次编译与游戏类 Checkpoint 重名，改为 ColonyCheckpoint，T02 探针零警告零错误，run.ps1 语法通过。第一批 ./tests/EndlessGalaxy/run.ps1 -Case Control -Save <上方专用输入>，%TEMP%/ovoni-endless-galaxy-<GUID>/，按测试 README 恢复。预期 200 正步、每步母星活动区域、4 组对象与格子快照。
+
+### 2026-12-31 21:05 · M1.2d1 首批 Control 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-cffe8da7-bc98-4611-bd39-1bc806597e27/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:08 · M1.2d1 首批 Control 无正步，暂停恢复修复待复测
+
+ovoni-endless-galaxy-cffe8da7-bc98-4611-bd39-1bc806597e27 首批超时，0 正步、7113 零时长帧。Player.log 57 DLL 与 Commit 一致，早期 ActionToBinding 警告，游戏退出 0，脚本退出 1，清理及哈希通过。ilspycmd 核对 pauseCount，记录并限次恢复嵌套暂停。默认与 T02 编译均零警告零错误，第二批仍用 ./tests/EndlessGalaxy/run.ps1 -Case Control -Save <上方专用输入> 及相同恢复流程。
+
+### 2026-12-31 21:08 · M1.2d1 第二批 Control 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-baca3ac0-6d61-45db-a087-193b11661f83/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:09 · M1.2d1 零写入采样通过，写入采样待接入
+
+%TEMP%/ovoni-endless-galaxy-baca3ac0-6d61-45db-a087-193b11661f83/ 第二批 Control，pauseCount 2→1→0。T01 和采样 PASS，脚本与游戏退出 0，清理、配置和输入哈希通过。Player.log 57 DLL 同 Commit，早期 ActionToBinding 与翻译提示同 T01。正步 200，零时长 46。Python struct 核对 4×223744 格、每组 83296 无主格、4046 个 BuildingComplete 和 2 名存活复制人，持久编号唯一。对象 5135、5135、5135、5134，首尾新增 FishMeat，减少 Pacu 与 SlimeMold。跨进程对照须按相同步分别核对。
 
 ## 追加记录模板
 

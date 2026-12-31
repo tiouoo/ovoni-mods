@@ -76,6 +76,10 @@ release 766861 的 `StreamingAssets/elements/` 下 special、solid、gas、liqui
 
 原 9 个世界、5127 个保存对象、397 格星图和 67 个实体。存活复制人用 Components.LiveMinionIdentities 计为 2，保存列表中带 MinionIdentity 的有 22 个。未揭示空格 (r,q) = (-11,0)，发现后新增揭示 4 格，窥视 12 格。新世界 id 9、偏移 (602,0)、64×128、已发现未访问。8192 格归属和 5999 次 ModifyCell 参数逐一符合，目标外 215552 格的七项值、原对象、世界与星图实体完整。仅覆盖同帧，消息生效与物理回读另测。
 
+### T02 模拟采样接口
+
+release 766861 的 Game.SimEveryTick 将单次 dt 限制到 0.2 秒，每 12 个子步发一个 0.2 秒正步。NewGameFrame 的 activeRegions 在 UnsafeSim200ms 里按已发现容器顺序加入，region.first 是偏移，second 是偏移加尺寸。用两处 Postfix 核对消息数与返回数，回读时复制格值。Game.StepTheSim 把掉落液体转交 FallingWater.instance，GetInfo(cell) 按粒子当前格返回元素索引到总质量的字典，落地后 AddRemoveSubstance 异步回写。ilspycmd 核对 SpeedControlScreen、FallingWater，缓存同上。SpeedControlScreen.IsPaused 取决于 pauseCount，Unpause(false) 每次只减一，归零才恢复速度。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

@@ -1,10 +1,11 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit')][string]$Case = 'Layout'
+    [ValidateSet('Layout','Commit','Control')][string]$Case = 'Layout'
 )
 
 $ErrorActionPreference = 'Stop'
+$Case = (Get-Culture).TextInfo.ToTitleCase($Case.ToLowerInvariant())
 function Test-GameRunning {
     return [bool](Get-Process OniMoono,OxygenNotIncluded -ErrorAction Ignore)
 }
@@ -78,7 +79,7 @@ try {
         $name = Split-Path $dll -Leaf
         if (!(Select-String -LiteralPath $player -SimpleMatch "Loading MOD dll: $name" -Quiet)) { throw "$name not loaded" }
     }
-    if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern 'T02 Commit verified' -Quiet)) {
+    if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern "T02 $Case verified" -Quiet)) {
         throw 'Missing T02 evidence.'
     }
 }

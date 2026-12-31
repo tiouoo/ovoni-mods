@@ -58,21 +58,44 @@ public sealed class GalaxyProbe : KMod.UserMod2
 
         private static IEnumerator Check()
         {
-            for (int frame = 0; frame < 45; frame++) yield return null;
-            try
+            IEnumerator test = Run();
+            while (true)
             {
-                LayoutProbe.Run();
-#if T02
-                LayoutProbe.Require(File.ReadAllText(Path.Combine(folder, "case.txt")).Trim() == "Commit", "Missing T02 request");
-                WriteProbe.Run();
-#endif
-                Log("PASS");
-            }
-            catch (Exception error)
-            {
-                Log(error.ToString());
+                try
+                {
+                    if (!test.MoveNext())
+                    {
+                        Log("PASS");
+                        break;
+                    }
+                }
+                catch (Exception error)
+                {
+                    Log(error.ToString());
+                    break;
+                }
+                yield return null;
             }
             App.Quit();
+        }
+
+        private static IEnumerator Run()
+        {
+#if T02
+            string request = File.ReadAllText(Path.Combine(folder, "case.txt")).Trim();
+            if (request == "Control")
+            {
+                IEnumerator trial = SimulationProbe.Run(folder);
+                while (trial.MoveNext()) yield return null;
+                yield break;
+            }
+            LayoutProbe.Require(request == "Commit", "Missing T02 request");
+#endif
+            for (int frame = 0; frame < 45; frame++) yield return null;
+            LayoutProbe.Run();
+#if T02
+            WriteProbe.Run();
+#endif
         }
     }
 }
