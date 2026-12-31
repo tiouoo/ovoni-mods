@@ -253,6 +253,17 @@ Thaw 另启进程。要求恢复辐射的 128 次调用仅作用于目标的两�
 
 母星新建投递器和火箭，允许探索迷雾，分别调用寻路、指定目的地和星图悬停点选。要求目标未改变、显示恢复提示、紧急落点跳过封存星。解冻后核对火箭原版无平台提示，在目标真空区放置平台后应可寻路并指定平台。最近落点重新指向 9，查看按钮和列表可用。这里只验证远处目标的路径与选择，燃料范围和人员往返由 Eligibility 验收。
 
+### T06 星图封存与恢复
+
+```powershell
+./tests/EndlessGalaxy/run.ps1 -Case Menu -Save (Read-Host '通过 Freeze 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save (Read-Host '通过 Menu 的 manual.sav 绝对路径')
+```
+
+[MenuProbe](T06/MenuProbe.cs) 在左侧边界选中封存星，使用原生 KButton、ConfirmDialogScreen 和 KScreenManager 验证取消、Esc、改选母星、重复提交及确认后的等待状态。一次加入 5 个测试组件验收 4+1 分页，另在内存损坏快照检查失败恢复。所有拒绝均应保留目标、暂停计数和保存许可。关闭模态后确认恢复与重新封存，检查侧栏、世界列表和星图，其他世界继续模拟 150 步并手动保存。再试确认后关闭星图、当前世界拒绝和运行中封存。复用 Thaw 另启进程核对存档和传播。
+
+在批次内核对 restore.png 与 archive.png 的图标、界面位置、原生监管按钮和世界列表。以两张确认图、blocked.png、damaged.png 核对措辞、布局和点击范围。确认正文的 -sample.png 来自临时英文样本文字，只验证原生控件的自动布局。测试使用游戏内输入事件。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

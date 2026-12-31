@@ -4,7 +4,9 @@
 
 当前是《眼冒金星》的单星地形原型，供专用测试环境使用。仅启用模组时，星图中还没有新的探索或登陆目标。
 
-测试档中标为“已封存”的星球暂停地表模拟，保留在星图上。恢复后才能查看地表、设为火箭目的地或向其投递物资。启用“通知管理”时，星球的静音设置会随存档保留。
+在星图选中测试档里的远征星球，点击“封存星球”并确认。封存会暂停地表模拟，星球仍保留在星图中并占用原来的空间。要查看地表、登陆或投递物资，请选中它并点击“恢复星球”。启用“通知管理”时，星球的静音设置会随存档保留。
+
+目前仅支持没有居民、建筑和散落物的远征星球。请先切换到其他世界。如果还有火箭、投递或任务等关联，窗口会列出阻止封存的原因。
 
 ---
 
@@ -14,4 +16,6 @@ Endless Galaxy aims to let you fly beyond your starting cluster, explore new ast
 
 This single-asteroid terrain prototype requires Spaced Out! and is intended for dedicated tests. Enabling the mod alone does not yet add destinations to the starmap.
 
-Archived asteroids in test saves stay on the starmap with surface simulation paused. Restore an asteroid to view its surface, target it with a rocket or send supplies. With Notification Control enabled, the save also keeps the asteroid's mute settings.
+Select an expedition asteroid on the starmap, click Archive and confirm. Surface simulation pauses. The asteroid stays on the starmap and keeps its space in the simulation grid. Select it and click Restore to view the surface, land or deliver supplies. With Notification Control enabled, the save also keeps the asteroid's mute settings.
+
+Only expedition asteroids without inhabitants, buildings or loose items are currently supported. Switch to another world first. If rockets, deliveries or errands still depend on this asteroid, the dialog lists what prevents archiving.

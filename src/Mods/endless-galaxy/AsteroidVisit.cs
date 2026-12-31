@@ -13,7 +13,7 @@
 
     // Walking through a rocket door changes the occupied grid without a MinionMigration event.
     [SkipSaveFileSerialization]
-    internal sealed class AsteroidVisit : KMonoBehaviour, ISim200ms
+    internal sealed partial class AsteroidVisit : KMonoBehaviour, ISim200ms
     {
         [MyCmpReq] private WorldContainer world = null;
 

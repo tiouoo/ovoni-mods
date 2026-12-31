@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Save,
     [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build',
         'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region',
-        'Freeze','Thaw','Passengers','Access')]
+        'Freeze','Thaw','Passengers','Access','Menu')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -55,17 +55,18 @@ Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
 $retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks','Passengers'
-$frozenInput = $Case -in 'Thaw','Access'
+$frozenInput = $Case -in 'Thaw','Access','Menu'
 if ($Case -eq 'Reload' -or $frozenInput -or $retryInput) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
     $source = if ($automatic) { $checkpoint.Directory.Parent.FullName } else { $checkpoint.DirectoryName }
-    $mode = if ($retryInput) { 'Retry' } elseif ($frozenInput) { 'Freeze' } elseif ($automatic) { 'Auto' } else { 'Manual' }
+    $mode = if ($retryInput) { 'Retry' } elseif ($frozenInput) { 'Freeze','Menu' } elseif ($automatic) { 'Auto' } else { 'Manual' }
+    $sourceCase = Get-Content -LiteralPath "$source/case.txt" -First 1
     $manifest = Get-Content -LiteralPath "$source/output.json" -Raw | ConvertFrom-Json
-    if ((Get-Content -LiteralPath "$source/case.txt" -First 1) -cne $mode -or
+    if ($sourceCase -cnotin $mode -or
         (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS' -or $checkpoint.Extension -ne '.sav' -or
         $hash -ne ($manifest | Where-Object File -eq $checkpoint.Name).Hash) { throw "Invalid $mode checkpoint." }
-    Set-Content -LiteralPath "$run/source.txt" -Value $mode
+    Set-Content -LiteralPath "$run/source.txt" -Value $sourceCase
     $hasCatalog = Select-String -LiteralPath "$source/result.log" -SimpleMatch 'Catalog migrated=' -Quiet
     Set-Content -LiteralPath "$run/expect-migration.txt" -Value (!$hasCatalog)
     Copy-Item -LiteralPath "$source/expected.json" -Destination $run
@@ -117,10 +118,10 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -eq 'Fault' -or $frozenInput -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access' -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
-    if ($Case -in 'Manual','Auto','Retry','Freeze') {
+    if ($Case -in 'Manual','Auto','Retry','Freeze','Menu') {
         $saved = if ($Case -ne 'Auto') { Get-Item -LiteralPath "$run/manual.sav" }
                  else { Get-ChildItem -LiteralPath "$run/auto_save" -Filter '*.sav' -File }
         $output = @($saved) + @(Get-Item -LiteralPath "$run/expected.json")

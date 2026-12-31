@@ -70,11 +70,11 @@ internal static class FreezeProbe
             Require(radiationError == null && RadiationCells.Count == 128, radiationError ?? "Missing radiation corrections");
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
             Require(File.ReadAllText(expected) == actual, "Loaded world or snapshot differs");
-            if (mode == "Access")
+            if (mode == "Access" || mode == "Menu")
             {
-                var access = AccessProbe.Run(world, folder);
-                while (access.MoveNext()) yield return null;
-                Log("T06 Access verified");
+                var trial = mode == "Menu" ? MenuProbe.Run(world, folder) : AccessProbe.Run(world, folder);
+                while (trial.MoveNext()) yield return null;
+                Log($"T06 {mode} verified");
                 yield break;
             }
             var faults = CheckDamaged(world, folder);
@@ -99,13 +99,8 @@ internal static class FreezeProbe
         if (mode == "Freeze")
         {
             ObjectProbe.MuteArchived(world);
-            File.WriteAllText(expected, DescribeFrozen(world));
-            TestPaths.SaveManual();
-            string file = Path.Combine(folder, "manual.sav");
-            Require(SaveLoader.GetActiveSaveFilePath() == file, "Freeze save pointer");
-            SaveTrial.CheckHeader(file, false);
-            for (int i = 0; i < 15; i++) yield return null;
-            Require(File.ReadAllText(expected) == DescribeFrozen(world), "Saving changed frozen world");
+            var save = SaveFrozen(world, folder);
+            while (save.MoveNext()) yield return null;
         }
         var muteLabel = ObjectProbe.MuteLabel(world);
         var thaw = Change(world, false);
@@ -146,6 +141,18 @@ internal static class FreezeProbe
         WriteProbe.CheckMarker(world);
         WriteProbe.CheckSaving(0);
         Log($"T06 {mode} verified");
+    }
+
+    internal static IEnumerator SaveFrozen(WorldContainer world, string folder)
+    {
+        string expected = Path.Combine(folder, "expected.json");
+        File.WriteAllText(expected, DescribeFrozen(world));
+        TestPaths.SaveManual();
+        string file = Path.Combine(folder, "manual.sav");
+        Require(SaveLoader.GetActiveSaveFilePath() == file, "Freeze save pointer");
+        SaveTrial.CheckHeader(file, false);
+        for (int i = 0; i < 15; i++) yield return null;
+        Require(File.ReadAllText(expected) == DescribeFrozen(world), "Saving changed frozen world");
     }
 
     private static void InspectLoadFailure(WorldContainer world)

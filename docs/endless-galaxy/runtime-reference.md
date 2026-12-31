@@ -296,6 +296,14 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 - [ArchiveAccess](../../src/Mods/endless-galaxy/ArchiveAccess.cs) 在五参数 ClusterGrid.GetPath 处理玩家目标，直接设置目的地和平台另查锁定。火箭与 RailGun 都在选航模式保持原目标 (0,0)。解冻后火箭原生拒绝缺少平台，放置平台后两种寻路都到 (−11,0)，各 11 格，使用 canNavigateFogOfWar，未验证该距离的燃料。ClosestVisibleAsteroidToLocation 按 AxialUtil.SpiralOut 查找，排除起点。从邻格 (−10,−1) 出发，封存时最近落点 0，解冻后为 9。
 - [Eligibility](../../tests/EndlessGalaxy/README.md#t06-世界与火箭引用) 批 ovoni-endless-galaxy-174c8061-d476-4deb-9476-5b699c8932d8 载人返航后第 11 个检查点。RocketClusterDestinationSelector.OnLaunch 记住起点，SetUpReturnTrip 直接改目的地。上一站为目标且重复航行或仍在飞行时报告 ReturnRoute。原平台仍能由 GetDestinationPad(位置) 查询，单独报告 LinkedPad。
 
+### T06 原生星图操作
+
+[Menu](../../tests/EndlessGalaxy/README.md#t06-星图封存与恢复) 批 ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69，游戏 766861 中文 1920×1080，使用游戏 API、按钮事件与 Esc。通过已标记星体的 RefreshUserMenu 事件添加原生动作。ClusterMapSelectTool.Select 先记录选择再触发 RootMenu.OnSelectObject。RootMenu.Refresh 同时刷新 DetailsScreen 和 UserMenuScreen，后者按排序重建按钮。单独刷新 UserMenu 会遗漏监管按钮。ConfirmDialogScreen 会在调用确认或取消回调前关闭，KModalScreen 持有自己的暂停层。
+
+- 控件宽 110，英文和中文标签最大所需宽 48.01。原生弹窗的英文恢复与封存样本分别为 375×82.91 和 369.16×82.91，完整换行。英文仅测布局，截图在批次目录。已验证取消、Esc、改选、重复点击、等待中关闭、拒绝当前世界、额外组件 4+1 分页、损坏快照、恢复和封存。暂停计数操作前后分别为 1→1、0→0。继续冻结 150 正步保存，手动档 1277784 字节，SHA-256 0E4F830AEB9061EA4DBB9492ED18126A5B4D8800D11DDD9E1911053E8276732C。
+- Thaw 批 ovoni-endless-galaxy-4cbfd4cd-3b40-4d28-a26a-7967a12761d2 和 Access 批 ovoni-endless-galaxy-9ae03002-7091-47a2-937a-d05c9080ca03 的读回 JSON 与写档前一致，均为 E833599C5DDA75E09C13299B4272883EE7DA5F2200382D40F7143AD370537807。解冻的 50 个正步仍能测到气体和热传导，手动菜单和访问保护共存。
+- 边界位置 (−11,0) 的星图横坐标为 −11√3，原生内容宽度为 4 × maxR，视口宽 2133.33。SetTargetFocusPosition 以距离小于 10 判定结束，在该位置实测等待 10 秒仍未结束。探针将原生 KScrollRect 滚动至最左并验证格子中心 (−995.61,0) 在视口内。M3 扩图需验证居中边界和玩家拖动。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
