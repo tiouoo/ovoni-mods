@@ -80,6 +80,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用 Board 至登舱就绪，接着执行[飞行测试](T03/Flight.cs)。由 CraftModuleInterface.TriggerLaunch 发起请求，核对驾驶员操作控制站、发射、飞行、着陆、停靠的顺序，实测两格路径与耗油。抵达后核对新旧平台、引擎、乘员、舱室父世界和全图归属。此批结束时驾驶员仍在舱内。
 
+### T03 驾驶员往返
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Return -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+完成 Flight 后切到新星，释放乘员，按游戏移动指令让驾驶员出舱走到平台外地表。核对移动任务、内外门格、到达格、人员列表和回程可达。用星图选择母星，重新呼叫登舱，复用同一舱室和余油返航，再次出舱到母星平台。两次航行都要通过发射、降落和耗油检查。
+
 ### 测试成就隔离
 
 探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。

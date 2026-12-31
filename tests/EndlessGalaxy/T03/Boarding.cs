@@ -102,6 +102,45 @@ internal sealed partial class RocketTrial
         CheckCabin();
     }
 
+    private IEnumerator Disembark(WorldContainer destination, int target)
+    {
+        Resume();
+        int outside = passengers.GetComponent<NavTeleporter>().GetCell();
+        int inside = passengers.GetComponent<ClustercraftExteriorDoor>().TargetCell();
+        Require(Grid.WorldIdx[outside] == destination.id && Grid.WorldIdx[target] == destination.id &&
+            pilot.GetMyWorld() == cabin, "Wrong exit world");
+        var nav = pilot.GetComponent<Navigator>();
+        var move = pilot.GetSMI<MoveToLocationMonitor.Instance>();
+        DoorCrossing.Watch(nav);
+        passengers.RequestCrewBoard(PassengerRocketModule.RequestCrewState.Release);
+        float deadline = Time.realtimeSinceStartup + 8;
+        while (!nav.CanReach(target))
+        {
+            if (Time.realtimeSinceStartup > deadline)
+                throw new System.InvalidOperationException($"Unreachable {Grid.CellToXY(target)} {PilotState()} " +
+                    $"inside={nav.CanReach(inside)} outside={nav.CanReach(outside)} " +
+                    $"pad={nav.CanReach(Grid.OffsetCell(outside, 2, -2))}");
+            yield return null;
+        }
+        Require(!move.HasInvalidTagsToMove(), "Move command unavailable");
+        Log($"MoveTo {Grid.CellToXY(target)} from {PilotState()}");
+        move.MoveToLocation(target);
+        deadline = Time.realtimeSinceStartup + 30;
+        while (Grid.PosToCell(pilot) != target ||
+            pilot.GetComponent<ChoreDriver>().GetCurrentChore()?.choreType == Db.Get().ChoreTypes.MoveTo)
+        {
+            if (Time.realtimeSinceStartup > deadline)
+                throw new System.InvalidOperationException($"Exit stalled {PilotState()}");
+            yield return null;
+        }
+        DoorCrossing.Check(inside, outside, Db.Get().ChoreTypes.MoveTo);
+        Log($"Disembarked {PilotState()} visited={destination.IsDupeVisited} return={nav.CanReach(outside)}");
+        Require(pilot.GetMyWorld() == destination && nav.CanReach(outside) && !passengers.CheckPilotBoarded() &&
+            Components.LiveMinionIdentities.GetWorldItems(destination.id).Contains(pilot) &&
+            Components.LiveMinionIdentities.GetWorldItems(cabin.id).Count == 0, "Crew did not disembark");
+        CheckSurvival();
+    }
+
     private void CheckSurvival()
     {
         Require(Components.LiveMinionIdentities.Count == 2, "Crew loss");

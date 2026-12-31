@@ -149,6 +149,12 @@ release 766861。TriggerLaunch() 默认 automated=false。关闭 InstantBuildMod
 
 [Flight](../../tests/EndlessGalaxy/README.md#t03-载人去程) 复测 %TEMP%/ovoni-endless-galaxy-f75276e4-7a6a-413b-8750-529c91d15038/。驾驶员在 (682,2) 执行 RocketControl，(0,0)→(0,-1)→(0,-2)，燃料 100→83.333336→66.66667 kg，航程余 4。请求至停靠约 35 模拟秒，InFlight 约 0.2 秒。世界 9 引擎 (634,87)、外门 (634,89)，世界 10 内门 (670,2)，驾驶员仍在舱内。
 
+### T03 出舱与返航
+
+MoveToLocationTool.CanMoveTo 检查 MoveToLocationMonitor 和 Navigator.CanReach。原生菜单还检查 HasInvalidTagsToMove。乘员 Release 后由 MoveToLocationMonitor.Instance.MoveToLocation(cell) 创建 MoveChore，工作类型 MoveTo。对照[过门取证](#t03-驾驶员与登舱)校验内门到外门的方向与最终落脚格。
+
+[Return](../../tests/EndlessGalaxy/README.md#t03-驾驶员往返) 首批 %TEMP%/ovoni-endless-galaxy-667c24ca-8465-48fb-a609-10076ec5df4b/。同一人从内门 (670,2) 走到外门 (634,89)，沿平台下到 (641,85)，可原路返回，无需梯子。此时世界 9 人员列表含驾驶员，IsDupeVisited 仍为假。原生再次登舱，返航经 (0,-1) 余油 50.000008 kg，抵达 (0,0) 余油 33.333344 kg。出舱到母星平台 (10,235)，氧气 56.232 kg，母星两人，舱内无人。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

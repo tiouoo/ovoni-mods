@@ -76,6 +76,26 @@ internal sealed partial class RocketTrial
         }
         var flight = Fly(departure, arrival);
         while (flight.MoveNext()) yield return null;
+        if (request == "Flight") yield break;
+
+        jump = Switch(asteroid);
+        while (jump.MoveNext()) yield return null;
+        var exit = Disembark(asteroid, site + 7);
+        while (exit.MoveNext()) yield return null;
+        route = SelectRoute(departure);
+        while (route.MoveNext()) yield return null;
+        Resume();
+        board = Board(asteroid);
+        while (board.MoveNext()) yield return null;
+        flight = Fly(arrival, departure);
+        while (flight.MoveNext()) yield return null;
+        jump = Switch(home);
+        while (jump.MoveNext()) yield return null;
+        exit = Disembark(home, Grid.OffsetCell(homeCell, -2, 2));
+        while (exit.MoveNext()) yield return null;
+        Require(Components.LiveMinionIdentities.GetWorldItems(home.id).Count == 2 &&
+            craft.ModuleInterface.RangeInTiles == 2, "Missing returning crew or fuel reserve");
+        CheckCabin();
     }
 
     private int FindSite()
