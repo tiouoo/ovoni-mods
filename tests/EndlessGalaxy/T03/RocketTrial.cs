@@ -110,6 +110,11 @@ internal sealed partial class RocketTrial
         var exit = Disembark(asteroid, site + 7);
         while (exit.MoveNext()) yield return null;
         Require(asteroid.IsDupeVisited && visits == 1 && pilotPresent && visitedAt > 0, "Surface visit missing");
+        if (request == "Mine")
+        {
+            var work = Mine(Grid.OffsetCell(site, 9, -1));
+            while (work.MoveNext()) yield return null;
+        }
         route = SelectRoute(departure);
         while (route.MoveNext()) yield return null;
         Resume();

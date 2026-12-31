@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.3d3 地表访问记录与无人回归通过 |
-| 最近通过 | M1.3d3 仅实际进入世界 9 后首次记访问，返航后仍保留。 |
-| 工作现场 | AsteroidVisit 及 Return 断言，回归通过。 |
+| 当前步骤 | M1.3e1 挖掘与产物通过 |
+| 最近通过 | M1.3e1 挖掘与产物通过。 |
+| 工作现场 | 已核实本批日志，M1.3e1 挖掘与产物通过。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.3e1 复用 Return，在登上新星地表后下达真实挖掘任务，核对工作者、目标格与产物。 |
+| 下一步 | M1.3e2 用开采出的花岗岩在邻近地表下建造指令，核对送料和施工，随后验证取放。 |
 | 通过条件 | [T03](verification.md#世界生命周期) 正常航行、登陆、寻路、挖建、物品、切换、返航和新舱验证。 |
 | 已知风险 | 当前试验使用预建平台、专用输入和一组模组。建舱有端口警告；首次无平台开拓、跨进程恢复、异常回滚和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.2、M1.3a～d3 通过，M1.3e、M1.4 待开始 | T01、T02 PASS，T03 载人往返与访问通过，挖建取放待测，T04～T05 未运行 |
+| M1 单星登陆 | M1.1～M1.2、M1.3a～e1 通过，M1.3e2～e3、M1.4 待开始 | T01、T02 PASS，T03 载人往返和挖掘通过，建造取放待测，T04～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -645,6 +645,34 @@ openSky 地表 x=16～47、y=84，y=99 起太空，314 格边界，原型封闭�
 ### 2026-12-31 22:16 · M1.3d3 地表访问记录与无人回归通过
 
 %TEMP%/ovoni-endless-galaxy-8da67d4c-d546-4c7f-8d42-3df4d62abac7/ Physics PASS，57 DLL、早期提示同前。原世界布局、存活人员、648 格外围、无人未访问、150 正步通过。氧气 1.5 kg、水 500 kg、铜 299.6875/300.3125 K。游戏与脚本退出 0，哈希清理通过。本次回归检查人员与到访，跨进程全格对照沿用 T02。
+
+### 2026-12-31 22:16 · M1.3e1 地表实际开采
+
+起点 d098f7e，正式项目、探针、6 个分发文件、15 项构建列表、126 链接、63 锚点和暂存区核对通过。沿用 Return，核对原生挖掘、工作者及产物。
+
+### 2026-12-31 22:17 · M1.3e1 Mine 待实测
+
+沿用 Return，出舱后在 (643,84) 通过 DigTool.PlaceDig 下单，要求同一驾驶员开工与完成、1840 kg 花岗岩消失并产出 920 kg 碎料，误差小于 0.01 kg，随后返航。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Mine -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 22:17 · M1.3e1 Mine mine1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-8b5a9004-b5f3-41b1-877f-d4eaf645d028/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:18 · M1.3e1 Mine 待复测
+
+%TEMP%/ovoni-endless-galaxy-8b5a9004-b5f3-41b1-877f-d4eaf645d028/。目标挖空并出现 920 kg 花岗岩。驾驶员 WorkStarted→WorkStopped，未产生 WorkCompleted，断言失败。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。跟踪 WorldDamage.OnDigComplete 原生格子回调并核对该格元素与来源质量，仍要求同一工人及产物。
+
+### 2026-12-31 22:19 · M1.3e1 Mine 待实测
+
+记录格子的 WorldDamage.OnDigComplete 回调与元素质量，要求恰一次，保留 WorkStarted 身份、目标格和碎料核对。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Mine -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 22:19 · M1.3e1 Mine mine2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-5876c427-4721-4d37-b8f4-2d3d167e4ebb/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:20 · M1.3e1 挖掘与产物通过
+
+%TEMP%/ovoni-endless-galaxy-5876c427-4721-4d37-b8f4-2d3d167e4ebb/。Mine PASS，原生 Dig 与唯一一次格子完成回调，1840 kg 花岗岩→920 kg 碎料，驾驶员返回母星，见[地表任务](runtime-reference.md#t03-地表任务)。 57 DLL，早期提示同前，游戏和脚本退出 0，清理与哈希核验通过。
 
 ## 追加记录模板
 

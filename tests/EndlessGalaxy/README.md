@@ -90,6 +90,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 首次到访要求新星在观察、发现、切换和载人停靠后仍未访问。出舱后恰有一次该星的 NewWorldVisited，事件触发时驾驶员已在新星，DupeVisitedTimestamp 为正。返航后时间不变，舱室保持原访问状态。
 
+### T03 地表开采
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Mine -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+按 Return 去程出舱后，由[地表任务](T03/SurfaceWork.cs)使用挖掘工具给 (643,84) 的 1840 kg 花岗岩下单。驾驶员在准备阶段获得坚硬挖掘技能。验证 WorkStarted 的工人、唯一一次 WorldDamage.OnDigComplete 的位置和元素质量、挖空格及该世界 920 kg 花岗岩碎料，容差 0.01 kg。随后按 Return 再登舱返航。
+
 ### 测试成就隔离
 
 探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。

@@ -53,8 +53,9 @@ internal sealed partial class RocketTrial
         Require(!DebugHandler.InstantBuildMode && craft.ModuleInterface.CheckPreppedForLaunch(), "Launch prerequisites");
         passengers = craft.ModuleInterface.GetPassengerModule();
         var resume = pilot.GetComponent<MinionResume>();
-        var skill = Db.Get().SkillPerks.CanUseRocketControlStation;
-        if (!resume.HasPerk(skill)) resume.ApplyAdditionalSkillPerks(new[] { skill });
+        var perks = Db.Get().SkillPerks;
+        foreach (var skill in new[] { perks.CanUseRocketControlStation, perks.CanDigVeryFirm })
+            if (!resume.HasPerk(skill)) resume.ApplyAdditionalSkillPerks(new[] { skill });
         passengers.GetComponent<AssignmentGroupController>().SetMember(pilot.assignableProxy.Get(), true);
         Require(passengers.GetDupePilot() == pilot.gameObject && passengers.GetCrewCount() == 1, "Pilot assignment");
 
