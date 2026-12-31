@@ -135,9 +135,12 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        private void Isolate(Exception error)
+        internal void Isolate(Exception error)
         {
-            LoadError = $"Incomplete planet transfer {Moving}: {error.Message}";
+            string step = Pending != null ? $"objects on world {Pending.Target?.id}" : Moving.ToString();
+            Pending?.Fail(error);
+            Pending = null;
+            LoadError = $"Incomplete planet transfer {step}: {error.Message}";
             RecoveryRequired = true;
             Moving = null;
             transfer = null;

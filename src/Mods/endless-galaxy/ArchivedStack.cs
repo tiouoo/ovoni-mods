@@ -118,17 +118,33 @@ namespace Ovoni.Mods.EndlessGalaxy
             return Prefab();
         }
 
+        internal int LocalCell => (int)local.y * LocalTerrain.Width + (int)local.x;
+
+        internal bool Matches(WorldContainer world, Pickupable item)
+        {
+            var actual = new ArchivedStack(world, item);
+            return Id == actual.Id && local.Equals(actual.local) && material.Equals(actual.material) &&
+                disease == actual.disease && count == actual.count && priority == actual.priority &&
+                falling == actual.falling && velocity.Equals(actual.velocity) && elapsed == actual.elapsed;
+        }
+
         private Vector3 Position(WorldContainer world) => new Vector3(world.WorldOffset.x + local.x,
             world.WorldOffset.y + local.y, Grid.GetLayerZ(Grid.SceneLayer.Ore));
 
-        internal void CheckDestination(WorldContainer world)
+        internal void CheckAbsent()
         {
             if (!ReferenceEquals(KPrefabIDTracker.Get().GetInstance(Id), null))
                 throw new InvalidDataException($"Occupied stack ID {Id}.");
-            int cell = Grid.PosToCell(Position(world));
-            if (!Grid.IsValidCell(cell) || Grid.WorldIdx[cell] != world.id || Grid.Solid[cell])
-                throw new InvalidDataException($"Invalid stack destination {Id}.");
+        }
+
+        internal void CheckDestination(WorldContainer world)
+        {
+            CheckAbsent();
             var position = Position(world);
+            int cell = Grid.PosToCell(position);
+            if (!Grid.IsValidCell(cell) || Grid.WorldIdx[cell] != world.id || Grid.Solid[cell] ||
+                Grid.Objects[cell, (int)ObjectLayer.Pickupables] != null)
+                throw new InvalidDataException($"Invalid stack destination {Id}.");
             if (position.x - world.WorldOffset.x != local.x || position.y - world.WorldOffset.y != local.y)
                 throw new InvalidDataException($"Stack position lost precision {Id}.");
         }

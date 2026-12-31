@@ -57,13 +57,12 @@ internal static class ArchiveProbe
     internal static void CheckWithStacks(WorldContainer world, string point, ArchiveBlock[] expected)
     {
         var before = new ColonySnapshot();
-        var blockers = Reject(world);
+        var blockers = expected.Length > 0 ? Reject(world) : ArchiveEligibility.Check(world);
         Log($"T06 {point}: " + string.Join(", ", blockers.Select(b => $"{b.reason} {b.source}")));
-        var stacks = blockers.Where(b => b.reason == ArchiveBlock.UnsupportedObject).ToArray();
-        Require(stacks.Length == 2 && stacks.Any(b => b.source.Contains("Granite#")) &&
-            stacks.Any(b => b.source.Contains("Copper#")), $"Expected both stacks at {point}");
-        Require(blockers.Where(b => b.reason != ArchiveBlock.UnsupportedObject).Select(b => b.reason).SequenceEqual(expected),
-            $"Unexpected references at {point}");
+        Require(blockers.Select(b => b.reason).SequenceEqual(expected), $"Unexpected references at {point}");
+        var items = Components.Pickupables.GetWorldItems(world.id);
+        Require(items.Count == 2 && items.Any(p => p.PrefabID() == SimHashes.Granite.CreateTag()) &&
+            items.Any(p => p.PrefabID() == SimHashes.Copper.CreateTag()), $"Expected both stacks at {point}");
         before.Verify();
         WriteProbe.CheckSaving(0);
     }

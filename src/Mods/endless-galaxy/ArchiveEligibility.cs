@@ -64,16 +64,17 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 return new[] { (ArchiveBlock.InvalidBinding, failure.Message) };
             }
-            return References(world);
+            return References(world, catalog.IsFrozen(world) ? null : new List<Pickupable>());
         }
 
-        internal static IReadOnlyList<(ArchiveBlock reason, string source)> References(WorldContainer world)
+        internal static IReadOnlyList<(ArchiveBlock reason, string source)> References(WorldContainer world,
+            List<Pickupable> accepted = null)
         {
             var blockers = new List<(ArchiveBlock, string)>();
             blockers.AddRange(WorldReferences(world));
             blockers.AddRange(TransportReferences(world));
             blockers.AddRange(TaskReferences(world));
-            blockers.AddRange(ObjectReferences(world));
+            blockers.AddRange(ObjectReferences(world, accepted));
             return blockers;
         }
 

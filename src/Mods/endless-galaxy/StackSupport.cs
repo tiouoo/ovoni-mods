@@ -23,6 +23,20 @@ namespace Ovoni.Mods.EndlessGalaxy
         private static readonly AccessTools.FieldRef<SimTemperatureTransfer, int> HeatHandle =
             AccessTools.FieldRefAccess<SimTemperatureTransfer, int>("simHandle");
 
+        private static readonly Dictionary<int, SimTemperatureTransfer> HeatTransfers =
+            AccessTools.StaticFieldRefAccess<SimTemperatureTransfer, Dictionary<int, SimTemperatureTransfer>>("handleInstanceMap");
+
+        internal static int RegisteredHandle(Pickupable item)
+        {
+            var transfer = item.GetComponent<SimTemperatureTransfer>();
+            int handle = HeatHandle(transfer);
+            if (handle < 0 || !HeatTransfers.TryGetValue(handle, out var owner) || owner != transfer)
+                throw new InvalidDataException("Unregistered stack heat transfer.");
+            return handle;
+        }
+
+        internal static bool HasHeat(int handle) => HeatTransfers.ContainsKey(handle);
+
         private static readonly Type[] ComponentsRequired =
         {
             typeof(Transform), typeof(KPrefabID), typeof(PrimaryElement), typeof(InfraredPrimaryElement),
@@ -69,9 +83,14 @@ namespace Ovoni.Mods.EndlessGalaxy
                 SavedTags(identity).Count != 0 || material.KeepZeroMassObject || material.MassPerUnit != 1f)
                 throw new InvalidDataException("Unsupported stack identity or element.");
             if (item.storage != null || item.ReservedAmount != 0f || item.IsEntombed || !item.handleFallerComponents ||
-                !item.deleteOffGrid || !GameComps.Fallers.Has(item.gameObject) || item.objectLayerListItem == null ||
-                HeatHandle(item.GetComponent<SimTemperatureTransfer>()) < 0)
+                !item.deleteOffGrid || !GameComps.Fallers.Has(item.gameObject) || item.objectLayerListItem == null)
                 throw new InvalidDataException("Stored, reserved or unsettled stack.");
+            RegisteredHandle(item);
+            int cell = Grid.PosToCell(item);
+            if (Grid.WorldIdx[cell] != world.id || Grid.Solid[cell] || Grid.Objects[cell, (int)ObjectLayer.Pickupables] != item.gameObject ||
+                item.objectLayerListItem.pickupable != item || item.objectLayerListItem.nextItem != null ||
+                item.objectLayerListItem.previousItem != null)
+                throw new InvalidDataException("Invalid or shared stack cell.");
             var movable = item.GetComponent<Movable>();
             if (Marked(item.GetComponent<Clearable>()) || movable.IsMarkedForMove || Destination(movable) != null ||
                 movable.onDeliveryComplete != null || movable.onPickupComplete != null)

@@ -11,7 +11,7 @@ namespace Ovoni.Mods.EndlessGalaxy
     // The payload lives in the colony save. Grid offsets, world IDs and element indices are session-local.
     internal sealed class PlanetSnapshot
     {
-        private const int Version = 1;
+        private const int Version = 2;
         private const int DigestSize = 32;
         private const int CellCount = LocalTerrain.Width * LocalTerrain.Height;
         private readonly byte[] settings;
@@ -19,6 +19,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal readonly float Sunlight;
         internal readonly float CosmicRadiation;
         internal readonly ArchivedCell[] Cells;
+        internal readonly ArchivedStack[] Stacks;
 
         internal static byte[] Capture(WorldContainer world)
         {
@@ -28,7 +29,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             var record = catalog.Find(world) ?? throw new InvalidDataException("Missing planet record.");
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
-            writer.Write(Version);
+            var items = Components.Pickupables.GetWorldItems(world.id).OrderBy(item => item.GetComponent<KPrefabID>().InstanceID).ToArray();
+            writer.Write(items.Length == 0 ? 1 : Version);
             writer.Write(Identity(catalog.Colony, record));
             writer.Write(GameClock.Instance.GetTimeAsDouble());
             writer.Write(world.currentSunlightIntensity);
@@ -44,6 +46,11 @@ namespace Ovoni.Mods.EndlessGalaxy
                     throw new InvalidDataException($"Liquid particles at {cell}.");
                 new ArchivedCell(cell).Write(writer);
             }
+            if (items.Length > 0)
+            {
+                writer.Write(items.Length);
+                foreach (var item in items) new ArchivedStack(world, item).Write(writer);
+            }
             using var sha = SHA256.Create();
             writer.Write(sha.ComputeHash(stream.GetBuffer(), 0, (int)stream.Length));
             return stream.ToArray();
@@ -56,19 +63,19 @@ namespace Ovoni.Mods.EndlessGalaxy
             using var stream = new MemoryStream(data, 0, length, false);
             using var reader = new BinaryReader(stream);
             int version = reader.ReadInt32();
-            if (version != Version) throw new InvalidDataException($"Unsupported planet snapshot version {version}.");
+            if (version != 1 && version != Version) throw new InvalidDataException($"Unsupported planet snapshot version {version}.");
             using var sha = SHA256.Create();
             if (!sha.ComputeHash(data, 0, length).SequenceEqual(data.Skip(length)))
                 throw new InvalidDataException("Planet snapshot checksum mismatch.");
             var identity = Identity(colony, record);
             if (!reader.ReadBytes(identity.Length).SequenceEqual(identity))
                 throw new InvalidDataException("Planet snapshot identity or dependency mismatch.");
-            var snapshot = new PlanetSnapshot(reader, record);
+            var snapshot = new PlanetSnapshot(reader, record, version);
             if (stream.Position != length) throw new InvalidDataException("Unexpected trailing planet data.");
             return snapshot;
         }
 
-        private PlanetSnapshot(BinaryReader reader, PlanetRecord record)
+        private PlanetSnapshot(BinaryReader reader, PlanetRecord record, int version)
         {
             Time = reader.ReadDouble();
             Sunlight = reader.ReadSingle();
@@ -86,6 +93,32 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 Cells[i] = new ArchivedCell(reader);
                 Cells[i].Validate(i, i / LocalTerrain.Width < zoneHeight ? ZoneType.Sandstone : ZoneType.Space);
+            }
+            Stacks = version == 1 ? Array.Empty<ArchivedStack>() : ReadStacks(reader);
+        }
+
+        private static ArchivedStack[] ReadStacks(BinaryReader reader)
+        {
+            int count = reader.ReadInt32();
+            if (count < 1 || count > CellCount) throw new InvalidDataException("Invalid planet stack count.");
+            var stacks = new ArchivedStack[count];
+            var occupied = new HashSet<int>();
+            for (int i = 0; i < count; i++)
+            {
+                var stack = new ArchivedStack(reader);
+                if ((i > 0 && stack.Id <= stacks[i - 1].Id) || !occupied.Add(stack.LocalCell))
+                    throw new InvalidDataException($"Duplicate or unordered stack {stack.Id}.");
+                stacks[i] = stack;
+            }
+            return stacks;
+        }
+
+        internal void CheckAbsent(HashSet<int> reserved)
+        {
+            foreach (var stack in Stacks)
+            {
+                stack.CheckAbsent();
+                if (!reserved.Add(stack.Id)) throw new InvalidDataException($"Duplicate archived stack {stack.Id}.");
             }
         }
 

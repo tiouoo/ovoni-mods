@@ -25,10 +25,12 @@ namespace Ovoni.Mods.EndlessGalaxy
         private void BeginReadback()
         {
             var snapshots = new Dictionary<WorldContainer, PlanetSnapshot>();
+            var reserved = new HashSet<int>();
             foreach (var world in frozen)
             {
                 var record = Find(world);
                 var snapshot = PlanetSnapshot.Read(record.snapshot, colony, record);
+                snapshot.CheckAbsent(reserved);
                 if (IsReleased(world)) snapshot.VerifySettings(world);
                 else snapshots.Add(world, snapshot);
             }
@@ -49,7 +51,8 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal void CheckReadback(float dt)
         {
             if (blocker != 0) PausedFrames = dt == 0 ? PausedFrames + 1 : 0;
-            if (Moving != null && dt != 0) Isolate(new InvalidDataException("Simulation advanced during transfer."));
+            if (dt != 0 && (Moving != null || Pending?.ChangingObjects == true))
+                Isolate(new InvalidDataException("Simulation advanced during transfer."));
             if (restoring == null) return;
             try
             {
@@ -118,6 +121,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             transfer = null;
             Moving = null;
             Pending?.Cancel();
+            Pending = null;
             restoring = null;
             Release();
             base.OnCleanUp();
@@ -143,7 +147,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (catalog == null) return true;
                 if (catalog.RecoveryRequired) return false;
                 if (catalog.speed != __instance) return true;
-                if (catalog.Restoring) return false;
+                if (catalog.Restoring || catalog.Pending?.ChangingObjects == true) return false;
                 // Unbinding has native side effects. Keep the last pause until rollback is verified.
                 catalog.transfer?.Cancel(false);
                 if (catalog.Moving != null) return false;
@@ -160,16 +164,18 @@ namespace Ovoni.Mods.EndlessGalaxy
                 throw new InvalidDataException($"Archived world {world.id}: {blockers[0].reason} {blockers[0].source}");
         }
 
-        private void VerifyFrozen(WorldContainer except = null)
+        internal void VerifyFrozen(WorldContainer except = null)
         {
             ValidateBindings();
+            var reserved = new HashSet<int>();
             foreach (var world in frozen)
             {
                 bool inactive = IsReleased(world);
                 if (!inactive) CheckFrozenReferences(world);
-                if (world == except) continue;
                 var record = Find(world);
                 var snapshot = PlanetSnapshot.Read(record.snapshot, colony, record);
+                snapshot.CheckAbsent(reserved);
+                if (world == except) continue;
                 if (inactive) snapshot.VerifySettings(world);
                 else snapshot.Verify(world);
             }
@@ -192,12 +198,13 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        internal void CommitArchive(WorldContainer world, bool archive)
+        internal void CommitArchive(WorldContainer world, bool archive, byte[] data)
         {
             var record = Find(world);
             if (Pending == null || record == null || record.archived == archive)
                 throw new InvalidOperationException("Invalid archive transition.");
-            byte[] data = archive ? PlanetSnapshot.Capture(world) : record.snapshot;
+            if (record.snapshot != (archive ? null : data)) throw new InvalidDataException("Changed planet snapshot.");
+            ValidateBindings();
             PlanetSnapshot.Read(data, colony, record).Verify(world);
             if (archive) frozen.Add(world);
             else frozen.Remove(world);
@@ -239,6 +246,10 @@ namespace Ovoni.Mods.EndlessGalaxy
         private PlanetCatalog catalog;
         private PlanetRecord record;
         private float deadline;
+        private StackTransfer objects;
+        private byte[] data;
+        private int ready;
+        internal bool ChangingObjects => IsPending && objects != null;
         internal WorldContainer Target => world;
         internal bool IsPending => catalog != null && catalog.Pending == this;
         internal bool Succeeded { get; private set; }
@@ -252,7 +263,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         internal void Cancel(bool unpause = true)
         {
-            if (!IsPending) return;
+            if (!IsPending || ChangingObjects) return;
             Reject(ArchiveBlock.Cancelled, "Archive interrupted");
             catalog.Pending = null;
             catalog.Release(unpause);
@@ -306,33 +317,69 @@ namespace Ovoni.Mods.EndlessGalaxy
         {
             try
             {
-                if (Time.realtimeSinceStartup >= deadline || !catalog.HasExclusiveLock)
+                if (ChangingObjects)
                 {
-                    Cancel();
-                    return;
+                    if (Time.realtimeSinceStartup >= deadline) throw new TimeoutException("Stack transfer timed out.");
+                    if (!catalog.HasExclusiveLock || catalog.PausedFrames < ready) return;
+                    if (catalog.Find(world) != record) throw new InvalidDataException("Planet binding changed.");
+                    objects.Verify();
+                    Commit();
                 }
-                if (catalog.PausedFrames < 3) return;
-                Blockers = ArchiveEligibility.Check(world);
-                if (Blockers.Count == 0)
+                else
                 {
-                    if (record != catalog.Find(world) || record.archived == archive)
-                        Reject(ArchiveBlock.WrongState, $"world={world.id}");
-                    else
+                    if (Time.realtimeSinceStartup >= deadline || !catalog.HasExclusiveLock)
                     {
-                        catalog.CommitArchive(world, archive);
-                        Succeeded = true;
+                        Cancel();
+                        return;
                     }
+                    if (catalog.PausedFrames < 3) return;
+                    Prepare();
+                    if (ChangingObjects) return;
                 }
             }
             catch (Exception error)
             {
+                if (ChangingObjects)
+                {
+                    catalog.Isolate(error);
+                    return;
+                }
                 Fail(error);
             }
             catalog.Pending = null;
             catalog.Release();
         }
 
-        private void Fail(Exception error)
+        private void Prepare()
+        {
+            Blockers = ArchiveEligibility.Check(world);
+            if (Blockers.Count != 0) return;
+            if (record != catalog.Find(world) || record.archived == archive)
+            {
+                Reject(ArchiveBlock.WrongState, $"world={world.id}");
+                return;
+            }
+            catalog.VerifyFrozen();
+            data = archive ? PlanetSnapshot.Capture(world) : record.snapshot;
+            var snapshot = PlanetSnapshot.Read(data, catalog.Colony, record);
+            snapshot.Verify(world);
+            if (snapshot.Stacks.Length == 0)
+            {
+                Commit();
+                return;
+            }
+            objects = new StackTransfer(world, archive, snapshot.Stacks);
+            ready = catalog.PausedFrames + 5;
+            objects.Begin();
+        }
+
+        private void Commit()
+        {
+            catalog.CommitArchive(world, archive, data);
+            Succeeded = true;
+        }
+
+        internal void Fail(Exception error)
         {
             Reject(ArchiveBlock.InvalidSnapshot, error.Message);
             if (!(error is InvalidDataException || error is IOException))

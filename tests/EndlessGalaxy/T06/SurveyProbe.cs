@@ -62,7 +62,12 @@ internal static class SurveyProbe
         Require(roots == expectedItems + 1 && objects.Count == roots &&
             Components.Pickupables.GetWorldItems(world.id).Count == expectedItems, "Unexpected survey objects");
         if (expectedItems == 0) ObjectProbe.Check(world, "empty");
-        else ObjectProbe.Check(world, "registered", ArchiveBlock.UnsupportedObject, "Granite#", "Copper#");
+        else
+        {
+            var blockers = ArchiveEligibility.Check(world);
+            Require(blockers.Count == 0, "Registered stacks should be eligible");
+            Log("T06 registered stacks eligible");
+        }
         original.Verify();
     }
 }

@@ -216,7 +216,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 ### T06 对象准入
 
-沿用[封闭星盘点](#t06-封闭星盘点)的两条命令。[ObjectProbe](T06/ObjectProbe.cs) 在 Survey 的空星上逐项挂载测试组件、停用子节点和独立对象，模拟仅有格子层记录、缺失根登记、额外状态机、活动警报、缺失键名的静音设置和季节。注入仅发生在副本内，逐项核验原状态并还原。要求空星和还原后仅因写入进行中拒绝，异常均给出具体引用。无通知控制模组时跳过静音设置注入。两件散料在同帧尚未登记、登记后及 Reopen 读回时都应各命中一次。
+沿用[封闭星盘点](#t06-封闭星盘点)的两条命令。[ObjectProbe](T06/ObjectProbe.cs) 在 Survey 的空星上逐项挂载测试组件、停用子节点和独立对象，模拟仅有格子层记录、缺失根登记、额外状态机、活动警报、缺失键名的静音设置和季节。注入仅发生在副本内，逐项核验原状态并还原。要求空星和还原后仅因写入进行中拒绝，异常均给出具体引用。无通知控制模组时跳过静音设置注入。两件散料在同帧尚未登记时应各命中一次。全部登记完成后及 Reopen 读回时，两件均应通过预检，仍保留原实例。
 
 ### T06 活动区域冻结
 
@@ -348,6 +348,17 @@ $offload = Read-Host '通过 Offload 的 manual.sav 绝对路径'
 [MaterialProbe](T07/MaterialProbe.cs) 在 Stacks 的两件散料之外加入静止铁矿，改铜的病菌、优先级和下落进度。用 [ArchivedStack](../../src/Mods/endless-galaxy/ArchivedStack.cs) 读写，再清空本次进程的 KSerialization.Manager 类型目录，按局部坐标独立重建。两轮都比对显式字段字节、原生组件字节、全部标签和格子。只在不写档的独立测试中清空原生目录。
 
 随通知管理启用时检查 49 次拒绝。包括未知和禁用组件、静音规则、保留量、持久和临时标签、清扫任务、部分工时，以及无效编号、坐标、元素、质量、温度、计数、优先级和运动数据。
+
+### T07 散料封存与重读
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Cargo -Save (Read-Host '通过 Retry 的 manual.sav 绝对路径')
+$cargo = Read-Host '通过 Cargo 的 manual.sav 绝对路径'
+./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save $cargo
+./tests/EndlessGalaxy/run.ps1 -Case Quarantine -Save $cargo
+~~~
+
+[CargoProbe](T07/CargoProbe.cs) 在正式封存前准备三件散料，检查保留量、未知组件和缺失保存根。封存后核对三件原生物品已注销，地表及其余对象、星图、事件和时钟完整。母星前进 50 步后保存。Unpack 重读后向快照注入五种含完整摘要的无效数据，并在冻结地表放置额外散料，逐项核对拒绝恢复和保存。移除注入后复原、再封存 50 步、再次复原，比较原编号、物质、病菌、优先级和下落状态，再运行 10 步检查运动和质量。Quarantine 在物品重建后、最终确认前临时替换快照，要求隔离、暂停和拒绝保存，Player.log 中应有 Changed planet snapshot。
 
 ## 测试写入隔离
 

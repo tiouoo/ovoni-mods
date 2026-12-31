@@ -363,6 +363,14 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - Game.SaveSettings 和 LoadSettings 随档保存、恢复 KPrefabID.NextUniqueID。预制体由 Util.KInstantiate 关闭自动分配编号后创建，核查目标编号空闲，赋原号并注册，再激活。GameComps.Fallers 也包含静置散料，只有下落中才有 Gravities 记录，待 Pickupable.OnSpawn 后再写回速度与 elapsedTime。
 - [StackSupport](../../src/Mods/endless-galaxy/StackSupport.cs) 校验预制体和实例组件及运行状态。三件相对预制体只新增 Pickupable 和 HasChores 标签。Pickupable 工时 1.5 / 1.5，Movable 0 / 0。Clearable 未调用 Workable.OnPrefabInit，初始剩余正无穷，标称 0，不能按普通工时比较。
 
+### T07 正式散料封存
+
+[Cargo、Unpack、Quarantine](../../tests/EndlessGalaxy/README.md#t07-散料封存与重读) 使用版本 2 地表。Cargo 批 ovoni-endless-galaxy-2cd0f43d-092c-47ef-a6a3-a9ec69453cd4 的 manual.sav 为 FA6EA4DC75586A9FDA8D2778CE476160AE71AA11CA389EC7FA3BD55130CE64C0，输入 Retry。两次独立启动的 actual.json 与 expected.json 的 SHA-256 均为 E974C1AE84D3FE314D6E64154A77BEFBA2D302F7CE33F6BFDC68DEAF25FBD927。
+
+- 9 号地表 319957 字节，含 7112977 / 7112978 / 7113309，散料 46 / 59 / 34 字节。最初 50 正步及重读再封存 50 正步，三件散料在冻结期间只存于快照。每次切换核对永久编号、原生登记、223744 格、其余对象、星图、事件和时钟。首批 Unpack 恢复后 10 正步，花岗岩、铜从 110.5 落至 92.16、94.16，铁矿仍在 24.01，总质量 52.5 kg。
+- Quarantine 批 ovoni-endless-galaxy-b3ba6279-b0d3-4f3e-86c0-9b62ed59583a 在恢复期间更换快照，实测 Incomplete planet transfer objects on world 9，撤掉注入后仍保持暂停，拒绝保存和重新绑定。
+- 在 Unpack 复测时增加完整摘要下的超量、重号、同格、占用根编号和非数质量，以及冻结期间出现实物。每次拒绝手动及自动保存并拦截还原。修复输入后可继续解冻。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using UnityEngine;
 
@@ -7,30 +8,47 @@ namespace Ovoni.Mods.EndlessGalaxy
 {
     internal static partial class ArchiveEligibility
     {
-        private static IEnumerable<(ArchiveBlock, string)> ObjectReferences(WorldContainer world)
+        private static IEnumerable<(ArchiveBlock, string)> ObjectReferences(WorldContainer world, List<Pickupable> accepted)
         {
             foreach (var blocker in RootComponents(world)) yield return blocker;
 
             var objects = new Dictionary<GameObject, int>();
+            var registered = new HashSet<GameObject>();
+            var pickupables = new HashSet<GameObject>();
+            var mismatched = new HashSet<GameObject>();
             int registrations = 0;
-            foreach (var group in SaveLoader.Instance.saveManager.GetLists().Values)
-            foreach (var root in group)
+            foreach (var group in SaveLoader.Instance.saveManager.GetLists())
+            foreach (var root in group.Value)
             {
                 if (root == null) continue;
                 if (root.gameObject == world.gameObject) registrations++;
-                else if (world.ContainsPoint(root.transform.position)) objects[root.gameObject] = Grid.PosToCell(root);
+                else if (world.ContainsPoint(root.transform.position))
+                {
+                    objects[root.gameObject] = Grid.PosToCell(root);
+                    var identity = root.GetComponent<KPrefabID>();
+                    if (!registered.Add(root.gameObject) || identity == null || identity.GetSaveLoadTag() != group.Key)
+                        mismatched.Add(root.gameObject);
+                }
             }
             if (registrations != 1)
                 yield return (ArchiveBlock.InvalidRoot, $"{Describe(world)} registrations={registrations}");
 
-            foreach (var item in Components.Pickupables.GetWorldItems(world.id)) objects[item.gameObject] = Grid.PosToCell(item);
+            foreach (var item in Components.Pickupables.GetWorldItems(world.id))
+            {
+                objects[item.gameObject] = Grid.PosToCell(item);
+                if (!pickupables.Add(item.gameObject)) mismatched.Add(item.gameObject);
+            }
 
-            foreach (var layer in Grid.ObjectLayers)
-            foreach (var entry in layer)
+            for (int layer = 0; layer < Grid.ObjectLayers.Length; layer++)
+            foreach (var entry in Grid.ObjectLayers[layer])
             {
                 if (!InWorld(entry.Key, world)) continue;
                 if (entry.Value == null) yield return (ArchiveBlock.UnsupportedObject, $"Missing object at cell={entry.Key}");
-                else objects[entry.Value] = entry.Key;
+                else
+                {
+                    objects[entry.Value] = entry.Key;
+                    if (layer != (int)ObjectLayer.Pickupables || entry.Key != Grid.PosToCell(entry.Value)) mismatched.Add(entry.Value);
+                }
             }
             // Camera and selection nodes follow the active world, which is already blocked.
             // Elsewhere check for objects still waiting for their first spawn and registration.
@@ -47,6 +65,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
             foreach (var entry in objects)
             {
+                if (accepted != null && registered.Contains(entry.Key) && pickupables.Contains(entry.Key) &&
+                    !mismatched.Contains(entry.Key) && AcceptStack(world, entry.Key.GetComponent<Pickupable>(), accepted)) continue;
                 // An unopened ancient tank only creates its duplicant when opened.
                 var tank = entry.Key.GetComponent<CryoTank>();
                 if (tank != null && tank.smi != null && tank.HasDefrostedFriend())
@@ -54,6 +74,21 @@ namespace Ovoni.Mods.EndlessGalaxy
                 var prefab = entry.Key.GetComponent<KPrefabID>();
                 string name = prefab == null ? entry.Key.name : Describe(prefab);
                 yield return (ArchiveBlock.UnsupportedObject, $"{name} cell={entry.Value}");
+            }
+        }
+
+        private static bool AcceptStack(WorldContainer world, Pickupable item, List<Pickupable> accepted)
+        {
+            try
+            {
+                // Refuse the specific object before taking the archive lock if any state is unsupported.
+                _ = new ArchivedStack(world, item);
+                accepted.Add(item);
+                return true;
+            }
+            catch (InvalidDataException)
+            {
+                return false;
             }
         }
 
