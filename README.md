@@ -9,6 +9,7 @@
 - [相机缩放](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039572)（自定义最大和最小缩放，拉到最远可看当前星球全貌）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/camera-zoom.zip)
 - [方向可调自动清扫器](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039841)（分方向调整清扫范围，可穿墙作业）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/directional-transfer-arm.zip)
 - [异空间仓库](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039707)（跨星球存取固体、气体、液体、电量和高能辐射粒子，支持库存检索和自动化）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/dimensional-vault.zip)
+- [<img src="src/Mods/endless-galaxy/icon.png" width="56" alt="星球与轨道箭头">](src/Mods/endless-galaxy/preview.png) 无尽星海（《眼冒金星》单星地形原型，探索与登陆开发中）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/endless-galaxy.zip)
 - [喷泉压裂](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039954)（用硫磺压裂喷泉或储油石，油井产油和耗水等比增加）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/geyser-cracking.zip)
 - [通知管理](https://steamcommunity.com/sharedfiles/filedetails/?id=3859040058)（按对象隐藏提醒，管理研究红点和全局通知）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/notification-control.zip)
 - [植物自动收获](https://steamcommunity.com/sharedfiles/filedetails/?id=3862931052)（按种类或单株自动收获，可复制设置并调整作物和种子倍率）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/plant-auto-harvest.zip)

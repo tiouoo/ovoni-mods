@@ -17,6 +17,8 @@
 
 同机临时缓存为 `%TEMP%/ovoni-eg-ref-46b10c0/<类型>.cs`，可直接读目标方法。缓存可能被清理。本次使用 ilspycmd 9.1，位于 `%TEMP%/ovoni-geyser-*/tools/ilspycmd.exe`。只在需要新类型或复核变动时使用 `ilspycmd -t <类型全名> <目标程序集>`。本机绝对路径、反编译代码、DLL、完整日志和存档留在本地。
 
+release 766861 的 `KMod.Mod` 读取 `mod_info.yaml` 时，在 `requiredDlcIds`、`forbiddenDlcIds` 均为空时解析旧字段 `supportedContent`。按仓库清单使用 `EXPANSION1_ID` 会要求《眼冒金星》。该路径有弃用提示。2026-12-31 用 `ilspycmd -t KMod.Mod` 在上述 Assembly-CSharp.dll 核对。
+
 ## 已核对的调用路径
 
 | 需要的数据 | 读取方法及边界 |

@@ -28,4 +28,4 @@
 
 持续扩图、随机生成、增加星球和特质、保存回访、提高容量是项目目标。文中的半径、概率、测试规模、模组名及技术选型是首轮设计建议，可按实测调整并在台账中说明理由。变更容量目标时保留此前的实测值和未解决问题。
 
-工作名为 `endless-galaxy`，拟用程序集 `EndlessGalaxy`、标识 `OvoniEndlessGalaxy`。创建模组时依照 [AGENTS.md](../../AGENTS.md)、[项目规范](../agents/mod-conventions.md) 和 [开发方法](../agents/mod-development.md) 核对命名、挂接和清单。此目录保存研发目标与证据，玩家说明随模组发布。
+[正式项目](../../src/Mods/endless-galaxy/EndlessGalaxy.csproj)使用程序集 `EndlessGalaxy`、标识 `OvoniEndlessGalaxy`。此目录保存研发目标与证据，玩家说明随模组发布。

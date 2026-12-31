@@ -1,0 +1,8 @@
+title: "Ovoni 无尽星海 (Endless Galaxy)"
+description: "《眼冒金星》单星地形原型, 探索与登陆开发中 / Single-asteroid terrain prototype for Spaced Out!, exploration and landing in development"
+staticID: "OvoniEndlessGalaxy"
+---
+supportedContent: EXPANSION1_ID
+minimumSupportedBuild: 766861
+version: 20261231
+APIVersion: 2

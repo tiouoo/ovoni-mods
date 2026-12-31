@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.2a 接口核对与隔离流程完成，M1.2b 待开始 |
+| 当前步骤 | M1.2b 正式项目构建通过，局部生成待接入 |
 | 最近通过 | M1.1 / T01。`%TEMP%/ovoni-endless-galaxy-6ac366f5-76e9-47a7-8d8b-0bf8aae44ac7/` 的 result.log 末行 PASS，Player.log 退出 0。 |
-| 工作现场 | M1.1 探针与测试台账提交 2f87748，交接规则和速查 f9ddbf7。自动接续规则提交 97044cd。无正式模组目录。 |
+| 工作现场 | 已建立 src/Mods/endless-galaxy 和分发目录，未安装或启动游戏。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.2b 按[隔离流程](persistence.md#t02-隔离验证)在 src/Mods/endless-galaxy 建正式项目，完成种子 703825761、64×128 的局部地形生成与写入前校验。用 tests/EndlessGalaxy 验证逐格可复现、换种变化、封闭样本和非法数据拒绝，核对构建及分发内容。M1.2c 再接局部分配和运行中写入，M1.2d 跑 T02 对照及回归。 |
+| 下一步 | 提交正式项目基线，实现局部数据、物性预检和异常输入测试。 |
 | 通过条件 | [T01](verification.md#世界生命周期) 通过。下项 T02 需在运行中验证物质、温度、边界和原世界完整性。 |
 | 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。局部消息生效、偏移表同步和边界稳定性待 T02 实测。建舱、回访及并发容量未测。 |
 | 待处理现场 | 无运行中游戏、探针标记、待恢复配置或后台测试。临时缓存和探针日志位置见速查。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1a～c 通过，M1.2a 静态核对通过，M1.2b～d、M1.3～M1.4 待开始 | T01 第 1 批重启后 PASS，T02～T05 未运行 |
+| M1 单星登陆 | M1.1a～c 通过，M1.2a 静态核对通过，M1.2b 进行中，M1.2c～d、M1.3～M1.4 待开始 | T01 第 1 批重启后 PASS，T02～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -179,6 +179,14 @@ Steam gameprocess_log.txt 指向 PID 29504，Get-Process -Module 确认 VS Code 
 [隔离流程](persistence.md#t02-隔离验证)已覆盖局部生成、拒绝及重试、写入时机、零写入对照和物理判据。PowerShell 读取基线 9 个矩形并按两格间距排除相交位置，复算首选 (602,0)，8192 个唯一格、376 格边界与 648 格外围。另用 JavaScript 按 BestFit 顺序搜索，加入全图模拟占位前、占位后、移除后结果分别为 (602,0)、(0,306)、(602,0)，所需高度 304、434、304。仅为离线几何核对，未运行游戏或 T02。专用档哈希与 T01 相同。
 
 下一步　M1.2b 建正式项目，先验收局部生成和数据校验。完成后由新对话直接接续分配、写入及对照测试。
+
+### 2026-12-31 20:26 · M1.2b 进行中，建立正式项目和局部地形验证
+
+起始提交 1273cdf，工作区干净。按 T02 生成与预检要求，在 src/Mods/endless-galaxy 建立正式项目，在 tests/EndlessGalaxy 对照 703825761 的 64×128 数据、换种变化、封闭样本和异常拒绝。先核对清单、图标、构建和分发，再完成局部数据及测试。
+
+### 2026-12-31 20:29 · M1.2b 正式项目构建通过，局部生成待接入
+
+复核两程序集指纹与 T01 相同，`ilspycmd -t KMod.Mod` 核对 EXPANSION1_ID。`gh api repos/tiouoo/oni-mods --jq .full_name` 确认仓库 tiouoo/ovoni-mods。工坊记录无 OvoniEndlessGalaxy，保留纯文本名称和预定下载链接。`node assets/render.cjs endless-galaxy` 导出 128 RGBA、512 RGB，深浅底及 56/64 缩图检查通过。`./scripts/update-steam-description.ps1 -Mod endless-galaxy` 本地预览 1111 字节。`./scripts/build.ps1 -Mod endless-galaxy -Detailed` Release 零警告零错误，仅 DLL、两份无 BOM 清单、说明和两张图。修正临时链接检查表达式的转义后 113 个相对链接、30 个锚点通过。`git diff --check` 通过，`./scripts/build.ps1 -List` 列出 15 项。
 
 ## 追加记录模板
 

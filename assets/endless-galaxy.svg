@@ -1,0 +1,24 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#C59BEF" stroke-linecap="round" stroke-linejoin="round">
+    <title>无尽星海</title>
+    <g stroke="#292236" stroke-width="7">
+        <path d="M37 193Q5 150 122 95L131 109Q39 151 54 179Z" fill="#EA8046"/>
+        <circle cx="111" cy="137" r="78" fill="#338CA5"/>
+        <path d="M37 129A74 74 0 0 1 159 81Q186 126 134 165Q84 197 44 168Q35 148 37 129Z"
+              fill="#76E1EC" stroke="none"/>
+        <path d="M38 116Q46 83 77 70L91 79L110 77L125 95L118 107L94 111L88 128L70 133L54 114Z
+                 M135 148L145 124L173 114L182 121L181 150L155 175Z M79 157L92 148L111 151L116 170L91 182Z"
+              fill="#A1EFBC" stroke-width="4"/>
+        <path d="M48 109Q58 84 89 75M102 73L109 72" fill="none" stroke="#FFFDF0" stroke-width="6"/>
+        <path d="M37 190C64 210 157 160 188 121L169 113L224 81L226 145L208 134C163 195 52 235 31 195L26 180Z"
+              fill="#EA8046"/>
+        <path d="M43 198Q109 209 194 120L178 113L220 88L218 125L206 119Q134 201 54 204Z"
+              fill="#FFCA52" stroke="none"/>
+        <path d="M110 184Q138 172 163 151M172 143L176 139" fill="none" stroke="#FFF4D4" stroke-width="5"/>
+        <path d="M175 23Q180 50 202 53Q178 58 175 82Q170 58 148 53Q171 49 175 23Z"
+              fill="#FFCA52" stroke-width="6"/>
+        <path d="M48 32L53 47L67 51L53 56L48 71L43 56L29 51L43 47Z
+                 M198 178L203 197L222 202L203 207L198 226L192 207L175 202L192 197Z"
+              fill="#FFFDF0" stroke-width="5"/>
+    </g>
+</svg>
