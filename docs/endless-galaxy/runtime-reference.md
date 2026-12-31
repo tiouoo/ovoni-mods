@@ -249,6 +249,10 @@ release 766861。复用 [SweepData](../../src/Mods/sweep-presets/SweepData.cs) �
 
 RocketClusterDestinationSelector 按世界编号保留 m_launchPad。GetDestinationPad(AxialI) 按坐标查该编号的 Ref。实测返航后，Clustercraft#7113007 依旧指向 LaunchPad#7112996，其他已命中的世界与火箭限制均解除。仅按当前航线判断会漏掉该关联。
 
+**待投递和传送**　[Transport](../../tests/EndlessGalaxy/README.md#t06-投递与传送) 批 ovoni-endless-galaxy-cbb125c2-acf0-41a9-867b-178521aae4e0，7 次前后检查，223744 格、5130 个已登记存档对象、397 个星图格通过。NavTeleporter.SetLink 写标准导航网格 teleportTransitions，测试直接添加并撤销 176652 与 81593 两个方向的链接。WarpPortal.GetTargetWorldID 会调用 WorldGenSpawner.SpawnTag，查询应避免触发。WarpConduitReceiver 同样可能创建配对设备。
+
+RailGunPayload 和 TravellingCargoLander 用 destinationWorld 保留临时编号，另以 ClusterDestinationSelector 保存坐标。ClusterTraveler.Destination 会根据缓存路径重算，读取目标应检查选择器。实测暂停调用 RailGunPayload#7113309 的 StartSM、Launch，然后改选母星，状态机仍保留 9。两种状态均命中，移除后通过。新货箱在暂停同帧尚未增加 SaveManager 列表项，Components.ClusterTravelers 已可找到。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

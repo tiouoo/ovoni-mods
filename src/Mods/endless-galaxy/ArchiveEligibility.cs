@@ -18,10 +18,14 @@ namespace Ovoni.Mods.EndlessGalaxy
         Destination,
         Inbound,
         LinkedPad,
-        UnresolvedRocket
+        UnresolvedRocket,
+        Payload,
+        DeliveryTarget,
+        TeleportLink,
+        WarpDevice
     }
 
-    internal static class ArchiveEligibility
+    internal static partial class ArchiveEligibility
     {
         internal static IEnumerable<(ArchiveBlock reason, string source)> WorldReferences(WorldContainer world)
         {
