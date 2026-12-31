@@ -1,5 +1,8 @@
 ﻿#requires -Version 7.0
-param([Parameter(Mandatory)][string]$Save)
+param(
+    [Parameter(Mandatory)][string]$Save,
+    [ValidateSet('Layout','Commit')][string]$Case = 'Layout'
+)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -12,6 +15,8 @@ $root = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Klei/OxygenNotI
 $mod = Join-Path $root 'mods/Local/camera-zoom'
 $probe = Join-Path $mod 'GalaxyProbe.dll'
 $marker = Join-Path $mod 'GalaxyProbe.run'
+$formal = Join-Path $mod 'EndlessGalaxy.dll'
+$t02 = $Case -ne 'Layout'
 $configs = @("$root/mods/mods.json", "$root/kplayerprefs.yaml")
 $player = "$env:USERPROFILE/AppData/LocalLow/Klei/Oxygen Not Included/Player.log"
 if ((Test-Path $probe) -or (Test-Path $marker)) { throw 'Check the previous GalaxyProbe installation.' }
@@ -21,20 +26,46 @@ $enabled = $list.mods | Where-Object {
     $_.label.id -eq 'camera-zoom' -and $_.enabledForDlc -contains 'EXPANSION1_ID'
 }
 if (!$enabled -or !(Test-Path "$mod/OvoniCameraZoom.dll")) { throw 'Enable local camera-zoom for Spaced Out! first.' }
-dotnet build "$PSScriptRoot/GalaxyProbe.csproj" -c Release --nologo
+$build = "$PSScriptRoot/bin/Release"
+if ($t02) {
+    $build = Join-Path $build 'T02'
+    $conflicts = Get-ChildItem "$root/mods" -Filter EndlessGalaxy.dll -File -Recurse -Force
+    if ($conflicts -or ($list.mods | Where-Object { $_.staticID -eq 'OvoniEndlessGalaxy' -and $_.enabledForDlc -contains 'EXPANSION1_ID' })) {
+        throw 'Check existing EndlessGalaxy installation.'
+    }
+    $managed = Join-Path (& "$PSScriptRoot/../../scripts/game-dir.ps1") 'OxygenNotIncluded_Data/Managed'
+    if ((Get-FileHash "$managed/Assembly-CSharp.dll").Hash -ne 'CBA727D58FBF6DEB267BAE45FA79F00F1138C24B594902308DA1EE90794EF9E5' -or
+        (Get-FileHash "$managed/Assembly-CSharp-firstpass.dll").Hash -ne '1D90137AFE1B61BA2C195FF53B0FB622AD6DBBF5615D24BCC775A3D2A7772154') {
+        throw 'Recheck T02 interfaces for this build.'
+    }
+    & "$PSScriptRoot/../../scripts/build.ps1" -Mod endless-galaxy
+    if ($LASTEXITCODE) { throw 'Formal mod build failed.' }
+}
+dotnet build "$PSScriptRoot/GalaxyProbe.csproj" -c Release --nologo "-p:T02=$t02"
 if ($LASTEXITCODE) { throw 'Probe build failed.' }
 
 $run = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP "ovoni-endless-galaxy-$([guid]::NewGuid())")).FullName
 Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
+if ($t02 -and $hash -ne '0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0') {
+    throw 'T02 requires the dedicated T01 input.'
+}
 Copy-Item -LiteralPath $Save -Destination "$run/input.sav"
 Copy-Item -LiteralPath $configs -Destination $run
 if ((Get-FileHash "$run/input.sav").Hash -ne $hash) { throw 'Input copy failed.' }
 if (Test-GameRunning) { throw 'Exit the game first.' }
-[IO.File]::Copy("$PSScriptRoot/bin/Release/net48/GalaxyProbe.dll", $probe)
+$installed = @()
 try {
-    Set-Content -LiteralPath $marker -Value $run -Encoding utf8NoBOM
+    if ($t02) {
+        [IO.File]::Copy("$PSScriptRoot/../../dist/mods/endless-galaxy/EndlessGalaxy.dll", $formal)
+        $installed += $formal
+    }
+    [IO.File]::Copy("$build/net48/GalaxyProbe.dll", $probe)
+    $installed += $probe
+    Get-FileHash -LiteralPath $installed | Format-Table Hash,Path -AutoSize | Out-String -Width 300 | Set-Content "$run/build.txt"
+    Set-Content -LiteralPath "$run/case.txt" -Value $Case
+    [IO.File]::WriteAllText($marker, $run)
     Start-Process -FilePath $steam -ArgumentList '-applaunch 457140' -WindowStyle Hidden
     $deadline = (Get-Date).AddMinutes(5)
     do {
@@ -43,19 +74,25 @@ try {
     } while ((Test-GameRunning) -or !(Test-Path "$run/result.log"))
     Get-Content "$run/result.log"
     if ((Get-Content "$run/result.log" -Tail 1) -cne 'PASS') { throw 'Game test failed.' }
+    foreach ($dll in $installed) {
+        $name = Split-Path $dll -Leaf
+        if (!(Select-String -LiteralPath $player -SimpleMatch "Loading MOD dll: $name" -Quiet)) { throw "$name not loaded" }
+    }
+    if ($t02 -and !(Select-String "$run/result.log" -SimpleMatch 'T02 Commit verified' -Quiet)) { throw 'Missing T02 evidence.' }
 }
 finally {
     if (Test-Path $marker) { Remove-Item -LiteralPath $marker }
     if (Test-GameRunning) {
-        Write-Warning "After game exit remove $probe and restore mods.json and kplayerprefs.yaml from $run."
+        Write-Warning "After game exit remove $installed and restore mods.json and kplayerprefs.yaml from $run."
     }
     else {
-        Remove-Item -LiteralPath $probe
+        foreach ($dll in $installed) { Remove-Item -LiteralPath $dll }
         foreach ($file in $configs) {
             $backup = Join-Path $run (Split-Path $file -Leaf)
             Copy-Item -LiteralPath $backup -Destination $file -Force
         }
         Copy-Item -LiteralPath $player -Destination $run
+        if (Test-Path -LiteralPath ($installed + $marker) | Where-Object { $_ }) { throw 'Probe cleanup failed.' }
         foreach ($file in $configs) {
             $backup = Join-Path $run (Split-Path $file -Leaf)
             if ((Get-FileHash $file).Hash -ne (Get-FileHash $backup).Hash) { throw "Restore failed for $file" }

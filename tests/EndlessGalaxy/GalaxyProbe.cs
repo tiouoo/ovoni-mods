@@ -62,6 +62,10 @@ public sealed class GalaxyProbe : KMod.UserMod2
             try
             {
                 LayoutProbe.Run();
+#if T02
+                LayoutProbe.Require(File.ReadAllText(Path.Combine(folder, "case.txt")).Trim() == "Commit", "Missing T02 request");
+                WriteProbe.Run();
+#endif
                 Log("PASS");
             }
             catch (Exception error)

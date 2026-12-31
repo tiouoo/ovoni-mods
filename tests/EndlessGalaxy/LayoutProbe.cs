@@ -44,18 +44,18 @@ internal static class LayoutProbe
     private static bool IsPlanet(WorldContainer world) =>
         !world.IsModuleInterior && world.GetComponent<AsteroidGridEntity>() != null;
 
-    private static string Describe(WorldContainer world)
+    internal static string Describe(WorldContainer world)
     {
         string kind = world.IsModuleInterior ? "rocket" : IsPlanet(world) ? "planet" : "other";
         return $"id={world.id} kind={kind} type={world.worldType} offset={world.WorldOffset} size={world.WorldSize} " +
             $"start={world.IsStartWorld} discovered={world.IsDiscovered} visited={world.IsDupeVisited}";
     }
 
-    private static (byte, ushort, float, float, byte, int, byte) ReadCell(int cell) =>
+    internal static (byte, ushort, float, float, byte, int, byte) ReadCell(int cell) =>
         (Grid.WorldIdx[cell], Grid.ElementIdx[cell], Grid.Mass[cell], Grid.Temperature[cell],
             Grid.DiseaseIdx[cell], Grid.DiseaseCount[cell], Grid.Properties[cell]);
 
-    private static int ValidateOwnership(WorldContainer[] worlds)
+    internal static int ValidateOwnership(WorldContainer[] worlds)
     {
         Require(Grid.WorldIdx.Length == Grid.CellCount && Grid.CellCount == Grid.WidthInCells * Grid.HeightInCells,
             "Grid dimensions disagree");
@@ -128,7 +128,7 @@ internal static class LayoutProbe
         Log($"{stage} rocketSlots={count} freeIds={ids} usable={Math.Min(count, ids)}");
     }
 
-    private static void Require(bool condition, string message)
+    internal static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }

@@ -1,0 +1,89 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using static GalaxyProbe;
+using static LayoutProbe;
+
+internal sealed class ColonySnapshot
+{
+    private readonly ClusterManager manager = ClusterManager.Instance;
+    private readonly WorldContainer[] worlds;
+    private readonly string[] layout;
+    private readonly PendingRocketInteriorDestruction[] pending;
+    private readonly int active;
+    private readonly (byte, ushort, float, float, byte, int, byte)[] cells;
+    private readonly Dictionary<SaveLoadRoot, (Tag tag, int id, Vector3 position)> objects;
+    private readonly Dictionary<AxialI, (ClusterGridEntity[] entities, ClusterRevealLevel level, float fraction)> map;
+
+    internal ColonySnapshot()
+    {
+        worlds = manager.WorldContainers.ToArray();
+        layout = worlds.Select(Describe).ToArray();
+        pending = manager.PendingRocketInteriorDestructions.ToArray();
+        active = manager.activeWorldId;
+        cells = Enumerable.Range(0, Grid.CellCount).Select(ReadCell).ToArray();
+        objects = ReadObjects();
+        ClusterGrid grid = ClusterGrid.Instance;
+        map = grid.cellContents.ToDictionary(pair => pair.Key, pair =>
+            (pair.Value.ToArray(), grid.GetCellRevealLevel(pair.Key), grid.GetRevealCompleteFraction(pair.Key)));
+        Log($"Baseline objects={objects.Count} mapCells={map.Count} entities={map.Values.Sum(v => v.entities.Length)}");
+        foreach (WorldContainer world in worlds)
+        {
+            var roots = objects.Keys.Where(root => world.ContainsPoint(root.transform.position)).ToList();
+            Log($"id={world.id} objects={roots.Count} buildings={roots.Count(root => root.GetComponent<BuildingComplete>() != null)} " +
+                $"dupes={roots.Count(root => root.GetComponent<MinionIdentity>() != null)}");
+        }
+    }
+
+    private static Dictionary<SaveLoadRoot, (Tag, int, Vector3)> ReadObjects()
+    {
+        var result = new Dictionary<SaveLoadRoot, (Tag, int, Vector3)>();
+        foreach (var group in SaveLoader.Instance.saveManager.GetLists())
+        foreach (SaveLoadRoot root in group.Value)
+            result.Add(root, (group.Key, root.GetComponent<KPrefabID>()?.InstanceID ?? -1, root.transform.position));
+        return result;
+    }
+
+    internal void Verify(WorldContainer added = null)
+    {
+        int expected = worlds.Length + (added == null ? 0 : 1);
+        Require(manager == ClusterManager.Instance && manager.activeWorldId == active &&
+            manager.WorldContainers.Count == expected && worlds.SequenceEqual(manager.WorldContainers.Take(worlds.Length)) &&
+            layout.SequenceEqual(worlds.Select(Describe)) && pending.SequenceEqual(manager.PendingRocketInteriorDestructions),
+            "Original layout changed");
+        Require(Grid.WidthInCells == 736 && Grid.HeightInCells == 304 && Grid.CellCount == cells.Length, "Grid resized");
+        ValidateOwnership(manager.WorldContainers.ToArray());
+        int compared = 0;
+        for (int i = 0; i < cells.Length; i++)
+        {
+            if (added != null && Grid.WorldIdx[i] == added.id) continue;
+            if (!cells[i].Equals(ReadCell(i)))
+                throw new InvalidOperationException($"Cell {i} was {cells[i]}, now {ReadCell(i)}");
+            compared++;
+        }
+        var current = ReadObjects();
+        foreach (var pair in objects)
+            if (pair.Key == null || !current.TryGetValue(pair.Key, out var value) || !value.Equals(pair.Value))
+                throw new InvalidOperationException($"Lost or changed object {pair.Value}");
+        foreach (SaveLoadRoot root in current.Keys.Except(objects.Keys))
+            Require(added != null && root.gameObject == added.gameObject, $"Unexpected object {current[root]}");
+
+        ClusterGrid grid = ClusterGrid.Instance;
+        Require(grid.cellContents.Count == map.Count, "Map size changed");
+        AsteroidGridEntity asteroid = added?.GetComponent<AsteroidGridEntity>();
+        foreach (var pair in map)
+        {
+            AxialI location = pair.Key;
+            var entries = grid.cellContents[location];
+            if (asteroid != null && location == asteroid.Location)
+                Require(pair.Value.entities.Length == 0 && entries.Count == 1 && entries[0] == asteroid,
+                    $"Expected one new asteroid at {location}, found {entries.Count}");
+            else
+                Require(pair.Value.entities.SequenceEqual(entries), $"Map contents changed at {location}");
+            Require(grid.GetCellRevealLevel(location) == pair.Value.level &&
+                grid.GetRevealCompleteFraction(location) == pair.Value.fraction, $"Fog changed at {location}");
+        }
+        Log($"Unchanged cells={compared} objects={objects.Count} mapCells={map.Count} active={active}");
+    }
+}

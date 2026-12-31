@@ -1,0 +1,79 @@
+﻿using System;
+using HarmonyLib;
+using Ovoni.Mods.EndlessGalaxy;
+using static GalaxyProbe;
+using static LayoutProbe;
+
+[HarmonyPatch]
+internal static class WriteTrace
+{
+    private static TerrainCell[] expected;
+    private static bool[] seen;
+    private static int allocations;
+    private static int registrations;
+    private static int messages;
+    private static bool samples;
+
+    internal static void Begin(TerrainCell[] terrain)
+    {
+        expected = terrain;
+        seen = new bool[terrain.Length];
+    }
+
+    internal static void End()
+    {
+        expected = null;
+        Log($"Trace allocations={allocations} registrations={registrations} ModifyCell={messages}");
+    }
+
+    internal static void CheckCounts(int worlds, int writes)
+    {
+        Require(allocations == worlds && registrations == worlds && messages == writes,
+            $"Unexpected allocations={allocations} registrations={registrations} writes={messages}");
+        for (int i = 0; i < expected.Length; i++)
+            if (seen[i] != (worlds > 0 && expected[i].Element != SimHashes.Vacuum))
+                throw new InvalidOperationException($"Wrong message coverage at local index {i}");
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(SimMessages), nameof(SimMessages.SimDataResizeGridAndInitializeVacuumCells))]
+    private static void Allocate(Vector2I grid_size, int width, int height, int x_offset, int y_offset)
+    {
+        if (expected == null) return;
+        allocations++;
+        Log($"Allocate grid={grid_size} size={width}x{height} offset={x_offset},{y_offset}");
+        Require(allocations == 1 && registrations == 0 && !ClusterManager.Instance.CanSave &&
+            grid_size == new Vector2I(736, 304) && width == 64 && height == 128 && x_offset == 602 && y_offset == 0,
+            "Unexpected allocation");
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(ClusterManager), nameof(ClusterManager.RegisterWorldContainer))]
+    private static void Register()
+    {
+        if (expected == null) return;
+        registrations++;
+        Require(allocations == 1 && registrations == 1 && !ClusterManager.Instance.CanSave, "Unexpected registration");
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(SimMessages), nameof(SimMessages.ModifyCell))]
+    private static void Modify(int gameCell, ushort elementIdx, float temperature, float mass, byte disease_idx,
+        int disease_count, SimMessages.ReplaceType replace_type, bool do_vertical_solid_displacement, int callbackIdx)
+    {
+        if (expected == null) return;
+        messages++;
+        int x = gameCell % 736 - 602;
+        int y = gameCell / 736;
+        if (x < 0 || x >= 64 || y < 0 || y >= 128 || registrations != 1 ||
+            Grid.WorldIdx[gameCell] != 9 || ClusterManager.Instance.CanSave)
+            throw new InvalidOperationException($"Unexpected write at {gameCell} ({x},{y})");
+        int i = y * 64 + x;
+        TerrainCell cell = expected[i];
+        bool sample = cell.Element == SimHashes.Copper || cell.Element == SimHashes.Oxygen || cell.Element == SimHashes.Water;
+        if (seen[i] || (samples && !sample) || cell.Element == SimHashes.Vacuum ||
+            elementIdx != ElementLoader.elementTable[(int)cell.Element].idx || temperature != cell.Temperature ||
+            mass != cell.Mass || disease_idx != byte.MaxValue || disease_count != 0 ||
+            replace_type != SimMessages.ReplaceType.Replace || do_vertical_solid_displacement || callbackIdx != -1)
+            throw new InvalidOperationException($"Bad write ({x},{y}) idx={elementIdx} mass={mass} T={temperature} expected={cell.Element}");
+        seen[i] = true;
+        samples = sample;
+    }
+}

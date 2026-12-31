@@ -12,6 +12,16 @@ dotnet run --project tests/EndlessGalaxy/TerrainChecks -c Release -- (& ./script
 
 摘要按局部索引递增，逐格小端写入 SimHashes 的 Int32、质量与温度的两个 Single 后取 SHA-256。各样本坐标见[局部地形基准](../../docs/endless-galaxy/persistence.md#局部地形基准)。此命令仅验证数据，运行中写入和物理响应另按 [T02 隔离验证](../../docs/endless-galaxy/persistence.md#t02-隔离验证)测试。
 
+## T02 同帧提交
+
+在仓库根目录用 [T01 专用输入](../../docs/endless-galaxy/runtime-reference.md#t01-实测基线)运行。默认 Layout 只编译和加载只读探针。显式指定 Commit 才构建正式项目和带 T02 的探针，校验两份游戏程序集及专用输入哈希，检查同名 DLL 与启用项冲突。
+
+```powershell
+./tests/EndlessGalaxy/run.ps1 -Case Commit -Save (Read-Host 'T01 专用存档副本的绝对路径')
+```
+
+脚本在 T01 同一加载目录临时加入 EndlessGalaxy.dll，记录本批 case.txt 和 build.txt。读档后先通过 T01，然后按[隔离流程](../../docs/endless-galaxy/persistence.md#t02-隔离验证)检查拒绝和单次提交。Harmony 记录分配、注册和 ModifyCell，要求各 1、1、5999 次，逐项核对消息、保存阻止与归属。比较同帧原世界、目标外格值、保存对象、星图和迷雾。末尾应有 T02 Commit verified 和 PASS。退出后核对 Player.log 和清理结果，超时按 T01 的恢复步骤额外移除本批 EndlessGalaxy.dll。此批只检查同帧结果，物理回读另测。
+
 ## T01 只读布局探针
 
 按[游戏内自动化测试](../../docs/agents/game-testing.md)准备 PowerShell 7、Steam 和启用《眼冒金星》的专用测试档。当前用已启用的本地 `camera-zoom` 加载独立 DLL。沿用现有模组组合，火箭相关模组可能改变舱尺寸。先查[上次结果](../../docs/endless-galaxy/progress.md#当前交接点)。

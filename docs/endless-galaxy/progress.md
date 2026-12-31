@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.2c 按用户要求转入新对话持续工作，探针待接入 |
+| 当前步骤 | M1.2c 探针已接入，待游戏验证 |
 | 最近通过 | M1.2b 离线 135 个种子、43 项拒绝、重试通过。游戏内最近一次通过 M1.1 / T01，见[实测基线](runtime-reference.md#t01-实测基线)。 |
-| 工作现场 | 起点 9603675，正式写入入口已构建到 dist/mods/endless-galaxy/，未安装。 |
+| 工作现场 | 起点 4389142，正式入口 6759b1e，tests/EndlessGalaxy 接入中。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 在 tests/EndlessGalaxy 接入独立调用和 Harmony 取证。用 release 766861 专用档新副本，先跑 T01，按[隔离流程](persistence.md#t02-隔离验证)验证拒绝零副作用、分配与同帧提交。随后在同一对话继续 M1.2d。 |
+| 下一步 | 执行 ./tests/EndlessGalaxy/run.ps1 -Case Commit -Save <上方专用输入>。首批输出 %TEMP%/ovoni-endless-galaxy-<GUID>/，按 tests/EndlessGalaxy/README.md 复核 T01、T02 同帧断言、退出及恢复。 |
 | 通过条件 | [T02](verification.md#世界生命周期) 仍待在运行中验证拒绝、分配、物质、温度、边界及原世界对照。 |
 | 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。局部消息生效、偏移表同步和边界稳定性待 T02 实测。建舱、回访及并发容量未测。 |
 | 待处理现场 | 无运行中游戏、探针标记、待恢复配置或后台测试。临时缓存和探针日志位置见速查。 |
@@ -225,6 +225,14 @@ AsteroidPlacement 检查编号连续性、间距、待拆区域、归属、对�
 ### 2026-12-31 20:47 · M1.2c 按用户要求转入新对话持续工作，探针待接入
 
 用户要求本次立即另开对话接续，后续默认在新对话持续推进。正式入口 6759b1e 已构建，探针仍为原 T01。未启动游戏，无临时 DLL 或标记。git diff --check、构建列表 15 项、项目文档链接检查通过。
+
+### 2026-12-31 20:49 · M1.2c 接入独立写入探针
+
+接续 4389142，git status --short --untracked-files=all 为空。Steam 在运行，游戏已退出，mods 目录未见 GalaxyProbe、EndlessGalaxy.dll 或 .run 残留。Get-FileHash 复核专用输入和两份程序集与 T01 相同。按 T02 预检、同帧提交及清理判据实现独立探针。
+
+### 2026-12-31 20:53 · M1.2c 探针已接入，待游戏验证
+
+默认 Layout 与 -p:T02=true 两次 dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release --nologo 均零警告零错误。先前 ProjectReference 解析到 bin 而正式 DLL 位于 dist，改为脚本先构建正式项目并从 dist 引用。游戏同名 Action 改为显式 System.Action。脚本语法检查通过。
 
 ## 追加记录模板
 
