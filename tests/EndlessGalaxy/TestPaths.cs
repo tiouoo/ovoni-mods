@@ -89,6 +89,10 @@ internal static class TestPaths
                 Log("Manual save permitted");
                 return true;
             }
+#if T02
+            if (isAutoSave && !updateSavePointer && Game.Instance.CanSave() && !File.Exists(filename) &&
+                SaveTrial.AllowAutomatic(root, filename)) return true;
+#endif
             Log("Unexpected save blocked");
             __result = SaveLoader.GetActiveSaveFilePath();
             return false;

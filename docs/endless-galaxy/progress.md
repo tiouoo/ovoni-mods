@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4b4 手动档独立重读通过 |
+| 当前步骤 | M1.4c1 周期写入与建筑差异核验通过 |
 | 最近通过 | M1.4b4 手动保存与独立进程重读通过。 |
-| 工作现场 | 手动档及独立进程重读通过，自动档待测。 |
+| 工作现场 | 首批自动档 %TEMP%/ovoni-endless-galaxy-8e537487-b61c-4df2-80ed-a720bcd9b0c0/auto_save/input Cycle 8.sav。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4c 在专用输入新副本重走 Store，自然跨周期，检查自动保存链和独立重读。 |
+| 下一步 | M1.4c2 用 Reload 新进程读取 auto_save/input Cycle 8.sav 副本，核对活动路径、同刻数据和操作。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
 | 已知风险 | 当前试验使用预建平台、专用输入和一组模组。建舱有端口警告；首次无平台开拓、跨进程恢复、异常回滚和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～b4 通过，M1.4c 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
+| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～c1 通过，M1.4c2 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -841,6 +841,26 @@ Timelapser 从 300 秒处判断周期截图，BuildScreenshotPath 和 RetireColo
 ### 2026-12-31 22:52 · M1.4b4 手动档独立重读通过
 
 %TEMP%/ovoni-endless-galaxy-91364c25-7a28-4430-8e65-b0408aaa4e00/ Reload PASS，见[同刻重读](runtime-reference.md#t04-保存与重读接口)。对照和实测文件哈希完全一致，切换、过滤释放、原生选点、驾驶资格、真实过门与发射就绪通过。57 DLL、已知提示同前，游戏及脚本退出 0，清理和哈希通过。
+
+### 2026-12-31 22:52 · M1.4c1 原生周期自动保存
+
+起点 85404c8，前步 15 项构建列表、147 链接、77 锚点与暂存区检查通过。固定输入走完整 Store 后等下一周期，在原生 Save 入口捕获同刻数据，验证自动文件名、目录、指针、头及同目录文件。
+
+### 2026-12-31 22:53 · M1.4c1 Auto 待实测
+
+修正 CS0103，使用 Klei.GenericGameSettings。测试副本自动保存间隔设为 1，监听下一周期 DoAutoSave，仅允许 auto_save 下预期文件，在写入入口留存快照。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Auto -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 22:54 · M1.4c1 Auto auto1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-8e537487-b61c-4df2-80ed-a720bcd9b0c0/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:55 · M1.4c1 Auto 通过
+
+%TEMP%/ovoni-endless-galaxy-8e537487-b61c-4df2-80ed-a720bcd9b0c0/ Auto PASS。t=4200.026 自动请求，4216.993 写入，内部周期 7，auto_save/input Cycle 8.sav，1304842 字节。原文档摘要和截图哈希复查通过。相比另一次手动档少 14 个 StaterpillarGenerator，均在世界 1，需核对生命周期。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 22:57 · M1.4c1 周期写入与建筑差异核验通过
+
+手动及自动批与 Physics 基线按持久编号、类型和格号比对，各 4046 座全在。两批建筑差异仅世界 1 的临时 StaterpillarGenerator，已核对睡眠起止和生成清理逻辑，见[自动写入](runtime-reference.md#t04-保存与重读接口)。
 
 ## 追加记录模板
 

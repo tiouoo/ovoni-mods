@@ -191,6 +191,10 @@ release 766861，沿用上方缓存。补查 SaveScreen、GameClock、SaveActive
 
 **手动重读通过**　带持久技能的 Manual %TEMP%/ovoni-endless-galaxy-617df051-ff37-4297-92e7-9410933d8561/manual.sav，SHA-256 9848916734CBEE129EC5C6843CBD8AC89D046BD6D6FFB567990C1C673462EF97。[Reload](../../tests/EndlessGalaxy/README.md#t04-手动档重读) %TEMP%/ovoni-endless-galaxy-91364c25-7a28-4430-8e65-b0408aaa4e00/。时刻 4109.081573486328 秒，expected.json 与 actual.json 均为 5E6CA634CE86F2E05ACC780D07D04B7AC672B4D6B38A32CA61A384169AA660DA。11 世界、4153 建筑、2 人、2 件行星物品、8165 边界格与 8192 星球格通过。唯一标记和监测组件在世界 9。解暂停后释放 150 kg，散料达 520 kg，原驾驶员重新登舱、就绪。读档的三条原星流星季节警告与 T02 输入相同。
 
+**自动写入**　[Auto](../../tests/EndlessGalaxy/README.md#t04-自动保存) %TEMP%/ovoni-endless-galaxy-8e537487-b61c-4df2-80ed-a720bcd9b0c0/。从 4108.482 秒自然推进，在 4200.026 秒触发内部周期 7 的请求，4216.993 秒写入 auto_save/input Cycle 8.sav，1304842 字节，SHA-256 3600C432026B168A36BD985646FC3C8DF5065A47775B491130A7B3307A9F184C。头 isAutoSave=true，活动文件仍为本批 input.sav。
+
+同种子独立手动批有 4153 座建筑，自动批 4139 座。两批与 T02 的 step-0.tsv 按编号、类型和格号对照，原 4046 座均在。按类型和格号比较，差别仅世界 1 的 14 个 StaterpillarGenerator。ConduitSleepMonitor 在周期内第 500 秒起寻找睡眠位，找到后由 Staterpillar.SpawnGenerator 动态建造，醒来清理。手动批在周期内 509 秒，自动批在新周期 17 秒。各自重读以各自保存时刻为准。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

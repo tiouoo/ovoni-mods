@@ -130,6 +130,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 脚本检查写入批次 PASS 及 output.json 中的两个哈希。游戏读取新副本，在 OnSpawnComplete 暂停并等待 45 帧，写出 actual.json，与原时刻的快照比较。再执行[重读操作](T04/ReloadOperations.cs)，切换世界、取消过滤释放 150 kg、核对本地 520 kg 散料、切回母星、选两格航线、检查技能和太空服并重新登舱。重读操作随进程退出丢弃。
 
+### T04 自动保存
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Auto -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+新副本重复 Store，全程保护输入。在本批空目录核对活动指针和轮换路径，存档内自动保存间隔设为 1，正常推进到下一周期。监听 GameClock.DoAutoSave，只允许该周期经原生延迟流程写入 auto_save 子目录的预期文件，在保存入口记录 expected.json。检查自动档文件头、周期、活动路径、唯一输出与 output.json。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

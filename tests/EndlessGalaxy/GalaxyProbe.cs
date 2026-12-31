@@ -109,7 +109,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
             }
             LayoutProbe.Require(request == "Commit" || request == "Surface" || request == "Rocket" ||
                 request == "Board" || request == "Flight" || request == "Return" || request == "Mine" ||
-                request == "Build" || request == "Store" || request == "Manual", "Missing trial request");
+                request == "Build" || request == "Store" || request == "Manual" || request == "Auto", "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
             LayoutProbe.Run();
@@ -117,11 +117,12 @@ public sealed class GalaxyProbe : KMod.UserMod2
             if (request == "Commit") WriteProbe.Run();
             else
             {
-                IEnumerator trial = SurfaceProbe.Run(request == "Manual" ? "Store" : request);
+                bool save = request == "Manual" || request == "Auto";
+                IEnumerator trial = SurfaceProbe.Run(save ? "Store" : request);
                 while (trial.MoveNext()) yield return null;
-                if (request == "Manual")
+                if (save)
                 {
-                    trial = SaveTrial.Manual(folder);
+                    trial = request == "Manual" ? SaveTrial.Manual(folder) : SaveTrial.Automatic(folder);
                     while (trial.MoveNext()) yield return null;
                 }
             }

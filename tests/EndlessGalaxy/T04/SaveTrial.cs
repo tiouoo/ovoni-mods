@@ -2,12 +2,87 @@
 using System.Collections;
 using System.IO;
 using System.Linq;
+using HarmonyLib;
 using Newtonsoft.Json;
+using UnityEngine;
 using static GalaxyProbe;
 using static LayoutProbe;
 
 internal static class SaveTrial
 {
+    private static int cycle = -1;
+    private static bool requested;
+    private static string automaticPath;
+    private static Exception failure;
+
+    [HarmonyPatch(typeof(GameClock), "DoAutoSave")]
+    private static class CycleRequest
+    {
+        private static void Prefix(int day)
+        {
+            if (day != cycle) return;
+            Log($"Native auto request day={day} time={GameClock.Instance.GetTimeAsDouble():R}");
+            requested = true;
+        }
+    }
+
+    internal static bool AllowAutomatic(string folder, string filename)
+    {
+        var directory = Path.Combine(folder, "auto_save");
+        if (!requested || cycle != GameClock.Instance.GetCycle() || automaticPath != null ||
+            filename != Path.Combine(directory, $"input Cycle {cycle + 1}.sav") ||
+            SaveLoader.GetActiveAutoSavePath() != directory || SaveLoader.GetActiveSaveFilePath() != Path.Combine(folder, "input.sav"))
+            return false;
+        requested = false;
+        try
+        {
+            WriteExpected(folder);
+            automaticPath = filename;
+            Log($"Auto save permitted {Path.GetFileName(filename)}");
+            return true;
+        }
+        catch (Exception error)
+        {
+            failure = error;
+            return false;
+        }
+    }
+
+    internal static IEnumerator Automatic(string folder)
+    {
+        string input = Path.Combine(folder, "input.sav");
+        string directory = Path.Combine(folder, "auto_save");
+        Require(Game.Instance.CanSave() && SaveLoader.GetActiveSaveFilePath() == input &&
+            SaveLoader.GetActiveAutoSavePath() == directory && !Directory.Exists(directory), "Unsafe rotation directory");
+        var clock = GameClock.Instance;
+        Require(!Klei.GenericGameSettings.instance.disableAutosave, "Automatic saving disabled");
+        SaveGame.Instance.AutoSaveCycleInterval = 1;
+        cycle = clock.GetCycle() + 1;
+        Log($"Waiting for natural cycle={cycle} from t={clock.GetTimeAsDouble():R}");
+        SurfaceProbe.Resume();
+        float deadline = Time.realtimeSinceStartup + 90;
+        while (automaticPath == null)
+        {
+            if (failure != null) throw new InvalidOperationException("Auto capture failed", failure);
+            if (Time.realtimeSinceStartup > deadline || clock.GetTimeAsDouble() > cycle * 600.0 + 30)
+                throw new InvalidOperationException($"No auto save at t={clock.GetTimeAsDouble():R} requested={requested}");
+            yield return null;
+        }
+        Require(SaveLoader.GetActiveSaveFilePath() == input && File.Exists(automaticPath), "Auto output or pointer");
+        CheckHeader(automaticPath, true);
+        for (int i = 0; i < 15; i++) yield return null;
+        Require(Directory.GetFiles(directory, "*.sav").Length == 1, "Duplicate automatic save");
+        WriteProbe.CheckSaving(0);
+        Log("T04 Auto verified");
+    }
+
+    private static SaveSnapshot WriteExpected(string folder)
+    {
+        var snapshot = SaveSnapshot.Capture();
+        File.WriteAllText(Path.Combine(folder, "expected.json"), JsonConvert.SerializeObject(snapshot));
+        return snapshot;
+    }
+
     internal static IEnumerator Manual(string folder)
     {
         SpeedControlScreen.Instance.Pause(false);
@@ -15,8 +90,7 @@ internal static class SaveTrial
         WriteProbe.CheckSaving(0);
         Require(SpeedControlScreen.Instance.IsPaused && Game.Instance.CanSave() &&
             SaveLoader.GetActiveSaveFilePath() == Path.Combine(folder, "input.sav"), "Unsafe manual save state");
-        var snapshot = SaveSnapshot.Capture();
-        File.WriteAllText(Path.Combine(folder, "expected.json"), JsonConvert.SerializeObject(snapshot));
+        var snapshot = WriteExpected(folder);
         TestPaths.SaveManual();
         string path = Path.Combine(folder, "manual.sav");
         Require(SaveLoader.GetActiveSaveFilePath() == path, "Save pointer mismatch");
