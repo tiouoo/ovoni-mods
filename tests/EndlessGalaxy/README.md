@@ -72,6 +72,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用 Rocket。专用输入有两名复制人处于真空。[登舱探针](T03/Boarding.cs) 在解暂停前给两人装备充氧太空服，为呼吸值较高者补驾驶技能，分配为唯一乘员，设置在母星平台外门旁。此后由游戏执行登舱指令。检查一次 RocketEnterExit 过门及两端门格、驾驶员身份、乘员 1/1、舱内存活人员列表、太空服氧气、控制台可达和正常发射就绪。Board 再观察 180 模拟秒，每 10 秒检查两人存活、呼吸、失能状态和驾驶员供氧。末行应为 PASS。
 
+### T03 载人去程
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Flight -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+沿用 Board 至登舱就绪，接着执行[飞行测试](T03/Flight.cs)。由 CraftModuleInterface.TriggerLaunch 发起请求，核对驾驶员操作控制站、发射、飞行、着陆、停靠的顺序，实测两格路径与耗油。抵达后核对新旧平台、引擎、乘员、舱室父世界和全图归属。此批结束时驾驶员仍在舱内。
+
 ### 测试成就隔离
 
 探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。

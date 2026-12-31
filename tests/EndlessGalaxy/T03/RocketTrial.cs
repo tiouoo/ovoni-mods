@@ -14,6 +14,7 @@ internal sealed partial class RocketTrial
     private LaunchPad arrival;
     private Clustercraft craft;
     private WorldContainer cabin;
+    private AxialI waypoint;
 
     internal RocketTrial(WorldContainer home, WorldContainer asteroid)
     {
@@ -71,7 +72,10 @@ internal sealed partial class RocketTrial
             }
             Log($"After 180s {PilotState()}");
             Require(passengers.CheckPilotBoarded() && craft.CheckReadyToLaunch(), "Lost pilot or readiness");
+            yield break;
         }
+        var flight = Fly(departure, arrival);
+        while (flight.MoveNext()) yield return null;
     }
 
     private int FindSite()
@@ -137,7 +141,8 @@ internal sealed partial class RocketTrial
         var modules = craft.ModuleInterface;
         var door = modules.GetPassengerModule().GetComponent<ClustercraftExteriorDoor>();
         Require(door.HasTargetWorld() && door.GetTargetWorld() == cabin && door.GetInteriorDoor().GetMyWorld() == cabin &&
-            cabin.IsModuleInterior && cabin.id == 10 && cabin.ParentWorldId == home.id && cabin.IsDiscovered &&
+            cabin.IsModuleInterior && cabin.id == 10 && cabin.ParentWorldId == modules.CurrentPad.GetMyWorldId() &&
+            cabin.IsDiscovered &&
             cabin.WorldSize == TUNING.ROCKETRY.ROCKET_INTERIOR_SIZE, "Interior ownership or paired door");
         ValidateOwnership(ClusterManager.Instance.WorldContainers.ToArray());
         var stations = Components.RocketControlStations.GetWorldItems(cabin.id);
@@ -158,8 +163,9 @@ internal sealed partial class RocketTrial
                 $"Flight path blocked at cell {obstruction}");
         var path = ClusterGrid.Instance.GetPath(craft.Location, end, selector, out string failure);
         Require(path != null && path.Count == 2 && path.Last() == end, $"Flight path: {failure}");
+        waypoint = path.First();
         Log($"Path to ({end.r},{end.q}) hops={path.Count} fuel range={modules.RangeInTiles} landing={landing}");
-        Require(modules.RangeInTiles >= path.Count * 2, "Insufficient round-trip fuel");
+        Require(modules.RangeInTiles >= path.Count * (pad == arrival ? 2 : 1), "Insufficient fuel");
         var map = ClusterMapScreen.Instance;
         map.ShowInSelectDestinationMode(selector);
         yield return null;

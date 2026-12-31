@@ -141,6 +141,14 @@ PassengerRocketModule.RequestCrewBoard(Request) 经 RefreshOrders 给乘员的 R
 
 [Board](../../tests/EndlessGalaxy/README.md#t03-驾驶员登舱) 通过批次 %TEMP%/ovoni-endless-galaxy-0bb1da1b-6395-46ce-a73c-50c8bc94374e/。各配 75 kg 氧气，驾驶员 (11,237) 起步，RocketEnterExit 过门 (12,237)→(670,2)，舱内世界 10、乘员 1/1、控制台可达、发射就绪。正常过门后舱的 IsDupeVisited 仍为假。180 模拟秒内两人存活、呼吸为正，驾驶员剩氧 70.691→52.512 kg，仍可发射。
 
+### T03 载人飞行
+
+release 766861。TriggerLaunch() 默认 automated=false。关闭 InstantBuildMode 时 RequestLaunch 置位 LaunchRequested，控制台的 RocketControlStationLaunchWorkable.OnStartWork 经 LaunchRocket 触发 Clustercraft.Launch。SetCraftStatus 顺序为 Launching、InFlight、Landing、Grounded。第一格由 Launch 直接耗油并 AdvancePathOneStep。ClusterTraveler.Sim200ms 在仅剩相邻星最后一格且 quickTravelToAsteroidIfInOrbit 时直接推进，Clustercraft.Land 扣最后一格油。两格航线的 InFlight 可能只持续一个模拟步，测试用 Harmony 记录状态变化。
+
+单个二氧化碳引擎的实际余量读 FuelTank.storage.GetAmountAvailable(engine.fuelTag)。CraftModuleInterface.FuelRemaining 对各储罐合计向上取整。每格理论耗量为 FuelPerHex，等于 FuelKilogramPerDistance × 600。起飞后舱室父编号变为自身，落地时 ClustercraftExteriorDoor.OnLand 恢复过门连接并设置所在世界为父编号。
+
+[Flight](../../tests/EndlessGalaxy/README.md#t03-载人去程) 复测 %TEMP%/ovoni-endless-galaxy-f75276e4-7a6a-413b-8750-529c91d15038/。驾驶员在 (682,2) 执行 RocketControl，(0,0)→(0,-1)→(0,-2)，燃料 100→83.333336→66.66667 kg，航程余 4。请求至停靠约 35 模拟秒，InFlight 约 0.2 秒。世界 9 引擎 (634,87)、外门 (634,89)，世界 10 内门 (670,2)，驾驶员仍在舱内。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
