@@ -272,6 +272,8 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 - 游戏时钟推进 30.026 秒，5、50、150 步时 8192 格均相同。物理项为归属、元素索引、质量、温度、病菌索引与数量、属性。环境项为 Visible、Spawnable、Damage、Radiation、LightCount、ExposedToSunlight、StrengthInfo、Insulation、背墙有无和太空分区。容器 currentSunlightIntensity 仍随时钟从 9790.098 变到 9268.261，不能用作地表是否推进的判据。
 - 原铜格在第 50 步就达到 T02 记录的稳定温差，首批 ovoni-endless-galaxy-73d7a994-9cb1-49c0-b448-bb2abb3cb87b 恢复后的铜温断言失败。预热后重设 280/320 K 梯度，排除期间保持，恢复 50 步后收敛到 299.6875/300.3125 K。氧气源从 0.28250748 降到 0.25117347 kg，水总量 500 kg。此试验只验证原生模拟区域，其他脚本和计时器仍需逐项适配。
 
+**局部地表快照**　[PlanetSnapshot](../../src/Mods/endless-galaxy/PlanetSnapshot.cs) 与 [ArchivedCell](../../src/Mods/endless-galaxy/ArchivedCell.cs) 的 Region 批 ovoni-endless-galaxy-76f0d410-84c6-436e-9be9-10f2958c6f1c。初版封闭星 319814 字节，主线程一次捕获、解码、逐格回读约 11 ms。暂停时三次内容一致。校验和覆盖版本、身份、尺寸、名称、模板、访问与特质、DLC、冻结时间、光照、世界设置和格子。未记录全局格号或临时世界编号。SaveLoader 默认整档压缩。FallingWater.GetInfo 会遍历物理粒子，首版检测到目标格有粒子即拒绝，后续测大档开销。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

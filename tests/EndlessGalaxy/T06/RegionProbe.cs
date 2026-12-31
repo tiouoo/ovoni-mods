@@ -126,6 +126,7 @@ internal static class RegionProbe
                 var samples = Capture();
                 for (int frame = 0; frame < 3; frame++) yield return null;
                 Require(Compare(samples, "synchronized"), "Unstable paused readback");
+                var snapshot = SnapshotProbe.Check(target);
                 double time = GameClock.Instance.GetTimeAsDouble();
                 exclude = true;
                 bool unchanged = true;
@@ -134,6 +135,7 @@ internal static class RegionProbe
                     var advance = Advance(steps);
                     while (advance.MoveNext()) yield return null;
                     unchanged &= Compare(samples, "excluded");
+                    snapshot.Verify(target);
                     PhysicsProbe.Trace(frozen);
                     WriteProbe.CheckSaving(1);
                 }
@@ -147,6 +149,7 @@ internal static class RegionProbe
                 Require(!Compare(samples, "resumed") && Grid.Mass[oxygen] < source, "Gas diffusion stalled");
                 Require(Grid.Temperature[cold] > 280.01f && Grid.Temperature[hot] < 319.99f, "Heat exchange stalled");
                 Require(unchanged, "Excluded region changed");
+                SnapshotProbe.CheckChanged(snapshot, target);
                 WriteProbe.CheckMarker(target);
                 write.Complete();
             }
