@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Save,
     [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build',
         'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region',
-        'Freeze','Thaw','Passengers','Access','Menu','Reclaim')]
+        'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -55,7 +55,7 @@ Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
 $retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks','Passengers'
-$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim'
+$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim','Detach'
 if ($Case -eq 'Reload' -or $frozenInput -or $retryInput) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
@@ -118,7 +118,7 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -in 'Fault','Thaw','Access','Reclaim' -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach' -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
     if ($Case -in 'Manual','Auto','Retry','Freeze','Menu') {

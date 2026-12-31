@@ -4,6 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using Ovoni.Mods.EndlessGalaxy;
 using UnityEngine;
+using ZoneType = ProcGen.SubWorld.ZoneType;
 using static GalaxyProbe;
 using static LayoutProbe;
 
@@ -37,7 +38,7 @@ internal static class ReclaimProbe
         Require(positive == positiveFrames, "Positive step while waiting for paused readback");
     }
 
-    internal static IEnumerator Run(WorldContainer world)
+    internal static IEnumerator Run(WorldContainer world, string mode)
     {
         var manager = ClusterManager.Instance;
         var catalog = PlanetCatalog.Current;
@@ -45,6 +46,7 @@ internal static class ReclaimProbe
         var snapshot = PlanetSnapshot.Read(record.snapshot, catalog.Colony, record);
         Require(world.id == 9 && world.WorldOffset == Origin && world.WorldSize == Size && manager.WorldContainers.Last() == world &&
             catalog.IsFrozen(world) && catalog.SaveError() == null && manager.CanSave, "Unexpected reclaim target");
+        var detach = mode == "Detach" ? new DetachProbe(world, record) : null;
         var original = new ColonySnapshot();
         var grid = new GridCheck();
         double time = GameClock.Instance.GetTimeAsDouble();
@@ -53,20 +55,28 @@ internal static class ReclaimProbe
         {
             WriteProbe.CheckSaving(1);
             grid.Check("before");
+            detach?.Unbind();
             SimMessages.SimDataFreeCells(Size.x, Size.y, Origin.x, Origin.y);
             var wait = WaitForReadback();
             while (wait.MoveNext()) yield return null;
-            grid.Check("free");
+            grid.Check("free", detach != null);
             SyncEmptyCells(false);
-            grid.Check("cleared");
+            grid.Check("cleared", detach != null);
 
-            SimMessages.SimDataResizeGridAndInitializeVacuumCells(new Vector2I(Grid.WidthInCells, Grid.HeightInCells),
-                Size.x, Size.y, Origin.x, Origin.y);
+            if (detach == null)
+                SimMessages.SimDataResizeGridAndInitializeVacuumCells(new Vector2I(Grid.WidthInCells, Grid.HeightInCells),
+                    Size.x, Size.y, Origin.x, Origin.y);
+            else
+            {
+                var reuse = detach.CheckAndAllocate();
+                while (reuse.MoveNext()) yield return null;
+            }
             wait = WaitForReadback();
             while (wait.MoveNext()) yield return null;
-            grid.Check("allocate");
+            grid.Check("allocate", detach != null);
             SyncEmptyCells(true);
-            grid.Check("ready");
+            grid.Check("ready", detach != null);
+            detach?.Bind(snapshot);
             grid.RestorePerimeter();
 
             for (int i = 0; i < snapshot.Cells.Length; i++)
@@ -78,12 +88,13 @@ internal static class ReclaimProbe
                 byte disease = saved.Disease.Length == 0 ? byte.MaxValue : Db.Get().Diseases.GetIndex(new HashedString(saved.Disease));
                 SimMessages.ReplaceElement(cell, material.Element, CellEventLogger.Instance.SandBoxTool,
                     material.Mass, material.Temperature, disease, saved.Count);
-                SimMessages.ModifyCellWorldZone(cell, (byte)saved.Zone);
+                SimMessages.ModifyCellWorldZone(cell, saved.Zone == ZoneType.Space ? byte.MaxValue : (byte)saved.Zone);
                 Require(Grid.Radiation[cell] == 0, "Residual radiation after reallocation");
                 if (saved.Radiation != 0) SimMessages.ModifyRadiationOnCell(cell, saved.Radiation);
             }
             wait = WaitForReadback();
             while (wait.MoveNext()) yield return null;
+            detach?.CheckBindings();
             grid.Check("restored");
             snapshot.Verify(world);
             original.Verify();
@@ -102,11 +113,12 @@ internal static class ReclaimProbe
         var restored = FreezeProbe.ThawAndCheck(world, snapshot, oxygen);
         while (restored.MoveNext()) yield return null;
         WriteProbe.CheckSaving(0);
-        Log("T07 Reclaim verified");
+        Log($"T07 {mode} verified");
     }
 
     private static void SyncEmptyCells(bool perimeter)
     {
+        var rendered = AccessTools.FieldRefAccess<Substance, bool>("renderedByWorld");
         for (int y = 0; y <= 128; y++)
         for (int x = 601; x <= 666; x++)
         {
@@ -117,6 +129,9 @@ internal static class ReclaimProbe
             Require(element.id == (barrier ? SimHashes.Unobtanium : SimHashes.Vacuum), "Unexpected readback material");
             Grid.Element[cell] = element;
             Grid.SetSolid(cell, barrier, CellEventLogger.Instance.SimMessagesSolid);
+            Grid.RenderedByWorld[cell] = element.substance != null && rendered(element.substance);
+            World.Instance.groundRenderer.MarkDirty(cell);
+            Pathfinding.Instance.AddDirtyNavGridCell(cell);
         }
         Game.Instance.roomProber.Refresh();
     }
@@ -147,7 +162,7 @@ internal static class ReclaimProbe
             Require(count == 322, "Wrong perimeter count");
         }
 
-        internal void Check(string stage)
+        internal void Check(string stage, bool released = false)
         {
             int outside = 0;
             int vacuum = 0;
@@ -171,7 +186,7 @@ internal static class ReclaimProbe
                     continue;
                 }
                 bool inner = x >= 602 && x < 666 && y < 128;
-                if (Grid.WorldIdx[cell] != (inner ? 9 : byte.MaxValue)) throw new InvalidOperationException($"Owner changed at {cell}");
+                if (Grid.WorldIdx[cell] != (inner && !released ? 9 : byte.MaxValue)) throw new InvalidOperationException($"Owner changed at {cell}");
                 if (!original[cell].Equals(now) || Grid.Solid[cell] != solids[cell] || Grid.Element[cell] != materials[cell])
                 {
                     changed++;

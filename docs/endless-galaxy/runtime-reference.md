@@ -314,6 +314,14 @@ release 766861，[Reclaim](../../tests/EndlessGalaxy/README.md#t07-格子回收)
 
 **世界解绑入口**　ClusterManager.UnregisterWorldContainer 在移除前发 WorldRemoved。WorldSelector.RemoveWorld 移除对应行和 previousWorldDiagnosticStatus，刷新选择。WorldContainer.OnPrefabInit 调 RegisterWorldContainer 追加，OnCleanUp 清理事件等，注销由调用者负责。原生拆舱还会返还物资并销毁库存和容器，星球释放不可走该路径。Game.StepTheSim 对固体变化按 Grid.WorldIdx 直接索引 WorldContainers 来判断顶部挖除。ClusterMapScreen.SetupVisGameObjects 和 ClusterGrid.GetLocationDescription 对小行星层直接取 WorldContainer。
 
+### T07 末项解绑
+
+release 766861，[Detach](../../tests/EndlessGalaxy/README.md#t07-末项解绑) 批 %TEMP%/ovoni-endless-galaxy-43884fae-937c-44be-aec7-d6904b168ed3/。测试期间保留原生星体根、位置与永久标记。先用 UnregisterWorldContainer 注销，再清运行索引、禁用 WorldInventory、SetID(-1) 并将 worldOffset、worldSize 置零。删除原分区多边形，清空归属和可见性，太空分区托管值为 Space、模拟值为 255。星图可选中并保留静音，查看受锁，AlertVignette.worldID 需随重新绑定更新。确认未占用的原编号和 8192 格后，由 GetNextWorldId、AsteroidPlacement.Find 与 Grid.GetFreeGridSpace 实测得到 9 和 (602,0)。
+
+- ChoreProvider 和 GlobalChoreProvider 在 WorldRemoved 通知里按原 ID 反查父世界。TrackerTool 移除对应 890 个追踪对象。ColonyDiagnosticUtility 移除 17 项显示和诊断对象，但保留 diagnosticCriteriaDisabled。UserNavigation.worldCameraPositions 和 MaterialSelectorSerializer 的选择缓存独立存在。绑定时先接回原设置，再通知 WorldAdded。原地回挂后验证追踪对象与旧集合无交集、诊断选择、世界行、材料和镜头一致。
+- 释放、重配时仿照 Grid.InitializeCells 和 World.UpdateCellInfo 纠正 RenderedByWorld、标脏地表和寻路格。Pathfinding.UpdateNavGrids 后 19 个 NavTable 的 ValidCells 共变更 18047 项，其他已注册世界未变。回填后全图 19 张表、VisMasks、原世界和 T07 格子检查完全一致。只在暂停中解绑，未对解绑状态保存。全局定位快捷键、同编号跨星、活跃库存物品和换址另验。
+- WorldContainer.OnCleanUp 会用 id 索引 MaterialSelectorSerializer 的 255 槽数组，失效 id 须处理。SaveLoader 读档的 saveManager.Load 完成后，调用 InitializeWorldGrid，再据 WorldContainers 传 DefineWorldOffsets。脱离模拟的星体须在写入网格前排除。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

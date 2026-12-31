@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2a1 提交前验证通过 |
-| 最近通过 | M2.2a1 暂停回收、原址回填、冻结与恢复后 50+50 正步。 |
-| 工作现场 | M2.2a1 验证通过 |
+| 当前步骤 | M2.2a2 提交前验证通过 |
+| 最近通过 | M2.2a2 末项 9 解绑与原址重新分配、原根回挂及冻融。 |
+| 工作现场 | M2.2a2 原生末项解绑验证通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.2a2 独立验证末项解绑、区域与编号归还、导航和索引刷新、星图身份与静音保留、重新挂接。 |
+| 下一步 | M2.2b1 解除单星写入限制，以两颗不同坐标与种子的星验证分配、独立索引、冻结与存读档，为跨址恢复准备正式入口。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
 | 已知风险 | 专用输入、一组模组、预建平台。已验证封存仅限原地空星。编号连续性、释放边沿、遗留引用、首次无平台开拓和容量待验证。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2a1 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2a1～a2 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -2717,6 +2717,62 @@ UnregisterWorldContainer 先广播 WorldRemoved 再移除列表项。原版拆�
 ### 2027-01-01 04:20 · M2.2a1 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。文档链接 218、锚点 114 通过。仅测试及设计与台账改动，未改包内说明。M2.2a2 独立验证末项解绑、区域与编号归还、导航和索引刷新、星图身份与静音保留、重新挂接。
+
+### 2027-01-01 04:21 · M2.2a2 末项解绑与归还试验开始
+
+起点 658fe28，T07 仅测试 DLL，复用 Reclaim 的物理释放，独立检验移除末项 9、保留永久身份、旧址复用条件与重新绑定。保护保存并逐步验收原世界和解除后的物理推进。
+
+### 2027-01-01 04:25 · M2.2a2 确认解绑顺序与缓存
+
+按原生常量查 WorldRemoved 与 WorldAdded。注销时 ChoreProvider、GlobalChoreProvider 仍按旧编号查父世界，须先调用原生注销再改编号。TrackerTool 删除追踪，诊断面板清显示设置和诊断对象但遗留 diagnosticCriteriaDisabled。UserNavigation 的世界镜头、全局定位点和 MaterialSelectorSerializer 的 255 槽位另处理，OnCleanUp 按 ID 清材料，负值越界。AlertVignette 无对应世界时显示透明。WorldInventory 有全局物品订阅，按实时 world.id 过滤，需单独验证。SaveLoader 在 saveManager.Load 后 InitializeWorldGrid，紧接 DefineWorldOffsets。
+
+### 2027-01-01 04:27 · M2.2a2 Detach 待实测
+
+独立探针构建零警告零错误，按原生规则将 Space 转为 255。暂时移除末项、释放归属和分区，分离镜头、材料及诊断设置，确认原生下一个编号 9、原址再分配及星图选择安全，重新注册后核对完整快照和解冻。 ./tests/EndlessGalaxy/run.ps1 -Case Detach -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 04:27 · M2.2a2 Detach 进行中
+
+%TEMP%/ovoni-endless-galaxy-9faf4e4f-d487-496c-af38-0b0aa5f0e848/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 04:28 · M2.2a2 Detach 通过
+
+%TEMP%/ovoni-endless-galaxy-9faf4e4f-d487-496c-af38-0b0aa5f0e848/ PASS。首次 Detach 末项解绑 9，890 个追踪对象变为零，原生 GetNextWorldId=9，剩余 246，Find 和 Grid.GetFreeGridSpace 均取 (602,0)。星体 id=-1 可选中，保留全部静音且查看禁用。恢复 890 个新追踪对象和 17+17 诊断设置、材料、镜头、世界行。全格和对象一致，冻结与解冻各 50 正步，氧气 1.5000001 kg、水 500 kg。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 04:31 · M2.2a2 导航与显示断言待修复
+
+补核视觉缓存、地表刷新、星图警报和全体 NavTable。dotnet build 探针在读取 Substance.renderedByWorld 时报 CS1061，字段可见性待查。游戏未启动。
+
+### 2027-01-01 04:31 · M2.2a2 Detach 待实测
+
+Substance.renderedByWorld 为 internal，改用 FieldRef，构建通过。检查警报编号、可见遮罩、导航清除与原图恢复。 ./tests/EndlessGalaxy/run.ps1 -Case Detach -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 04:31 · M2.2a2 Detach 进行中
+
+%TEMP%/ovoni-endless-galaxy-43884fae-937c-44be-aec7-d6904b168ed3/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 04:32 · M2.2a2 Detach 通过
+
+%TEMP%/ovoni-endless-galaxy-43884fae-937c-44be-aec7-d6904b168ed3/ PASS。19 个 NavTable 释放后 18047 个掩码变化，全部在无主格，原址注册后 19 张表全格零差异。全图 VisMasks、星图警报 -1→9、890 个追踪、试验设置和全部快照、原世界均通过，水 500 kg，氧气 1.5 kg。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 04:32 · M2.2a2 Reclaim 待实测
+
+按原版回填太空分区字节 255，补充显示与导航刷新后回归纯物理回收。 ./tests/EndlessGalaxy/run.ps1 -Case Reclaim -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 04:32 · M2.2a2 Reclaim 进行中
+
+%TEMP%/ovoni-endless-galaxy-d9cff577-4e34-4972-91ff-1cec7a65eb21/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 04:33 · M2.2a2 Reclaim 通过
+
+%TEMP%/ovoni-endless-galaxy-d9cff577-4e34-4972-91ff-1cec7a65eb21/ PASS。恢复 8192 格和 322 外沿缓存零差异，全部对象和星图完整。50+50 正步气液与热传导通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 04:33 · M2.2a2 原生末项解绑验证通过
+
+已登记原生末项移除通知顺序、库存与导航、世界 ID 设置和回挂条件。探针覆盖暂停中旧址原编号归还和重挂，仍需正式目录读回与换星。
+
+### 2027-01-01 04:34 · M2.2a2 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。文档核对 221 链接、116 锚点。测试项目新增 Detach，本轮未修改随包说明。M2.2b1 解除单星写入限制，以两颗不同坐标与种子的星验证分配、独立索引、冻结与存读档，为跨址恢复准备正式入口。
 
 ## 追加记录模板
 
