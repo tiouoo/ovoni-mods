@@ -14,7 +14,7 @@ internal sealed class ColonySnapshot
     private readonly int active;
     private readonly (byte, ushort, float, float, byte, int, byte)[] cells;
     private readonly Dictionary<SaveLoadRoot, (Tag tag, int id, Vector3 position)> objects;
-    private readonly Dictionary<AxialI, (ClusterGridEntity[] entities, ClusterRevealLevel level, float fraction)> map;
+    private readonly Dictionary<AxialI, (ClusterGridEntity[] entities, float fraction)> map;
 
     internal ColonySnapshot()
     {
@@ -26,13 +26,16 @@ internal sealed class ColonySnapshot
         objects = ReadObjects();
         ClusterGrid grid = ClusterGrid.Instance;
         map = grid.cellContents.ToDictionary(pair => pair.Key, pair =>
-            (pair.Value.ToArray(), grid.GetCellRevealLevel(pair.Key), grid.GetRevealCompleteFraction(pair.Key)));
+            (pair.Value.ToArray(), grid.GetRevealCompleteFraction(pair.Key)));
         Log($"Baseline objects={objects.Count} mapCells={map.Count} entities={map.Values.Sum(v => v.entities.Length)}");
+        var minions = objects.Keys.Where(root => root.GetComponent<MinionIdentity>() != null).ToArray();
+        Log($"Live minions={Components.LiveMinionIdentities.Items.Count} identities={minions.Length} " +
+            string.Join(", ", minions.GroupBy(root => objects[root].tag).Select(group => $"{group.Key}={group.Count()}")));
         foreach (WorldContainer world in worlds)
         {
             var roots = objects.Keys.Where(root => world.ContainsPoint(root.transform.position)).ToList();
             Log($"id={world.id} objects={roots.Count} buildings={roots.Count(root => root.GetComponent<BuildingComplete>() != null)} " +
-                $"dupes={roots.Count(root => root.GetComponent<MinionIdentity>() != null)}");
+                $"identities={roots.Count(root => root.GetComponent<MinionIdentity>() != null)}");
         }
     }
 
@@ -72,6 +75,10 @@ internal sealed class ColonySnapshot
         ClusterGrid grid = ClusterGrid.Instance;
         Require(grid.cellContents.Count == map.Count, "Map size changed");
         AsteroidGridEntity asteroid = added?.GetComponent<AsteroidGridEntity>();
+        var revealed = new List<AxialI>();
+        if (asteroid != null)
+            revealed.AddRange(map.Keys.Where(cell => grid.IsInRange(asteroid.Location, cell, 1) && map[cell].fraction < 1f));
+        int peeked = 0;
         foreach (var pair in map)
         {
             AxialI location = pair.Key;
@@ -81,9 +88,16 @@ internal sealed class ColonySnapshot
                     $"Expected one new asteroid at {location}, found {entries.Count}");
             else
                 Require(pair.Value.entities.SequenceEqual(entries), $"Map contents changed at {location}");
-            Require(grid.GetCellRevealLevel(location) == pair.Value.level &&
-                grid.GetRevealCompleteFraction(location) == pair.Value.fraction, $"Fog changed at {location}");
+            float fraction = pair.Value.fraction;
+            if (revealed.Contains(location)) fraction = 1f;
+            else if (revealed.Any(cell => grid.IsInRange(cell, location, 2)))
+            {
+                fraction = Mathf.Max(fraction, 0.01f / TUNING.ROCKETRY.CLUSTER_FOW.POINTS_TO_REVEAL);
+                if (fraction > pair.Value.fraction) peeked++;
+            }
+            float actual = grid.GetRevealCompleteFraction(location);
+            Require(actual == fraction, $"Fog ({location.r},{location.q}) was {pair.Value.fraction}, expected={fraction} actual={actual}");
         }
-        Log($"Unchanged cells={compared} objects={objects.Count} mapCells={map.Count} active={active}");
+        Log($"Unchanged cells={compared} objects={objects.Count} active={active} mapChecked={map.Count} revealed={revealed.Count} peeked={peeked}");
     }
 }

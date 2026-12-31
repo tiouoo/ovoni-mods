@@ -6,14 +6,14 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.2c 探针已接入，待游戏验证 |
-| 最近通过 | M1.2b 离线 135 个种子、43 项拒绝、重试通过。游戏内最近一次通过 M1.1 / T01，见[实测基线](runtime-reference.md#t01-实测基线)。 |
-| 工作现场 | 起点 4389142，正式入口 6759b1e，tests/EndlessGalaxy 接入中。 |
+| 当前步骤 | M1.2c 同帧提交通过，M1.2d 待开始 |
+| 最近通过 | M1.2c 第四批 T01 与 Commit PASS，见[同帧结果](runtime-reference.md#t02-同帧结果)。 |
+| 工作现场 | 基线 b694360，星图生成修复、断言及记录待提交。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 执行 ./tests/EndlessGalaxy/run.ps1 -Case Commit -Save <上方专用输入>。首批输出 %TEMP%/ovoni-endless-galaxy-<GUID>/，按 tests/EndlessGalaxy/README.md 复核 T01、T02 同帧断言、退出及恢复。 |
+| 下一步 | M1.2d 在 tests/EndlessGalaxy 接入 UnsafeSim200ms 和 NewGameFrame 取样，按 persistence.md 在相同模拟步对照零写入与单星，检查 1、10、30 模拟秒物理响应及原世界。 |
 | 通过条件 | [T02](verification.md#世界生命周期) 仍待在运行中验证拒绝、分配、物质、温度、边界及原世界对照。 |
 | 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。局部消息生效、偏移表同步和边界稳定性待 T02 实测。建舱、回访及并发容量未测。 |
-| 待处理现场 | 无运行中游戏、探针标记、待恢复配置或后台测试。临时缓存和探针日志位置见速查。 |
+| 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
 
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1a～c、M1.2a～b 通过，M1.2c 进行中，M1.2d、M1.3～M1.4 待开始 | T01 PASS，T02 运行中验证与 T03～T05 未运行 |
+| M1 单星登陆 | M1.1a～c、M1.2a～c 通过，M1.2d、M1.3～M1.4 待开始 | T01 PASS，T02 同帧通过，物理与对照待测，T03～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -233,6 +233,50 @@ AsteroidPlacement 检查编号连续性、间距、待拆区域、归属、对�
 ### 2026-12-31 20:53 · M1.2c 探针已接入，待游戏验证
 
 默认 Layout 与 -p:T02=true 两次 dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release --nologo 均零警告零错误。先前 ProjectReference 解析到 bin 而正式 DLL 位于 dist，改为脚本先构建正式项目并从 dist 引用。游戏同名 Action 改为显式 System.Action。脚本语法检查通过。
+
+### 2026-12-31 20:54 · M1.2c b694360 首批 Commit 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-1f67ddc7-93dd-4825-a029-f8cff26e1f7f/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 20:55 · M1.2c 首批同帧星图注册失败，定位生成时机
+
+批次 ovoni-endless-galaxy-1f67ddc7-93dd-4825-a029-f8cff26e1f7f，b694360，-Case Commit。T01 通过，12 项拒绝后 223744 格、5127 个保存对象、397 个星图格、原布局一致，保存可用。分配 (602,0)、id 9、注册 1 次、5999 条 ModifyCell 参数和归属均符合，重复提交被拒绝，保存阻止计数 0→1→0。ColonySnapshot.Verify 要求同帧目标实体 1 个，实际为 0，末行非 PASS。Player.log 加载 57 DLL，含正式、探针和原火箭组合，早期 ActionToBinding 警告同 T01，退出码 0。另核对按组件计数 22 与存档概要 2 的差异。
+
+### 2026-12-31 20:56 · M1.2c 显式生成星图实体，待复测
+
+ilspycmd -t KMonoBehaviour 和 -t AxialI 复核 firstpass。激活后调用带去重的实体 Spawn，在发现前检查星图注册；记录 r、q 和存活复制人、存档组件数量。正式项目与 T02 探针构建均零警告零错误，分发 6 文件。按相同输入新副本执行第二批 Commit，输出 %TEMP%/ovoni-endless-galaxy-<GUID>/，按测试 README 恢复。
+
+### 2026-12-31 20:57 · M1.2c 第二批 Commit 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-b8d331e8-4584-4ad6-b0a0-6ecb08f0901d/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 20:58 · M1.2c 第二批星图注册正确，迷雾对照失败
+
+批次 ovoni-endless-galaxy-b8d331e8-4584-4ad6-b0a0-6ecb08f0901d，第二批 Commit 同一输入、组合和计数，(-11,0) 实体注册成功，ColonySnapshot.Verify 报 Fog changed。存活数 2 与头部相同，MinionIdentity 组件 22。Player.log 57 条加载，原警告同前，退出码 0。ilspycmd -t ClusterFogOfWarManager 核对 DiscoveredWorldsChanged 会揭示星球及一圈，并为每个新揭示格增加两圈窥视。修正预期，逐格计算并核对所有进度与实体。TerrainChecks 135 个种子、43 项拒绝与重试 PASS。
+
+### 2026-12-31 20:59 · M1.2c 迷雾进度对照已构建，待第三批复测
+
+-p:T02=true 探针构建零警告零错误。第三批仍按 ./tests/EndlessGalaxy/run.ps1 -Case Commit -Save <上方专用输入>，临时目录和恢复方式同前。
+
+### 2026-12-31 20:59 · M1.2c 第三批 Commit 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-1d137601-6a11-4811-9760-433acd6e1327/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:00 · M1.2c 第三批游戏 PASS，脚本读证失败
+
+批次 ovoni-endless-galaxy-1d137601-6a11-4811-9760-433acd6e1327，末行 PASS。目标外 215552 格、5127 对象、397 星图格全通过，新增揭示 4、窥视 12，5999 次写格。退出后脚本 Select-String 将 T02 Commit verified 当作路径，整体退出 1，改为具名参数后须重跑完整批次。
+
+### 2026-12-31 21:00 · M1.2c 第四批 Commit 待回归
+
+改用 Select-String -LiteralPath 和 -Pattern 后第三批证据匹配 True，语法、git diff --check 通过。按 ./tests/EndlessGalaxy/run.ps1 -Case Commit -Save <上方专用输入> 重跑，输出和恢复流程同前。
+
+### 2026-12-31 21:01 · M1.2c 第四批 Commit 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-734288a2-6782-451e-aee0-93f18aa6bca9/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:02 · M1.2c 同帧提交通过，M1.2d 待开始
+
+批次 %TEMP%/ovoni-endless-galaxy-734288a2-6782-451e-aee0-93f18aa6bca9/。./tests/EndlessGalaxy/run.ps1 -Case Commit -Save <上方专用输入> 第四批 T01、同帧检查和脚本均通过，末行 PASS，游戏及脚本退出 0。Player.log 57 条加载，相比 T01 仅多 EndlessGalaxy.dll，早期 ActionToBinding 警告同前。配置、存档、临时文件清理通过。12 项写前拒绝零分配、注册或写格，重复请求被拒。保存阻止计数 0→1→0，分配与注册各 1，5999 条 ModifyCell 及目标外 215552 格、5127 对象、397 星图格检查通过。构建列表 15 项，git diff --check 和文档链接检查通过。未修改随包说明。T02 物理响应与零写入对照待测。
 
 ## 追加记录模板
 

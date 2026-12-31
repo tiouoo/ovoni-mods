@@ -52,6 +52,10 @@ release 766861 的 `KMod.Mod` 读取 `mod_info.yaml` 时，在 `requiredDlcIds`�
 - 原生 Asteroid 预制体包含 WorldInventory、WorldContainer、AsteroidGridEntity、OrbitalMechanics、季节和警报组件。SetID 同步 ParentWorldId。WorldGen 的字符串构造函数会加载设置，WorldGenSettings 通过 MutatedWorldData 复制模板。expansion1::worlds/TundraMoonlet 在 ForestStartCluster.yaml 和对应世界 YAML 中为 64×128。仅借用模板元数据，独立设置尺寸和偏移，清空副本季节，初始化 generatedSubworlds 空列表，Klei.Data 构造函数初始化 biomes。SetWorldDetails 使用上述数据，生成局部地形仍由 LocalTerrain 负责。
 - AsteroidGridEntity.Init 在激活前传名称、坐标和图标。OnSpawn 在已揭示位置会引发揭雾，基类向 cellContents[Location] 追加实体。隔离测试只用现有星图内未揭示的空格。SetDiscovered(false) 中 false 控制是否揭示地表，世界本身会设为已发现。
 
+release 766861 首批同帧提交观察到 SetActive(true) 后容器已登记，目标格实体仍为 0。用 ilspycmd 在 firstpass 核对 KMonoBehaviour.Start 调用 Spawn，后者按 isSpawned 去重，MyAttributes.OnStart 后调用 OnSpawn，异常会写日志。正式入口激活后显式调用 AsteroidGridEntity.Spawn，在发现事件前检查目标格恰有本实体，后续模拟再查重复。AxialI 用 r、q 字段记录位置，默认 ToString 只给类型名。
+
+同版本 ClusterFogOfWarManager.Instance 监听 DiscoveredWorldsChanged。SetDiscovered(false) 触发 UpdateRevealedCellsFromDiscoveredWorlds，已注册的行星使 RevealLocation 最小半径为 1。每个此前未完整揭示、此次有效揭示的格再向外两圈 PeekLocation，将点数至少提高到 0.01。进度为点数除以运行时 ROCKETRY.CLUSTER_FOW.POINTS_TO_REVEAL，最大为 1。星图可见性取决于此进度。
+
 ### T02 元素约束
 
 release 766861 的 `StreamingAssets/elements/` 下 special、solid、gas、liquid 四份 YAML 及 `ilspycmd -t ElementLoader`、`-t Element` 核对如下。FindElementByHash 和 GetElementIndex 读 elementTable[(int)hash]，ModifyCell 按 idx 取 elements 列表，检查两个位置指向同一有效对象。IsState 按低两位取相态。加载器默认低温 0 K、高温 10000 K，气体 maxMass 设为 1.8 kg。下表为原始值，游戏内预检以加载后的表为准。对本模板按 maxMass 限制初始质量，温度严格位于相变点之间，真空为零质量零温度。ModifyCell 对温度高于 10000 K、负温和正质量零温会使用默认温度。
@@ -65,6 +69,12 @@ release 766861 的 `StreamingAssets/elements/` 下 special、solid、gas、liqui
 | Copper | Solid | 3870 | 0 / 1357 |
 | Oxygen | Gas | 1.8 | 90.19 / 10000 |
 | Water | Liquid | 1000 | 272.5 / 372.5 |
+
+### T02 同帧结果
+
+2026-12-31 release 766861，[Commit](../../tests/EndlessGalaxy/README.md#t02-同帧提交) 第四批 %TEMP%/ovoni-endless-galaxy-734288a2-6782-451e-aee0-93f18aa6bca9/。与下方 T01 相同输入和模组组合，另载入 EndlessGalaxy.dll。7 个元素运行时索引为 Unobtanium 119、Granite 64、Vacuum 211、Copper 14、Oxygen 183、Water 172、IronOre 112，容量和温度阈值符合上表。每次仍按运行时表解析。
+
+原 9 个世界、5127 个保存对象、397 格星图和 67 个实体。存活复制人用 Components.LiveMinionIdentities 计为 2，保存列表中带 MinionIdentity 的有 22 个。未揭示空格 (r,q) = (-11,0)，发现后新增揭示 4 格，窥视 12 格。新世界 id 9、偏移 (602,0)、64×128、已发现未访问。8192 格归属和 5999 次 ModifyCell 参数逐一符合，目标外 215552 格的七项值、原对象、世界与星图实体完整。仅覆盖同帧，消息生效与物理回读另测。
 
 ## T01 实测基线
 

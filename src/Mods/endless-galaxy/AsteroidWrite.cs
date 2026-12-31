@@ -64,8 +64,14 @@ namespace Ovoni.Mods.EndlessGalaxy
             WorldContainer world = asteroid.GetComponent<WorldContainer>();
             world.SetID(id);
             world.SetWorldDetails(details);
-            asteroid.GetComponent<AsteroidGridEntity>().Init(Name, location, details.Settings.world.asteroidIcon);
+            AsteroidGridEntity entity = asteroid.GetComponent<AsteroidGridEntity>();
+            entity.Init(Name, location, details.Settings.world.asteroidIcon);
             asteroid.SetActive(true);
+            // Start may run next frame. Register before discovery listeners inspect the map.
+            entity.Spawn();
+            var entries = ClusterGrid.Instance.cellContents[location];
+            if (entries.Count != 1 || entries[0] != entity || entity.Location != location)
+                throw new InvalidOperationException($"Missing or duplicate asteroid at ({location.r},{location.q}).");
             if (manager.WorldContainers.Count != id + 1 || manager.WorldContainers[id] != world ||
                 manager.GetWorld(id) != world || world.ParentWorldId != id || world.WorldOffset != offset ||
                 world.WorldSize != Size || world.IsStartWorld || world.IsModuleInterior || world.IsDupeVisited ||

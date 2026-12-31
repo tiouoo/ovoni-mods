@@ -23,7 +23,7 @@ internal static class WriteProbe
         CheckSaving(0);
         ClusterGrid grid = ClusterGrid.Instance;
         AxialI location = grid.cellContents.First(pair => pair.Value.Count == 0 && !grid.IsCellVisible(pair.Key)).Key;
-        Log($"T02 location={location} id=9 offset={Offset} seed={seed}");
+        Log($"T02 location=({location.r},{location.q}) id=9 offset={Offset} seed={seed}");
         var before = new ColonySnapshot();
         TerrainCell[] terrain = LocalTerrain.Generate(seed);
         LocalTerrain.Validate(terrain, ElementLoader.elementTable, ElementLoader.elements);

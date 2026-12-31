@@ -78,7 +78,9 @@ try {
         $name = Split-Path $dll -Leaf
         if (!(Select-String -LiteralPath $player -SimpleMatch "Loading MOD dll: $name" -Quiet)) { throw "$name not loaded" }
     }
-    if ($t02 -and !(Select-String "$run/result.log" -SimpleMatch 'T02 Commit verified' -Quiet)) { throw 'Missing T02 evidence.' }
+    if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern 'T02 Commit verified' -Quiet)) {
+        throw 'Missing T02 evidence.'
+    }
 }
 finally {
     if (Test-Path $marker) { Remove-Item -LiteralPath $marker }
