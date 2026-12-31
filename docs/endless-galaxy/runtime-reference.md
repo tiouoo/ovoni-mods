@@ -280,6 +280,12 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 - 正式修复后批 ovoni-endless-galaxy-c28380e0-16bf-4994-a967-b4b49be74dff。重建后保持暂停和保存阻止，3 次 UnsafeSim200ms(0f) 后先验证全部快照和地表，仅当原生辐射读数为零且快照值为正时安排补差。发送 128 次消息后再等 3 次零步，全量比对才解除阻止。额外冻结 150 正步、恢复 50 步后氧气 1.5000001 kg，水 500 kg，铜温 299.6875/300.3125 K。
 - 第二轮 Freeze 批 ovoni-endless-galaxy-1d3d2d55-73f6-45f9-9a6f-93398616f991，Thaw 批 ovoni-endless-galaxy-69d0c623-ac7d-47ae-ac3a-f40aeb5f080a。冻结时刻 3896.9000549316406，保存和重读时刻 3926.8260803222656。两批对照 JSON 的 SHA-256 均为 B992984EFC108F7B15161313516CDE4FC8DB0FC9A23B736DC10128C880E8E29E。重读前后各连续冻结 150 正步。写入批另在解冻 50 步后正常运行中再次封存，自动恢复速度并维持 10 步。
 
+**正式封存请求与中断**　release 766861。ClusterManager.AddSaveBlocker 递增计数和最后编号，RemoveSaveBlocker 只减计数。SpeedControlScreen.Pause 每次递增 pauseCount，Unpause 减到零才恢复速度。请求由目录的 LateUpdate 推进，外部尝试解除最后一层暂停时先取消请求，交给原入口扣除该层。加载快照期间最后一层暂停保持到逐格回读完成。
+
+- [Freeze](../../tests/EndlessGalaxy/README.md#t06-封存与解冻) 批 ovoni-endless-galaxy-2a707d93-f358-4b31-84f6-a969c657434f，Thaw 批 ovoni-endless-galaxy-268d125d-fcc7-4dc4-8d85-a216d7316cdb。重复取消、第二个保存阻止、外部恢复后再暂停、快照缺失、位翻转、版本 99、封存后未知组件均通过。重读与还原后 JSON 与原样本一致，手动与自动保存各拒绝四次。
+- [Catalog](../../tests/EndlessGalaxy/T06/CatalogProbe.cs) 批 ovoni-endless-galaxy-33ac89f0-c3ad-4a83-82c8-0d725301c46f。13 组，含 archived 为真却无快照、常驻星有快照。重建前后共拒绝 26 次手动与 26 次自动保存。
+- [ArchiveProbe.Reject](../../tests/EndlessGalaxy/T06/ArchiveProbe.cs) 实际请求并与预检逐项比对。Eligibility 批 ovoni-endless-galaxy-4a821c3a-db15-4914-b30b-1fbe44548355，Survey 批 ovoni-endless-galaxy-b5613fd7-d9ae-44a1-9dcf-4c3e4b61eace，Tasks 批 ovoni-endless-galaxy-47e31369-bbca-4ded-95e1-17ba7d126d76，Transport 批 ovoni-endless-galaxy-becb0ac5-6dda-4c62-aa8a-3171de31bf86，分别为 10、13、6、7 个时点。拒绝未改变暂停计数、最后保存阻止编号、目标和原星数据。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

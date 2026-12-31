@@ -63,6 +63,11 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 return new[] { (ArchiveBlock.InvalidBinding, failure.Message) };
             }
+            return References(world);
+        }
+
+        internal static IReadOnlyList<(ArchiveBlock reason, string source)> References(WorldContainer world)
+        {
             var blockers = new List<(ArchiveBlock, string)>();
             blockers.AddRange(WorldReferences(world));
             blockers.AddRange(TransportReferences(world));

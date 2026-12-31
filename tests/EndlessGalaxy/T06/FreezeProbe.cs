@@ -13,7 +13,7 @@ using static SaveSnapshot;
 
 internal static class FreezeProbe
 {
-    private static int Pauses => Traverse.Create(SpeedControlScreen.Instance).Field<int>("pauseCount").Value;
+    private static int Pauses => ArchiveProbe.Pauses;
     private static readonly HashSet<int> RadiationCells = new HashSet<int>();
     private static string radiationError;
 
@@ -70,6 +70,9 @@ internal static class FreezeProbe
             Require(radiationError == null && RadiationCells.Count == 128, radiationError ?? "Missing radiation corrections");
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
             Require(File.ReadAllText(expected) == actual, "Loaded world or snapshot differs");
+            var faults = CheckDamaged(world, folder);
+            while (faults.MoveNext()) yield return null;
+            Require(DescribeFrozen(world) == actual, "Fault trials altered frozen state");
         }
         var catalog = PlanetCatalog.Current;
         var record = catalog.Find(world);
@@ -112,6 +115,16 @@ internal static class FreezeProbe
             var running = SurfaceProbe.Advance(1);
             while (running.MoveNext()) yield return null;
             Require(Pauses == 0, "Expected running simulation");
+            var interrupted = new ArchiveRequest(world, true);
+            interrupted.Start();
+            Require(interrupted.IsPending && Pauses == 1, "Missing single pause");
+            SpeedControlScreen.Instance.Unpause(false);
+            SpeedControlScreen.Instance.Pause(false);
+            Require(!interrupted.IsPending && interrupted.Blockers.Single().reason == ArchiveBlock.Cancelled &&
+                Pauses == 1 && !record.archived, "User pause consumed by interrupted request");
+            WriteProbe.CheckSaving(0);
+            SpeedControlScreen.Instance.Unpause(false);
+            Log("Archive external resume and immediate pause verified");
             var freeze = Change(world, true);
             while (freeze.MoveNext()) yield return null;
             Require(Pauses == 0, "Running archive left game paused");
@@ -169,11 +182,7 @@ internal static class FreezeProbe
 
     private static void Reject(WorldContainer world, bool archive, ArchiveBlock reason)
     {
-        int pauses = Pauses;
-        var request = new ArchiveRequest(world, archive);
-        using var run = request.Run();
-        Require(!run.MoveNext() && !request.Succeeded && request.Blockers.Single().reason == reason && Pauses == pauses,
-            $"Expected immediate rejection {reason}");
+        Require(ArchiveProbe.Reject(world, archive).Single().reason == reason, $"Expected immediate rejection {reason}");
         Log($"Archive rejected {reason}");
     }
 
@@ -184,27 +193,42 @@ internal static class FreezeProbe
         var catalog = PlanetCatalog.Current;
         var record = catalog.Find(world);
         var cancel = new ArchiveRequest(world, true);
-        using (var pending = cancel.Run())
-        {
-            Require(pending.MoveNext() && catalog.Pending == cancel && Pauses == pauses + 1, "Missing lock");
-            WriteProbe.CheckSaving(1);
-            Reject(world, true, ArchiveBlock.Busy);
-            FaultProbe.CheckSaveGuard(folder, "Planet archive in progress.");
-            cancel.Cancel();
-            Require(!pending.MoveNext() && cancel.Blockers.Single().reason == ArchiveBlock.Cancelled, "Cancel ignored");
-        }
+        cancel.Start();
+        Require(cancel.IsPending && catalog.Pending == cancel && Pauses == pauses + 1, "Missing lock");
+        WriteProbe.CheckSaving(1);
+        Reject(world, true, ArchiveBlock.Busy);
+        FaultProbe.CheckSaveGuard(folder, "Planet archive in progress.");
+        cancel.Cancel();
+        cancel.Cancel();
+        Require(!cancel.IsPending && cancel.Blockers.Single().reason == ArchiveBlock.Cancelled && Pauses == pauses, "Cancel ignored");
         WriteProbe.CheckSaving(0);
-        var late = new ArchiveRequest(world, true);
-        using (var pending = late.Run())
+
+        var manager = ClusterManager.Instance;
+        var other = new ArchiveRequest(world, true);
+        other.Start();
+        Require(other.IsPending, "Request should have started");
+        int blocker = manager.AddSaveBlocker("T06");
+        try
         {
-            Require(pending.MoveNext(), "Did not acquire second lock");
-            var marker = world.gameObject.AddComponent<UnknownArchiveComponent>();
-            while (pending.MoveNext()) yield return null;
-            Require(!late.Succeeded && late.Blockers.Single().reason == ArchiveBlock.UnknownComponent && marker.Value == 37,
-                "Late unknown component passed lock");
-            UnityEngine.Object.Destroy(marker);
             yield return null;
+            yield return null;
+            Require(!other.IsPending && other.Blockers.Single().reason == ArchiveBlock.Cancelled, "Missed new save blocker");
+            WriteProbe.CheckSaving(1);
         }
+        finally
+        {
+            manager.RemoveSaveBlocker(blocker);
+        }
+
+        var late = new ArchiveRequest(world, true);
+        late.Start();
+        Require(late.IsPending, "Did not acquire new lock");
+        var marker = world.gameObject.AddComponent<UnknownArchiveComponent>();
+        while (late.IsPending) yield return null;
+        Require(!late.Succeeded && late.Blockers.Single().reason == ArchiveBlock.UnknownComponent && marker.Value == 37,
+            "Late unknown component passed lock");
+        UnityEngine.Object.Destroy(marker);
+        yield return null;
         Require(!record.archived && record.snapshot == null && catalog.Pending == null && Pauses == pauses,
             "Cancelled or rejected request changed state");
         original.Verify();
@@ -212,12 +236,60 @@ internal static class FreezeProbe
         Log("Archive lock, direct saves, cancellation and late reference verified");
     }
 
+    private static IEnumerator CheckDamaged(WorldContainer world, string folder)
+    {
+        var original = new ColonySnapshot();
+        int pauses = Pauses;
+        var catalog = PlanetCatalog.Current;
+        var record = catalog.Find(world);
+        byte[] valid = record.snapshot;
+        try
+        {
+            record.snapshot = null;
+            Reject(world, false, ArchiveBlock.InvalidBinding);
+            FaultProbe.CheckSaveGuard(folder, "Invalid archive state");
+            foreach (bool futureVersion in new[] { false, true })
+            {
+                byte[] damaged = (byte[])valid.Clone();
+                if (futureVersion) damaged[0] = 99;
+                else damaged[damaged.Length / 2] ^= 1;
+                record.snapshot = damaged;
+                string message = futureVersion ? "Unsupported planet snapshot version 99." : "Planet snapshot checksum mismatch.";
+                FaultProbe.CheckSaveGuard(folder, message);
+                var request = new ArchiveRequest(world, false);
+                request.Start();
+                Require(request.IsPending, "Did not check damaged snapshot with the lock held");
+                Reject(world, false, ArchiveBlock.Busy);
+                while (request.IsPending) yield return null;
+                var blocker = request.Blockers.Single();
+                Log($"Archive damaged {blocker.reason}: {blocker.source}");
+                Require(!request.Succeeded && blocker.reason == ArchiveBlock.InvalidSnapshot && blocker.source == message &&
+                    record.archived && record.snapshot == damaged && Pauses == pauses, "Damaged snapshot lost or accepted");
+                WriteProbe.CheckSaving(0);
+            }
+        }
+        finally
+        {
+            record.snapshot = valid;
+        }
+        var marker = world.gameObject.AddComponent<UnknownArchiveComponent>();
+        Reject(world, false, ArchiveBlock.UnknownComponent);
+        FaultProbe.CheckSaveGuard(folder, "Archived world 9: UnknownComponent");
+        Require(marker.Value == 37 && record.archived && record.snapshot == valid, "Late component was lost");
+        UnityEngine.Object.Destroy(marker);
+        yield return null;
+        Require(catalog.SaveError() == null && Pauses == pauses, "Frozen world failed after repair");
+        original.Verify();
+        WriteProbe.CheckSaving(0);
+        Log("Archive rejected missing, damaged, future and changed world");
+    }
+
     private static IEnumerator Change(WorldContainer world, bool archive)
     {
         int pauses = Pauses;
         var request = new ArchiveRequest(world, archive);
-        using var pending = request.Run();
-        while (pending.MoveNext()) yield return null;
+        request.Start();
+        while (request.IsPending) yield return null;
         Log($"Archive change={archive} success={request.Succeeded} " + string.Join(", ", request.Blockers));
         var catalog = PlanetCatalog.Current;
         var record = catalog.Find(world);

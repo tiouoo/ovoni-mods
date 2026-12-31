@@ -171,7 +171,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Catalog -Save (Read-Host '带目录的 Retry 批 manual.sav 绝对路径')
 ~~~
 
-[CatalogProbe](T06/CatalogProbe.cs) 在暂停时逐项替换内存中的版本、身份、种子、列表、记录、坐标、名称、分区或访问数据。重建前后都要拒绝封存，重建发现错误后还要拒绝写星与两类直接保存。另查缺失目标、失效和缺失的运行时索引。每次恢复原字段并重新绑定，核对全图格值、持久对象、星图与原存档。Player.log 会记录各类目录错误，result.log 应有十一组目录拒绝。
+[CatalogProbe](T06/CatalogProbe.cs) 在暂停时逐项替换内存中的版本、身份、种子、列表、记录、坐标、名称、分区、访问数据或封存标记与快照。重建前后都要拒绝封存与两类直接保存，重建发现错误后还要拒绝写星。另查缺失目标、失效和缺失的运行时索引。每次恢复原字段并重新绑定，核对全图格值、持久对象、星图与原存档。Player.log 会记录各类目录错误，result.log 应有十三组目录拒绝。
 
 ### T06 世界与火箭引用
 
@@ -179,7 +179,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ~~~
 
-复用 Store。在母星、其他原版星、刚生成的新星、当前视角、舱室、已选目的地、航行中途、停靠、人员落地和返航后检查[世界引用](../../src/Mods/endless-galaxy/ArchiveEligibility.cs)。每次比较全部格值、分区、星图、原对象和保存阻止。要求 10 条 T06 检查以及原有 T03 Store 结果。新星在暂停 5 帧完成登记后应通过综合检查。所有用例通过 ArchiveEligibility.Check 复核目录和各组阻塞。Transport 与 Tasks 同时要求准确识别两件散料。
+复用 Store。在母星、其他原版星、刚生成的新星、当前视角、舱室、已选目的地、航行中途、停靠、人员落地和返航后检查[世界引用](../../src/Mods/endless-galaxy/ArchiveEligibility.cs)。每次比较全部格值、分区、星图、原对象和保存阻止。要求 10 条 T06 检查以及原有 T03 Store 结果。新星在暂停 5 帧完成登记后应通过引用检查，写入结束前封存请求返回 Busy。通过 [ArchiveProbe.Reject](T06/ArchiveProbe.cs) 调用正式 ArchiveRequest.Start，核对原因、目标、暂停计数、活动请求和最后一次保存阻止编号，并用 ArchiveEligibility.Check 复核。Transport 与 Tasks 同时要求准确识别两件散料。
 
 ### T06 投递与传送
 
@@ -208,7 +208,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 ### T06 对象准入
 
-沿用[封闭星盘点](#t06-封闭星盘点)的两条命令。[ObjectProbe](T06/ObjectProbe.cs) 在 Survey 的空星上逐项挂载测试组件、停用子节点和独立对象，模拟仅有格子层记录、缺失根登记、额外状态机、活动警报、非空静音设置和季节。注入仅发生在副本内，逐项核验原状态并还原。要求空星和还原后无阻塞，异常均给出具体引用。无通知控制模组时跳过静音设置注入。两件散料在同帧尚未登记、登记后及 Reopen 读回时都应各命中一次。
+沿用[封闭星盘点](#t06-封闭星盘点)的两条命令。[ObjectProbe](T06/ObjectProbe.cs) 在 Survey 的空星上逐项挂载测试组件、停用子节点和独立对象，模拟仅有格子层记录、缺失根登记、额外状态机、活动警报、非空静音设置和季节。注入仅发生在副本内，逐项核验原状态并还原。要求空星和还原后仅因写入进行中拒绝，异常均给出具体引用。无通知控制模组时跳过静音设置注入。两件散料在同帧尚未登记、登记后及 Reopen 读回时都应各命中一次。
 
 ### T06 活动区域冻结
 
@@ -229,9 +229,9 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save (Read-Host '已通过 Freeze 的 manual.sav 绝对路径')
 ~~~
 
-[FreezeProbe](T06/FreezeProbe.cs) 直接调用正式 [ArchiveRequest](../../src/Mods/endless-galaxy/PlanetArchive.cs)。在创建期间、锁内、取消和锁后出现未知组件时检查拒绝、暂停计数、手动与自动保存保护。与重设铜温同帧请求封存，记录稳定后快照。探针只观察实际区域，母星推进 150 个正步，冻结星保持 8192 格及星图唯一。写独立 manual.sav 和 expected.json，验证保存前后相同，再解冻推进 50 正步。正常运行中再请求封存，确认自动恢复速度和后续 10 正步的冻结区。
+[FreezeProbe](T06/FreezeProbe.cs) 直接调用正式 [ArchiveRequest](../../src/Mods/endless-galaxy/PlanetArchive.cs)。在创建期间、锁内、重复取消、另有保存阻止和锁后出现未知组件时检查拒绝、暂停计数、手动与自动保存保护。与重设铜温同帧请求封存，记录稳定后快照。探针只观察实际区域，母星推进 150 个正步，冻结星保持 8192 格及星图唯一。写独立 manual.sav 和 expected.json，验证保存前后相同，再解冻推进 50 正步。正常运行中再请求封存，外部解除暂停后同帧重暂停，检查取消和计数。再试一次，确认自动恢复速度和后续 10 正步的冻结区。
 
-Thaw 另启进程。要求恢复辐射的 128 次调用仅作用于目标的两个顶部太空行，期间暂停并阻止保存。以存档前的时钟、世界列表、星体编号、原有建筑和人员、快照完整字节对照 actual.json，继续冻结 150 正步再解冻。两批各验证恢复后的氧气扩散、水量和热传导。
+Thaw 另启进程。要求恢复辐射的 128 次调用仅作用于目标的两个顶部太空行，期间暂停并阻止保存。以存档前的时钟、世界列表、星体编号、原有建筑和人员、快照完整字节对照 actual.json，在内存中模拟快照丢失、位翻转、版本 99 和封存后新增组件。检查解冻请求及直接手动与自动保存均拒绝，未生成额外存档。还原后复核对照数据，继续冻结 150 正步再解冻。两批各验证恢复后的氧气扩散、水量和热传导。
 
 ## 测试写入隔离
 

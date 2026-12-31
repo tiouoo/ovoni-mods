@@ -12,7 +12,9 @@ namespace Ovoni.Mods.EndlessGalaxy
         private readonly HashSet<WorldContainer> frozen = new HashSet<WorldContainer>();
         private Dictionary<WorldContainer, PlanetSnapshot> restoring;
         private int readbacks;
-        private int loadBlocker;
+        private int blocker;
+        private ClusterManager manager;
+        private SpeedControlScreen speed;
         internal bool Restoring => restoring != null;
         internal ArchiveRequest Pending { get; set; }
 
@@ -25,9 +27,17 @@ namespace Ovoni.Mods.EndlessGalaxy
                 snapshots.Add(world, PlanetSnapshot.Read(record.snapshot, colony, record));
             }
             readbacks = 0;
-            SpeedControlScreen.Instance.Pause(false);
-            loadBlocker = ClusterManager.Instance.AddSaveBlocker("OvoniEndlessGalaxy.Load");
             restoring = snapshots;
+            try
+            {
+                Hold("OvoniEndlessGalaxy.Load");
+            }
+            catch
+            {
+                restoring = null;
+                Release();
+                throw;
+            }
         }
 
         // Exposure is populated after OnSpawnComplete. Radiation messages also need a second frame to arrive.
@@ -41,7 +51,12 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (readbacks == 3)
                 {
                     var radiation = new List<(int cell, float amount)>();
-                    foreach (var pair in restoring) pair.Value.Verify(pair.Key, radiation);
+                    ValidateBindings();
+                    foreach (var pair in restoring)
+                    {
+                        CheckFrozenReferences(pair.Key);
+                        pair.Value.Verify(pair.Key, radiation);
+                    }
                     foreach (var change in radiation) SimMessages.ModifyRadiationOnCell(change.cell, change.amount);
                     OvoniMod.Log.Info($"Restoring radiation in {radiation.Count} archived cells.");
                 }
@@ -53,20 +68,71 @@ namespace Ovoni.Mods.EndlessGalaxy
                 RejectLoad(failure);
             }
             restoring = null;
-            ClusterManager.Instance.RemoveSaveBlocker(loadBlocker);
-            if (SpeedControlScreen.Instance.IsPaused) SpeedControlScreen.Instance.Unpause(false);
+            Release();
+        }
+
+        internal void Hold(string description)
+        {
+            manager = ClusterManager.Instance;
+            speed = SpeedControlScreen.Instance;
+            blocker = manager.AddSaveBlocker(description);
+            speed.Pause(false);
+        }
+
+        internal void Release(bool unpause = true)
+        {
+            if (blocker == 0) return;
+            if (manager != null) manager.RemoveSaveBlocker(blocker);
+            blocker = 0;
+            if (unpause && speed != null && speed == SpeedControlScreen.Instance && speed.IsPaused) speed.Unpause(false);
+            manager = null;
+            speed = null;
+        }
+
+        protected override void OnCleanUp()
+        {
+            Pending?.Cancel();
+            restoring = null;
+            Release();
+            base.OnCleanUp();
+        }
+
+        // The catalog owns the transition even if the screen which requested it has closed.
+        private void LateUpdate() => Pending?.Update();
+
+        [HarmonyPatch(typeof(SpeedControlScreen), nameof(SpeedControlScreen.Unpause))]
+        private static class Resume
+        {
+            private static bool Prefix(SpeedControlScreen __instance, int ___pauseCount)
+            {
+                if (___pauseCount != 1) return true;
+                var catalog = Current;
+                if (catalog == null || catalog.speed != __instance) return true;
+                if (catalog.Restoring) return false;
+                // The original method will consume the last pause itself.
+                catalog.Pending?.Cancel(false);
+                return true;
+            }
+        }
+
+        private static void CheckFrozenReferences(WorldContainer world)
+        {
+            var blockers = ArchiveEligibility.References(world);
+            if (blockers.Count != 0)
+                throw new InvalidDataException($"Archived world {world.id}: {blockers[0].reason} {blockers[0].source}");
         }
 
         internal string SaveError()
         {
             if (LoadError != null) return LoadError;
             if (Pending != null || restoring != null) return "Planet archive in progress.";
-            if (frozen.Count == 0) return null;
+            if (version == 0 && colony == null && planets?.Count == 0 && byId.Count == 0 && frozen.Count == 0) return null;
             try
             {
                 ValidateBindings();
                 foreach (var world in frozen)
                 {
+                    CheckFrozenReferences(world);
                     var record = Find(world);
                     PlanetSnapshot.Read(record.snapshot, colony, record).Verify(world);
                 }
@@ -118,11 +184,17 @@ namespace Ovoni.Mods.EndlessGalaxy
 
     internal sealed class ArchiveRequest
     {
+        private static readonly AccessTools.FieldRef<ClusterManager, int> SaveBlockers =
+            AccessTools.FieldRefAccess<ClusterManager, int>("saveBlockerCount");
         private readonly WorldContainer world;
         private readonly bool archive;
         private int pausedFrames;
         private bool started;
-        private bool cancelled;
+        private PlanetCatalog catalog;
+        private PlanetRecord record;
+        private WorldContainer active;
+        private float deadline;
+        internal bool IsPending => catalog != null && catalog.Pending == this;
         internal bool Succeeded { get; private set; }
         internal IReadOnlyList<(ArchiveBlock reason, string source)> Blockers { get; private set; }
 
@@ -132,7 +204,13 @@ namespace Ovoni.Mods.EndlessGalaxy
             this.archive = archive;
         }
 
-        internal void Cancel() => cancelled = true;
+        internal void Cancel(bool unpause = true)
+        {
+            if (!IsPending) return;
+            Reject(ArchiveBlock.Cancelled, "Archive interrupted");
+            catalog.Pending = null;
+            catalog.Release(unpause);
+        }
 
         [HarmonyPatch(typeof(Game), "UnsafeSim200ms")]
         private static class Readback
@@ -150,68 +228,81 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         private void Reject(ArchiveBlock reason, string source) => Blockers = new[] { (reason, source) };
 
-        internal IEnumerator<object> Run()
+        internal void Start()
         {
             if (!Game.IsOnMainThread() || started) throw new InvalidOperationException("Invalid archive request.");
             started = true;
-            Blockers = ArchiveEligibility.Check(world);
-            if (Blockers.Count != 0) yield break;
-            var catalog = PlanetCatalog.Current;
-            var manager = ClusterManager.Instance;
-            var speed = SpeedControlScreen.Instance;
-            var game = Game.Instance;
-            var record = catalog.Find(world);
-            if (record.archived == archive)
-            {
-                Reject(ArchiveBlock.WrongState, $"world={world.id}");
-                yield break;
-            }
-            if (!manager.CanSave || AsteroidWrite.IsProtected(SaveLoader.Instance) || manager.PendingRocketInteriorDestructionCount != 0 ||
-                catalog.Pending != null || catalog.Restoring || manager.activeWorld == null || !manager.activeWorld.IsDiscovered ||
-                speed == null || game.IsLoading() || Game.IsQuitting() || DebugHandler.RevealFogOfWar)
-            {
-                Reject(ArchiveBlock.Busy, $"world={world.id}");
-                yield break;
-            }
-
-            int blocker = manager.AddSaveBlocker("OvoniEndlessGalaxy.Archive");
-            catalog.Pending = this;
             try
             {
-                speed.Pause(false);
-                float deadline = Time.realtimeSinceStartup + 15;
-                while (pausedFrames < 3 && !cancelled && Time.realtimeSinceStartup < deadline && speed != null && speed.IsPaused)
-                    yield return null;
-                if (cancelled || speed == null || !speed.IsPaused || pausedFrames < 3 || game == null || game != Game.Instance ||
-                    game.IsLoading() || Game.IsQuitting() || manager != ClusterManager.Instance || manager.activeWorld == null ||
-                    catalog != PlanetCatalog.Current || manager.PendingRocketInteriorDestructionCount != 0 || DebugHandler.RevealFogOfWar)
-                {
-                    Reject(ArchiveBlock.Cancelled, "Archive interrupted");
-                    yield break;
-                }
                 Blockers = ArchiveEligibility.Check(world);
-                if (Blockers.Count != 0) yield break;
-                if (record != catalog.Find(world) || record.archived == archive)
+                if (Blockers.Count != 0) return;
+                catalog = PlanetCatalog.Current;
+                record = catalog.Find(world);
+                if (record.archived == archive)
                 {
                     Reject(ArchiveBlock.WrongState, $"world={world.id}");
-                    yield break;
+                    return;
                 }
-                try
+                var manager = ClusterManager.Instance;
+                active = manager.activeWorld;
+                if (!manager.CanSave || catalog.Pending != null || catalog.Restoring || !Ready(manager))
                 {
-                    catalog.CommitArchive(world, archive);
-                    Succeeded = true;
+                    Reject(ArchiveBlock.Busy, $"world={world.id}");
+                    return;
                 }
-                catch (Exception error) when (error is InvalidDataException || error is IOException)
-                {
-                    Reject(ArchiveBlock.InvalidSnapshot, error.Message);
-                }
+                deadline = Time.realtimeSinceStartup + 15;
+                catalog.Pending = this;
+                catalog.Hold("OvoniEndlessGalaxy.Archive");
             }
-            finally
+            catch (Exception error)
             {
-                if (catalog != null) catalog.Pending = null;
-                if (manager != null) manager.RemoveSaveBlocker(blocker);
-                if (speed != null && speed == SpeedControlScreen.Instance && speed.IsPaused) speed.Unpause(false);
+                Cancel();
+                Fail(error);
             }
+        }
+
+        private bool Ready(ClusterManager manager) => manager != null && manager.PendingRocketInteriorDestructionCount == 0 &&
+            active != null && active.IsDiscovered && manager.activeWorld == active && SpeedControlScreen.Instance != null &&
+            !Game.IsQuitting() && Game.Instance != null && !Game.Instance.IsLoading() && !DebugHandler.RevealFogOfWar &&
+            !AsteroidWrite.IsProtected(SaveLoader.Instance);
+
+        internal void Update()
+        {
+            try
+            {
+                var manager = ClusterManager.Instance;
+                if (Time.realtimeSinceStartup >= deadline || catalog != PlanetCatalog.Current || !Ready(manager) ||
+                    !SpeedControlScreen.Instance.IsPaused || SaveBlockers(manager) != 1)
+                {
+                    Cancel();
+                    return;
+                }
+                if (pausedFrames < 3) return;
+                Blockers = ArchiveEligibility.Check(world);
+                if (Blockers.Count == 0)
+                {
+                    if (record != catalog.Find(world) || record.archived == archive)
+                        Reject(ArchiveBlock.WrongState, $"world={world.id}");
+                    else
+                    {
+                        catalog.CommitArchive(world, archive);
+                        Succeeded = true;
+                    }
+                }
+            }
+            catch (Exception error)
+            {
+                Fail(error);
+            }
+            catalog.Pending = null;
+            catalog.Release();
+        }
+
+        private void Fail(Exception error)
+        {
+            Reject(ArchiveBlock.InvalidSnapshot, error.Message);
+            if (!(error is InvalidDataException || error is IOException))
+                OvoniMod.Log.Warning($"Archive failed: {error}");
         }
     }
 }

@@ -26,7 +26,7 @@ internal static class CatalogProbe
 
         void CheckInvalid(string reason)
         {
-            var rejection = ArchiveEligibility.Check(world).Single();
+            var rejection = ArchiveProbe.Reject(world).Single();
             Require(rejection.reason == ArchiveBlock.InvalidBinding && rejection.source.StartsWith(reason, StringComparison.Ordinal),
                 $"Expected invalid binding {reason}, got {rejection}");
         }
@@ -39,6 +39,7 @@ internal static class CatalogProbe
                 field.Value = invalid;
                 CheckInvalid(reason);
                 Require(catalog.LoadError == null, "Archive check changed catalog status");
+                FaultProbe.CheckSaveGuard(folder, reason);
                 catalog.RebuildBindings();
                 CheckInvalid(reason);
                 Require(catalog.LoadError != null && catalog.LoadError.StartsWith(reason, StringComparison.Ordinal),
@@ -78,6 +79,8 @@ internal static class CatalogProbe
         Reject(fields.Field<string>("name"), "T06", "Mismatched planet record");
         Reject(fields.Field<bool>("openSky"), true, "Mismatched planet record");
         Reject(fields.Field<bool>("visited"), true, "Mismatched planet record");
+        Reject(fields.Field<bool>("archived"), true, "Invalid archive state");
+        Reject(fields.Field<byte[]>("snapshot"), new byte[1], "Invalid archive state");
         var index = data.Field<Dictionary<AxialI, WorldContainer>>("byLocation").Value;
         try
         {
@@ -91,7 +94,7 @@ internal static class CatalogProbe
         {
             catalog.RebuildBindings();
         }
-        Require(ArchiveEligibility.Check(null).Single().reason == ArchiveBlock.MissingWorld, "Missing world accepted");
+        Require(ArchiveProbe.Reject(null).Single().reason == ArchiveBlock.MissingWorld, "Missing world accepted");
         ArchiveProbe.CheckWithStacks(world, "index restored", Array.Empty<ArchiveBlock>());
         WriteProbe.CheckMarker(world);
         original.Verify();
