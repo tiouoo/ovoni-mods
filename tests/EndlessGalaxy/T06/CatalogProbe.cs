@@ -24,13 +24,23 @@ internal static class CatalogProbe
         var fields = Traverse.Create(record);
         var entries = data.Field<List<PlanetRecord>>("planets");
 
+        void CheckInvalid(string reason)
+        {
+            var rejection = ArchiveEligibility.Check(world).Single();
+            Require(rejection.reason == ArchiveBlock.InvalidBinding && rejection.source.StartsWith(reason, StringComparison.Ordinal),
+                $"Expected invalid binding {reason}, got {rejection}");
+        }
+
         void Reject<T>(Traverse<T> field, T invalid, string reason)
         {
             var valid = field.Value;
             try
             {
                 field.Value = invalid;
+                CheckInvalid(reason);
+                Require(catalog.LoadError == null, "Archive check changed catalog status");
                 catalog.RebuildBindings();
+                CheckInvalid(reason);
                 Require(catalog.LoadError != null && catalog.LoadError.StartsWith(reason, StringComparison.Ordinal),
                     $"Expected {reason}, got {catalog.LoadError}");
                 using (var write = new AsteroidWrite(spare))
@@ -65,8 +75,24 @@ internal static class CatalogProbe
         Reject(entries, new List<PlanetRecord> { record, record }, "Duplicate planet");
         Reject(entries, new List<PlanetRecord>(), "Planet binding count mismatch");
         Reject(fields.Field<AxialI>("location"), spare, "Mismatched planet record");
+        Reject(fields.Field<string>("name"), "T06", "Mismatched planet record");
         Reject(fields.Field<bool>("openSky"), true, "Mismatched planet record");
         Reject(fields.Field<bool>("visited"), true, "Mismatched planet record");
+        var index = data.Field<Dictionary<AxialI, WorldContainer>>("byLocation").Value;
+        try
+        {
+            index[record.location] = ClusterManager.Instance.GetStartWorld();
+            CheckInvalid("Stale planet binding");
+            index.Remove(record.location);
+            CheckInvalid("Planet index count mismatch");
+            Require(!index.ContainsKey(record.location), "Repaired index during inspection");
+        }
+        finally
+        {
+            catalog.RebuildBindings();
+        }
+        Require(ArchiveEligibility.Check(null).Single().reason == ArchiveBlock.MissingWorld, "Missing world accepted");
+        ArchiveProbe.CheckWithStacks(world, "index restored", Array.Empty<ArchiveBlock>());
         WriteProbe.CheckMarker(world);
         original.Verify();
         Log("T06 Catalog verified");

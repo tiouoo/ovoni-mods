@@ -67,13 +67,6 @@ internal static class TransportProbe
         Log("T06 Transport verified");
     }
 
-    private static void Check(WorldContainer world, string step, params ArchiveBlock[] expected)
-    {
-        var original = new ColonySnapshot();
-        var blockers = ArchiveEligibility.TransportReferences(world).ToArray();
-        Log($"T06 transport {step}: " + string.Join(", ", blockers.Select(b => $"{b.reason} {b.source}")));
-        Require(blockers.Select(b => b.reason).SequenceEqual(expected), $"Unexpected transport references at {step}");
-        original.Verify();
-        WriteProbe.CheckSaving(0);
-    }
+    private static void Check(WorldContainer world, string point, params ArchiveBlock[] expected) =>
+        ArchiveProbe.CheckWithStacks(world, $"transport {point}", expected);
 }

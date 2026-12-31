@@ -39,6 +39,8 @@ internal static class SurfaceProbe
                 var rocket = new RocketTrial(home, world);
                 ArchiveProbe.Check(home, "home", ArchiveBlock.Home);
                 ArchiveProbe.Check(manager.GetWorld(1), "original", ArchiveBlock.Original);
+                if (ArchiveProbe.Enabled)
+                    for (int frame = 0; frame < 5; frame++) yield return null;
                 ArchiveProbe.Check(world, "new");
                 if (request != "Surface" && request != "Rocket")
                 {

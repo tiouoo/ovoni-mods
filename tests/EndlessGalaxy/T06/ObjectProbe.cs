@@ -136,10 +136,10 @@ internal static class ObjectProbe
         params string[] sources)
     {
         var before = new ColonySnapshot();
-        var blockers = ArchiveEligibility.ObjectReferences(world).ToArray();
-        Log($"T06 objects {point} count={blockers.Length}: " +
+        var blockers = ArchiveEligibility.Check(world);
+        Log($"T06 objects {point} count={blockers.Count}: " +
             string.Join(", ", blockers.Take(15).Select(b => $"{b.reason} {b.source}")));
-        Require(blockers.Length == sources.Length && blockers.All(b => b.reason == reason), $"Unexpected objects at {point}");
+        Require(blockers.Count == sources.Length && blockers.All(b => b.reason == reason), $"Unexpected objects at {point}");
         foreach (string source in sources)
             Require(blockers.Count(b => b.source.Contains(source)) == 1, $"Expected {source} at {point}");
         before.Verify();

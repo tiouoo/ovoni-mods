@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1c3b 对象准入通过 |
-| 最近通过 | M2.1c3b 封存前的未知组件与对象拒绝。 |
-| 工作现场 | M2.1c3b 对象准入通过 |
+| 当前步骤 | M2.1c4 综合预检通过 |
+| 最近通过 | M2.1c4 综合封存预检，实际封存待验证。 |
+| 工作现场 | M2.1c4 综合预检通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 在 ArchiveEligibility 合并四组检查，补查关联对象及版本绑定，先验证拒绝路径和可封存空星。 |
+| 下一步 | M2.1d1 按 persistence.md 核对可冻结时点、原生格子清理与星图占位接口，形成快照和冻结试验方案。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1a～c3b 通过，M2.1c4 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M2 封存恢复 | M2.1a～c4 通过，M2.1d 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -1717,6 +1717,118 @@ ArchiveObjects.cs 和 ArchiveBlock 已接入，./scripts/build.ps1 -Mod endless-
 ### 2027-01-01 00:58 · M2.1c3b 对象准入通过
 
 根组件、状态机、同帧与读档散料的独立引用检查通过。尚需一次入口组合检查和实际封存。
+
+### 2027-01-01 00:59 · M2.1c4 综合预检开始
+
+起点 f0a93f4，前步正式和两种探针构建零警告零错误，产物 6 项，15 模组、183 链接、96 锚点和差异检查通过。
+
+### 2027-01-01 01:00 · M2.1c4 确定综合检查入口
+
+WorldContainer.SetDupeVisited 仅首次写时间，AsteroidGridEntity.Name 来自 m_name，GetWorld 按编号搜索。读档时的目录核验可拆为无副作用的逐项读取，由读档和预检复用。
+
+### 2027-01-01 01:01 · M2.1c4 正式检查已组合
+
+PlanetCatalog.ReadBindings 在载入及预检共用。ValidateBindings 只读比较索引数量与映射实例，补查实体名。ArchiveEligibility.Check 先验证目标和目录再一次收集四类阻塞。正式构建零警告零错误。
+
+### 2027-01-01 01:02 · M2.1c4 Survey 待实测
+
+正式和写探针零警告零错误，使用综合预检执行 13 个时点。 ./tests/EndlessGalaxy/run.ps1 -Case Survey -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 01:02 · M2.1c4 Survey 进行中
+
+%TEMP%/ovoni-endless-galaxy-8faee09f-214e-4a74-998a-eafcb01001e7/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 01:04 · M2.1c4 Survey 通过
+
+%TEMP%/ovoni-endless-galaxy-8faee09f-214e-4a74-998a-eafcb01001e7/ PASS。综合预检复现 13 个时点，空星和还原后的对象无阻塞。Steam 清单检查约 63 秒后自行启动。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 01:04 · M2.1c4 Catalog 待实测
+
+双向索引、目录异常及读档拒绝组合检查。 ./tests/EndlessGalaxy/run.ps1 -Case Catalog -Save "$env:TEMP/ovoni-endless-galaxy-c5b0f728-0b70-45e0-8fd5-aa4bee895a79/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 01:04 · M2.1c4 Catalog 进行中
+
+%TEMP%/ovoni-endless-galaxy-bb1b9e96-0ee1-4e0c-b404-3b1c75955844/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 01:05 · M2.1c4 Catalog 通过
+
+%TEMP%/ovoni-endless-galaxy-bb1b9e96-0ee1-4e0c-b404-3b1c75955844/ PASS。11 组持久数据异常均在重建前后拒绝，重建后拦截写星和两类保存，Player.log 含预期目录错误。失效与移除的坐标索引、空目标拒绝，重建后仅两件散料阻塞。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 01:05 · M2.1c4 Eligibility 待实测
+
+Store 全程以综合入口验证 10 个时点，要求飞行、登舱、返航和原图完整。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 01:05 · M2.1c4 Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-0ce60072-bdf5-4ca1-bcd2-403210c9099e/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 01:07 · M2.1c4 Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-0ce60072-bdf5-4ca1-bcd2-403210c9099e/ PASS。T03 Store、10 项目标原因通过，停靠和有人时同时发现两向门连接 2142 ↔ 66138。日志另见查看空星时将相机等画面节点当物体，载人平台还有附属动画，需修正误报再测。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 01:07 · M2.1c4 处理当前视角误报
+
+Eligibility 日志显示相机及选择器节点跟随视角移动到 78650。检查当前世界时仍核验所有已登记物体、格子、根组件和状态机。只在非当前世界补查未登记场景节点，避开视图辅助对象。
+
+### 2027-01-01 01:08 · M2.1c4 Eligibility 待实测
+
+修正视角误报，正式及写探针均零警告零错误。新增空星视角、双向导航及两座地表设施精确断言。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 01:08 · M2.1c4 Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-6c57d01d-db18-4cef-86c5-da5f9e5e0082/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 01:10 · M2.1c4 Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-6c57d01d-db18-4cef-86c5-da5f9e5e0082/ PASS。修复后空星视角仅 Current。停靠和人员落地均见门连接 2142 ↔ 66138，返航后检测到残留平台关联、平台、仓库、两件花岗岩和格 62467 失效层引用。T03 Store 检查 9 原世界、4046 建筑、8165 边界格、2 人通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 01:10 · M2.1c4 Survey 待实测
+
+验证场景补查调整后未登记物体、格子引用和全部 13 个时点。 ./tests/EndlessGalaxy/run.ps1 -Case Survey -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 01:10 · M2.1c4 Survey 进行中
+
+%TEMP%/ovoni-endless-galaxy-dd3d5e68-bb00-4b15-b443-75058bf6490a/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 01:12 · M2.1c4 Survey Steam 清单延迟
+
+%TEMP%/ovoni-endless-galaxy-dd3d5e68-bb00-4b15-b443-75058bf6490a/ 启动停在 CheckShaderDepotManifest 已超两分钟。上批 AutoCloud complete、Upload complete，核验上批退出、无游戏或更新、标记和脚本仍在，再按速查正常重启 Steam。
+
+### 2027-01-01 01:13 · M2.1c4 Survey 恢复启动
+
+脚本仍在等待，未发现游戏与活动更新，核对上批云上传完成和一次标记后，以 Steam -shutdown 正常退出，-silent -tcp 临时重启。登录完成后 -applaunch 457140 本批。
+
+### 2027-01-01 01:14 · M2.1c4 Survey 通过
+
+%TEMP%/ovoni-endless-galaxy-dd3d5e68-bb00-4b15-b443-75058bf6490a/ PASS。恢复后同批通过 13 项。非当前世界中停用节点、仅格子引用和刚生成的散料均命中，空星两次无误报。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 01:14 · M2.1c4 Transport 待实测
+
+加载已保存两件散料，要求导航和投递目标变更前后按预期增减。 ./tests/EndlessGalaxy/run.ps1 -Case Transport -Save "$env:TEMP/ovoni-endless-galaxy-c5b0f728-0b70-45e0-8fd5-aa4bee895a79/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 01:14 · M2.1c4 Transport 进行中
+
+%TEMP%/ovoni-endless-galaxy-0f835472-d1e5-4616-b019-85a9ef12bb47/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 01:15 · M2.1c4 Transport 通过
+
+%TEMP%/ovoni-endless-galaxy-0f835472-d1e5-4616-b019-85a9ef12bb47/ PASS。7 次检查中两件散料始终存在。按预期增加单向 TeleportLink、Payload，改选后仍识别世界编号，移除后解除。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 01:15 · M2.1c4 Tasks 待实测
+
+同一入口验证移动和取物任务、取消及恢复后状态。 ./tests/EndlessGalaxy/run.ps1 -Case Tasks -Save "$env:TEMP/ovoni-endless-galaxy-c5b0f728-0b70-45e0-8fd5-aa4bee895a79/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 01:15 · M2.1c4 Tasks 进行中
+
+%TEMP%/ovoni-endless-galaxy-7ce9d799-bcd2-4749-85d5-e6df8aa0cb9c/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 01:16 · M2.1c4 Tasks 通过
+
+%TEMP%/ovoni-endless-galaxy-7ce9d799-bcd2-4749-85d5-e6df8aa0cb9c/ PASS。6 个时点和最终基线回查，移动及跨星取物任务存在时命中各一项，取消后仅两件散料阻塞。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 01:16 · M2.1c4 综合预检通过
+
+同一只读入口已覆盖 11 项目录异常、索引、空目标、载人往返 10 个时点、对象 13 个时点、投递与任务。当前版未单独构造冷冻人员、Warp 设备和货运着陆器。封存动作尚未接入，T06 进行中。
 
 ## 追加记录模板
 

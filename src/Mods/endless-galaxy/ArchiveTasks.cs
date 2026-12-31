@@ -5,7 +5,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 {
     internal static partial class ArchiveEligibility
     {
-        internal static IEnumerable<(ArchiveBlock reason, string source)> TaskReferences(WorldContainer world)
+        private static IEnumerable<(ArchiveBlock, string)> TaskReferences(WorldContainer world)
         {
             var seen = new HashSet<Chore>();
             var provider = GlobalChoreProvider.Instance;

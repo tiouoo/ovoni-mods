@@ -5,7 +5,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 {
     internal static partial class ArchiveEligibility
     {
-        internal static IEnumerable<(ArchiveBlock reason, string source)> TransportReferences(WorldContainer world)
+        private static IEnumerable<(ArchiveBlock, string)> TransportReferences(WorldContainer world)
         {
             var location = world.GetComponent<AsteroidGridEntity>().Location;
             var nav = Pathfinding.Instance.GetNavGrid(DUPLICANTSTATS.STANDARD.BaseStats.NAV_GRID_NAME);

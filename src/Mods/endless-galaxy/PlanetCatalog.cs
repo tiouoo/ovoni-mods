@@ -84,8 +84,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         private void Restore()
         {
-            var save = SaveLoader.Instance;
-            var worlds = ClusterManager.Instance.WorldContainers.Where(w => w.HasTag(GeneratedAsteroid.Marker)).ToArray();
+            var worlds = GeneratedWorlds();
             if (version == 0 && colony == null && planets != null && planets.Count == 0)
             {
                 if (worlds.Length == 0) return;
@@ -94,6 +93,26 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Migrated = true;
                 return;
             }
+            foreach (var binding in ReadBindings(worlds)) Bind(binding.record, binding.world);
+        }
+
+        private static WorldContainer[] GeneratedWorlds() =>
+            ClusterManager.Instance.WorldContainers.Where(w => w.HasTag(GeneratedAsteroid.Marker)).ToArray();
+
+        internal void ValidateBindings()
+        {
+            if (!initialized || LoadError != null) throw new InvalidDataException(LoadError ?? "Planet catalog not loaded.");
+            var worlds = GeneratedWorlds();
+            if (byId.Count != worlds.Length || byLocation.Count != worlds.Length)
+                throw new InvalidDataException("Planet index count mismatch.");
+            foreach (var binding in ReadBindings(worlds))
+                if (Find(binding.world) != binding.record)
+                    throw new InvalidDataException($"Stale planet binding for world {binding.world.id}.");
+        }
+
+        private IEnumerable<(PlanetRecord record, WorldContainer world)> ReadBindings(WorldContainer[] worlds)
+        {
+            var save = SaveLoader.Instance;
             if (version != CurrentVersion)
                 throw new InvalidDataException($"Unsupported planet catalog version {version}.");
             if (!Guid.TryParseExact(colony, "N", out Guid identity) || identity == Guid.Empty ||
@@ -114,12 +133,12 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (var world in worlds)
             {
                 var actual = Inspect(world);
-                if (!records.TryGetValue(actual.location, out var saved) || saved.template != actual.template ||
+                if (!records.TryGetValue(actual.location, out var saved) || saved.name != actual.name || saved.template != actual.template ||
                     saved.width != actual.width || saved.height != actual.height || saved.openSky != actual.openSky ||
                     saved.seed != actual.seed || saved.traits == null || !saved.traits.SequenceEqual(actual.traits) ||
                     saved.discovered != actual.discovered || saved.visited != actual.visited || saved.visitTime != actual.visitTime)
                     throw new InvalidDataException($"Mismatched planet record for world {world.id}.");
-                Bind(saved, world);
+                yield return (saved, world);
             }
         }
 

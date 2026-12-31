@@ -261,6 +261,10 @@ Granite#7112977 和 Copper#7112978 分别在格 81592、81594，均同时存在�
 
 **对象准入**　[Survey](../../tests/EndlessGalaxy/README.md#t06-对象准入) 批 ovoni-endless-galaxy-e7e4a623-f5bb-4d5a-91e0-8e4c992553e7 计 13 个时点，Reopen 批 ovoni-endless-galaxy-e0c6b443-2335-49fe-8867-73305f6af6ce。创建散料同帧 SaveManager 仍为 5128 根，5 帧后 5130，三次均各命中两件。只挂在 Grid.ObjectLayers 的对象按记录的格号报告。FindObjectsByType 包含停用节点，按 WorldContainer.ContainsPoint 半开矩形排查未注册脚本。额外组件、子节点、状态机、缺失注册、黄警报、非空静音规则和季节各命中，移除后恢复。
 
+**综合预检**　[ArchiveEligibility.Check](../../src/Mods/endless-galaxy/ArchiveEligibility.cs) 先确认目标及目录与双向索引，按 World、Transport、Task 和 Object 四组收集阻塞。Catalog 批 ovoni-endless-galaxy-bb1b9e96-0ee1-4e0c-b404-3b1c75955844 覆盖 11 组重建前后异常、错指与缺失索引、空目标。Eligibility 批 ovoni-endless-galaxy-6c57d01d-db18-4cef-86c5-da5f9e5e0082 复用 Store 全流程。停靠和人员落地时舱 10 的双向门链接为 2142 ↔ 66138。返航后仍有平台关联、地表物体及 62467 失效的层引用。该层待 T07 查清，暂保留阻塞。
+
+查看空星时相机、选择框等随视角进入同一矩形。当前世界已有 Current 限制，只对非当前世界附加场景补查，其他各组照常查。调整后空星视角仅 Current，Survey 批 ovoni-endless-galaxy-dd3d5e68-bb00-4b15-b443-75058bf6490a 的 13 个时点仍通过。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

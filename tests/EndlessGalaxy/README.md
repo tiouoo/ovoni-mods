@@ -171,7 +171,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Catalog -Save (Read-Host '带目录的 Retry 批 manual.sav 绝对路径')
 ~~~
 
-[CatalogProbe](T06/CatalogProbe.cs) 在暂停时逐项替换内存中的版本、身份、种子、列表、记录、坐标、分区或访问数据，调用正式重建入口。要求异常状态下写星与两类直接保存均被拒绝。每次恢复原字段并重新绑定，核对全图格值、持久对象、星图与原存档。Player.log 会记录各类目录错误，result.log 应有十组拒绝。
+[CatalogProbe](T06/CatalogProbe.cs) 在暂停时逐项替换内存中的版本、身份、种子、列表、记录、坐标、名称、分区或访问数据。重建前后都要拒绝封存，重建发现错误后还要拒绝写星与两类直接保存。另查缺失目标、失效和缺失的运行时索引。每次恢复原字段并重新绑定，核对全图格值、持久对象、星图与原存档。Player.log 会记录各类目录错误，result.log 应有十一组目录拒绝。
 
 ### T06 世界与火箭引用
 
@@ -179,7 +179,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ~~~
 
-复用 Store。在母星、其他原版星、刚生成的新星、当前视角、舱室、已选目的地、航行中途、停靠、人员落地和返航后检查[世界引用](../../src/Mods/endless-galaxy/ArchiveEligibility.cs)。每次比较全部格值、分区、星图、原对象和保存阻止。要求 10 条 T06 检查以及原有 T03 Store 结果。新星最初未命中这一组引用，封存还需检查其他状态。
+复用 Store。在母星、其他原版星、刚生成的新星、当前视角、舱室、已选目的地、航行中途、停靠、人员落地和返航后检查[世界引用](../../src/Mods/endless-galaxy/ArchiveEligibility.cs)。每次比较全部格值、分区、星图、原对象和保存阻止。要求 10 条 T06 检查以及原有 T03 Store 结果。新星在暂停 5 帧完成登记后应通过综合检查。所有用例通过 ArchiveEligibility.Check 复核目录和各组阻塞。Transport 与 Tasks 同时要求准确识别两件散料。
 
 ### T06 投递与传送
 
@@ -187,7 +187,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Transport -Save (Read-Host '带目录的 Retry 批 manual.sav 绝对路径')
 ~~~
 
-[TransportProbe](T06/TransportProbe.cs) 暂停时在标准导航表添加临时入站和出站关系并移除，另用真实 RailGunPayload 组件调用 Launch。检查起飞和只保留目标世界编号两种状态，再移除测试投递物。分别检查 [TransportReferences](../../src/Mods/endless-galaxy/ArchiveTransport.cs) 及前后格子、对象、星图与保存许可。此处覆盖导航表和投递组件的直接调用，未运行完整发射器生产流程。
+[TransportProbe](T06/TransportProbe.cs) 暂停时在标准导航表添加临时入站和出站关系并移除，另用真实 RailGunPayload 组件调用 Launch。检查起飞和只保留目标世界编号两种状态，再移除测试投递物。通过综合入口检查[运输引用](../../src/Mods/endless-galaxy/ArchiveTransport.cs) 及前后格子、对象、星图与保存许可。此处覆盖导航表和投递组件的直接调用，未运行完整发射器生产流程。
 
 ### T06 移动与搬运
 

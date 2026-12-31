@@ -7,7 +7,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 {
     internal static partial class ArchiveEligibility
     {
-        internal static IEnumerable<(ArchiveBlock reason, string source)> ObjectReferences(WorldContainer world)
+        private static IEnumerable<(ArchiveBlock, string)> ObjectReferences(WorldContainer world)
         {
             foreach (var blocker in RootComponents(world)) yield return blocker;
 
@@ -25,18 +25,25 @@ namespace Ovoni.Mods.EndlessGalaxy
 
             foreach (var item in Components.Pickupables.GetWorldItems(world.id)) objects[item.gameObject] = Grid.PosToCell(item);
 
-            // Newly instantiated objects may not have spawned or registered in the save lists yet.
-            foreach (var node in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (node is RectTransform || node == world.transform || !world.ContainsPoint(node.position)) continue;
-                if (node.GetComponent<MonoBehaviour>() != null) objects[node.gameObject] = Grid.PosToCell(node.gameObject);
-            }
             foreach (var layer in Grid.ObjectLayers)
             foreach (var entry in layer)
             {
                 if (!InWorld(entry.Key, world)) continue;
                 if (entry.Value == null) yield return (ArchiveBlock.UnsupportedObject, $"Missing object at cell={entry.Key}");
                 else objects[entry.Value] = entry.Key;
+            }
+            // Camera and selection nodes follow the active world, which is already blocked.
+            // Elsewhere check for objects still waiting for their first spawn and registration.
+            if (ClusterManager.Instance.activeWorld != world)
+            {
+                foreach (var node in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    if (node is RectTransform || node == world.transform || !world.ContainsPoint(node.position)) continue;
+                    if (objects.ContainsKey(node.gameObject) || node.GetComponent<MonoBehaviour>() == null) continue;
+                    var owner = node.GetComponentInParent<SaveLoadRoot>(true);
+                    if (owner != null && objects.ContainsKey(owner.gameObject)) continue;
+                    objects.Add(node.gameObject, Grid.PosToCell(node.gameObject));
+                }
             }
             foreach (var entry in objects)
             {

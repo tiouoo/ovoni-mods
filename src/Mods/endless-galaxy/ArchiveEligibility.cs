@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
 
 namespace Ovoni.Mods.EndlessGalaxy
 {
@@ -36,33 +38,40 @@ namespace Ovoni.Mods.EndlessGalaxy
 
     internal static partial class ArchiveEligibility
     {
-        internal static IEnumerable<(ArchiveBlock reason, string source)> WorldReferences(WorldContainer world)
+        internal static IReadOnlyList<(ArchiveBlock reason, string source)> Check(WorldContainer world)
         {
+            if (!Game.IsOnMainThread()) throw new InvalidOperationException("Main thread required.");
             var manager = ClusterManager.Instance;
-            if (world == null || manager.GetWorld(world.id) != world)
-            {
-                yield return (ArchiveBlock.MissingWorld, "WorldContainer");
-                yield break;
-            }
+            if (world == null || manager == null || manager.GetWorld(world.id) != world)
+                return new[] { (ArchiveBlock.MissingWorld, "WorldContainer") };
             string label = $"world={world.id}";
-            if (world.IsStartWorld || world.IsModuleInterior || !world.HasTag(GeneratedAsteroid.Marker))
-            {
-                if (world.IsStartWorld) yield return (ArchiveBlock.Home, label);
-                else if (world.IsModuleInterior) yield return (ArchiveBlock.Interior, label);
-                else yield return (ArchiveBlock.Original, label);
-                yield break;
-            }
+            if (world.IsStartWorld) return new[] { (ArchiveBlock.Home, label) };
+            if (world.IsModuleInterior) return new[] { (ArchiveBlock.Interior, label) };
+            if (!world.HasTag(GeneratedAsteroid.Marker)) return new[] { (ArchiveBlock.Original, label) };
 
             var catalog = PlanetCatalog.Current;
-            var record = catalog.LoadError == null ? catalog.Find(world) : null;
-            var entity = world.GetComponent<AsteroidGridEntity>();
-            if (record == null || entity == null || record.location != entity.Location ||
-                ClusterGrid.Instance.GetAsteroidAtCell(record.location) != entity || world.ParentWorldId != world.id)
+            if (catalog == null) return new[] { (ArchiveBlock.InvalidBinding, label) };
+            try
             {
-                yield return (ArchiveBlock.InvalidBinding, catalog.LoadError ?? label);
-                yield break;
+                catalog.ValidateBindings();
             }
-            if (manager.activeWorld == world) yield return (ArchiveBlock.Current, label);
+            catch (InvalidDataException failure)
+            {
+                return new[] { (ArchiveBlock.InvalidBinding, failure.Message) };
+            }
+            var blockers = new List<(ArchiveBlock, string)>();
+            blockers.AddRange(WorldReferences(world));
+            blockers.AddRange(TransportReferences(world));
+            blockers.AddRange(TaskReferences(world));
+            blockers.AddRange(ObjectReferences(world));
+            return blockers;
+        }
+
+        private static IEnumerable<(ArchiveBlock, string)> WorldReferences(WorldContainer world)
+        {
+            var manager = ClusterManager.Instance;
+            var entity = world.GetComponent<AsteroidGridEntity>();
+            if (manager.activeWorld == world) yield return (ArchiveBlock.Current, $"world={world.id}");
             foreach (var person in Components.LiveMinionIdentities.GetWorldItems(world.id))
                 yield return (ArchiveBlock.Resident, Describe(person));
             foreach (var stored in Components.StoredMinionIdentities.GetWorldItems(world.id))
@@ -83,14 +92,14 @@ namespace Ovoni.Mods.EndlessGalaxy
                     yield return (ArchiveBlock.UnresolvedRocket, Describe(craft));
                     continue;
                 }
-                if (craft.Location == record.location || craft.GetOrbitAsteroid() == entity)
+                if (craft.Location == entity.Location || craft.GetOrbitAsteroid() == entity)
                     yield return (craft.Status == Clustercraft.CraftStatus.Grounded ? ArchiveBlock.Docked : ArchiveBlock.Orbit,
                         Describe(craft));
-                if (craft.Destination == record.location)
+                if (craft.Destination == entity.Location)
                     yield return (craft.Status == Clustercraft.CraftStatus.Grounded ? ArchiveBlock.Destination : ArchiveBlock.Inbound,
                         Describe(craft));
                 // The selector remembers pads for other destinations after the route changes.
-                var linked = selector.GetDestinationPad(record.location);
+                var linked = selector.GetDestinationPad(entity.Location);
                 if (linked != null) yield return (ArchiveBlock.LinkedPad, $"{Describe(craft)} -> {Describe(linked)}");
             }
         }

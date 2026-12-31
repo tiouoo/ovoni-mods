@@ -52,13 +52,6 @@ internal static class TaskProbe
         Log("T06 Tasks verified");
     }
 
-    private static void Check(WorldContainer world, string point, params ArchiveBlock[] expected)
-    {
-        var before = new ColonySnapshot();
-        var blockers = ArchiveEligibility.TaskReferences(world).ToArray();
-        Log($"T06 tasks {point}: " + string.Join(", ", blockers.Select(b => $"{b.reason} {b.source}")));
-        Require(blockers.Select(b => b.reason).SequenceEqual(expected), $"Unexpected tasks at {point}");
-        before.Verify();
-        WriteProbe.CheckSaving(0);
-    }
+    private static void Check(WorldContainer world, string point, params ArchiveBlock[] expected) =>
+        ArchiveProbe.CheckWithStacks(world, $"tasks {point}", expected);
 }
