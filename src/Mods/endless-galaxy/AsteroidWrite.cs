@@ -16,7 +16,7 @@ namespace Ovoni.Mods.EndlessGalaxy
     // One in-memory asteroid. Keep saves blocked through simulation and inspection.
     internal sealed class AsteroidWrite : IDisposable
     {
-        private const string Template = "expansion1::worlds/TundraMoonlet";
+        internal const string Template = "expansion1::worlds/TundraMoonlet";
         private const string Name = "OvoniEndlessGalaxy";
         private static readonly ConditionalWeakTable<SaveLoader, AsteroidWrite> ProtectedSaves =
             new ConditionalWeakTable<SaveLoader, AsteroidWrite>();
@@ -51,6 +51,9 @@ namespace Ovoni.Mods.EndlessGalaxy
             if (DebugHandler.RevealFogOfWar || !ClusterGrid.Instance.IsValidCell(location) ||
                 ClusterGrid.Instance.cellContents[location].Count != 0 || ClusterGrid.Instance.IsCellVisible(location))
                 throw new InvalidDataException("Expected an empty, unrevealed cluster cell.");
+            var catalog = PlanetCatalog.Current;
+            catalog.CheckReady();
+            if (catalog.Count != 0) throw new InvalidOperationException("Prototype already registered.");
             foreach (WorldContainer registered in manager.WorldContainers)
                 if (registered.HasTag(GeneratedAsteroid.Marker))
                     throw new InvalidOperationException("Prototype already registered.");
@@ -114,6 +117,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 throw new InvalidOperationException("Unexpected discovery or save state.");
             WriteLayer(cells, offset, id, samples: false);
             WriteLayer(cells, offset, id, samples: true);
+            catalog.Register(world);
             Game.Instance.roomProber.Refresh();
             manager.BoxingTrigger((int)GameHashes.WorldAdded, id);
             created = world;

@@ -235,6 +235,12 @@ release 766861。复用 [SweepData](../../src/Mods/sweep-presets/SweepData.cs) �
 - WorldContainer.OnPrefabInit 向 ClusterManager 追加容器，OnCleanUp 清除材料选择、取消订阅。UnregisterWorldContainer 另行移除。ClusterGridEntity.OnSpawn 注册星图，OnCleanUp 注销。GetWorld 按 id 查找，Game.StepTheSim 对固体变化另以 WorldIdx 直接索引 WorldContainers 决定是否清除顶部格子，编号空洞有错位风险。
 - Components 提供 LiveMinionIdentities、MinionIdentities、StoredMinionIdentities、MinionStorages、NavTeleporters、Teleporters、WarpReceivers、Clustercrafts、LaunchPads。Clustercraft.Destination 转到模块目标选择器，另查 Location、Status、GetDestinationPad 和 ParentWorldId。后续按具体引用源逐类验证。
 
+**第一版目录**　[PlanetCatalog](../../src/Mods/endless-galaxy/PlanetCatalog.cs) 附加在 SaveGame，保存殖民地身份、世界种子、版本和行星记录。运行时按位置找容器，按容器身份与编号反查记录，读取时从实际世界重建。M1 档缺少目录时只迁移带标记的单颗已生成星。开放与封闭版首个太空行分别为 99 和 126。以实际分区判断并验证全星归属。
+
+- 旧封闭档 Reopen 批 ovoni-endless-galaxy-af983b55-8af3-4f54-a5f9-7a48ebc858a8，migrated=True、r=−11 q=0、未到访、时间 −1。
+- 旧开放自动档 Reload 批 ovoni-endless-galaxy-05b15c2d-5ac5-4b0b-9438-e7b20f4979fe，migrated=True、r=0 q=−2、已到访、时间 7.6435194，11 世界仅一条记录，库存和登舱验证通过。
+- 无标记专用输入 Retry 批 ovoni-endless-galaxy-2c736232-2030-44a1-b4d9-fe40f31eba90，原 9 世界目录为空，新建后唯一目标。Reopen 批 ovoni-endless-galaxy-9dd8268c-7424-45f8-84a6-e7c3526cecf9，migrated=False，实际从存档读取目录，8192 格与两件散料通过。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

@@ -52,6 +52,10 @@ internal static class WriteProbe
             manager.WorldContainers.Count == 9 && manager.activeWorldId == 0 && !DebugHandler.RevealFogOfWar &&
             manager.PendingRocketInteriorDestructions.Count == 0, "T02 requires the T01 baseline");
         CheckSaving(0);
+        var catalog = PlanetCatalog.Current;
+        catalog.CheckReady();
+        Require(catalog.Count == 0 && !catalog.Migrated && catalog.Find(Target) == null,
+            "Unexpected records before generation");
         Log($"T02 location=({Target.r},{Target.q}) id=9 offset={Offset} seed={seed}");
         var before = new ColonySnapshot();
         TerrainCell[] terrain = LocalTerrain.Generate(seed);
@@ -90,11 +94,25 @@ internal static class WriteProbe
 
     internal static void CheckMarker(WorldContainer generated)
     {
+        var catalog = PlanetCatalog.Current;
+        catalog.CheckReady();
+        var record = catalog.Find(generated);
+        var entity = generated.GetComponent<AsteroidGridEntity>();
+        var location = entity.Location;
+        Require(catalog.Count == 1 && catalog.Colony == SaveLoader.Instance.GameInfo.colonyGuid.ToString("N") &&
+            record != null && record.location == location && catalog.Find(location) == generated &&
+            catalog.Find(new AxialI(location.q, location.r)) == null && record.name == entity.Name &&
+            record.width == 64 && record.height == 128 && record.seed == 703825761 &&
+            record.template == AsteroidWrite.Template && record.traits.SequenceEqual(generated.WorldTraitIds) &&
+            record.openSky == (location != Target) && record.discovered && record.visited == generated.IsDupeVisited &&
+            record.visitTime == generated.DupeVisitedTimestamp, "Planet catalog mismatch");
+        Log($"Catalog migrated={catalog.Migrated} r={location.r} q={location.q} template={record.template} " +
+            $"open={record.openSky} visited={record.visited} time={record.visitTime:R}");
         foreach (var world in ClusterManager.Instance.WorldContainers)
         {
             bool marked = world.HasTag(GeneratedAsteroid.Marker);
             int monitors = world.GetComponents<AsteroidVisit>().Length;
-            Require(marked == (world == generated) && monitors == (marked ? 1 : 0),
+            Require(marked == (world == generated) && monitors == (marked ? 1 : 0) && (catalog.Find(world) != null) == marked,
                 $"Marker mismatch world={world.id} marked={marked} monitors={monitors}");
         }
         Log($"Generated marker and visit monitor unique on world {generated.id}");

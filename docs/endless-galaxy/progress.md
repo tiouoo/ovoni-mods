@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1a 目录接口与验证范围通过 |
+| 当前步骤 | M2.1b1 目录与两种 M1 档迁移通过 |
 | 最近通过 | M1.1～M1.4 通过，T01～T05 PASS。 |
-| 工作现场 | M2.1a 目录接口与验证范围通过 |
+| 工作现场 | M2.1b1 目录与两种 M1 档迁移通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.1b1 先接入 SaveGame 星球目录与版本检查，从 T04 和 T05 的 M1 档验证迁移与原星隔离。 |
+| 下一步 | M2.1b2 将 migrated 标记纳入自动断言，验证新格式登陆保存、读回和无效目录拒绝。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,8 +21,8 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 PASS，专用输入和预建平台 |
-| M2 封存恢复 | M2.1a 通过，M2.1b 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 原版证据保留，目录接入后需回归 |
+| M2 封存恢复 | M2.1a～b1 通过，M2.1b2 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -1361,6 +1361,66 @@ M1.1～M1.4 在 release 766861 专用输入上 T01～T05 PASS。T03、T04 新保
 ### 2027-01-01 00:02 · M2.1a 目录接口与验证范围通过
 
 确认 SaveGame 组件加载、旧标记、colonyGuid、AxialI 构造顺序 r/q、原生注册及清理、引用集合与稀疏编号风险，写回速查与存档设计。
+
+### 2027-01-01 00:02 · M2.1b1 星球目录和 M1 迁移
+
+起点 12e9702，15 项列表、162 链接、86 锚点和差异检查通过。版本字段、存档身份与坐标、既有形态、访问状态和映射检查。
+
+### 2027-01-01 00:04 · M2.1b1 目录接入待实测
+
+正式与探针构建零警告零错误。SaveGame.OnPrefabInit 添加目录，加载后验证旧标记、模板、星图、归属、分区、人员访问状态，建立双向索引。以旧封闭 Retry 档、旧开放自动档、全新 Retry 和独立重读验证迁移标记和持久化。
+
+### 2027-01-01 00:04 · M2.1b1 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-950f81a9-2531-4106-a40c-7974ff0069b4/manual.sav"，新目录与恢复流程同前。
+
+### 2027-01-01 00:04 · M2.1b1 Reopen oldClosed6 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-af983b55-8af3-4f54-a5f9-7a48ebc858a8/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:05 · M2.1b1 Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-af983b55-8af3-4f54-a5f9-7a48ebc858a8/ Reopen PASS。旧 M1 封闭档迁移为唯一记录 r=−11 q=0，未访问、时间 −1、开放=false，星图和 8192 格、物品与原快照一致，模板为 expansion1::worlds/TundraMoonlet。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:05 · M2.1b1 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-9cafe18e-8e0f-49c2-ac19-aac270c8f699/auto_save/input Cycle 8.sav"，新目录与恢复流程同前。
+
+### 2027-01-01 00:06 · M2.1b1 Reload oldOpen6 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-05b15c2d-5ac5-4b0b-9438-e7b20f4979fe/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:07 · M2.1b1 Reload 通过
+
+%TEMP%/ovoni-endless-galaxy-05b15c2d-5ac5-4b0b-9438-e7b20f4979fe/ Reload PASS。旧 M1 自动档成功迁移唯一记录 r=0 q=−2，开放=true，已到访，原始时间 7.6435194 周期，11 世界中排除原星和舱，快照及操作通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:07 · M2.1b1 Retry 待实测
+
+从上方专用输入验证目录初始为空，写星时一条永久记录，保存至独立副本。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Retry -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:07 · M2.1b1 Retry newClosed6 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-2c736232-2030-44a1-b4d9-fe40f31eba90/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:07 · M2.1b1 Retry 通过
+
+%TEMP%/ovoni-endless-galaxy-2c736232-2030-44a1-b4d9-fe40f31eba90/ Retry PASS。专用档空目录，T01 和 T02 同帧检查通过。新建记录 r=−11 q=0，migrated=false。独立手动档 1267382 字节。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:07 · M2.1b1 Reopen 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-2c736232-2030-44a1-b4d9-fe40f31eba90/manual.sav"，新目录与恢复流程同前。
+
+### 2027-01-01 00:08 · M2.1b1 Reopen newClosedRead6 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-9dd8268c-7424-45f8-84a6-e7c3526cecf9/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:09 · M2.1b1 Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-9dd8268c-7424-45f8-84a6-e7c3526cecf9/ Reopen PASS。新格式手动档 C68766DA…81DF8D，重读 migrated=False，坐标、身份、模板、访问标记、格子和物品全匹配。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:09 · M2.1b1 目录与两种 M1 档迁移通过
+
+目录使用 SaveGame.OnPrefabInit 与 OnSpawnComplete，沿用游戏访问时间。两种 M1 档和一个新建封闭档通过，未验证新格式首次到访与异常目录。
 
 ## 追加记录模板
 
