@@ -122,6 +122,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用 Store，撤离和原世界检查通过后解除阻止。暂停，记录 [expected.json 的字段](T04/SaveSnapshot.cs)，通过手动保存使用的 SaveLoader.Save 写入本批 manual.sav。核对活动指针、文件头、模拟时刻、加载和退出。脚本将存档与对照数据的 SHA-256 写入 output.json。按[隔离与判据](../../docs/endless-galaxy/persistence.md#t04-隔离保存与重读)核对写入路径与重读结果。
 
+### T04 手动档重读
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Reload -Save (Read-Host '通过 Manual 的批次目录下 manual.sav 的绝对路径')
+~~~
+
+脚本检查写入批次 PASS 及 output.json 中的两个哈希。游戏读取新副本，在 OnSpawnComplete 暂停并等待 45 帧，写出 actual.json，与原时刻的快照比较。再执行[重读操作](T04/ReloadOperations.cs)，切换世界、取消过滤释放 150 kg、核对本地 520 kg 散料、切回母星、选两格航线、检查技能和太空服并重新登舱。重读操作随进程退出丢弃。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

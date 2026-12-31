@@ -127,7 +127,7 @@ internal sealed partial class RocketTrial
             craft.ModuleInterface.RangeInTiles == 2, "Missing returning crew or fuel reserve");
         Require(asteroid.IsDupeVisited && visits == 1 && asteroid.DupeVisitedTimestamp == visitedAt &&
             !cabin.IsDupeVisited, "Visit record changed after departure");
-        if (request == "Store") CheckStock(site);
+        if (request == "Store") CheckStock(asteroid, site);
         CheckCabin();
     }
 
@@ -204,7 +204,7 @@ internal sealed partial class RocketTrial
         Require(stations.Count == 1, "Expected one control station in the cabin");
     }
 
-    private IEnumerator SelectRoute(LaunchPad pad)
+    private IEnumerator SelectRoute(LaunchPad pad, bool reserveReturn = true)
     {
         var modules = craft.ModuleInterface;
         var selector = modules.GetClusterDestinationSelector();
@@ -218,7 +218,7 @@ internal sealed partial class RocketTrial
         Require(path != null && path.Count == 2 && path.Last() == end, $"Flight path: {failure}");
         waypoint = path.First();
         Log($"Path to ({end.r},{end.q}) hops={path.Count} fuel range={modules.RangeInTiles} landing={landing}");
-        Require(modules.RangeInTiles >= path.Count * (pad == arrival ? 2 : 1), "Insufficient fuel");
+        Require(modules.RangeInTiles >= path.Count * (pad == arrival && reserveReturn ? 2 : 1), "Insufficient fuel");
         var map = ClusterMapScreen.Instance;
         map.ShowInSelectDestinationMode(selector);
         yield return null;

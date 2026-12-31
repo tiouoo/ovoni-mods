@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual')][string]$Case = 'Layout'
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Reload')][string]$Case = 'Layout'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,7 +49,17 @@ $run = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP "ovoni-endless-g
 Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
-if ($t02 -and $hash -ne '0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0') {
+if ($Case -eq 'Reload') {
+    $source = (Get-Item -LiteralPath $Save).DirectoryName
+    $manifest = Get-Content -LiteralPath "$source/output.json" -Raw | ConvertFrom-Json
+    if ((Split-Path $Save -Leaf) -ne 'manual.sav' -or $hash -ne ($manifest | Where-Object File -eq 'manual.sav').Hash -or
+        (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS') { throw 'Invalid manual checkpoint.' }
+    Copy-Item -LiteralPath "$source/expected.json" -Destination $run
+    if ((Get-FileHash "$run/expected.json").Hash -ne ($manifest | Where-Object File -eq 'expected.json').Hash) {
+        throw 'Checkpoint fingerprint mismatch.'
+    }
+}
+elseif ($t02 -and $hash -ne '0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0') {
     throw 'T02 requires the dedicated T01 input.'
 }
 Copy-Item -LiteralPath $Save -Destination "$run/input.sav"

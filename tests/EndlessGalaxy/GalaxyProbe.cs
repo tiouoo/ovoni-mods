@@ -95,6 +95,12 @@ public sealed class GalaxyProbe : KMod.UserMod2
         {
 #if T02
             string request = File.ReadAllText(Path.Combine(folder, "case.txt")).Trim();
+            if (request == "Reload")
+            {
+                IEnumerator reload = SaveTrial.Reload(folder);
+                while (reload.MoveNext()) yield return null;
+                yield break;
+            }
             if (request == "Control" || request == "Physics" || request == "Allocation")
             {
                 IEnumerator trial = SimulationProbe.Run(folder, request);

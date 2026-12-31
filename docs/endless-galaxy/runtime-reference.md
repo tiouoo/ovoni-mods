@@ -187,6 +187,10 @@ release 766861，沿用上方缓存。补查 SaveScreen、GameClock、SaveActive
 
 **手动写入**　[Manual](../../tests/EndlessGalaxy/README.md#t04-手动保存) 首批 %TEMP%/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/。复用 Store，解除阻止后暂停，等 5 帧。时刻 4115.779968261719 秒、游戏内部周期 6。11 世界、4153 建筑，地面和箱内花岗岩格号 62467、63200。manual.sav 为 1304116 字节，压缩，isAutoSave=false，SHA-256 88BC2AAE864FF0DA1A23D1F5E37A99996A2B13BDFADD01D063F0BD25F19A1D6E。expected.json 只用于验收，指纹见 output.json。
 
+**重读技能**　首批手动档重读 %TEMP%/ovoni-endless-galaxy-05ae6f2a-3dd7-48c9-9558-1bf1dfedec7a/，数据和储物、航线、门可达通过，但 GetDupePilot 为空。MinionResume.ApplyAdditionalSkillPerks 仅写未序列化的 AdditionalGrantedSkillPerkIDs。测试准备改用 GrantSkill 写入 MasteryBySkillID 和 GrantedSkillIDs。Database.Skills 中 RocketPiloting1、Mining1 分别提供 CanUseRocketControlStation 和 CanDigVeryFirm。重读后要求能直接再次登舱。
+
+**手动重读通过**　带持久技能的 Manual %TEMP%/ovoni-endless-galaxy-617df051-ff37-4297-92e7-9410933d8561/manual.sav，SHA-256 9848916734CBEE129EC5C6843CBD8AC89D046BD6D6FFB567990C1C673462EF97。[Reload](../../tests/EndlessGalaxy/README.md#t04-手动档重读) %TEMP%/ovoni-endless-galaxy-91364c25-7a28-4430-8e65-b0408aaa4e00/。时刻 4109.081573486328 秒，expected.json 与 actual.json 均为 5E6CA634CE86F2E05ACC780D07D04B7AC672B4D6B38A32CA61A384169AA660DA。11 世界、4153 建筑、2 人、2 件行星物品、8165 边界格与 8192 星球格通过。唯一标记和监测组件在世界 9。解暂停后释放 150 kg，散料达 520 kg，原驾驶员重新登舱、就绪。读档的三条原星流星季节警告与 T02 输入相同。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

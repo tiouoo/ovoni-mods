@@ -54,6 +54,37 @@ internal sealed class SaveSnapshot
         return result;
     }
 
+    internal void Compare(SaveSnapshot actual)
+    {
+        Require(Math.Abs(Time - actual.Time) <= 0.01 && Visited == actual.Visited,
+            $"Clock {Time:R} -> {actual.Time:R}, visit {Visited:R} -> {actual.Visited:R}");
+        Match("world", Worlds, actual.Worlds);
+        Match("building", Buildings, actual.Buildings);
+        Match("person", People, actual.People);
+        Match("item", Items, actual.Items);
+        Require(Boundaries.SequenceEqual(actual.Boundaries), "Boundary positions differ");
+        for (int i = 0; i < actual.Elements.Length; i++)
+        {
+            int x = i % 64;
+            int y = i / 64;
+            bool sample = (y == 24 && x >= 10 && x <= 15) || (x == 30 && y >= 20 && y <= 25) ||
+                (y == 23 && (x == 48 || x == 49));
+            if (Elements[i] != actual.Elements[i] || !(Math.Abs(Mass[i] - actual.Mass[i]) <= 0.01f) ||
+                (sample && !(Math.Abs(Temperature[i] - actual.Temperature[i]) <= 0.01f)))
+                throw new InvalidOperationException($"Planet ({x},{y}) {(SimHashes)Elements[i]}/{Mass[i]:R}/{Temperature[i]:R} " +
+                    $"-> {(SimHashes)actual.Elements[i]}/{actual.Mass[i]:R}/{actual.Temperature[i]:R}");
+        }
+        Log($"Matched {Worlds.Length} worlds, {Buildings.Length} buildings, {People.Length} people, {Items.Length} items, " +
+            $"{Boundaries.Length} boundary cells and {Elements.Length} planet cells");
+    }
+
+    private static void Match(string kind, string[] expected, string[] actual)
+    {
+        for (int i = 0; i < Math.Min(expected.Length, actual.Length); i++)
+            if (expected[i] != actual[i]) throw new InvalidOperationException($"{kind} {i}: {expected[i]} -> {actual[i]}");
+        Require(expected.Length == actual.Length, $"{kind} count {expected.Length} -> {actual.Length}");
+    }
+
     private static string Identity(KPrefabID id) => $"{id.InstanceID} {id.PrefabTag} cell={Grid.PosToCell(id)}";
 
     private void CapturePlanet()
@@ -79,16 +110,6 @@ internal sealed class SaveSnapshot
         Log($"T04 planet gas={gas:R} water={water:R} boundary={boundary}");
         Require(boundary == 314 && Math.Abs(gas - 1.5f) <= 0.001f && Math.Abs(water - 500f) <= 0.001f,
             "Damaged planet samples");
-        int site = Grid.XYToCell(640, 85);
-        var box = Grid.Objects[site, (int)ObjectLayer.Building];
-        var tags = box.GetComponent<TreeFilterable>().AcceptedTags;
-        var storage = box.GetComponent<Storage>();
-        var granite = SimHashes.Granite.CreateTag();
-        float debris = Components.Pickupables.GetWorldItems(9).Where(p => p.storage == null && p.PrefabID() == granite)
-            .Sum(p => p.GetComponent<PrimaryElement>().Mass);
-        Require(!Grid.Solid[Grid.XYToCell(643, 84)] && box.PrefabID() == StorageLockerConfig.ID &&
-            box.GetComponent<PrimaryElement>().Mass == 400f && box.GetComponent<StorageLocker>().UserMaxCapacity == 150f &&
-            tags.Count == 1 && tags.Contains(granite) && storage.GetAmountAvailable(granite) == 150f &&
-            storage.ExactMassStored() == 150f && Math.Abs(debris - 370f) < 0.01f, "Locker or debris mismatch");
+        RocketTrial.CheckStock(ClusterManager.Instance.GetWorld(9), Grid.XYToCell(634, 85));
     }
 }

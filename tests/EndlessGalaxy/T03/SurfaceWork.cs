@@ -43,7 +43,7 @@ internal sealed partial class RocketTrial
         }
     }
 
-    private float GraniteMass()
+    private static float GraniteMass(WorldContainer asteroid)
     {
         return Components.Pickupables.GetWorldItems(asteroid.id).Where(p => p.PrefabID() == Granite && p.storage == null)
             .Sum(p => p.GetComponent<PrimaryElement>().Mass);
@@ -86,7 +86,7 @@ internal sealed partial class RocketTrial
             var wait = Advance(2);
             while (wait.MoveNext()) yield return null;
             Require(delivered && picked == Cargo && pack.GetAmountAvailable(Granite) == 0, "Missing pilot delivery");
-            CheckStock(site);
+            CheckStock(asteroid, site);
             CheckSurvival();
         }
         finally
@@ -96,7 +96,7 @@ internal sealed partial class RocketTrial
         }
     }
 
-    private void CheckStock(int site)
+    internal static void CheckStock(WorldContainer asteroid, int site)
     {
         var locker = Grid.Objects[site + 6, (int)ObjectLayer.Building];
         Require(locker != null && locker.GetMyWorld() == asteroid && locker.PrefabID() == StorageLockerConfig.ID,
@@ -104,7 +104,7 @@ internal sealed partial class RocketTrial
         var storage = locker.GetComponent<Storage>();
         var settings = locker.GetComponent<StorageLocker>();
         var filter = locker.GetComponent<TreeFilterable>().AcceptedTags;
-        float loose = GraniteMass();
+        float loose = GraniteMass(asteroid);
         Log($"Stock world={asteroid.id} loose={loose}kg stored={storage.MassStored()}kg cap={settings.UserMaxCapacity}kg");
         Require(!Grid.Solid[Grid.OffsetCell(site, 9, -1)] && settings.UserMaxCapacity == Cargo &&
             filter.Count == 1 && filter.Contains(Granite) && storage.GetAmountAvailable(Granite) == Cargo &&
@@ -165,7 +165,7 @@ internal sealed partial class RocketTrial
             locker.GetComponent<BuildingComplete>() != null && locker.GetComponent<Storage>().MassStored() == 0,
             "Completed locker missing or not empty");
         var material = locker.GetComponent<PrimaryElement>();
-        float remaining = GraniteMass();
+        float remaining = GraniteMass(asteroid);
         Log($"Built locker {Grid.CellToXY(cell)} element={material.ElementID} mass={material.Mass}kg loose={remaining}kg");
         Require(builtByPilot && delivered == cost && material.ElementID == SimHashes.Granite &&
             material.Mass == cost && Math.Abs(remaining + cost - 920f) < 0.01f, "Construction or mass balance mismatch");
@@ -176,7 +176,7 @@ internal sealed partial class RocketTrial
     {
         Require(ClusterManager.Instance.activeWorld == asteroid && pilot.GetMyWorld() == asteroid &&
             Grid.WorldIdx[cell] == asteroid.id && Grid.Visible[cell] > 0 && Grid.Solid[cell] &&
-            Grid.Element[cell].id == SimHashes.Granite && Grid.Mass[cell] == 1840f && GraniteMass() == 0 &&
+            Grid.Element[cell].id == SimHashes.Granite && Grid.Mass[cell] == 1840f && GraniteMass(asteroid) == 0 &&
             Diggable.GetDiggable(cell) == null && !DebugHandler.InstantBuildMode, "Unexpected mining site");
         var controller = PlayerController.Instance;
         var previous = controller.ActiveTool;
@@ -219,7 +219,7 @@ internal sealed partial class RocketTrial
         }
         var wait = Advance(2);
         while (wait.MoveNext()) yield return null;
-        float debris = GraniteMass();
+        float debris = GraniteMass(asteroid);
         Log($"Mined {Grid.CellToXY(cell)} element={Grid.Element[cell].id} debris={debris}kg {PilotState()}");
         DigResult.Target = -1;
         Require(started && !wrongWorker && pilot.GetMyWorld() == asteroid && Grid.WorldIdx[cell] == asteroid.id &&

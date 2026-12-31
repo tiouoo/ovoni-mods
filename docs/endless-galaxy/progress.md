@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4b3 手动保存写入通过 |
-| 最近通过 | M1.3 / T03 两次完整载人往返，开采、建造、取放与原世界核验通过。 |
-| 工作现场 | 首批手动输出 %TEMP%/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/manual.sav，重读待测。 |
+| 当前步骤 | M1.4b4 手动档独立重读通过 |
+| 最近通过 | M1.4b4 手动保存与独立进程重读通过。 |
+| 工作现场 | 手动档及独立进程重读通过，自动档待测。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4b4 新进程读取上批 manual.sav 的新副本，同刻核对快照、标签和实际交互。 |
+| 下一步 | M1.4c 在专用输入新副本重走 Store，自然跨周期，检查自动保存链和独立重读。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
 | 已知风险 | 当前试验使用预建平台、专用输入和一组模组。建舱有端口警告；首次无平台开拓、跨进程恢复、异常回滚和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～b3 通过，M1.4b4 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
+| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～b4 通过，M1.4c 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -31,7 +31,7 @@
 | 实测指标 | 最大通过值 | 构建、条件与证据 |
 | --- | --- | --- |
 | 已发现星球 | 未测 | — |
-| 累计登陆并可恢复的不同星球 | 未测 | — |
+| 累计登陆并可恢复的不同星球 | 1 | 专用档 T03 载人登陆、手动保存并退出重读，挖空格、建筑与库存通过，尚未封存。 |
 | 同时模拟的行星 / 火箭舱 / 其他世界 / 合计 | 2 / 0 / 0 / 2 | 1910f01 T02，母星与新星覆盖 150 正步且格值推进，注册 10 颗，未测整周期或并发上限。 |
 
 ## 接续规则
@@ -801,6 +801,46 @@ Timelapser 从 300 秒处判断周期截图，BuildScreenshotPath 和 RetireColo
 ### 2026-12-31 22:44 · M1.4b3 手动保存写入通过
 
 %TEMP%/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/ Manual PASS。参见[手动写入](runtime-reference.md#t04-保存与重读接口)。游戏与脚本退出 0，57 DLL，预览图、周期图、摘要和新档只在批次目录，文档目录原摘要及截图哈希同前，原输入、配置、清理通过。默认和写入探针构建零警告零错误。
+
+### 2026-12-31 22:45 · M1.4b4 手动档独立进程重读
+
+起点 2ca7767，前步 15 项构建、144 链接、75 锚点与暂存区检查通过。核对写入侧 output.json，再复制 manual.sav 和 expected.json，首个正模拟步前比较。
+
+### 2026-12-31 22:47 · M1.4b4 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 22:47 · M1.4b4 Reload reload1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-05ae6f2a-3dd7-48c9-9558-1bf1dfedec7a/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:48 · M1.4b4 首次独立重读数据通过，驾驶资格待修正
+
+%TEMP%/ovoni-endless-galaxy-05ae6f2a-3dd7-48c9-9558-1bf1dfedec7a/ Reload PASS，世界、建筑、物品、边界及样本同刻匹配，释放后 520 kg，切回母星后两格航线与两门可达。57 DLL，游戏及脚本退出 0，配置、清理和哈希通过。发现 GetDupePilot 为空。MinionResume.AdditionalGrantedSkillPerkIDs 未序列化，测试准备改用 GrantSkill，补读档后真实登舱，另建新档复测。
+
+### 2026-12-31 22:49 · M1.4b4 Manual 待实测
+
+准备改用 GrantSkill(RocketPiloting1 / Mining1)，保存和重读共用 Store 的库存与挖空格校验。独立重读增加技能、太空服和真实再登舱。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Manual -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 22:49 · M1.4b4 Manual manual2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-617df051-ff37-4297-92e7-9410933d8561/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:50 · M1.4b4 Manual 通过
+
+%TEMP%/ovoni-endless-galaxy-617df051-ff37-4297-92e7-9410933d8561/ Manual PASS。授予可保存技能后新档 1303713 字节，时刻 4109.081573486328，箱内 150 kg。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 22:50 · M1.4b4 Reload 待实测
+
+探针构建通过。./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-617df051-ff37-4297-92e7-9410933d8561/manual.sav"，新目录与恢复流程同前。
+
+### 2026-12-31 22:50 · M1.4b4 Reload reload2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-91364c25-7a28-4430-8e65-b0408aaa4e00/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:52 · M1.4b4 手动档独立重读通过
+
+%TEMP%/ovoni-endless-galaxy-91364c25-7a28-4430-8e65-b0408aaa4e00/ Reload PASS，见[同刻重读](runtime-reference.md#t04-保存与重读接口)。对照和实测文件哈希完全一致，切换、过滤释放、原生选点、驾驶资格、真实过门与发射就绪通过。57 DLL、已知提示同前，游戏及脚本退出 0，清理和哈希通过。
 
 ## 追加记录模板
 
