@@ -25,14 +25,22 @@ internal sealed class ColonyCheckpoint
     private static int[] LiveIds() => Components.LiveMinionIdentities.Items
         .Select(identity => identity.GetComponent<KPrefabID>().InstanceID).OrderBy(id => id).ToArray();
 
-    internal void Capture(int elapsed)
+    internal void Capture(int elapsed, WorldContainer added)
     {
         var manager = ClusterManager.Instance;
-        Require(manager.WorldContainers.Count == original.Length && manager.activeWorldId == 0 &&
+        Require(manager.WorldContainers.Count == original.Length + (added == null ? 0 : 1) && manager.activeWorldId == 0 &&
             manager.PendingRocketInteriorDestructions.Count == 0 && layout.SequenceEqual(original.Select(Describe)) &&
             original.SequenceEqual(manager.WorldContainers.Take(original.Length)) && live.SequenceEqual(LiveIds()),
             "Original worlds or live minions changed");
         ValidateOwnership(manager.WorldContainers.ToArray());
+        if (added != null)
+        {
+            var entity = added.GetComponent<AsteroidGridEntity>();
+            var entries = ClusterGrid.Instance.cellContents[WriteProbe.Target];
+            Require(manager.GetWorld(9) == added && added.IsDiscovered && !added.IsDupeVisited &&
+                entity.Location == WriteProbe.Target && entries.Count == 1 && entries[0] == entity,
+                "Lost or duplicated asteroid");
+        }
         string prefix = Path.Combine(folder, $"step-{elapsed}");
         using (var writer = new BinaryWriter(File.Create(prefix + ".bin")))
         {
@@ -54,6 +62,7 @@ internal sealed class ColonyCheckpoint
             foreach (var group in SaveLoader.Instance.saveManager.GetLists())
             foreach (SaveLoadRoot root in group.Value)
             {
+                if (added != null && root.gameObject == added.gameObject) continue;
                 var prefab = root.GetComponent<KPrefabID>();
                 int id = prefab == null ? -1 : prefab.InstanceID;
                 int cell = Grid.PosToCell(root.gameObject);

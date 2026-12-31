@@ -83,9 +83,9 @@ public sealed class GalaxyProbe : KMod.UserMod2
         {
 #if T02
             string request = File.ReadAllText(Path.Combine(folder, "case.txt")).Trim();
-            if (request == "Control")
+            if (request == "Control" || request == "Physics")
             {
-                IEnumerator trial = SimulationProbe.Run(folder);
+                IEnumerator trial = SimulationProbe.Run(folder, request);
                 while (trial.MoveNext()) yield return null;
                 yield break;
             }

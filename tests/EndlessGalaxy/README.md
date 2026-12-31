@@ -28,7 +28,10 @@ dotnet run --project tests/EndlessGalaxy/TerrainChecks -c Release -- (& ./script
 
 ~~~powershell
 ./tests/EndlessGalaxy/run.ps1 -Case Control -Save (Read-Host 'T01 专用存档副本的绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Physics -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ~~~
+
+Physics 在起点采样后对 (-11,0) 复用 Commit 全部断言，保存阻止持续至最后一个采样点。检查目标区域进入 150 个正步，记录前 4 步的格子值。每个后续检查点逐格核对边界、矿层、真空、铜和样本，记录气液源格、目标格、分腔质量、下落水和铜格温度。按[数值判据](../../docs/endless-galaxy/persistence.md#物理与原世界对照)在 10 秒和 30 秒核对水已落地、氧气扩散和铜格换热。两批均通过后再比较原世界。
 
 从 OnSpawnComplete 开始观察每次 NewGameFrame 的活动区域和 UnsafeSim200ms 返回。以第 50 个正步为起点，此时先执行 T01。相对步 0、5、50、150 对应 0、1、10、30 模拟秒。要求 200 个 0.2 秒正步，零时长帧另计。每次检查世界、格子归属及存活复制人，输出 layout.txt、step-步号.bin 和 step-步号.tsv。二进制按全图格号依次保存归属、元素、质量、温度、病菌编号、病菌数和属性，格式为小端 B H f f B i B。对象表每行按制表符分隔持久编号、类型、类别、所在世界和格号。所有采样留在本批临时目录。
 

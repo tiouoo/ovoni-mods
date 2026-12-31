@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using HarmonyLib;
+using Ovoni.Mods.EndlessGalaxy;
 using UnityEngine;
 using static GalaxyProbe;
 using static LayoutProbe;
@@ -18,6 +19,8 @@ internal static class SimulationProbe
     private static string failure;
     private static float deadline;
     private static int resumes;
+    private static bool committed;
+    private static int covered;
 
     [HarmonyPostfix, HarmonyPatch(typeof(SimMessages), nameof(SimMessages.NewGameFrame))]
     private static void Sent(float elapsed_seconds, List<Game.SimActiveRegion> activeRegions)
@@ -25,9 +28,16 @@ internal static class SimulationProbe
         if (!watching) return;
         sent++;
         if (elapsed_seconds != 0 && elapsed_seconds != 0.2f) failure = $"Unexpected dt={elapsed_seconds}";
-        if (activeRegions.Count != 1 || activeRegions[0].region.first != Vector2I.zero ||
+        if (activeRegions.Count != (committed ? 2 : 1) || activeRegions[0].region.first != Vector2I.zero ||
             activeRegions[0].region.second != new Vector2I(160, 274))
             failure = $"Active region mismatch at step {steps}, regions={activeRegions.Count}";
+        else if (committed)
+        {
+            var target = activeRegions[1].region;
+            if (target.first != new Vector2I(602, 0) || target.second != new Vector2I(666, 128))
+                failure = $"Target region mismatch at step {steps}: {target.first} .. {target.second}";
+            if (elapsed_seconds > 0) covered++;
+        }
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Game), "UnsafeSim200ms")]
@@ -54,7 +64,7 @@ internal static class SimulationProbe
         return steps != target;
     }
 
-    internal static IEnumerator Run(string folder)
+    internal static IEnumerator Run(string folder, string request)
     {
         watching = true;
         deadline = Time.realtimeSinceStartup + 120;
@@ -69,18 +79,36 @@ internal static class SimulationProbe
             Require(SaveLoader.Instance.clusterDetailSave.globalWorldSeed == 703825761 &&
                 !DebugHandler.RevealFogOfWar && ClusterManager.Instance.CanSave, "Unexpected trial baseline");
             var checkpoint = new ColonyCheckpoint(folder);
-            foreach (int elapsed in new[] { 0, 5, 50, 150 })
+            checkpoint.Capture(0, null);
+            using (var write = request == "Physics" ? WriteProbe.Create() : null)
             {
-                while (Waiting(StartStep + elapsed)) yield return null;
-                Log($"Checkpoint step={steps} elapsed={elapsed * 0.2f}s zeroFrames={zeroFrames}");
-                checkpoint.Capture(elapsed);
+                WorldContainer added = null;
+                TerrainCell[] terrain = null;
+                Log($"Baseline step={steps} zeroFrames={zeroFrames}");
+                if (write != null)
+                {
+                    terrain = WriteProbe.Commit(write, out added);
+                    committed = true;
+                }
+                for (int elapsed = 1; elapsed <= 150; elapsed++)
+                {
+                    while (Waiting(StartStep + elapsed)) yield return null;
+                    if (committed && elapsed < 5) PhysicsProbe.Trace(elapsed);
+                    if (elapsed != 5 && elapsed != 50 && elapsed != 150) continue;
+                    Log($"Checkpoint step={steps} elapsed={elapsed * 0.2f}s zeroFrames={zeroFrames} covered={covered}");
+                    WriteProbe.CheckSaving(committed ? 1 : 0);
+                    checkpoint.Capture(elapsed, added);
+                    if (committed) PhysicsProbe.Check(terrain, elapsed);
+                }
+                Require(covered == (committed ? 150 : 0), "Incorrect target coverage");
             }
             Require(sent == steps + zeroFrames && sent == returned, "Simulation trace incomplete");
-            Log($"T02 Control verified frames={sent} positive={steps} zero={zeroFrames}");
+            Log($"T02 {request} verified frames={sent} positive={steps} zero={zeroFrames}");
         }
         finally
         {
             watching = false;
+            WriteProbe.CheckSaving(0);
         }
     }
 }

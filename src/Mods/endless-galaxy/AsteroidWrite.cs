@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using Delaunay.Geo;
+using Klei;
 using ProcGenGame;
 using UnityEngine;
+using ZoneType = ProcGen.SubWorld.ZoneType;
 using static Ovoni.Mods.EndlessGalaxy.AsteroidPlacement;
 
 namespace Ovoni.Mods.EndlessGalaxy
@@ -46,6 +49,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             var cells = (TerrainCell[])terrain?.Clone();
             LocalTerrain.Validate(cells, ElementLoader.elementTable, ElementLoader.elements);
             Vector2I offset = Find(manager.WorldContainers, manager.PendingRocketInteriorDestructions);
+            WorldDetailSave.OverworldCell zone = PrepareZone(offset);
             int id = manager.WorldContainers.Count;
             WorldGen details = PrepareDetails(offset);
             GameObject prefab = Assets.GetPrefab(AsteroidConfig.ID);
@@ -86,6 +90,13 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Grid.WorldIdx[cell] = (byte)id;
                 Pathfinding.Instance.AddDirtyNavGridCell(cell);
             }
+            save.clusterDetailSave.overworldCells.Add(zone);
+            for (int i = 0; i < Size.x * (Size.y - Grid.TopBorderHeight); i++)
+            {
+                int cell = GameCell(offset, i);
+                SimMessages.ModifyCellWorldZone(cell, (byte)zone.zoneType);
+                World.Instance.zoneRenderData.worldZoneTypes[cell] = zone.zoneType;
+            }
             world.SetDiscovered(false);
             if (!world.IsDiscovered || manager.activeWorld != active || manager.CanSave)
                 throw new InvalidOperationException("Unexpected discovery or save state.");
@@ -93,6 +104,26 @@ namespace Ovoni.Mods.EndlessGalaxy
             WriteLayer(cells, offset, id, samples: true);
             Game.Instance.roomProber.Refresh();
             return world;
+        }
+
+        private WorldDetailSave.OverworldCell PrepareZone(Vector2I offset)
+        {
+            // Unzoned vacuum is space and vents gas and liquid even inside sealed rock.
+            var zones = World.Instance?.zoneRenderData?.worldZoneTypes;
+            if (zones == null || zones.Length != Grid.CellCount || save.clusterDetailSave?.overworldCells == null)
+                throw new InvalidOperationException("Missing world zone data.");
+            for (int i = 0; i < Size.x * Size.y; i++)
+                if (zones[GameCell(offset, i)] != ZoneType.Space)
+                    throw new InvalidDataException($"Occupied zone at local index {i}.");
+
+            // GenerateTexture samples polygons at integer grid coordinates on reload.
+            var bounds = new Rect(offset.x - 0.5f, offset.y - 0.5f, Size.x, Size.y - Grid.TopBorderHeight);
+            return new WorldDetailSave.OverworldCell
+            {
+                poly = new Polygon(bounds),
+                tags = new TagSet(),
+                zoneType = ZoneType.Sandstone
+            };
         }
 
         private WorldGen PrepareDetails(Vector2I offset)

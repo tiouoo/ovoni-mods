@@ -80,6 +80,12 @@ release 766861 的 `StreamingAssets/elements/` 下 special、solid、gas、liqui
 
 release 766861 的 Game.SimEveryTick 将单次 dt 限制到 0.2 秒，每 12 个子步发一个 0.2 秒正步。NewGameFrame 的 activeRegions 在 UnsafeSim200ms 里按已发现容器顺序加入，region.first 是偏移，second 是偏移加尺寸。用两处 Postfix 核对消息数与返回数，回读时复制格值。Game.StepTheSim 把掉落液体转交 FallingWater.instance，GetInfo(cell) 按粒子当前格返回元素索引到总质量的字典，落地后 AddRemoveSubstance 异步回写。ilspycmd 核对 SpeedControlScreen、FallingWater，缓存同上。SpeedControlScreen.IsPaused 取决于 pauseCount，Unpause(false) 每次只减一，归零才恢复速度。
 
+### T02 分区与物质流失
+
+release 766861，ilspycmd 核对 SubworldZoneRenderData、Klei.WorldDetailSave 和 firstpass 中 ProcGen.SubWorld、Delaunay.Geo.Polygon。GenerateTexture 默认所有格为 Space，模拟使用 255，其他分区用 ZoneType 转 byte。读档和切换按 clusterDetailSave.overworldCells 的多边形覆盖整数坐标。PlaceInteriorTemplate 用 ModifyCellWorldZone、worldZoneTypes 和多边形同步三处状态。
+
+实测空位原为 Space。仅写封闭岩层时，第 5 正步氧气 1.2794906 kg、水 420 kg，重发 10 项 DefineWorldOffsets 结果相同。单改地层为 Sandstone 后总量恢复。原型对局部 0～125 行设置地层，保留顶部两行太空，用半格边界矩形描述整数格。偏移表在本轮实测中未解决漏气问题，后续登陆、存读档仍要单独验证。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

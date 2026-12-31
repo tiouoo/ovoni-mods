@@ -13,7 +13,30 @@ internal static class WriteProbe
     private static readonly Vector2I Offset = new Vector2I(602, 0);
     private static readonly Vector2I Size = new Vector2I(64, 128);
 
+    internal static readonly AxialI Target = new AxialI(-11, 0);
+
     internal static void Run()
+    {
+        try
+        {
+            using (var write = Create()) Commit(write, out _);
+        }
+        finally
+        {
+            CheckSaving(0);
+        }
+        Log("T02 Commit verified");
+    }
+
+    internal static AsteroidWrite Create()
+    {
+        ClusterGrid grid = ClusterGrid.Instance;
+        Require(grid.IsValidCell(Target) && grid.cellContents[Target].Count == 0 && !grid.IsCellVisible(Target),
+            "Expected an empty unrevealed target");
+        return new AsteroidWrite(Target);
+    }
+
+    internal static TerrainCell[] Commit(AsteroidWrite write, out WorldContainer world)
     {
         ClusterManager manager = ClusterManager.Instance;
         int seed = SaveLoader.Instance.clusterDetailSave.globalWorldSeed;
@@ -21,9 +44,7 @@ internal static class WriteProbe
             manager.WorldContainers.Count == 9 && manager.activeWorldId == 0 && !DebugHandler.RevealFogOfWar &&
             manager.PendingRocketInteriorDestructions.Count == 0, "T02 requires the T01 baseline");
         CheckSaving(0);
-        ClusterGrid grid = ClusterGrid.Instance;
-        AxialI location = grid.cellContents.First(pair => pair.Value.Count == 0 && !grid.IsCellVisible(pair.Key)).Key;
-        Log($"T02 location=({location.r},{location.q}) id=9 offset={Offset} seed={seed}");
+        Log($"T02 location=({Target.r},{Target.q}) id=9 offset={Offset} seed={seed}");
         var before = new ColonySnapshot();
         TerrainCell[] terrain = LocalTerrain.Generate(seed);
         LocalTerrain.Validate(terrain, ElementLoader.elementTable, ElementLoader.elements);
@@ -35,34 +56,30 @@ internal static class WriteProbe
         WriteTrace.Begin((TerrainCell[])terrain.Clone());
         try
         {
-            using (var write = new AsteroidWrite(location))
-            {
-                CheckRejections(write, terrain);
-                before.Verify();
-                WriteTrace.CheckCounts(0, 0);
-                CheckSaving(0);
-                Log("Rejections verified. Committing asteroid");
-                WorldContainer world = write.Commit(terrain);
-                Log(Describe(world));
-                Require(world.id == 9 && world.ParentWorldId == 9 && world.WorldOffset == Offset &&
-                    world.WorldSize == Size && world.IsDiscovered && !world.IsDupeVisited && !world.IsStartWorld &&
-                    !world.IsModuleInterior && world.worldInventory != null && world.GetSeasonIds().Count == 0 &&
-                    world.GetComponent<AsteroidGridEntity>().Location == location, "Unexpected asteroid details");
-                Reject<InvalidOperationException>(() => write.Commit(terrain), "Request already consumed");
-                CheckSaving(1);
-                WriteTrace.CheckCounts(1, 5999);
-                before.Verify(world);
-            }
+            CheckRejections(write, terrain);
+            before.Verify();
+            WriteTrace.CheckCounts(0, 0);
+            CheckSaving(0);
+            Log("Rejections verified. Committing asteroid");
+            world = write.Commit(terrain);
+            Log(Describe(world));
+            Require(world.id == 9 && world.ParentWorldId == 9 && world.WorldOffset == Offset &&
+                world.WorldSize == Size && world.IsDiscovered && !world.IsDupeVisited && !world.IsStartWorld &&
+                !world.IsModuleInterior && world.worldInventory != null && world.GetSeasonIds().Count == 0 &&
+                world.GetComponent<AsteroidGridEntity>().Location == Target, "Unexpected asteroid details");
+            Reject<InvalidOperationException>(() => write.Commit(terrain), "Request already consumed");
+            CheckSaving(1);
+            WriteTrace.CheckCounts(1, 5999);
+            before.Verify(world);
+            return terrain;
         }
         finally
         {
             WriteTrace.End();
-            CheckSaving(0);
         }
-        Log("T02 Commit verified");
     }
 
-    private static void CheckSaving(int expected)
+    internal static void CheckSaving(int expected)
     {
         ClusterManager manager = ClusterManager.Instance;
         int count = Traverse.Create(manager).Field("saveBlockerCount").GetValue<int>();

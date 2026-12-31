@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Klei;
 using UnityEngine;
 using static GalaxyProbe;
 using static LayoutProbe;
@@ -12,6 +13,8 @@ internal sealed class ColonySnapshot
     private readonly string[] layout;
     private readonly PendingRocketInteriorDestruction[] pending;
     private readonly int active;
+    private readonly WorldDetailSave.OverworldCell[] regions;
+    private readonly ProcGen.SubWorld.ZoneType[] zones;
     private readonly (byte, ushort, float, float, byte, int, byte)[] cells;
     private readonly Dictionary<SaveLoadRoot, (Tag tag, int id, Vector3 position)> objects;
     private readonly Dictionary<AxialI, (ClusterGridEntity[] entities, float fraction)> map;
@@ -22,6 +25,8 @@ internal sealed class ColonySnapshot
         layout = worlds.Select(Describe).ToArray();
         pending = manager.PendingRocketInteriorDestructions.ToArray();
         active = manager.activeWorldId;
+        regions = SaveLoader.Instance.clusterDetailSave.overworldCells.ToArray();
+        zones = World.Instance.zoneRenderData.worldZoneTypes.ToArray();
         cells = Enumerable.Range(0, Grid.CellCount).Select(ReadCell).ToArray();
         objects = ReadObjects();
         ClusterGrid grid = ClusterGrid.Instance;
@@ -57,9 +62,20 @@ internal sealed class ColonySnapshot
             "Original layout changed");
         Require(Grid.WidthInCells == 736 && Grid.HeightInCells == 304 && Grid.CellCount == cells.Length, "Grid resized");
         ValidateOwnership(manager.WorldContainers.ToArray());
+        var currentRegions = SaveLoader.Instance.clusterDetailSave.overworldCells;
+        Require(currentRegions.Count == regions.Length + (added == null ? 0 : 1) &&
+            regions.SequenceEqual(currentRegions.Take(regions.Length)), "Unexpected region change");
+        var region = added == null ? null : currentRegions.Last();
+        if (added != null) Require(region.zoneType == ProcGen.SubWorld.ZoneType.Sandstone, "Wrong region type");
         int compared = 0;
         for (int i = 0; i < cells.Length; i++)
         {
+            int x = i % 736;
+            int y = i / 736;
+            bool interior = added != null && x >= 602 && x < 666 && y <= 125;
+            if ((region != null && region.poly.Contains(new Vector2(x, y)) != interior) ||
+                World.Instance.zoneRenderData.worldZoneTypes[i] != (interior ? region.zoneType : zones[i]))
+                throw new InvalidOperationException($"Wrong zone at ({x},{y})");
             if (added != null && Grid.WorldIdx[i] == added.id) continue;
             if (!cells[i].Equals(ReadCell(i)))
                 throw new InvalidOperationException($"Cell {i} was {cells[i]}, now {ReadCell(i)}");

@@ -12,6 +12,7 @@ internal static class WriteTrace
     private static int allocations;
     private static int registrations;
     private static int messages;
+    private static int zones;
     private static bool samples;
 
     internal static void Begin(TerrainCell[] terrain)
@@ -23,13 +24,13 @@ internal static class WriteTrace
     internal static void End()
     {
         expected = null;
-        Log($"Trace allocations={allocations} registrations={registrations} ModifyCell={messages}");
+        Log($"Trace allocations={allocations} registrations={registrations} zones={zones} ModifyCell={messages}");
     }
 
     internal static void CheckCounts(int worlds, int writes)
     {
-        Require(allocations == worlds && registrations == worlds && messages == writes,
-            $"Unexpected allocations={allocations} registrations={registrations} writes={messages}");
+        Require(allocations == worlds && registrations == worlds && zones == worlds * 8064 && messages == writes,
+            $"Unexpected allocations={allocations} registrations={registrations} zones={zones} writes={messages}");
         for (int i = 0; i < expected.Length; i++)
             if (seen[i] != (worlds > 0 && expected[i].Element != SimHashes.Vacuum))
                 throw new InvalidOperationException($"Wrong message coverage at local index {i}");
@@ -52,6 +53,17 @@ internal static class WriteTrace
         if (expected == null) return;
         registrations++;
         Require(allocations == 1 && registrations == 1 && !ClusterManager.Instance.CanSave, "Unexpected registration");
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(SimMessages), nameof(SimMessages.ModifyCellWorldZone))]
+    private static void Zone(int cell, byte zone_id)
+    {
+        if (expected == null) return;
+        if (zones >= 8064 || cell != Grid.XYToCell(602 + zones % 64, zones / 64) ||
+            Grid.WorldIdx[cell] != 9 || zone_id != (byte)ProcGen.SubWorld.ZoneType.Sandstone ||
+            ClusterManager.Instance.CanSave || messages > 0)
+            throw new InvalidOperationException($"Invalid zone {zone_id} at cell {cell}");
+        zones++;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(SimMessages), nameof(SimMessages.ModifyCell))]
