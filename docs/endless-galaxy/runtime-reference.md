@@ -1,0 +1,60 @@
+﻿# 游戏数据与接口速查
+
+[当前交接点](progress.md#当前交接点) · [容量边界](capacity.md) · [存档设计](persistence.md) · [探针与复现](../../tests/EndlessGalaxy/README.md)
+
+**先查本页和对应设计，再查游戏。** 复用已核对的签名、常量与实测记录。遇到新问题，先查本页指向的源码或上次日志。只有版本或程序集变化、已有证据冲突、缺少目标接口细节、用例要求复测时，才针对缺口查询。把新增结论、版本、来源和适用条件写回，测试结果同步入台账。
+
+当前进程、启用的模组、输入文件和空闲位置随时会变。启动前由脚本核对现场，写入前在主线程按当前存档重新检查编号、待拆舱、网格与 DLC。历史 PID、空位和编号仅供复现。
+
+## 版本与查找入口
+
+2026-12-31 的 T01 使用 OniMoono，Player.log 报告 U60-766861-SCRP (release)。KleiVersion.ChangeList 和 BuildBranch 是编译期常量，游戏更新时以本次 Player.log 和实际引用的 DLL 为准。仓库根 .env 的 ONI_GAME_DIR 指向游戏目录，Managed 相对路径为 `OxygenNotIncluded_Data/Managed/`。测试项目从 [Directory.Build.props](../../tests/Directory.Build.props) 继承 net48、ManagedDir。游戏资源在 `OxygenNotIncluded_Data/StreamingAssets/`，混合模板路径见[星球池](gameplay.md#星球池)。
+
+| 目标 | 本次文件 SHA-256 | 已查类型 |
+| --- | --- | --- |
+| Assembly-CSharp.dll | `CBA727D58FBF6DEB267BAE45FA79F00F1138C24B594902308DA1EE90794EF9E5` | KleiVersion、ClusterManager、BestFit、Grid、WorldContainer、PendingRocketInteriorDestruction、TUNING.ROCKETRY、SaveLoader、Game |
+| Assembly-CSharp-firstpass.dll | `1D90137AFE1B61BA2C195FF53B0FB622AD6DBBF5615D24BCC775A3D2A7772154` | DlcManager |
+
+同机临时缓存为 `%TEMP%/ovoni-eg-ref-46b10c0/<类型>.cs`，可直接读目标方法。缓存可能被清理。本次使用 ilspycmd 9.1，位于 `%TEMP%/ovoni-geyser-*/tools/ilspycmd.exe`。只在需要新类型或复核变动时使用 `ilspycmd -t <类型全名> <目标程序集>`。本机绝对路径、反编译代码、DLL、完整日志和存档留在本地。
+
+## 已核对的调用路径
+
+| 需要的数据 | 读取方法及边界 |
+| --- | --- |
+| 读档时机 | [GalaxyProbe.cs](../../tests/EndlessGalaxy/GalaxyProbe.cs) 消费一次性标记。MainMenu.OnSpawn 后通过 LoadScreen.DoLoad 读副本，Game.OnSpawn 后订阅 OnSpawnComplete 委托，回调再等 45 帧。 |
+| 种子与内容 | `SaveLoader.Instance.clusterDetailSave.globalWorldSeed`、`SaveLoader.Instance.GameInfo.dlcIds`。本次用 `DlcManager.IsExpansion1Active()` 和存档包含 `DlcManager.EXPANSION1_ID` 双重检查，模板还要按存档判断额外 DLC。 |
+| 容器 | `ClusterManager.Instance.WorldContainers` 是 `List<WorldContainer>`。读取 id、WorldOffset、WorldSize、worldType、IsStartWorld、IsDiscovered、IsDupeVisited。先按 IsModuleInterior 计舱，其余有 AsteroidGridEntity 计行星，剩余单列。`activeWorldId` 指当前世界。 |
+| 编号 | `GetWorld(int id)` 按 id 搜索。私有 GetNextWorldId 只从已注册容器取占用，在 0～254 找首个空位，耗尽返回 255。`INVALID_WORLD_IDX` 为 byte.MaxValue。容器 id 是 int，InitializeWorldGrid 和 OnWorldGenComplete 写 `Grid.WorldIdx` 时转 byte。Game.cs 中还有 `WorldContainers[num]` 按格子编号索引，M2 需验证稀疏编号。 |
+| 归属 | [LayoutProbe.cs](../../tests/EndlessGalaxy/LayoutProbe.cs) 按左下角和宽高构建半开矩形，用 `Grid.XYToCell(x,y)` 对照全图。每个格子只归一个容器，稳定档其余格应为 255。对照 WorldIdx、ElementIdx、Mass、Temperature、DiseaseIdx、DiseaseCount、Properties。 |
+| 只读找空位 | `BestFit.GetGridOffset(worlds, pending, size, out offset)` 返回**所需网格尺寸**，偏移在 out 参数。existing 和 pending 分别取 WorldContainers 与 PendingRocketInteriorDestructions。以两格间距从左到右、再向上找位，首个结果可能超出高度。检查正尺寸、非负偏移、右上界和返回尺寸。 |
+| 舱位预算 | `TUNING.ROCKETRY.ROCKET_INTERIOR_SIZE` 默认 32×32，读取运行值。BestFit.CountRocketInteriors 忽略待拆舱。复制 pending，在副本上用 position 和 size 追加假想矩形，逐次 GetGridOffset，直到超界。可用数取能装下的舱位数和剩余编号数较小者，另计待处理预留。 |
+| 写入副作用 | CreateRocketInteriorWorld 先取空间，再取共用编号。`Grid.GetFreeGridSpace` 成功调用 SimMessages.SimDataResizeGridAndInitializeVacuumCells 并刷新 roomProber。`Grid.FreeGridSpace` 调用 SimDataFreeCells，还改写左右及上方相邻元素。两者都不用于只读测量。 |
+| 开局与读档 | BestFitWorlds 在启用星团时给结果宽度加 136，高度至少 136。CreateAsteroidWorldContainer 绑定 Asteroid 预制体和星图实体。SaveLoader 读档会调用 SimMessages.DefineWorldOffsets。运行中新增世界是否需要同步原生偏移仍待 T02。 |
+
+## T01 实测基线
+
+测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
+
+- 同机优先使用 `%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`。也可复用下列批次中哈希相同的 input.sav。脚本每次都会再制副本。两份均失效时按[测试说明](../../tests/EndlessGalaxy/README.md)选新专用档并单独建立基线。
+- 批次目录 `%TEMP%/ovoni-endless-galaxy-6ac366f5-76e9-47a7-8d8b-0bf8aae44ac7/`。result.log 末行 PASS，Player.log 共 56 条 Loading MOD dll，含 GalaxyProbe、OvoniCameraZoom、CustomRocketInterior、BetterRocketryMerged。探针加载前有 GameUtil.ActionToBinding 空引用警告。游戏退出 0，源副本和配置哈希核验通过。
+- 网格 736×304，共 223744 格。同帧探测前后布局和七项格子属性一致。登记 9 颗原版星、0 舱、0 其他、0 待拆。仅 0 为母星、当前世界、已发现且已访问。模组星图记录数、可恢复登陆数和并发模拟峰值均待独立验收。
+
+| id | 类型（worldType 末段名称） | 左下角 | 宽×高 |
+| --- | --- | --- | --- |
+| 0 | ForestMoonlet | 0,0 | 160×274 |
+| 1 | SwampyLandingSite | 244,0 | 128×153 |
+| 2 | OilRichWarpTarget | 374,0 | 128×153 |
+| 3 | TundraMoonlet | 162,176 | 64×128 |
+| 4 | MarshyMoonlet | 228,176 | 64×96 |
+| 5 | MooMoonlet | 504,0 | 96×80 |
+| 6 | WaterMoonlet | 162,0 | 80×174 |
+| 7 | NiobiumMoonlet | 294,155 | 64×96 |
+| 8 | RegolithMoonlet | 360,155 | 160×96 |
+
+首个空编号 9，空闲 246 个。64×128 首选 (602,0)，所需网格 736×304。假设占用一块，剩 245 个编号。当前舱尺寸 **28×22**，按原版查找顺序重复估算，舱位从 95 降至 85。实际建舱由 T03 验证。
+
+## Steam 提示游戏已在运行
+
+先看本批 result.log 与 Player.log 的更新时间。无新日志时，检查 `OniMoono`、`OxygenNotIncluded` 进程和 Steam 安装目录 `logs/console_log.txt` 的最新 AppID 457140 记录。出现 `WaitingPrevProcess` 和 `AppError_16` 时，查 `logs/gameprocess_log.txt` 中同一 AppID 尚在追踪的 PID。用 `Get-Process -Id <PID> -Module` 核实游戏目录下的 steam_api64.dll，核对进程用途与子进程。
+
+本次是 VS Code PowerShell 编辑器服务加载游戏 Steam API 后被追踪。经用户要求结束该次占用进程，Steam 记录 `Remove 457140 from running list`，`HKCU:/Software/Valve/Steam/Apps/457140` 的 Running 回到 0。原脚本仍在等待且一次性标记完整，因此只重新发起一次 Steam 启动。下次遇到同一提示应重新判定当前占用者。脚本已退出时先按[恢复步骤](../agents/game-testing.md#超时与恢复)核对清理，再运行新批次。
