@@ -84,7 +84,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal bool HasExclusiveLock => blocker != 0 && this == Current && manager == ClusterManager.Instance &&
             save == SaveLoader.Instance && speed == SpeedControlScreen.Instance && Ready(manager) &&
             speed.IsPaused && SaveBlockers(manager) == 1 &&
-            (active == manager.activeWorld || (transfer?.Cancelled == true && !Locked(manager.activeWorld)));
+            (active == manager.activeWorld || (transfer?.Recovering == true && !Locked(manager.activeWorld)));
 
         internal void Hold(string description)
         {
@@ -163,14 +163,19 @@ namespace Ovoni.Mods.EndlessGalaxy
             ValidateBindings();
             foreach (var world in frozen)
             {
-                CheckFrozenReferences(world);
+                bool inactive = IsReleased(world);
+                if (!inactive) CheckFrozenReferences(world);
                 if (world == except) continue;
                 var record = Find(world);
-                PlanetSnapshot.Read(record.snapshot, colony, record).Verify(world);
+                var snapshot = PlanetSnapshot.Read(record.snapshot, colony, record);
+                if (inactive) snapshot.VerifySettings(world);
+                else snapshot.Verify(world);
             }
         }
 
-        internal string SaveError()
+        internal string SaveError() => StateError() ?? (released.Count == 0 ? null : "Released planet pending restoration.");
+
+        private string StateError()
         {
             if (LoadError != null) return LoadError;
             if (Pending != null || restoring != null || transfer != null || Moving != null) return "Planet archive in progress.";
@@ -212,7 +217,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 List<Game.SimActiveRegion> filtered = null;
                 foreach (var world in catalog.frozen)
                 {
-                    if (world == null) continue;
+                    if (world == null || world.id < 0) continue;
                     for (int i = activeRegions.Count - 1; i >= 0; i--)
                     {
                         var region = activeRegions[i].region;

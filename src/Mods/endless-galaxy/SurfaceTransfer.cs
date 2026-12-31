@@ -16,13 +16,20 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal SurfaceTransfer BeginRelease(WorldContainer world, SurfaceRequest owner = null)
         {
             if (!Game.IsOnMainThread() || !HasExclusiveLock || Restoring || Moving != null || Pending != null ||
-                transfer != owner || PausedFrames < 3 || !IsFrozen(world))
+                transfer != owner || PausedFrames < 3 || !IsFrozen(world) || IsReleased(world))
                 throw new InvalidOperationException("Planet release requires a locked, paused archive.");
             VerifyFrozen(world);
             var move = new SurfaceTransfer(this, world);
             Moving = move;
             move.Detach();
             return move;
+        }
+
+        private void BeginRestore(WorldContainer world)
+        {
+            VerifyFrozen();
+            Moving = new SurfaceTransfer(this, world, true);
+            Moving.Allocate();
         }
 
         internal sealed class SurfaceTransfer
@@ -72,11 +79,28 @@ namespace Ovoni.Mods.EndlessGalaxy
                 }
             }
 
-            internal SurfaceTransfer(PlanetCatalog catalog, WorldContainer world)
+            internal SurfaceTransfer(PlanetCatalog catalog, WorldContainer world, bool restore = false)
             {
                 this.catalog = catalog;
                 manager = catalog.manager;
                 this.world = world;
+                if (restore)
+                {
+                    var surface = catalog.released[world];
+                    record = surface.Record;
+                    snapshot = PlanetSnapshot.Read(record.snapshot, catalog.colony, record);
+                    settings = surface.Settings;
+                    flags = surface.Flags;
+                    perimeter = surface.Perimeter;
+                    id = manager.WorldContainers.Count;
+                    origin = FindOffset();
+                    SurfaceGrid.CheckBounds(origin);
+                    SurfaceSettings.CheckFree(id);
+                    region = AsteroidWrite.PrepareZone(origin, LocalTerrain.ZoneHeight(record.openSky));
+                    regionIndex = SurfaceGrid.Regions.Count;
+                    phase = Phase.Free;
+                    return;
+                }
                 id = world.id;
                 origin = world.WorldOffset;
                 var worlds = manager.WorldContainers;
@@ -103,6 +127,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 perimeter = SurfaceGrid.CheckBarrier(origin);
                 region = SurfaceGrid.Region(origin, record.openSky);
                 regionIndex = SurfaceGrid.Regions.IndexOf(region);
+                InventoryEvents.Verify(world.worldInventory, true);
                 settings = new SurfaceSettings(world);
                 flags = new Grid.VisFlags[snapshot.Cells.Length];
                 for (int i = 0; i < flags.Length; i++)
@@ -138,7 +163,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 manager.UnregisterWorldContainer(world);
                 catalog.byId.Remove(id);
                 settings.Remove(id);
-                world.worldInventory.enabled = false;
+                InventoryEvents.Detach(world.worldInventory);
                 world.SetID(-1);
                 Offset(world) = Vector2I.zero;
                 Dimensions(world) = Vector2I.zero;
@@ -158,6 +183,24 @@ namespace Ovoni.Mods.EndlessGalaxy
                     catalog.Find(record.location) != world || !catalog.IsFrozen(world) || world.id != -1 || world.worldInventory.enabled)
                     throw new InvalidDataException("Released world is still bound.");
                 phase = Phase.Free;
+            }
+
+            internal void CommitRelease()
+            {
+                RequirePhase(Phase.Free);
+                SurfaceSettings.CheckFree(id);
+                catalog.released.Add(world, new ReleasedSurface(record, settings, flags, perimeter));
+                try
+                {
+                    catalog.VerifyFrozen();
+                }
+                catch
+                {
+                    catalog.released.Remove(world);
+                    throw;
+                }
+                phase = Phase.Complete;
+                catalog.Moving = null;
             }
 
             internal void Allocate()
@@ -185,10 +228,11 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Offset(world) = origin;
                 Dimensions(world) = Size;
                 manager.RegisterWorldContainer(world);
+                catalog.released.Remove(world);
                 catalog.byId.Add(id, record);
                 SurfaceGrid.Regions.Insert(regionIndex, region);
                 SurfaceGrid.Restore(world, snapshot, flags, perimeter);
-                world.worldInventory.enabled = true;
+                InventoryEvents.Attach(world.worldInventory);
                 settings.Restore(world);
                 manager.BoxingTrigger((int)GameHashes.WorldAdded, id);
                 RefreshAlert();
@@ -199,6 +243,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             internal void FinishRestore()
             {
                 RequirePhase(Phase.Writing);
+                InventoryEvents.Verify(world.worldInventory, true);
                 Pathfinding.Instance.UpdateNavGrids();
                 catalog.VerifyFrozen();
                 snapshot.Verify(world);

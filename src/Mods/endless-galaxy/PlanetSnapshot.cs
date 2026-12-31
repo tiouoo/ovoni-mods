@@ -89,9 +89,14 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        internal void Verify(WorldContainer world, List<(int cell, float amount)> missingRadiation = null)
+        internal void VerifySettings(WorldContainer world)
         {
             if (!settings.SequenceEqual(Settings(world))) throw new InvalidDataException("Changed planet settings.");
+        }
+
+        internal void Verify(WorldContainer world, List<(int cell, float amount)> missingRadiation = null)
+        {
+            VerifySettings(world);
             for (int i = 0; i < Cells.Length; i++)
             {
                 int cell = GameCell(world.WorldOffset, i);

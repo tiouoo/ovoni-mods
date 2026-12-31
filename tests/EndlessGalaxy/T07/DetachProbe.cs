@@ -122,6 +122,7 @@ internal sealed class DetachProbe
     internal IEnumerator CheckFree()
     {
         CheckNavigation(false);
+        ExchangeProbe.CheckSubscriptions(world, false);
         int next = Traverse.Create(manager).Method("GetNextWorldId").GetValue<int>();
         Require(next == Id && manager.WorldContainers.Count == 9 && manager.GetWorld(Id) == null &&
             !manager.GetWorldIDsSorted().Contains(Id) && ValidateOwnership(manager.WorldContainers.ToArray()) == 246 &&
@@ -154,9 +155,32 @@ internal sealed class DetachProbe
         WriteProbe.CheckSaving(1);
     }
 
+    internal void CheckRelocated()
+    {
+        Require(world.id == 10 && world.WorldOffset == new Vector2I(668, 0) && catalog.Find(world) == record &&
+            manager.WorldContainers[10] == world && world.worldInventory.enabled && world.worldInventory.WorldContainer == world &&
+            diagnostics.diagnosticCriteriaDisabled[10] == disabled && reassigned.Equals(Hotkeys[1]) &&
+            ObjectProbe.MuteLabel(world) == mute && !zones.Contains(region), "Relocated settings or world mismatch");
+        var icon = ClusterMapScreen.Instance.GetEntityVisAnim(asteroid);
+        Require(icon.alertVignette.worldID == 10 && camera.GetType() == Cameras[10].GetType(), "Stale map binding");
+        var current = routes.Keys.ToDictionary(table => table, ValidCells);
+        for (int i = 0; i < Size.x * Size.y; i++)
+        {
+            int before = GameCell(origin, i);
+            int after = GameCell(world.WorldOffset, i);
+            Require(Grid.VisMasks[after] == visibility[before], $"Changed visibility at {i}");
+            foreach (var pair in routes)
+                if (pair.Value[before] != current[pair.Key][after])
+                    throw new System.InvalidOperationException($"Changed local {pair.Key.NavGridId} at {i}");
+        }
+        AccessProbe.CheckRow(world, true);
+        Log($"Exchange relocated visibility and {routes.Count} navigation tables verified");
+    }
+
     internal void CheckBindings()
     {
         CheckNavigation(true);
+        ExchangeProbe.CheckSubscriptions(world, true);
         Require(ClusterMapScreen.Instance.GetEntityVisAnim(asteroid).alertVignette.worldID == Id, "Missing starmap alert");
         for (int cell = 0; cell < Grid.CellCount; cell++)
             if (Grid.VisMasks[cell] != visibility[cell])

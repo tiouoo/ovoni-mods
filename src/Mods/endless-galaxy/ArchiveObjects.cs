@@ -57,7 +57,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        private static IEnumerable<(ArchiveBlock, string)> RootComponents(WorldContainer world)
+        internal static IEnumerable<(ArchiveBlock, string)> RootComponents(WorldContainer world)
         {
             var required = new HashSet<Type>
             {

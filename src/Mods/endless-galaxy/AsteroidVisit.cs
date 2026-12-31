@@ -19,7 +19,7 @@
 
         public void Sim200ms(float dt)
         {
-            if (world.IsDupeVisited || dt <= 0) return;
+            if (world.id < 0 || world.IsDupeVisited || dt <= 0) return;
             foreach (var person in Components.LiveMinionIdentities.Items)
             {
                 // A docked rocket's interior is a child world, not a surface visit.

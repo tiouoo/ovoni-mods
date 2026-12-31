@@ -305,6 +305,17 @@ Rollback 分别插入外部保存阻止、移除后立即撤销、把请求截�
 
 Rebind 重读后核对两颗星顶部的 256 格辐射恢复，比较 actual.json 与 expected.json。把 A 的快照引用改成 B 的，直接保存和解冻均应拒绝。复原后解冻 A，保持 B 完全冻结 50 正步。再冻 A、解冻 B，推进 50 正步，逐格检查 A 冻结和 B 的传播、铁矿与边界。两次都检查氧气、水量与铜温。
 
+### T07 空星跨址交换
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Exchange -Save (Read-Host '通过 Menu 或 Freeze 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Reswap -Save (Read-Host '通过 Exchange 的 manual.sav 绝对路径')
+~~~
+
+[ExchangeProbe](T07/ExchangeProbe.cs) 释放 9 号 A，保持原星图目标和冻结快照。B 使用新规则在 A 的旧位生成，复用 Dual 的初始写入与物理检查。A 的两个 100 kg 铜格为 280 和 320 K，B 另设为 285 和 315 K 后封存。测试恢复前取消、目标格被抢后拒绝、分配后中断继续回填。A 用 10 号和新区域复原，核对原来 8192 格的可见性、19 张寻路表和环境。两个世界均绑定且保持冻结时写手动档。
+
+Reswap 检查独立进程中原生偏移列表逐项对应世界编号，实际与预期 JSON 完全一致。拒绝释放非末项后，先释放 10 号 A，再释放 9 号 B，再以 A、B 顺序复原到 9、10。每次回填都核对其余 215230 格、星图和存档对象，解绑前后按事件系统的实际回调对象统计库存订阅。检查两组镜头和定位键、诊断、材料、静音与追踪器，解冻 A 运行 50 正步并复核 B 完整快照。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

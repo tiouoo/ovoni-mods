@@ -334,6 +334,13 @@ release 766861，[Detach](../../tests/EndlessGalaxy/README.md#t07-末项解绑) 
 
 release 766861，[Dual 和 Rebind](../../tests/EndlessGalaxy/README.md#t07-双星与独立恢复) 批 %TEMP%/ovoni-endless-galaxy-35fb1181-1e41-436b-bd3f-2280bd6d216a/ 与 %TEMP%/ovoni-endless-galaxy-28fcc523-d3ef-4b4f-96fc-6c929db0b88f/。A 保留原地冻结，B 由 AsteroidWrite.Generate 动态创建。B 的编号 10，偏移 (668,0)，8064 分区，5394 写格，铁矿 225 格。A 和 B 在不同时刻各封存一次，快照为 319814 和 319810 字节。两星均冻结时母星继续 50 正步。双星档 SHA-256 为 20CFC4D7486073F240DAEEA8EAAB643F73DE607955AC92B74174FFBA224ABBAD，另启进程自动恢复辐射 256 格，读写对照均为 3D0356349B41804A4DADBB180C7A472BB00ED6529005FEA2170759EE31E4FB80。互换快照的拒绝、单独恢复并保持另一星冻结均通过。
 
+### T07 跨址交换与加载顺序
+
+release 766861，[Exchange 和 Reswap](../../tests/EndlessGalaxy/README.md#t07-空星跨址交换)。A 释放 9 号 (602,0)，B 复用并单独模拟 50 正步。A 使用 10 号 (668,0) 恢复，旧镜头 (634,42) 变为 (700,42)，B 的 (638,48) 对应另一定位键。A 保留花岗岩、从不显示压力诊断和全部静音，B 保留砂岩、始终显示及空静音列表。每颗星的 890 个追踪器各自唯一。恢复后 A 局部可见性与 19 张 NavTable 的全部 8192 项与原位置一致。
+
+- 原生 saveManager.Load 按存档根的顺序执行 OnPrefabInit 注册。交换档 866BEA1985B70851EBAF39A1EF91EC35264EE12ADF7316F26D98EF28F6F17323 重读时容器次序为 0～8、10、9。Game.StepTheSim 按 Grid.WorldIdx 直接索引列表，SaveLoader 在 InitializeWorldGrid 之后给 SimMessages.DefineWorldOffsets 的每个矩形也只有位置和尺寸。首次重读先核对出 Worlds、Planets 各末两项逆序，其余字段一致。对于包含模组标记且编号正好组成连续排列的列表，在 InitializeWorldGrid 前恢复编号次序。%TEMP%/ovoni-endless-galaxy-6ca4e6ba-e2b4-46dc-97a4-4552a67c5079/ 复测，同档发往原生的全部 11 项偏移正确，实际与保存前数据 SHA-256 均为 37317512A6C409077EF780772132D9448731DF4A80CE7C45DCA36306463D96A7。
+- WorldInventory 的 OnPrefabInit 在 Game 上订阅 AddedFetchable、RemovedFetchable，在自身订阅 NewDay。禁用组件仍会接收这些事件。直接补丁会让本地运行环境的 direct-rail-bridges 报告 steps aside，改用组件的三个句柄逐项退订和原回调重新订阅。按 EventSystem.entryMap 的 context 分别实测 1 → 0 → 1。WorldContainer.OnCleanUp 在原生事件清理前按编号擦除材料选择，对带模组标记且编号为 −1 的根跳过这一处数组访问。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

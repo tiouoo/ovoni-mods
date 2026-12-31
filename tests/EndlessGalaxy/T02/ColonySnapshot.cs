@@ -53,7 +53,7 @@ internal sealed class ColonySnapshot
         return result;
     }
 
-    internal void Verify(WorldContainer added = null)
+    internal void Verify(WorldContainer added = null, bool reattached = false)
     {
         int expected = worlds.Length + (added == null ? 0 : 1);
         Require(manager == ClusterManager.Instance && manager.activeWorldId == active &&
@@ -78,6 +78,14 @@ internal sealed class ColonySnapshot
                 World.Instance.zoneRenderData.worldZoneTypes[i] != (interior ? region.zoneType : zones[i]))
                 throw new InvalidOperationException($"Wrong zone at ({x},{y})");
             if (added != null && Grid.WorldIdx[i] == added.id) continue;
+            if (reattached && y <= 128 && x >= added.WorldOffset.x - 1 && x <= added.WorldOffset.x + 64)
+            {
+                var (owner, element, mass, _, _, _, _) = cells[i];
+                Require(owner == byte.MaxValue && ElementLoader.elements[element].IsVacuum && mass == 0 &&
+                    Grid.WorldIdx[i] == owner && Grid.Element[i].id == SimHashes.Unobtanium && Grid.Mass[i] == 9999 &&
+                    Grid.Solid[i] && Grid.DiseaseCount[i] == 0 && Grid.Properties[i] == 0, "Bad reattached barrier");
+                continue;
+            }
             if (!cells[i].Equals(ReadCell(i)))
                 throw new InvalidOperationException($"Cell {i} was {cells[i]}, now {ReadCell(i)}");
             compared++;
@@ -87,11 +95,11 @@ internal sealed class ColonySnapshot
             if (pair.Key == null || !current.TryGetValue(pair.Key, out var value) || !value.Equals(pair.Value))
                 throw new InvalidOperationException($"Lost or changed object {pair.Value}");
         foreach (SaveLoadRoot root in current.Keys.Except(objects.Keys))
-            Require(added != null && root.gameObject == added.gameObject, $"Unexpected object {current[root]}");
+            Require(!reattached && added != null && root.gameObject == added.gameObject, $"Unexpected object {current[root]}");
 
         ClusterGrid grid = ClusterGrid.Instance;
         Require(grid.cellContents.Count == map.Count, "Map size changed");
-        AsteroidGridEntity asteroid = added?.GetComponent<AsteroidGridEntity>();
+        AsteroidGridEntity asteroid = reattached ? null : added?.GetComponent<AsteroidGridEntity>();
         var revealed = new List<AxialI>();
         if (asteroid != null)
             revealed.AddRange(map.Keys.Where(cell => grid.IsInRange(asteroid.Location, cell, 1) && map[cell].fraction < 1f));

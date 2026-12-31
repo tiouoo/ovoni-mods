@@ -54,6 +54,24 @@ namespace Ovoni.Mods.EndlessGalaxy
             private static void Postfix(SaveGame __instance) => __instance.gameObject.AddOrGet<PlanetCatalog>();
         }
 
+        // The save manager creates objects in root order. StepTheSim and DefineWorldOffsets expect ID order.
+        [HarmonyPatch(typeof(ClusterManager), nameof(ClusterManager.InitializeWorldGrid))]
+        private static class RestoreOrder
+        {
+            private static void Prefix(ClusterManager __instance)
+            {
+                var worlds = __instance.WorldContainers;
+                if (!worlds.Any(w => w.HasTag(GeneratedAsteroid.Marker))) return;
+                var ordered = new WorldContainer[worlds.Count];
+                foreach (var world in worlds)
+                {
+                    if (world.id < 0 || world.id >= ordered.Length || ordered[world.id] != null) return;
+                    ordered[world.id] = world;
+                }
+                for (int i = 0; i < worlds.Count; i++) worlds[i] = ordered[i];
+            }
+        }
+
         protected override void OnSpawn()
         {
             base.OnSpawn();
@@ -65,7 +83,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         internal void RebuildBindings()
         {
-            if (restoring != null || Pending != null || transfer != null || Moving != null || RecoveryRequired)
+            if (restoring != null || Pending != null || transfer != null || Moving != null || released.Count != 0 || RecoveryRequired)
                 throw new InvalidOperationException("Busy planet catalog.");
             byLocation.Clear();
             byId.Clear();
@@ -124,14 +142,14 @@ namespace Ovoni.Mods.EndlessGalaxy
             version = CurrentVersion;
         }
 
-        private static WorldContainer[] GeneratedWorlds() =>
-            ClusterManager.Instance.WorldContainers.Where(w => w.HasTag(GeneratedAsteroid.Marker)).ToArray();
+        private WorldContainer[] GeneratedWorlds() =>
+            ClusterManager.Instance.WorldContainers.Where(w => w.HasTag(GeneratedAsteroid.Marker)).Concat(released.Keys).ToArray();
 
         internal void ValidateBindings()
         {
             if (!initialized || LoadError != null) throw new InvalidDataException(LoadError ?? "Planet catalog not loaded.");
             var worlds = GeneratedWorlds();
-            if (byId.Count != worlds.Length || byLocation.Count != worlds.Length)
+            if (byId.Count + released.Count != worlds.Length || byLocation.Count != worlds.Length)
                 throw new InvalidDataException("Planet index count mismatch.");
             foreach (var binding in ReadBindings(worlds))
                 if (Find(binding.world) != binding.record || frozen.Contains(binding.world) != binding.record.archived)
@@ -167,7 +185,9 @@ namespace Ovoni.Mods.EndlessGalaxy
                 var entity = world.GetComponent<AsteroidGridEntity>();
                 if (entity == null || !records.TryGetValue(entity.Location, out var saved))
                     throw new InvalidDataException($"Mismatched planet record for world {world.id}.");
-                var actual = Inspect(world, saved.generationRules);
+                released.TryGetValue(world, out var surface);
+                if (surface != null && surface.Record != saved) throw new InvalidDataException("Mismatched released planet.");
+                var actual = Inspect(world, saved.generationRules, surface);
                 if (saved.name != actual.name || saved.template != actual.template ||
                     saved.width != actual.width || saved.height != actual.height || saved.openSky != actual.openSky ||
                     saved.seed != actual.seed || saved.traits == null || !saved.traits.SequenceEqual(actual.traits) ||
@@ -177,19 +197,41 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        private static PlanetRecord Inspect(WorldContainer world, int generationRules)
+        private static PlanetRecord Inspect(WorldContainer world, int generationRules, ReleasedSurface surface = null)
         {
             var entity = world.GetComponent<AsteroidGridEntity>();
             var grid = ClusterGrid.Instance;
-            var manager = ClusterManager.Instance;
             if (world.IsStartWorld || world.IsModuleInterior || world.ParentWorldId != world.id ||
-                world.id < 0 || world.id >= ClusterManager.INVALID_WORLD_IDX || manager.GetWorld(world.id) != world ||
-                world.WorldSize != Size || world.worldName != AsteroidWrite.Template || entity == null ||
+                world.worldName != AsteroidWrite.Template || entity == null ||
                 !world.HasTag(GeneratedAsteroid.Marker) || !grid.IsValidCell(entity.Location) ||
                 grid.GetAsteroidAtCell(entity.Location) != entity ||
                 grid.cellContents[entity.Location].Count(e => e is AsteroidGridEntity) != 1)
                 throw new InvalidDataException($"Invalid generated world {world.id}.");
 
+            surface?.Verify(world);
+            bool openSky = surface?.Record.openSky ?? InspectGrid(world);
+            return new PlanetRecord
+            {
+                location = entity.Location,
+                name = entity.Name,
+                template = world.worldName,
+                traits = world.WorldTraitIds.ToArray(),
+                width = Size.x,
+                height = Size.y,
+                seed = PlanetSeed.Terrain(SaveLoader.Instance.clusterDetailSave.globalWorldSeed, entity.Location, generationRules),
+                generationRules = generationRules,
+                openSky = openSky,
+                discovered = world.IsDiscovered,
+                visited = world.IsDupeVisited,
+                visitTime = world.DupeVisitedTimestamp
+            };
+        }
+
+        private static bool InspectGrid(WorldContainer world)
+        {
+            if (world.id < 0 || world.id >= ClusterManager.INVALID_WORLD_IDX ||
+                ClusterManager.Instance.GetWorld(world.id) != world || world.WorldSize != Size)
+                throw new InvalidDataException($"Invalid generated world {world.id}.");
             var offset = world.WorldOffset;
             ValidateBounds(offset, new Vector2I(Grid.WidthInCells, Grid.HeightInCells));
             bool openSky = Grid.IsCellBiomeSpaceBiome(Grid.XYToCell(offset.x, offset.y + LocalTerrain.ZoneHeight(true)));
@@ -200,21 +242,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (Grid.WorldIdx[cell] != world.id || Grid.IsCellBiomeSpaceBiome(cell) != (i / Size.x >= zoneHeight))
                     throw new InvalidDataException($"Invalid ownership or zone at {cell} in world {world.id}.");
             }
-            return new PlanetRecord
-            {
-                location = entity.Location,
-                name = entity.Name,
-                template = world.worldName,
-                traits = world.WorldTraitIds.ToArray(),
-                width = world.WorldSize.x,
-                height = world.WorldSize.y,
-                seed = PlanetSeed.Terrain(SaveLoader.Instance.clusterDetailSave.globalWorldSeed, entity.Location, generationRules),
-                generationRules = generationRules,
-                openSky = openSky,
-                discovered = world.IsDiscovered,
-                visited = world.IsDupeVisited,
-                visitTime = world.DupeVisitedTimestamp
-            };
+            return openSky;
         }
 
         internal void CheckNewLocation(AxialI location)
@@ -222,7 +250,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             CheckReady();
             if (planets?.Count == 0 && GeneratedWorlds().Length != 0)
                 throw new InvalidDataException("Missing generated world bindings.");
-            string error = SaveError();
+            string error = StateError();
             if (error != null) throw new InvalidDataException(error);
             if (byLocation.ContainsKey(location)) throw new InvalidOperationException("Planet already registered.");
         }
@@ -260,7 +288,13 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal PlanetRecord Find(WorldContainer world)
         {
             CheckReady();
-            return byId.TryGetValue(world.id, out var record) && Find(record.location) == world ? record : null;
+            if (world == null) return null;
+            if (!byId.TryGetValue(world.id, out var record))
+            {
+                if (!released.TryGetValue(world, out var surface)) return null;
+                record = surface.Record;
+            }
+            return Find(record.location) == world ? record : null;
         }
 
         [HarmonyPatch(typeof(WorldContainer), nameof(WorldContainer.SetDupeVisited))]

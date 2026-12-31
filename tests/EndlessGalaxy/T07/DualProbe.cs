@@ -38,13 +38,8 @@ internal static class DualProbe
             while (advance.MoveNext()) yield return null;
             original.Verify(a);
             second.Verify(b);
-            string state = DescribePair();
-            File.WriteAllText(expected, state);
-            TestPaths.SaveManual();
-            for (int frame = 0; frame < 15; frame++) yield return null;
-            var output = Path.Combine(folder, "manual.sav");
-            Require(SaveLoader.GetActiveSaveFilePath() == output && state == DescribePair(), "Changed dual save");
-            SaveTrial.CheckHeader(output, false);
+            var save = SavePair(folder, false);
+            while (save.MoveNext()) yield return null;
         }
         else
         {
@@ -98,7 +93,18 @@ internal static class DualProbe
         Log($"T07 {mode} verified");
     }
 
-    private static IEnumerator CreateSecond(WorldContainer a)
+    internal static IEnumerator SavePair(string folder, bool swapped)
+    {
+        string state = DescribePair(swapped);
+        File.WriteAllText(Path.Combine(folder, "expected.json"), state);
+        TestPaths.SaveManual();
+        for (int frame = 0; frame < 15; frame++) yield return null;
+        var output = Path.Combine(folder, "manual.sav");
+        Require(SaveLoader.GetActiveSaveFilePath() == output && state == DescribePair(swapped), "Changed dual save");
+        SaveTrial.CheckHeader(output, false);
+    }
+
+    internal static IEnumerator CreateSecond(WorldContainer a, bool reuse = false)
     {
         var catalog = PlanetCatalog.Current;
         var first = catalog.Find(a);
@@ -109,7 +115,9 @@ internal static class DualProbe
         using (var duplicate = new AsteroidWrite(first.location))
             WriteProbe.Reject<InvalidOperationException>(() => duplicate.Generate(SecondName), "Planet already registered");
         using var write = new AsteroidWrite(Second);
-        WriteTrace.Begin(terrain, 10, 668);
+        int id = reuse ? 9 : 10;
+        int x = reuse ? 602 : 668;
+        WriteTrace.Begin(terrain, id, x);
         try
         {
             WriteProbe.Reject<InvalidDataException>(() => write.Generate(" "), "Missing planet name");
@@ -135,14 +143,15 @@ internal static class DualProbe
             WriteTrace.End();
         }
         before.Verify(b);
-        Require(b.id == 10 && b.WorldOffset == new Vector2I(668, 0) && catalog.Colony == colony && catalog.Find(a) == first &&
+        Require(b.id == id && b.WorldOffset == new Vector2I(x, 0) && catalog.Colony == colony && catalog.Find(a) == first &&
             catalog.Find(b).seed == SecondSeed && catalog.Find(b).generationRules == 1 && catalog.Count == 2,
             "Second planet identity changed");
         WriteProbe.CheckSaving(1);
         var warmup = RegionProbe.Observe(b, false, 50);
         while (warmup.MoveNext()) yield return null;
         PhysicsProbe.Check(terrain, 50, b, 225);
-        Require(catalog.SaveError() == null, "Second generation damaged the first planet");
+        string expectedError = reuse ? "Released planet pending restoration." : null;
+        Require(catalog.SaveError() == expectedError, "Second generation damaged the first planet");
         write.Complete();
     }
 
@@ -155,7 +164,7 @@ internal static class DualProbe
         return snapshot;
     }
 
-    private static string DescribePair()
+    internal static string DescribePair(bool swapped = false)
     {
         var manager = ClusterManager.Instance;
         var catalog = PlanetCatalog.Current;
@@ -175,12 +184,12 @@ internal static class DualProbe
         var planets = worlds.Skip(9).Select(world =>
         {
             var record = catalog.Find(world);
-            bool first = world.id == 9;
+            bool first = world.id == (swapped ? 10 : 9);
             var entity = world.GetComponent<AsteroidGridEntity>();
             Require(catalog.IsFrozen(world) && record.archived && catalog.Find(record.location) == world &&
                 record.location == (first ? WriteProbe.Target : Second) && record.seed == (first ? 703825761 : SecondSeed) &&
                 record.generationRules == (first ? 0 : 1) && record.name == (first ? "OvoniEndlessGalaxy" : SecondName) &&
-                world.WorldOffset == new Vector2I(first ? 602 : 668, 0) && ClusterGrid.Instance.cellContents[record.location].Single() == entity &&
+                world.WorldOffset == new Vector2I(world.id == 9 ? 602 : 668, 0) && ClusterGrid.Instance.cellContents[record.location].Single() == entity &&
                 ArchiveEligibility.Check(world).Count == 0, "Wrong asteroid binding or reference");
             var snapshot = Read(world);
             Log($"Dual world={world.id} seed={record.seed} time={snapshot.Time:R} bytes={record.snapshot.Length}");
