@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4b1 单星标记运行时回归通过 |
+| 当前步骤 | M1.4b2 测试路径隔离通过 |
 | 最近通过 | M1.3 / T03 两次完整载人往返，开采、建造、取放与原世界核验通过。 |
-| 工作现场 | 尚未写盘测试，已发现周期截图更新。 |
+| 工作现场 | 截图和摘要路径隔离通过，尚未写盘游戏档。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4b2 在 GalaxyProbe 的一次性入口将 RetiredColonies 路径隔离至批次目录，核实同名备份与后续写入范围，再开始手动保存。 |
+| 下一步 | M1.4b3 复用 Store 创建手动档与同一时刻的检查数据，核对文件头、保存指针和实际产物。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
 | 已知风险 | 当前试验使用预建平台、专用输入和一组模组。建舱有端口警告；首次无平台开拓、跨进程恢复、异常回滚和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～b1 通过，M1.4b2 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
+| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～b2 通过，M1.4b3 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -757,6 +757,34 @@ KPrefabID 持久标签接入，AsteroidGridEntity.OnSpawn 恢复，动态组件�
 ### 2026-12-31 22:36 · M1.4b1 单星标记运行时回归通过
 
 %TEMP%/ovoni-endless-galaxy-12b35612-cf29-4975-bcd9-76fbad694fb7/ Store PASS，唯一标记和到访组件只在世界 9，星图、挖建取放和返航通过，57 DLL，游戏脚本退出 0，配置、临时文件与存档哈希通过。扩大日志检查后发现模拟可触发周期截图，即使未存档也会更新 RetiredColonies/测试/00000/树液星_cycle_0006.png。实查该文件创建 12 月 25 日，本批 22:35:51 写入。下一步先隔离全部测试的自动截图和摘要。
+
+### 2026-12-31 22:37 · M1.4b2 隔离存档及周期截图路径
+
+起点 34ba399，构建零警告零错误、15 项列表、分发 6 文件、138 链接和 72 锚点及暂存区检查通过。检查同名截图备份，将周期截图、退休摘要、活动路径和保存入口限制在专用批次目录，先回归 Physics 和 Store。
+
+### 2026-12-31 22:38 · M1.4b2 周期截图路径已定位
+
+Timelapser 从 300 秒处判断周期截图，BuildScreenshotPath 和 RetireColonyUtility.SaveColonySummaryData 均以 Util.RootFolder 为基准。28 条过往截图日志指向同一测试殖民地。Klei、临时目录和仓库内仅找到当前文件，SHA-256 144BE1C47496BE7AE50B76C30996FCD3D8F97252EF2319593F6EBEBCB7D61838，无已确认旧版可恢复。测试 DLL 仅对两个方法替换目录，保留原生路径生成和写入流程。
+
+### 2026-12-31 22:38 · M1.4b2 Physics 待实测
+
+探针通过 Transpiler 仅替换摘要和截图方法内的 Util.RootFolder，载入前强制检查。活动路径锁定本批，未请求的保存一律拦截并判失败。脚本复查截图路径。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Physics -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 22:38 · M1.4b2 Physics paths1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-07d959ff-2c6c-4281-9d0f-97b7d792629a/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:39 · M1.4b2 Physics 通过
+
+%TEMP%/ovoni-endless-galaxy-07d959ff-2c6c-4281-9d0f-97b7d792629a/ Physics PASS。截图实际落本批 RetiredColonies 子目录（324719 字节）。文档目录原截图哈希与本步开始一致，正步 200。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 22:39 · M1.4b2 Store paths2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-6412cc08-b6c9-4309-bf0d-74cd183c7af0/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:41 · M1.4b2 测试路径隔离通过
+
+%TEMP%/ovoni-endless-galaxy-6412cc08-b6c9-4309-bf0d-74cd183c7af0/ Store PASS，周期截图与 17236 字节的摘要均在本批 RetiredColonies，57 DLL，游戏与脚本退出 0，配置、原输入、清理和文档目录截图哈希通过。补查 ColonyAchievementTracker 也会调用 SaveColonySummaryData。文档目录测试殖民地摘要曾于 22:35:52 更新，目前 SHA-256 D386AC83A96AAA9311A5DE086974D1D65655C2B8FFCB52C59C5D2F1F3D3E6A2E。Klei、临时与仓库目录内未找到该摘要或周期截图可确认的旧版。
 
 ## 追加记录模板
 

@@ -183,6 +183,8 @@ release 766861，沿用上方缓存。补查 SaveScreen、GameClock、SaveActive
 
 **单星标记**　KPrefabID.OnDeserializedMethod 强制按 serializedTags 初始化。生成时在实体激活前加入 OvoniEndlessGalaxy.Asteroid，AsteroidGridEntity.OnSpawn 后置只为带标记者 AddOrGet 到访组件。单星阶段重复请求按标签拒绝，标记用于判别来源，永久身份和多星绑定由 M2 接入。
 
+**周期截图**　Timelapser.CycleTimeToScreenshot 在周期内第 300 秒附近到期。测试进程用 [TestPaths](../../tests/EndlessGalaxy/TestPaths.cs) 将 BuildScreenshotPath 和 SaveColonySummaryData 内的 Util.RootFolder 调用替换成本批根目录。加载副本前复核两个方法，结束后展开 Player.log 路径内的环境变量再核对。本次 Physics 实测截图位于批次目录的 RetiredColonies 子目录。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

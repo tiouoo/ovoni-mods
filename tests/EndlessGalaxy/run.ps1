@@ -75,6 +75,13 @@ try {
     } while ((Test-GameRunning) -or !(Test-Path "$run/result.log"))
     Get-Content "$run/result.log"
     if ((Get-Content "$run/result.log" -Tail 1) -cne 'PASS') { throw 'Game test failed.' }
+    if (Select-String -LiteralPath "$run/result.log" -SimpleMatch 'Unexpected save blocked' -Quiet) {
+        throw 'Unexpected save request.'
+    }
+    foreach ($line in Select-String -LiteralPath $player -SimpleMatch 'Saving screenshot to ') {
+        $target = [Environment]::ExpandEnvironmentVariables($line.Line)
+        if (!$target.Contains($run + [IO.Path]::DirectorySeparatorChar)) { throw 'Screenshot escaped test directory.' }
+    }
     if (Select-String -LiteralPath $player -Pattern 'SetAchievement |StoreStats ' -Quiet) {
         throw 'Steam achievement isolation failed.'
     }

@@ -114,7 +114,9 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用 Build。新箱容量设为 150 kg，仅接受花岗岩。按顺序检查驾驶员背包与目的箱的 OnStorageChange，取走和入箱各 150 kg，驾驶员完成后背包无花岗岩。建材 400 kg、库存 150 kg、散料 370 kg，散料误差小于 0.01 kg。返航后复核库存、设置、挖空格，并按[出发快照](T03/DepartureSnapshot.cs)核对原世界布局、星图、边界、原有建筑和人员。末尾应有 T03 Store verified 及 PASS。
 
-### 测试成就隔离
+### 测试写入隔离
+
+[TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。
 
 探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。
 

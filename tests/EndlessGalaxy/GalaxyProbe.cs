@@ -16,6 +16,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
         folder = File.ReadAllText(marker).Trim();
         File.Delete(marker);
         if (!File.Exists(Path.Combine(folder, "input.sav"))) return;
+        TestPaths.Initialize(folder);
         Log("T01 loaded");
         base.OnLoad(harmony);
     }
@@ -47,6 +48,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
             for (int frame = 0; frame < 45; frame++) yield return null;
             try
             {
+                TestPaths.Check();
                 Log("Loading input.sav");
                 LoadScreen.DoLoad(Path.Combine(folder, "input.sav"));
             }
