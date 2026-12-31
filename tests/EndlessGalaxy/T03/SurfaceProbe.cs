@@ -12,6 +12,7 @@ internal static class SurfaceProbe
     internal static IEnumerator Run(string request)
     {
         var manager = ClusterManager.Instance;
+        var original = request == "Store" ? new DepartureSnapshot() : null;
         WorldContainer home = manager.GetStartWorld();
         AxialI origin = home.GetComponent<AsteroidGridEntity>().Location;
         var grid = ClusterGrid.Instance;
@@ -78,6 +79,7 @@ internal static class SurfaceProbe
                     var trial = rocket.Run(request);
                     while (trial.MoveNext()) yield return null;
                 }
+                original?.CheckReturn(world);
                 WriteProbe.CheckSaving(1);
             }
         }

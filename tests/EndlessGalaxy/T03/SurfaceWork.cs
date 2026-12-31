@@ -10,6 +10,20 @@ using static SurfaceProbe;
 internal sealed partial class RocketTrial
 {
     private static readonly Tag Granite = SimHashes.Granite.CreateTag();
+    private const float Cargo = 150f;
+
+    private IEnumerator WorkOnSurface(string request, int site)
+    {
+        if (request == "Return") yield break;
+        var work = Mine(Grid.OffsetCell(site, 9, -1));
+        while (work.MoveNext()) yield return null;
+        if (request == "Mine") yield break;
+        work = BuildLocker(site + 6);
+        while (work.MoveNext()) yield return null;
+        if (request == "Build") yield break;
+        work = Stock(site);
+        while (work.MoveNext()) yield return null;
+    }
 
     [HarmonyPatch(typeof(WorldDamage), nameof(WorldDamage.OnDigComplete))]
     private static class DigResult
@@ -31,8 +45,71 @@ internal sealed partial class RocketTrial
 
     private float GraniteMass()
     {
-        return Components.Pickupables.GetWorldItems(asteroid.id).Where(p => p.PrefabID() == Granite)
+        return Components.Pickupables.GetWorldItems(asteroid.id).Where(p => p.PrefabID() == Granite && p.storage == null)
             .Sum(p => p.GetComponent<PrimaryElement>().Mass);
+    }
+
+    private IEnumerator Stock(int site)
+    {
+        var locker = Grid.Objects[site + 6, (int)ObjectLayer.Building];
+        var storage = locker.GetComponent<Storage>();
+        var pack = pilot.GetComponent<Storage>();
+        Require(pack.GetAmountAvailable(Granite) == 0 && storage.MassStored() == 0, "Unexpected initial cargo");
+        float picked = 0;
+        bool delivered = false;
+        bool Fetching() => pilot.GetMyWorld() == asteroid &&
+            pilot.GetComponent<ChoreDriver>().GetCurrentChore()?.choreType == Db.Get().ChoreTypes.StorageFetch;
+        int pickupEvent = pack.Subscribe((int)GameHashes.OnStorageChange, _ =>
+        {
+            float amount = pack.GetAmountAvailable(Granite);
+            if (amount <= picked || !Fetching()) return;
+            picked = amount;
+            Log($"Pickup {amount}kg {PilotState()}");
+        });
+        int deliveryEvent = storage.Subscribe((int)GameHashes.OnStorageChange, _ =>
+        {
+            float amount = storage.GetAmountAvailable(Granite);
+            delivered |= picked == Cargo && amount == Cargo && Fetching();
+            Log($"Stored {amount}kg {PilotState()}");
+        });
+        try
+        {
+            locker.GetComponent<StorageLocker>().UserMaxCapacity = Cargo;
+            locker.GetComponent<TreeFilterable>().AddTagToFilter(Granite);
+            float deadline = Time.realtimeSinceStartup + 45;
+            while (storage.MassStored() < Cargo)
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                    throw new InvalidOperationException($"Stock stalled picked={picked} stored={storage.MassStored()} {PilotState()}");
+                yield return null;
+            }
+            var wait = Advance(2);
+            while (wait.MoveNext()) yield return null;
+            Require(delivered && picked == Cargo && pack.GetAmountAvailable(Granite) == 0, "Missing pilot delivery");
+            CheckStock(site);
+            CheckSurvival();
+        }
+        finally
+        {
+            pack.Unsubscribe(pickupEvent);
+            storage.Unsubscribe(deliveryEvent);
+        }
+    }
+
+    private void CheckStock(int site)
+    {
+        var locker = Grid.Objects[site + 6, (int)ObjectLayer.Building];
+        Require(locker != null && locker.GetMyWorld() == asteroid && locker.PrefabID() == StorageLockerConfig.ID,
+            "Lost locker");
+        var storage = locker.GetComponent<Storage>();
+        var settings = locker.GetComponent<StorageLocker>();
+        var filter = locker.GetComponent<TreeFilterable>().AcceptedTags;
+        float loose = GraniteMass();
+        Log($"Stock world={asteroid.id} loose={loose}kg stored={storage.MassStored()}kg cap={settings.UserMaxCapacity}kg");
+        Require(!Grid.Solid[Grid.OffsetCell(site, 9, -1)] && settings.UserMaxCapacity == Cargo &&
+            filter.Count == 1 && filter.Contains(Granite) && storage.GetAmountAvailable(Granite) == Cargo &&
+            storage.ExactMassStored() == Cargo && Math.Abs(loose - 370f) < 0.01f &&
+            locker.GetComponent<PrimaryElement>().Mass == 400f, "Stock or settings mismatch");
     }
 
     private IEnumerator BuildLocker(int cell)

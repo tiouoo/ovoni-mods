@@ -106,6 +106,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用 Mine，开采后等待本地库存可用，通过 BuildingDef.TryPlace 在 (640,85) 下单花岗岩储物箱。要求初始工地无材料，施工开始时实物数量符合配方，施工者为驾驶员，成品为本星空储物箱。核对建筑质量与剩余碎料合计 920 kg，容差 0.01 kg。随后返航。
 
+### T03 地表取放与往返验收
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Store -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+沿用 Build。新箱容量设为 150 kg，仅接受花岗岩。按顺序检查驾驶员背包与目的箱的 OnStorageChange，取走和入箱各 150 kg，驾驶员完成后背包无花岗岩。建材 400 kg、库存 150 kg、散料 370 kg，散料误差小于 0.01 kg。返航后复核库存、设置、挖空格，并按[出发快照](T03/DepartureSnapshot.cs)核对原世界布局、星图、边界、原有建筑和人员。末尾应有 T03 Store verified 及 PASS。
+
 ### 测试成就隔离
 
 探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。

@@ -101,7 +101,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
             }
             LayoutProbe.Require(request == "Commit" || request == "Surface" || request == "Rocket" ||
                 request == "Board" || request == "Flight" || request == "Return" || request == "Mine" ||
-                request == "Build", "Missing trial request");
+                request == "Build" || request == "Store", "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
             LayoutProbe.Run();

@@ -167,6 +167,10 @@ release 766861。DigTool.PlaceDig 依据挖掘工具的当前图层创建 Diggab
 
 [Build](../../tests/EndlessGalaxy/README.md#t03-地表施工) 首批 %TEMP%/ovoni-endless-galaxy-ca085cbd-d524-46af-8862-6b528264a8eb/。StorageLocker 在 (640,85)，工地 0→200→400 kg。驾驶员在 (641,85) 执行 Build，WorkStarted、WorkCompleted、WorkStopped，成品 400 kg 花岗岩，空箱，余料 520 kg。
 
+**取放**　StorageLocker.UserMaxCapacity 修改后通知 FilteredStorage。TreeFilterable.AddTagToFilter 经 UpdateFilters 触发 OnFilterChanged，默认 StorageFetch 工作由 FetchAreaChore 处理。Storage.GetAmountAvailable(tag) 对持有该标签的实物求和，ExactMassStored 读取容器总质量。OnStorageChange 可订阅到驾驶员身上的 Storage 和建筑 Storage。
+
+**T03 通过**　[Store](../../tests/EndlessGalaxy/README.md#t03-地表取放与往返验收) 两批 %TEMP%/ovoni-endless-galaxy-e7d4b817-7148-4aea-be21-23ad45c47de4/、%TEMP%/ovoni-endless-galaxy-6b72225c-9f76-4252-b383-11a4c077b186/。驾驶员执行 StorageFetch，先背包 150 kg 再入箱 150 kg，箱容量 150 kg，仅花岗岩。返航后散料 370 kg、空格 (643,84)、箱及设置通过，原 9 世界、4046 座建筑、8165 格中子物质边界与两人通过。第二批额外断言取放时任务类型和星图行星唯一。沿用 T01 输入、57 DLL、预建双平台和供氧准备。本阶段只验证内存中的单星往返。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
