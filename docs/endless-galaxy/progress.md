@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4b2 测试路径隔离通过 |
+| 当前步骤 | M1.4b3 手动保存写入通过 |
 | 最近通过 | M1.3 / T03 两次完整载人往返，开采、建造、取放与原世界核验通过。 |
-| 工作现场 | 截图和摘要路径隔离通过，尚未写盘游戏档。 |
+| 工作现场 | 首批手动输出 %TEMP%/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/manual.sav，重读待测。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4b3 复用 Store 创建手动档与同一时刻的检查数据，核对文件头、保存指针和实际产物。 |
+| 下一步 | M1.4b4 新进程读取上批 manual.sav 的新副本，同刻核对快照、标签和实际交互。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
 | 已知风险 | 当前试验使用预建平台、专用输入和一组模组。建舱有端口警告；首次无平台开拓、跨进程恢复、异常回滚和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～b2 通过，M1.4b3 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
+| M1 单星登陆 | M1.1～M1.3 通过，M1.4a～b3 通过，M1.4b4 待开始 | T01～T03 PASS，T04 进行中，T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -785,6 +785,22 @@ Timelapser 从 300 秒处判断周期截图，BuildScreenshotPath 和 RetireColo
 ### 2026-12-31 22:41 · M1.4b2 测试路径隔离通过
 
 %TEMP%/ovoni-endless-galaxy-6412cc08-b6c9-4309-bf0d-74cd183c7af0/ Store PASS，周期截图与 17236 字节的摘要均在本批 RetiredColonies，57 DLL，游戏与脚本退出 0，配置、原输入、清理和文档目录截图哈希通过。补查 ColonyAchievementTracker 也会调用 SaveColonySummaryData。文档目录测试殖民地摘要曾于 22:35:52 更新，目前 SHA-256 D386AC83A96AAA9311A5DE086974D1D65655C2B8FFCB52C59C5D2F1F3D3E6A2E。Klei、临时与仓库目录内未找到该摘要或周期截图可确认的旧版。
+
+### 2026-12-31 22:41 · M1.4b3 手动保存与同刻检查数据
+
+起点 cb6d8cd，路径隔离和构建列表 15 项、140 链接、72 锚点、暂存区通过。Manual 复用 Store，在撤离且释放写入阻止后暂停，采样并向批次目录写 manual.sav，读头并记录哈希。
+
+### 2026-12-31 22:43 · M1.4b3 Manual 待实测
+
+接通 Manual，Store 后暂停，验证当前指针和保存许可，捕获 expected.json，仅放行一次批次目录 manual.sav，核对返回值、指针、头和时刻。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Manual -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 22:43 · M1.4b3 Manual manual1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:44 · M1.4b3 手动保存写入通过
+
+%TEMP%/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/ Manual PASS。参见[手动写入](runtime-reference.md#t04-保存与重读接口)。游戏与脚本退出 0，57 DLL，预览图、周期图、摘要和新档只在批次目录，文档目录原摘要及截图哈希同前，原输入、配置、清理通过。默认和写入探针构建零警告零错误。
 
 ## 追加记录模板
 

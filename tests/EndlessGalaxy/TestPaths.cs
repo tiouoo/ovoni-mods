@@ -9,6 +9,7 @@ using static GalaxyProbe;
 internal static class TestPaths
 {
     private static string root;
+    private static bool manual;
     private static readonly HashSet<MethodBase> redirected = new HashSet<MethodBase>();
 
     internal static void Initialize(string folder)
@@ -49,6 +50,22 @@ internal static class TestPaths
         Log("Isolated summary and timelapse paths");
     }
 
+    internal static void SaveManual()
+    {
+        string target = Path.Combine(root, "manual.sav");
+        if (File.Exists(target) || !Game.Instance.CanSave()) throw new InvalidOperationException("Manual save unavailable");
+        manual = true;
+        try
+        {
+            string saved = SaveLoader.Instance.Save(target);
+            if (saved != target || manual) throw new IOException("Manual save failed");
+        }
+        finally
+        {
+            manual = false;
+        }
+    }
+
     [HarmonyPatch(typeof(SaveLoader), nameof(SaveLoader.SetActiveSaveFilePath))]
     private static class ActivePath
     {
@@ -63,8 +80,15 @@ internal static class TestPaths
     [HarmonyPatch(typeof(SaveLoader), nameof(SaveLoader.Save), new[] { typeof(string), typeof(bool), typeof(bool) })]
     private static class WriteGuard
     {
-        private static bool Prefix(ref string __result)
+        private static bool Prefix(string filename, bool isAutoSave, bool updateSavePointer, ref string __result)
         {
+            if (manual && !isAutoSave && updateSavePointer && filename == Path.Combine(root, "manual.sav") &&
+                !File.Exists(filename) && Game.Instance.CanSave())
+            {
+                manual = false;
+                Log("Manual save permitted");
+                return true;
+            }
             Log("Unexpected save blocked");
             __result = SaveLoader.GetActiveSaveFilePath();
             return false;

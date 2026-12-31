@@ -10,9 +10,10 @@
     <IntermediateOutputPath>obj/$(Configuration)/T02/</IntermediateOutputPath>
   </PropertyGroup>
   <ItemGroup Condition="'$(T02)' == 'true'">
+    <Reference Include="Newtonsoft.Json" HintPath="$(ManagedDir)\Newtonsoft.Json.dll" Private="false" />
     <Reference Include="EndlessGalaxy" HintPath="$(RepositoryRoot)dist/mods/endless-galaxy/EndlessGalaxy.dll" Private="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(T02)' != 'true'">
-    <Compile Remove="T02/**/*.cs;T03/**/*.cs" />
+    <Compile Remove="T02/**/*.cs;T03/**/*.cs;T04/**/*.cs" />
   </ItemGroup>
 </Project>

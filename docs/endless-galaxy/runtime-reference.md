@@ -185,6 +185,8 @@ release 766861，沿用上方缓存。补查 SaveScreen、GameClock、SaveActive
 
 **周期截图**　Timelapser.CycleTimeToScreenshot 在周期内第 300 秒附近到期。测试进程用 [TestPaths](../../tests/EndlessGalaxy/TestPaths.cs) 将 BuildScreenshotPath 和 SaveColonySummaryData 内的 Util.RootFolder 调用替换成本批根目录。加载副本前复核两个方法，结束后展开 Player.log 路径内的环境变量再核对。本次 Physics 实测截图位于批次目录的 RetiredColonies 子目录。
 
+**手动写入**　[Manual](../../tests/EndlessGalaxy/README.md#t04-手动保存) 首批 %TEMP%/ovoni-endless-galaxy-ef0d7e8a-3982-4372-a49e-5364ed2d6391/。复用 Store，解除阻止后暂停，等 5 帧。时刻 4115.779968261719 秒、游戏内部周期 6。11 世界、4153 建筑，地面和箱内花岗岩格号 62467、63200。manual.sav 为 1304116 字节，压缩，isAutoSave=false，SHA-256 88BC2AAE864FF0DA1A23D1F5E37A99996A2B13BDFADD01D063F0BD25F19A1D6E。expected.json 只用于验收，指纹见 output.json。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

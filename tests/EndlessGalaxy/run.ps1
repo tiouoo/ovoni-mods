@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store')][string]$Case = 'Layout'
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual')][string]$Case = 'Layout'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -91,6 +91,12 @@ try {
     }
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
+    }
+    if ($Case -eq 'Manual') {
+        $output = Get-Item -LiteralPath "$run/manual.sav", "$run/expected.json"
+        if ($output.Count -ne 2 -or $output.Where({ $_.Length -eq 0 }).Count) { throw 'Incomplete manual save.' }
+        $output | Get-FileHash | Select-Object Hash,@{Name='File';Expression={Split-Path $_.Path -Leaf}} |
+            ConvertTo-Json | Set-Content "$run/output.json"
     }
 }
 finally {
