@@ -18,7 +18,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             if (!Game.IsOnMainThread() || this != Current || !IsFrozen(world) || !Ready(ClusterManager.Instance) ||
                 !ClusterManager.Instance.CanSave || RecoveryRequired || blocker != 0 || transfer != null || IsReleased(world) != restore)
                 throw new InvalidOperationException("Planet release unavailable.");
-            string reason = StateError();
+            string reason = SaveError();
             if (reason != null) throw new InvalidDataException(reason);
             var request = new SurfaceRequest(this, world, restore);
             transfer = request;

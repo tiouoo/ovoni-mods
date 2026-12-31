@@ -316,6 +316,21 @@ Rebind 重读后核对两颗星顶部的 256 格辐射恢复，比较 actual.jso
 
 Reswap 检查独立进程中原生偏移列表逐项对应世界编号，实际与预期 JSON 完全一致。拒绝释放非末项后，先释放 10 号 A，再释放 9 号 B，再以 A、B 顺序复原到 9、10。每次回填都核对其余 215230 格、星图和存档对象，解绑前后按事件系统的实际回调对象统计库存订阅。检查两组镜头和定位键、诊断、材料、静音与追踪器，解冻 A 运行 50 正步并复核 B 完整快照。
 
+### T07 释放态存读档
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Offload -Save (Read-Host '通过 Menu 或 Freeze 的 manual.sav 绝对路径')
+$offload = Read-Host '通过 Offload 的 manual.sav 绝对路径'
+./tests/EndlessGalaxy/run.ps1 -Case Reattach -Save $offload
+./tests/EndlessGalaxy/run.ps1 -Case Reswap -Save (Read-Host '通过 Reattach 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Vacate -Save $offload
+./tests/EndlessGalaxy/run.ps1 -Case Refill -Save (Read-Host '通过 Vacate 的 manual.sav 绝对路径')
+~~~
+
+[OffloadProbe](T07/OffloadProbe.cs) 在 Exchange 中 A 已释放、B 复用旧位且已冻结时做手动保存。Reattach 从新副本恢复 A 到另一位置并再次手动保存，Reswap 继续重读并反向交换。Vacate 从同一 Offload 输入新副本再释放 B，验证只余 9 个原世界时保存。Refill 重读，恢复 A、B 并解冻 B。
+
+包含释放态的档按星图位置验证永久根身份、完整快照、设置和通知，按实际物理列表核对原生偏移、库存订阅、人员建筑和时钟。读取时只有 B 占用物理空间应补 128 格辐射，两颗都已释放应补 0 格。模拟附加状态丢失、字节损坏和跨星对调，验证拒绝保存及恢复，修复后复核。读入同时另存一份的批次使用 source-expected.json 与 actual.json 比较输入，expected.json 对应本批次的新输出。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

@@ -28,7 +28,9 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (var world in frozen)
             {
                 var record = Find(world);
-                snapshots.Add(world, PlanetSnapshot.Read(record.snapshot, colony, record));
+                var snapshot = PlanetSnapshot.Read(record.snapshot, colony, record);
+                if (IsReleased(world)) snapshot.VerifySettings(world);
+                else snapshots.Add(world, snapshot);
             }
             restoring = snapshots;
             try
@@ -173,9 +175,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        internal string SaveError() => StateError() ?? (released.Count == 0 ? null : "Released planet pending restoration.");
-
-        private string StateError()
+        internal string SaveError()
         {
             if (LoadError != null) return LoadError;
             if (Pending != null || restoring != null || transfer != null || Moving != null) return "Planet archive in progress.";

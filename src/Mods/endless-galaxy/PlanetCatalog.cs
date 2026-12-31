@@ -26,12 +26,13 @@ namespace Ovoni.Mods.EndlessGalaxy
         [Serialize] internal float visitTime;
         [Serialize] internal bool archived;
         [Serialize] internal byte[] snapshot;
+        [Serialize] internal byte[] releasedSurface;
     }
 
     [SerializationConfig(MemberSerialization.OptIn)]
     internal sealed partial class PlanetCatalog : KMonoBehaviour, ISaveLoadable
     {
-        private const int CurrentVersion = 3;
+        private const int CurrentVersion = 4;
         [Serialize] private int version;
         [Serialize] private string colony;
         [Serialize] private int clusterSeed;
@@ -40,6 +41,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         // World IDs, object references and offsets are valid only in the current simulation.
         private readonly Dictionary<AxialI, WorldContainer> byLocation = new Dictionary<AxialI, WorldContainer>();
         private readonly Dictionary<int, PlanetRecord> byId = new Dictionary<int, PlanetRecord>();
+        private readonly List<WorldContainer> unboundOnLoad = new List<WorldContainer>();
         private bool initialized;
         internal string LoadError { get; private set; }
 
@@ -62,6 +64,15 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 var worlds = __instance.WorldContainers;
                 if (!worlds.Any(w => w.HasTag(GeneratedAsteroid.Marker))) return;
+                // Instantiation registered these starmap roots before their IDs were deserialized.
+                for (int i = worlds.Count - 1; i >= 0; i--)
+                {
+                    var world = worlds[i];
+                    if (world.id != -1 || !world.HasTag(GeneratedAsteroid.Marker)) continue;
+                    worlds.RemoveAt(i);
+                    Current.unboundOnLoad.Add(world);
+                    InventoryEvents.Detach(world.worldInventory);
+                }
                 var ordered = new WorldContainer[worlds.Count];
                 foreach (var world in worlds)
                 {
@@ -110,7 +121,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         {
             byLocation.Clear();
             byId.Clear();
-            foreach (var world in GeneratedWorlds())
+            foreach (var world in GeneratedWorlds().Concat(unboundOnLoad))
                 if (!world.IsStartWorld && !world.IsModuleInterior) frozen.Add(world);
             refreshRows = true;
             LoadError = failure.Message;
@@ -125,6 +136,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         private void Restore()
         {
+            LoadReleasedRoots();
             var worlds = GeneratedWorlds();
             if (version == 0 && colony == null && planets != null && planets.Count == 0)
             {
@@ -173,6 +185,8 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (record == null) throw new InvalidDataException("Missing planet record.");
                 if (record.archived != (record.snapshot != null) || (record.archived && version == 1))
                     throw new InvalidDataException($"Invalid archive state at ({record.location.r},{record.location.q}).");
+                if (record.releasedSurface != null && (!record.archived || version < 4))
+                    throw new InvalidDataException("Invalid released planet state.");
                 if (version < 3 && record.generationRules != 0)
                     throw new InvalidDataException("Unexpected rules for a legacy planet.");
                 if (records.ContainsKey(record.location))
@@ -186,7 +200,8 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (entity == null || !records.TryGetValue(entity.Location, out var saved))
                     throw new InvalidDataException($"Mismatched planet record for world {world.id}.");
                 released.TryGetValue(world, out var surface);
-                if (surface != null && surface.Record != saved) throw new InvalidDataException("Mismatched released planet.");
+                if ((surface != null) != (saved.releasedSurface != null) || (surface != null && surface.Record != saved))
+                    throw new InvalidDataException("Mismatched released planet.");
                 var actual = Inspect(world, saved.generationRules, surface);
                 if (saved.name != actual.name || saved.template != actual.template ||
                     saved.width != actual.width || saved.height != actual.height || saved.openSky != actual.openSky ||
@@ -250,7 +265,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             CheckReady();
             if (planets?.Count == 0 && GeneratedWorlds().Length != 0)
                 throw new InvalidDataException("Missing generated world bindings.");
-            string error = StateError();
+            string error = SaveError();
             if (error != null) throw new InvalidDataException(error);
             if (byLocation.ContainsKey(location)) throw new InvalidOperationException("Planet already registered.");
         }
@@ -276,7 +291,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private void Bind(PlanetRecord record, WorldContainer world)
         {
             byLocation.Add(record.location, world);
-            byId.Add(world.id, record);
+            if (!IsReleased(world)) byId.Add(world.id, record);
         }
 
         internal WorldContainer Find(AxialI location)

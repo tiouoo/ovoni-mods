@@ -87,7 +87,7 @@ internal static class ExchangeProbe
         WriteProbe.Reject<InvalidOperationException>(request.CommitRelease, "Planet release cannot be committed");
         WriteProbe.Reject<InvalidOperationException>(() => Catalog.StartRelease(world), "Planet release unavailable");
         CheckSubscriptions(world, false);
-        FaultProbe.CheckSaveGuard(folder, "Released planet pending restoration.");
+        OffloadProbe.RejectDamage(world, folder);
         WriteProbe.CheckSaving(0);
         Log($"Exchange released id={id} name={record.name} registered={Manager.worldCount}");
     }
@@ -144,7 +144,7 @@ internal static class ExchangeProbe
 
     private static Vector3 Position(object point) => Traverse.Create(point).Field<Vector3>("pos").Value;
 
-    private static void CheckPlanet(WorldContainer world, bool first)
+    internal static void CheckPlanet(WorldContainer world, bool first)
     {
         int id = world.id;
         int x = world.WorldOffset.x;
@@ -173,7 +173,7 @@ internal static class ExchangeProbe
         CheckOffsets();
         WorldContainer a;
         WorldContainer b;
-        if (mode == "Exchange")
+        if (mode == "Exchange" || mode == "Offload")
         {
             a = FreezeProbe.LoadFrozen(folder);
             var original = DualProbe.Read(a);
@@ -194,6 +194,13 @@ internal static class ExchangeProbe
             var freeze = FreezeProbe.Change(b, true);
             while (freeze.MoveNext()) yield return null;
             var second = DualProbe.Read(b);
+            if (mode == "Offload")
+            {
+                var offload = OffloadProbe.Save(a, b, folder);
+                while (offload.MoveNext()) yield return null;
+                Log("T07 Offload verified");
+                yield break;
+            }
             var blocked = RejectBlockedRestore(a);
             while (blocked.MoveNext()) yield return null;
             var restore = Restore(a, 10, true);
@@ -205,6 +212,13 @@ internal static class ExchangeProbe
             CheckPlanet(b, false);
             var save = DualProbe.SavePair(folder, true);
             while (save.MoveNext()) yield return null;
+        }
+        else if (mode == "Reattach")
+        {
+            var load = OffloadProbe.Reattach(folder);
+            while (load.MoveNext()) yield return null;
+            a = Manager.GetWorld(10);
+            b = Manager.GetWorld(9);
         }
         else
         {

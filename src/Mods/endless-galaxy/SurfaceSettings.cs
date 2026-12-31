@@ -10,7 +10,7 @@ using DisplaySetting = ColonyDiagnosticUtility.DisplaySetting;
 namespace Ovoni.Mods.EndlessGalaxy
 {
     // These settings live on global services keyed by world ID or by absolute camera position.
-    internal sealed class SurfaceSettings
+    internal sealed partial class SurfaceSettings
     {
         private readonly Dictionary<string, DisplaySetting> display;
         private readonly Dictionary<string, List<string>> criteria;

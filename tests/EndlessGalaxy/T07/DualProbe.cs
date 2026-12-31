@@ -150,8 +150,7 @@ internal static class DualProbe
         var warmup = RegionProbe.Observe(b, false, 50);
         while (warmup.MoveNext()) yield return null;
         PhysicsProbe.Check(terrain, 50, b, 225);
-        string expectedError = reuse ? "Released planet pending restoration." : null;
-        Require(catalog.SaveError() == expectedError, "Second generation damaged the first planet");
+        Require(catalog.SaveError() == null, "Second generation damaged the first planet");
         write.Complete();
     }
 

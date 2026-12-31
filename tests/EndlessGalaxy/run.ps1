@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Save,
     [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build',
         'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region',
-        'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Rebind','Exchange','Reswap')]
+        'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Rebind','Exchange','Reswap','Offload','Reattach','Vacate','Refill')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -55,15 +55,17 @@ Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
 $retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks','Passengers'
-$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Exchange'
-if ($Case -in 'Reload','Rebind','Reswap' -or $frozenInput -or $retryInput) {
+$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Exchange','Offload'
+if ($Case -in 'Reload','Rebind','Reswap','Reattach','Vacate','Refill' -or $frozenInput -or $retryInput) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
     $source = if ($automatic) { $checkpoint.Directory.Parent.FullName } else { $checkpoint.DirectoryName }
     $mode = if ($retryInput) { 'Retry' }
             elseif ($frozenInput) { 'Freeze','Menu' }
             elseif ($Case -eq 'Rebind') { 'Dual' }
-            elseif ($Case -eq 'Reswap') { 'Exchange' }
+            elseif ($Case -eq 'Reswap') { 'Exchange','Reattach' }
+            elseif ($Case -in 'Reattach','Vacate') { 'Offload' }
+            elseif ($Case -eq 'Refill') { 'Vacate' }
             elseif ($automatic) { 'Auto' }
             else { 'Manual' }
     $sourceCase = Get-Content -LiteralPath "$source/case.txt" -First 1
@@ -72,10 +74,12 @@ if ($Case -in 'Reload','Rebind','Reswap' -or $frozenInput -or $retryInput) {
         (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS' -or $checkpoint.Extension -ne '.sav' -or
         $hash -ne ($manifest | Where-Object File -eq $checkpoint.Name).Hash) { throw "Invalid $mode checkpoint." }
     Set-Content -LiteralPath "$run/source.txt" -Value $sourceCase
-    $hasCatalog = Select-String -LiteralPath "$source/result.log" -SimpleMatch 'Catalog migrated=' -Quiet
+    $hasCatalog = $sourceCase -notin 'Manual','Auto','Retry' -or
+        (Select-String -LiteralPath "$source/result.log" -SimpleMatch 'Catalog migrated=' -Quiet)
     Set-Content -LiteralPath "$run/expect-migration.txt" -Value (!$hasCatalog)
-    Copy-Item -LiteralPath "$source/expected.json" -Destination $run
-    if ((Get-FileHash "$run/expected.json").Hash -ne ($manifest | Where-Object File -eq 'expected.json').Hash) {
+    $comparison = if ($Case -in 'Reattach','Vacate') { 'source-expected.json' } else { 'expected.json' }
+    Copy-Item -LiteralPath "$source/expected.json" -Destination "$run/$comparison"
+    if ((Get-FileHash "$run/$comparison").Hash -ne ($manifest | Where-Object File -eq 'expected.json').Hash) {
         throw 'Checkpoint fingerprint mismatch.'
     }
 }
@@ -123,10 +127,10 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap' -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill' -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
-    if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange') {
+    if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange','Offload','Reattach','Vacate') {
         $saved = if ($Case -ne 'Auto') { Get-Item -LiteralPath "$run/manual.sav" }
                  else { Get-ChildItem -LiteralPath "$run/auto_save" -Filter '*.sav' -File }
         $output = @($saved) + @(Get-Item -LiteralPath "$run/expected.json")

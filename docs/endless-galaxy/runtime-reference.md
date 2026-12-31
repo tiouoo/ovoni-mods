@@ -341,6 +341,13 @@ release 766861，[Exchange 和 Reswap](../../tests/EndlessGalaxy/README.md#t07-�
 - 原生 saveManager.Load 按存档根的顺序执行 OnPrefabInit 注册。交换档 866BEA1985B70851EBAF39A1EF91EC35264EE12ADF7316F26D98EF28F6F17323 重读时容器次序为 0～8、10、9。Game.StepTheSim 按 Grid.WorldIdx 直接索引列表，SaveLoader 在 InitializeWorldGrid 之后给 SimMessages.DefineWorldOffsets 的每个矩形也只有位置和尺寸。首次重读先核对出 Worlds、Planets 各末两项逆序，其余字段一致。对于包含模组标记且编号正好组成连续排列的列表，在 InitializeWorldGrid 前恢复编号次序。%TEMP%/ovoni-endless-galaxy-6ca4e6ba-e2b4-46dc-97a4-4552a67c5079/ 复测，同档发往原生的全部 11 项偏移正确，实际与保存前数据 SHA-256 均为 37317512A6C409077EF780772132D9448731DF4A80CE7C45DCA36306463D96A7。
 - WorldInventory 的 OnPrefabInit 在 Game 上订阅 AddedFetchable、RemovedFetchable，在自身订阅 NewDay。禁用组件仍会接收这些事件。直接补丁会让本地运行环境的 direct-rail-bridges 报告 steps aside，改用组件的三个句柄逐项退订和原回调重新订阅。按 EventSystem.entryMap 的 context 分别实测 1 → 0 → 1。WorldContainer.OnCleanUp 在原生事件清理前按编号擦除材料选择，对带模组标记且编号为 −1 的根跳过这一处数组访问。
 
+### T07 释放状态持久化
+
+release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGalaxy/README.md#t07-释放态存读档)。目录 4 沿用地表快照版本 1。释放态附加数据版本 1 按星体根 InstanceID 和地表快照摘要绑定。WorldContainer 的 OnPrefabInit 先将所有根按实例化顺序登记，OnDeserialized 恢复 ParentWorldId。InitializeWorldGrid 前从列表摘出带标记的 −1 号根并退订其库存，原生列表只保留物理世界。OnSpawnComplete 后检查所有记录、原生星体和快照，只对有物理矩形的冻结星做辐射回填。
+
+- A 释放、B 占用 9 号，%TEMP%/ovoni-endless-galaxy-c24b7a97-9324-46fc-913e-77d79e38a0e0/manual.sav SHA-256 为 5D94A7E006F58F1B1839D34A3C0F2F5C080335B49A9951DD3B1F4943A2B02768。10 个物理世界，补 B 的 128 格辐射，A 的库存订阅为零。重读后 A 换至 10 号，二次手动档 %TEMP%/ovoni-endless-galaxy-f07dc159-988c-402c-b076-91f4aab5dec3/manual.sav，独立重读 %TEMP%/ovoni-endless-galaxy-7a1f068e-24db-47fa-b526-2492b648b581/ 完成反向交换，最初与二次对照分别为 1CF9B796…63828 与 683D25ED…728EE。
+- 继续释放 B，%TEMP%/ovoni-endless-galaxy-53234e3b-df30-45a0-9c82-c7bb4d8e9a03/manual.sav SHA-256 为 77EDAABE43322336ED217A65DBCDE1A0B3C1473200E0FF97275B096017D374FE。原 9 个世界，两个 −1 号根分别保留 319814、319810 字节地表快照和 9190、9172 字节附加数据。%TEMP%/ovoni-endless-galaxy-80d5ae66-2bad-4311-939c-d011c66cf893/ 读回对照 BCCCF356666A59EAC788B9E001E332B51078007BEFEBC7832AF82F23502AD102，零辐射补写。保持母星推进 50 步，A 先恢复到 9 号，B 再到 10 号。每次回填独立核对其他 215230 格和 5138 个对象。解冻 B 后 50 步 225 铁矿、两种流体与铜温通过，A 仍与原快照相同。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

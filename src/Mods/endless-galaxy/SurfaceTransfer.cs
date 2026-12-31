@@ -51,6 +51,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             private readonly Vector2I origin;
             private readonly float perimeter;
             private readonly int id;
+            private readonly byte[] payload;
+            private readonly ReleasedSurface detached;
             private Phase phase;
             private int ready;
 
@@ -139,6 +141,8 @@ namespace Ovoni.Mods.EndlessGalaxy
                         throw new InvalidDataException($"Unsupported cell state for release at {cell}.");
                     flags[i] = Grid.VisMasks[cell];
                 }
+                payload = new ReleasedSurface(record, settings, flags, perimeter).Encode(world);
+                detached = ReleasedSurface.Decode(world, record, payload);
             }
 
             private void RequirePhase(Phase expected)
@@ -189,7 +193,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 RequirePhase(Phase.Free);
                 SurfaceSettings.CheckFree(id);
-                catalog.released.Add(world, new ReleasedSurface(record, settings, flags, perimeter));
+                catalog.released.Add(world, detached);
+                record.releasedSurface = payload;
                 try
                 {
                     catalog.VerifyFrozen();
@@ -197,6 +202,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 catch
                 {
                     catalog.released.Remove(world);
+                    record.releasedSurface = null;
                     throw;
                 }
                 phase = Phase.Complete;
@@ -229,6 +235,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Dimensions(world) = Size;
                 manager.RegisterWorldContainer(world);
                 catalog.released.Remove(world);
+                record.releasedSurface = null;
                 catalog.byId.Add(id, record);
                 SurfaceGrid.Regions.Insert(regionIndex, region);
                 SurfaceGrid.Restore(world, snapshot, flags, perimeter);
