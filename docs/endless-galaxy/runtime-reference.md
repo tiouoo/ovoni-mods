@@ -288,6 +288,8 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 
 **乘员和休眠舱**　[Passengers](../../tests/EndlessGalaxy/README.md#t06-乘员与设备) 批 ovoni-endless-galaxy-d0098ac8-b6e2-4bb4-8580-2658d6b96df8。MinionStorage.SerializeMinion 创建位于 Vector3.zero 的 StoredMinion，沿用复制人实例编号。按持有者位置检查才识别目标星上的逃生舱。TravellingCargoLander.Travel 调用 BallisticClusterGridEntity.Configure 并写入 destinationWorld，移动到太空后改选仍保留 9。未开封的 CryoTank.HasDefrostedFriend() 返回真，DropContents 时才生成复制人，不经过 MinionStorage。检测到时报告 StoredResident 并保留地表对象阻止。另通过母星 RailGun 改选与清空、远星 WarpReceiver 不查询配对端的检查，8 个时点 223744 格与已有对象一致。
 
+**原地通知设置**　ovoni-endless-galaxy-3f9dad28-707d-42c8-bd94-64ef5415e63e 复现封存后调用 MuteAll 导致保存、解冻都拒绝 AlertRules。ovoni-endless-galaxy-a2170716-9a78-46b2-bd56-ab591ed647db 修复后以真实 MuteAll 写入 * 与本地化标签，ovoni-endless-galaxy-db564e97-7fb3-4063-b348-50f15e7c466a 新进程独立读回，JSON 与 8192 格校验匹配，解冻后保留原标签且 Restore 可正常清除。该结果依赖原生星体根仍驻留。检查具体类型、字段和字典完整性，异常静音表及未知组件继续拒绝。
+
 ### T06 封存时的访问
 
 - [Access](../../tests/EndlessGalaxy/README.md#t06-封存期间的查看与航线) 批 ovoni-endless-galaxy-f2118530-da4c-4190-8823-81829a16b96c。真实读回的世界 9 在紧凑列表显示 [已封存]，原生 StatusLabel 在此视图隐藏。数键 SwitchActiveWorld2 按 GetDiscoveredAsteroidIDsSorted 匹配，ChangeWorldInput 在调用 ActiveWorldStarWipe 前就会关闭星图。锁定时提前消费事件。世界行、镜头跟随和直接定位、查看与揭示、星图双击、混合截图队列和仅封存队列均通过。母星保持可查看，解冻后世界行返回母星相机 (71,45)。

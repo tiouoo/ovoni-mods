@@ -78,7 +78,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (component.gameObject == world.gameObject)
                 {
                     if (required.Remove(type)) continue;
-                    if (!foundRules && EmptyAlertRules(component))
+                    if (!foundRules && SupportedAlertRules(component))
                     {
                         foundRules = true;
                         continue;
@@ -104,13 +104,18 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (var missing in machines) yield return (ArchiveBlock.InvalidRoot, $"{name} missing {missing.FullName}");
         }
 
-        private static bool EmptyAlertRules(Component component)
+        private static bool SupportedAlertRules(Component component)
         {
             var type = component.GetType();
             if (type.FullName != "Ovoni.Mods.NotificationControl.AlertRules" || type.Assembly.GetName().Name != "OvoniNotificationControl")
                 return false;
-            var field = type.GetField("muted", BindingFlags.Instance | BindingFlags.NonPublic);
-            return field?.GetValue(component) is Dictionary<string, string> rules && rules.Count == 0;
+            // The starmap can change these labels while the surface is frozen. The live asteroid root saves them.
+            var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (fields.Length != 1 || fields[0].Name != "muted" || !(fields[0].GetValue(component) is Dictionary<string, string> rules))
+                return false;
+            foreach (var rule in rules)
+                if (string.IsNullOrEmpty(rule.Key) || rule.Value == null) return false;
+            return true;
         }
     }
 }

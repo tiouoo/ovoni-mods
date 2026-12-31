@@ -102,21 +102,59 @@ internal static class ObjectProbe
         }
     }
 
+    private static Component AlertRules(WorldContainer world) => world.GetComponents<Component>()
+        .SingleOrDefault(c => c.GetType().FullName == "Ovoni.Mods.NotificationControl.AlertRules");
+
+    private static Dictionary<string, string> Muted(Component rules) =>
+        Traverse.Create(rules).Field<Dictionary<string, string>>("muted").Value;
+
+    internal static string MuteLabel(WorldContainer world)
+    {
+        var rules = AlertRules(world);
+        if (rules == null) return null;
+        var entries = Muted(rules);
+        if (entries.Count == 0) return null;
+        Require(entries.Count == 1 && entries.ContainsKey("*") && !string.IsNullOrEmpty(entries["*"]), "Unexpected alert rules");
+        return entries["*"];
+    }
+
+    internal static void MuteArchived(WorldContainer world)
+    {
+        var rules = AlertRules(world);
+        if (rules == null) return;
+        Require(MuteLabel(world) == null && PlanetCatalog.Current.IsFrozen(world), "Unexpected initial rules or planet state");
+        Traverse.Create(rules).Method("MuteAll").GetValue();
+        var error = PlanetCatalog.Current.SaveError();
+        Log($"T06 archived mute={MuteLabel(world)} saveError={error}");
+        Require(error == null && MuteLabel(world) != null, "Cannot save muted planet");
+    }
+
+    internal static void CheckRestoredMute(WorldContainer world, string expected)
+    {
+        Require(expected == MuteLabel(world), "Thaw changed alert rules");
+        if (expected == null) return;
+        Require(ArchiveEligibility.Check(world).Count == 0, "Valid rules blocked a new archive");
+        var rules = AlertRules(world);
+        Traverse.Create(rules).Method("Restore", "*").GetValue();
+        Require(MuteLabel(world) == null && PlanetCatalog.Current.SaveError() == null, "Could not unmute restored asteroid");
+        Log($"T06 restored notification rules verified label={expected}");
+    }
+
     private static void CheckSettings(WorldContainer world)
     {
-        var rules = world.GetComponents<Component>().SingleOrDefault(c => c.GetType().FullName == "Ovoni.Mods.NotificationControl.AlertRules");
+        var rules = AlertRules(world);
         if (rules != null)
         {
-            var muted = Traverse.Create(rules).Field<Dictionary<string, string>>("muted").Value;
-            muted.Add("T06", "probe");
+            var muted = Muted(rules);
+            muted.Add(string.Empty, "probe");
             try
             {
                 Check(world, "alert rules", ArchiveBlock.UnknownComponent, "AlertRules");
-                Require(muted["T06"] == "probe", "Changed notification rules");
+                Require(muted[string.Empty] == "probe", "Changed notification rules");
             }
             finally
             {
-                muted.Remove("T06");
+                muted.Remove(string.Empty);
             }
         }
         var seasons = world.GetSeasonIds();

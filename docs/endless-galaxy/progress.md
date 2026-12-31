@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1d3a 提交前复核通过 |
-| 最近通过 | M2.1d3a 视角、航线和周期截图保护及解冻、载人往返与自动档回归。 |
-| 工作现场 | M2.1d3a 访问保护通过 |
+| 当前步骤 | M2.1d3b1 提交前复核通过 |
+| 最近通过 | M2.1d3b1 原地封存后可更改并保存通知设置，旧档和异常表回归。 |
+| 工作现场 | M2.1d3b1 通知设置兼容通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.1d3b1 在 ArchiveObjects 和 T06 Freeze、Thaw 独立验证原地封存期间的通知设置与保存，再接星图按钮。 |
+| 下一步 | M2.1d3b2 由 AsteroidVisit 接原生 RefreshUserMenu 和 ConfirmDialogScreen，在 Menu 新副本测试封存和恢复、取消、过期选择、重复点击、错误原因及中英文布局。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1a～d3a 通过，M2.1d3b 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M2 封存恢复 | M2.1a～d3b1 通过，M2.1d3b2 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -2393,6 +2393,94 @@ ClusterGrid.GetPath 对 requireLaunchPadOnAsteroidDestination 在寻路前核对
 ### 2027-01-01 03:23 · M2.1d3a 提交前复核通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、-Mod endless-galaxy -Detailed、GalaxyProbe 两种构建、六件产物、210 链接及 110 锚点通过。本地工坊预览 1441 字节。
+
+### 2027-01-01 03:23 · M2.1d3b1 通知设置验证开始
+
+起点 fcb9110。星图封存状态仍可选中实体与使用通知菜单，非空静音数据目前会阻止保存和解冻。先在专用副本调用真实设置，验证旧版拒绝和可恢复，再查持久化及适配边界。
+
+### 2027-01-01 03:24 · M2.1d3b1 复现探针接通
+
+复用现有 NotificationProbe 对真实 AlertRules.MuteAll、Restore 和静音表的检查方法。Freeze 在保存前改变设置，Thaw 校验原值与恢复后清除，空值兼容既有 JSON。写探针构建通过。
+
+### 2027-01-01 03:25 · M2.1d3b1 Freeze 待实测
+
+在已冻结的原地星球上调用通知控制的真实 MuteAll，检查保存和解冻。 ./tests/EndlessGalaxy/run.ps1 -Case Freeze -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:25 · M2.1d3b1 Freeze 进行中
+
+%TEMP%/ovoni-endless-galaxy-3f9dad28-707d-42c8-bd94-64ef5415e63e/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:26 · M2.1d3b1 Freeze 待复测
+
+%TEMP%/ovoni-endless-galaxy-3f9dad28-707d-42c8-bd94-64ef5415e63e/。已复现真实 MuteAll 后 SaveError 和 ArchiveRequest(false) 同时报 UnknownComponent Asteroid#7112976/Asteroid Ovoni.Mods.NotificationControl.AlertRules。拒绝发生在保存前，输入未改。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。按已盘点的实际程序集、类型、单一字符串字典和记录完整性接受原地设置，先复测保存重读。
+
+### 2027-01-01 03:26 · M2.1d3b1 原地设置支持待实测
+
+仅接受已知程序集和类型声明的唯一实例字段 muted，要求非空键和非 null 标签。原生根负责持久化，后续释放实体时必须另行验证。Survey 的异常改为缺失键名。正式和写探针构建均零警告零错误。
+
+### 2027-01-01 03:26 · M2.1d3b1 Freeze 待实测
+
+原地冻结后静音、保存、解冻、解除静音、再次冻结。 ./tests/EndlessGalaxy/run.ps1 -Case Freeze -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:27 · M2.1d3b1 Freeze 进行中
+
+%TEMP%/ovoni-endless-galaxy-a2170716-9a78-46b2-bd56-ab591ed647db/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:28 · M2.1d3b1 Freeze 通过
+
+%TEMP%/ovoni-endless-galaxy-a2170716-9a78-46b2-bd56-ab591ed647db/ PASS。真实 MuteAll 后可写 1279785 字节手动档，解冻保留“全部当前和后续通知”，Restore 清除后可再次冻结；快照 319814 字节。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:29 · M2.1d3b1 Thaw 待实测
+
+独立重读有静音设置的封存档，核对原标签、数据与恢复。 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save "$env:TEMP/ovoni-endless-galaxy-a2170716-9a78-46b2-bd56-ab591ed647db/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:29 · M2.1d3b1 Thaw 进行中
+
+%TEMP%/ovoni-endless-galaxy-db564e97-7fb3-4063-b348-50f15e7c466a/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:30 · M2.1d3b1 Thaw 通过
+
+%TEMP%/ovoni-endless-galaxy-db564e97-7fb3-4063-b348-50f15e7c466a/ PASS。独立进程读回静音标签、原快照与世界状态，快照损坏和未知组件仍拒绝。解冻保留标签，解除静音通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:30 · M2.1d3b1 Thaw 待实测
+
+回归先前 Freeze 产生的无附加字段存档。 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save "$env:TEMP/ovoni-endless-galaxy-562de122-cfa8-412d-b87c-fbe0ad06ea8a/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:30 · M2.1d3b1 Thaw 进行中
+
+%TEMP%/ovoni-endless-galaxy-e17ff0fc-942e-4e19-aa94-22b5ecc26546/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:31 · M2.1d3b1 Thaw 通过
+
+%TEMP%/ovoni-endless-galaxy-e17ff0fc-942e-4e19-aa94-22b5ecc26546/ PASS。旧版无静音字段的对照 JSON 完全匹配，重读和解除封存通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:31 · M2.1d3b1 Survey 待实测
+
+回归根组件清单与异常设置、额外脚本、活动状态、散料准入。 ./tests/EndlessGalaxy/run.ps1 -Case Survey -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:31 · M2.1d3b1 Survey 进行中
+
+%TEMP%/ovoni-endless-galaxy-6e2fa954-4c95-4557-9d25-112f049c4433/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:34 · M2.1d3b1 Survey Steam 清单延迟
+
+%TEMP%/ovoni-endless-galaxy-6e2fa954-4c95-4557-9d25-112f049c4433/ 启动停在 CheckShaderDepotManifest 已超两分钟。上批 AutoCloud complete、Upload complete，核验上批退出、无游戏或更新、标记和脚本仍在，再按速查正常重启 Steam。
+
+### 2027-01-01 03:35 · M2.1d3b1 Survey 继续
+
+03:34:33 正常重启 Steam 带临时 -silent -tcp，03:35:15 登录成功，对原标记重新发起一次游戏启动。
+
+### 2027-01-01 03:36 · M2.1d3b1 Survey 通过
+
+%TEMP%/ovoni-endless-galaxy-6e2fa954-4c95-4557-9d25-112f049c4433/ PASS。原脚本在 5 分钟内正常结束，13 个状态中缺失键名命中 UnknownComponent，恢复后仅写入忙，两件散料同帧和登记后均独立报告。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:36 · M2.1d3b1 通知设置兼容通过
+
+修复在星图上静音后全档保存、恢复同时被拒绝的问题。真实读写 JSON 均为 A5F3E5FBC936B2C7FF75E2C110F633FB4B3CDB7932FFAF3FAFE151BC1EA1DAE2，旧版空表和未知组件回归通过。当前使用原生星体根，释放与跨编号时要再次查验。已更新说明、本地预览及测试文档。
+
+### 2027-01-01 03:37 · M2.1d3b1 提交前复核通过
+
+git diff --check、暂存检查、模组列表及正式 -Detailed、GalaxyProbe 两种构建和六件产物正常。211 链接与 110 锚点通过。./scripts/update-steam-description.ps1 -Mod endless-galaxy 本地预览 1598 字节，未绑定工坊。
 
 ## 追加记录模板
 

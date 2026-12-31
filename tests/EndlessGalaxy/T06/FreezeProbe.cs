@@ -98,6 +98,7 @@ internal static class FreezeProbe
         }
         if (mode == "Freeze")
         {
+            ObjectProbe.MuteArchived(world);
             File.WriteAllText(expected, DescribeFrozen(world));
             TestPaths.SaveManual();
             string file = Path.Combine(folder, "manual.sav");
@@ -106,9 +107,11 @@ internal static class FreezeProbe
             for (int i = 0; i < 15; i++) yield return null;
             Require(File.ReadAllText(expected) == DescribeFrozen(world), "Saving changed frozen world");
         }
+        var muteLabel = ObjectProbe.MuteLabel(world);
         var thaw = Change(world, false);
         while (thaw.MoveNext()) yield return null;
         snapshot.Verify(world);
+        ObjectProbe.CheckRestoredMute(world, muteLabel);
         Reject(world, false, ArchiveBlock.WrongState);
         var resumed = RegionProbe.Observe(world, false, 50);
         while (resumed.MoveNext()) yield return null;
@@ -183,8 +186,8 @@ internal static class FreezeProbe
         return JsonConvert.SerializeObject(new
         {
             Time = clock, Worlds = worlds.Select(Describe), Buildings = buildings, People = people,
-            Star = Identity(world.GetComponent<KPrefabID>()), Snapshot = record.snapshot
-        });
+            Star = Identity(world.GetComponent<KPrefabID>()), Snapshot = record.snapshot, Mute = ObjectProbe.MuteLabel(world)
+        }, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
     }
 
     private static void Reject(WorldContainer world, bool archive, ArchiveBlock reason)
