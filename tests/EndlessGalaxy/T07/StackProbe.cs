@@ -24,12 +24,13 @@ internal sealed class StackProbe
     private readonly (SimHashes, float, float, byte, int) material;
     private readonly string[] components;
     private readonly HashSet<Tag> tags;
+    private readonly MaterialProbe saved;
     private Pickupable item;
     private int cell;
     private int handle;
     private SaveLoadRoot Root => item.GetComponent<SaveLoadRoot>();
 
-    private StackProbe(WorldContainer world, Pickupable source)
+    private StackProbe(WorldContainer world, Pickupable source, bool independent)
     {
         item = source;
         var identity = source.GetComponent<KPrefabID>();
@@ -43,6 +44,7 @@ internal sealed class StackProbe
         material = ReadMaterial();
         components = ReadComponents();
         data = Serialize();
+        if (independent) saved = new MaterialProbe(world, item);
         Require(prefab != null && id > 0 && data.Length > 0, "Invalid source object");
         Log($"Stacks captured {tag}#{id} local={local} bytes={data.Length} material={material}");
     }
@@ -102,6 +104,7 @@ internal sealed class StackProbe
             Require(machines.Remove(machine.GetType()), $"Unexpected state machine {id}");
         Require(machines.Count == 0 && components.SequenceEqual(ReadComponents()) && data.SequenceEqual(Serialize()),
             $"Changed component state {id}");
+        saved?.Check(world, item);
         CheckInventory(world, counted);
         // With no resident, unreachable stacks can stay outside the fetchable index. Exercise both events explicitly.
         if (!counted)
@@ -128,13 +131,18 @@ internal sealed class StackProbe
         int destination = Grid.PosToCell(target);
         Require(Grid.WorldIdx[destination] == world.id && Grid.Element[destination].IsVacuum &&
             Grid.Objects[destination, (int)ObjectLayer.Pickupables] == null, "Stack destination occupied");
+        if (saved != null)
+        {
+            item = saved.Load(world);
+            return;
+        }
         var reader = new FastReader(data);
         var loaded = SaveLoadRoot.Load(prefab, target, rotation, scale, reader);
         Require(loaded != null && reader.IsFinished, $"Unread bytes for {id} at {reader.Position}/{data.Length}");
         item = loaded.GetComponent<Pickupable>();
     }
 
-    internal static IEnumerator Run(string folder)
+    internal static IEnumerator Run(string folder, string mode)
     {
         var manager = ClusterManager.Instance;
         var a = manager.GetWorld(9);
@@ -150,8 +158,15 @@ internal sealed class StackProbe
             before.Verify(b);
             var wait = ReclaimProbe.WaitForReadback();
             while (wait.MoveNext()) yield return null;
-            var stacks = Components.Pickupables.GetWorldItems(a.id).Select(p => new StackProbe(a, p)).ToArray();
-            Require(stacks.Length == 2 && stacks.Select(s => s.id).Distinct().Count() == 2, "Expected two distinct stacks");
+            bool independent = mode == "Materials";
+            if (independent)
+            {
+                var setup = MaterialProbe.Prepare(a);
+                while (setup.MoveNext()) yield return null;
+            }
+            var stacks = Components.Pickupables.GetWorldItems(a.id).Select(p => new StackProbe(a, p, independent)).ToArray();
+            Require(stacks.Length == (independent ? 3 : 2) && stacks.Select(s => s.id).Distinct().Count() == stacks.Length,
+                "Expected distinct stacks");
             var colony = new ColonySnapshot(stacks.Select(s => s.Root));
             foreach (var stack in stacks) stack.CheckLive(a);
             int heatCount = Heat.Count;
@@ -161,14 +176,19 @@ internal sealed class StackProbe
                 wait = ReclaimProbe.WaitForReadback();
                 while (wait.MoveNext()) yield return null;
                 foreach (var stack in stacks) stack.CheckRemoved();
-                Require(Heat.Count == heatCount - 2 && Components.Pickupables.GetWorldItems(9).Count == 0 &&
+                Require(Heat.Count == heatCount - stacks.Length && Components.Pickupables.GetWorldItems(9).Count == 0 &&
                     Components.Pickupables.GetWorldItems(10).Count == 0, "Unexpected item after removal");
                 colony.Verify();
+                if (independent) MaterialProbe.ClearDirectory();
                 foreach (var stack in stacks) stack.Load(target);
                 wait = ReclaimProbe.WaitForReadback();
                 while (wait.MoveNext()) yield return null;
-                foreach (var stack in stacks) stack.CheckLive(target);
-                Require(Heat.Count == heatCount && Components.Pickupables.GetWorldItems(target.id).Count == 2 &&
+                foreach (var stack in stacks)
+                {
+                    stack.saved?.RestoreMotion(stack.item);
+                    stack.CheckLive(target);
+                }
+                Require(Heat.Count == heatCount && Components.Pickupables.GetWorldItems(target.id).Count == stacks.Length &&
                     Components.Pickupables.GetWorldItems(target == a ? b.id : a.id).Count == 0, "Stack count changed");
                 ExchangeProbe.CheckSubscriptions(a, true);
                 ExchangeProbe.CheckSubscriptions(b, true);
@@ -179,6 +199,6 @@ internal sealed class StackProbe
             write.Complete();
         }
         WriteProbe.CheckSaving(0);
-        Log("T07 Stacks verified");
+        Log($"T07 {mode} verified");
     }
 }

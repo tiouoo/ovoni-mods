@@ -1,0 +1,96 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Ovoni.Mods.EndlessGalaxy
+{
+    // Only loose element chunks with the known pickup and movement behaviour can be rebuilt from values.
+    internal static class StackSupport
+    {
+        // Inactive prefabs have no initialized public Tags view.
+        private static readonly AccessTools.FieldRef<KPrefabID, HashSet<Tag>> PrefabTags =
+            AccessTools.FieldRefAccess<KPrefabID, HashSet<Tag>>("tags");
+        private static readonly AccessTools.FieldRef<KPrefabID, HashSet<Tag>> SavedTags =
+            AccessTools.FieldRefAccess<KPrefabID, HashSet<Tag>>("serializedTags");
+        private static readonly AccessTools.FieldRef<Clearable, bool> Marked =
+            AccessTools.FieldRefAccess<Clearable, bool>("isMarkedForClear");
+        private static readonly AccessTools.FieldRef<Movable, Ref<Storage>> Destination =
+            AccessTools.FieldRefAccess<Movable, Ref<Storage>>("storageProxy");
+        private static readonly AccessTools.FieldRef<Workable, int> Uses =
+            AccessTools.FieldRefAccess<Workable, int>("numberOfUses");
+        private static readonly AccessTools.FieldRef<SimTemperatureTransfer, int> HeatHandle =
+            AccessTools.FieldRefAccess<SimTemperatureTransfer, int>("simHandle");
+
+        private static readonly Type[] ComponentsRequired =
+        {
+            typeof(Transform), typeof(KPrefabID), typeof(PrimaryElement), typeof(InfraredPrimaryElement),
+            typeof(Pickupable), typeof(KSelectable), typeof(SaveLoadRoot), typeof(StateMachineController),
+            typeof(Clearable), typeof(Prioritizable), typeof(KBatchedAnimController), typeof(SimTemperatureTransfer),
+            typeof(Klei.AI.Modifiers), typeof(Movable), typeof(OccupyArea), typeof(DecorProvider),
+            typeof(ElementChunk), typeof(KCircleCollider2D)
+        };
+
+        internal static void CheckComponents(GameObject obj)
+        {
+            var required = new HashSet<Type>(ComponentsRequired);
+            bool foundRules = false;
+            foreach (var component in obj.GetComponentsInChildren<Component>(true))
+            {
+                if (component == null || component.gameObject != obj)
+                    throw new InvalidDataException("Missing or nested stack component.");
+                if (component is KMonoBehaviour behaviour && !behaviour.enabled)
+                    throw new InvalidDataException($"Disabled stack component {component.GetType().FullName}.");
+                if (required.Remove(component.GetType())) continue;
+                if (foundRules || !ArchiveEligibility.SupportedAlertRules(component, requireEmpty: true))
+                    throw new InvalidDataException($"Unsupported stack component {component.GetType().FullName}.");
+                foundRules = true;
+            }
+            if (required.Count != 0) throw new InvalidDataException("Missing stack component.");
+        }
+
+        internal static void CheckTags(KPrefabID identity, GameObject prefab)
+        {
+            var tags = new HashSet<Tag>(PrefabTags(prefab.GetComponent<KPrefabID>())) { GameTags.Pickupable, GameTags.HasChores };
+            if (!tags.SetEquals(identity.Tags)) throw new InvalidDataException("Changed stack tags.");
+        }
+
+        internal static void Check(WorldContainer world, Pickupable item)
+        {
+            if (item == null || !item.isSpawned || !item.isActiveAndEnabled || item.transform.parent != null ||
+                item.GetMyWorldId() != world.id || !world.ContainsPoint(item.transform.position))
+                throw new InvalidDataException("Unregistered stack.");
+            CheckComponents(item.gameObject);
+            var identity = item.GetComponent<KPrefabID>();
+            var material = item.GetComponent<PrimaryElement>();
+            if (identity.pendingDestruction || identity.conflicted || identity.GetSaveLoadTag() != identity.PrefabTag ||
+                identity.PrefabTag != material.ElementID.CreateTag() || KPrefabIDTracker.Get().GetInstance(identity.InstanceID) != identity ||
+                SavedTags(identity).Count != 0 || material.KeepZeroMassObject || material.MassPerUnit != 1f)
+                throw new InvalidDataException("Unsupported stack identity or element.");
+            if (item.storage != null || item.ReservedAmount != 0f || item.IsEntombed || !item.handleFallerComponents ||
+                !item.deleteOffGrid || !GameComps.Fallers.Has(item.gameObject) || item.objectLayerListItem == null ||
+                HeatHandle(item.GetComponent<SimTemperatureTransfer>()) < 0)
+                throw new InvalidDataException("Stored, reserved or unsettled stack.");
+            var movable = item.GetComponent<Movable>();
+            if (Marked(item.GetComponent<Clearable>()) || movable.IsMarkedForMove || Destination(movable) != null ||
+                movable.onDeliveryComplete != null || movable.onPickupComplete != null)
+                throw new InvalidDataException("Stack has a pending order.");
+            foreach (var action in item.GetComponents<Workable>())
+            {
+                // Clearable skips Workable.OnPrefabInit and retains its initial infinity.
+                float initial = action is Clearable ? float.PositiveInfinity : action.GetWorkTime();
+                if (action.worker != null || action.WorkTimeRemaining != initial || Uses(action) != 0)
+                    throw new InvalidDataException($"Stack has work progress on {action.GetType().Name}.");
+            }
+            var modifiers = item.GetComponent<Klei.AI.Modifiers>();
+            if (modifiers.amounts.Count != 0 || modifiers.sicknesses.Count != 0)
+                throw new InvalidDataException("Stack has active modifiers.");
+            var required = new HashSet<Type> { typeof(FetchableMonitor.Instance), typeof(ReachabilityMonitor.Instance) };
+            foreach (var machine in item.GetComponent<StateMachineController>())
+                if (machine == null || !required.Remove(machine.GetType()))
+                    throw new InvalidDataException("Unsupported stack state machine.");
+            if (required.Count != 0) throw new InvalidDataException("Missing stack state machine.");
+        }
+    }
+}

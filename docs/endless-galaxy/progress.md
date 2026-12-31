@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2c1a 提交前验证通过 |
-| 最近通过 | M2.2c1a 两件散料原生卸载、跨址恢复、库存与热交换验证。 |
-| 工作现场 | M2.2c1a 验证通过 |
+| 当前步骤 | M2.2c1b 提交前验证通过 |
+| 最近通过 | M2.2c1b 三种散料独立编解码、双向恢复与 49 次拒绝验证。 |
+| 工作现场 | M2.2c1b 验证通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.2c1b 在 T07 Stacks 实测独立恢复方案，验证清空读档类型映射后可恢复，针对不支持的组件和数据预先拒绝。 |
+| 下一步 | M2.2c1c 在 PlanetSnapshot 和 ArchiveRequest 内接入散料冻结与重建。用 Retry 三散料，验证独立进程重读、保护及跨址再交换。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
-| 已知风险 | 单档、单组模组、预建平台。散料仅完成同读档上下文试验，正式仍只支持空星，待验证独立解码、建筑管网、非末项释放、玩家入口及容量。 |
+| 已知风险 | 单档、单组模组、预建平台。散料已通过隔离读写，待接入正式封存并冷启验证。建筑管网、非末项释放、玩家释放入口及容量待验。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2c1a 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2c1b 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -3705,6 +3705,86 @@ T07 Stacks 原生同会话迁移和 Reopen 回归通过，补充接口和使用�
 ### 2027-01-01 06:48 · M2.2c1a 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 243、锚点 125、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
+
+### 2027-01-01 06:48 · M2.2c1b 独立散料恢复与拒绝条件
+
+起点 4bd66b9，T07。使用 Retry 8307AC60…83EDE 的副本，先验证不依赖当前读档映射的散料快照和严格对象预检。逐项核对组件、活动引用、计时、永久编号及所有可序列化字段，未覆盖情形在卸载前拒绝。
+
+### 2027-01-01 06:51 · M2.2c1b 确定显式字段和动态物理校验
+
+Game.SaveSettings / LoadSettings 保存和恢复 NextUniqueID。Util.KInstantiate(..., initialize_id:false) 可在激活前按原 ID 注册，须在激活前核对编号未占用。原生根外另有 GameComps.Fallers / Gravities 的垂直速度和 elapsedTime。Pickupable、Clearable 和 Movable 有工时、已用次数、清扫标志及储物引用。预制体可附带通知管理字段。采用显式字段和实际原生字节交叉验证，探针在本批内清空读档映射再恢复。
+
+### 2027-01-01 06:52 · M2.2c1b 显式散料读写与预检构建通过
+
+新增 ArchivedStack、StackSupport，按永久编号、局部坐标、物质、病菌、优先级及下落进度读写，预检具体组件、引用、状态机、目标编号和材质。./scripts/build.ps1 -Mod endless-galaxy -Detailed 零警告零错误，git diff --check 通过。当前只由独立试验调用。
+
+### 2027-01-01 06:53 · M2.2c1b Materials 待实测
+
+已接通 Materials。T02 构建零警告零错误，git diff --check 通过。静置铁矿 12.5 kg、铜病菌 123、优先级 8 和运动状态，散料数据拒绝与映射清空恢复。 ./tests/EndlessGalaxy/run.ps1 -Case Materials -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 06:54 · M2.2c1b Materials 进行中
+
+%TEMP%/ovoni-endless-galaxy-523cc0f2-5452-46d1-931c-fbaf5dfd9141/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 06:54 · M2.2c1b Materials 待复测
+
+%TEMP%/ovoni-endless-galaxy-523cc0f2-5452-46d1-931c-fbaf5dfd9141/。首次 Materials 三件预检在 Clearable 工时中止。全部 Pickupable 实测 1.5/1.5，Movable 0/0，Clearable 的剩余为正无穷、标称 0，次数均 0。三项身份及旋转、缩放符合，铜和花岗岩具有重力，铁矿仅有 Faller。未开始卸载。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。核对 Clearable 初始化，区分初始值和部分完成的工作，补拒绝场景后重试。
+
+### 2027-01-01 06:55 · M2.2c1b Materials 待实测
+
+修复 Clearable 未调用 Workable.OnPrefabInit 引起的误拒绝，仍拒绝其零剩余和 Pickupable 剩余 0.75 的部分工时。回归未知组件、保留量、额外持久标签和清扫标志，复测独立重建。 ./tests/EndlessGalaxy/run.ps1 -Case Materials -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 06:55 · M2.2c1b Materials 进行中
+
+%TEMP%/ovoni-endless-galaxy-98c88146-acb4-449e-a144-310688c11137/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 06:56 · M2.2c1b Materials 通过
+
+%TEMP%/ovoni-endless-galaxy-98c88146-acb4-449e-a144-310688c11137/ PASS。修复后实测三件 46/59/34 字节，384 字节原生组件完全一致。两轮独立清空类型映射后可重建，保存 ID、落体进度、优先级、铜的病菌值 123 及静置铁矿 12.5 kg、311 K。30 次拒绝符合预期，5129 其他根、223744 格、397 星图格一致。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 06:57 · M2.2c1b Materials 待实测
+
+补齐病菌、优先级、运动标志、落体进度和速度边界。与预制体逐项核对非持久标签差异及启用情况。 ./tests/EndlessGalaxy/run.ps1 -Case Materials -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 06:57 · M2.2c1b Materials 进行中
+
+%TEMP%/ovoni-endless-galaxy-127c1b0b-f621-4dfa-adb0-b725c60a55fe/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 06:58 · M2.2c1b Materials 通过
+
+%TEMP%/ovoni-endless-galaxy-127c1b0b-f621-4dfa-adb0-b725c60a55fe/ PASS。43 次拒绝通过，三种原生预制体额外标签一致，只有 Pickupable、HasChores，没有缺项或禁用组件，重建后相同。新增优先级、病菌、非布尔运动标志、落体进度、速度检查。相较 Stacks 无新增警告。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 07:00 · M2.2c1b Materials 待实测
+
+补充拒绝未知运行时标签、禁用组件、静音规则和无效 ID。三种材料验证预制体标签和位移精度，按游戏计数器允许有效零号。 ./tests/EndlessGalaxy/run.ps1 -Case Materials -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 07:00 · M2.2c1b Materials 进行中
+
+%TEMP%/ovoni-endless-galaxy-10953b5a-6e4d-4aad-a25e-dc09494d615c/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 07:01 · M2.2c1b Materials 通过
+
+%TEMP%/ovoni-endless-galaxy-10953b5a-6e4d-4aad-a25e-dc09494d615c/ PASS。三件散料、主动变更优先级等状态，清空映射后两次恢复，已验证未知运行时标签、禁用组件、通知规则拒绝。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 07:01 · M2.2c1b Stacks 待实测
+
+复用原先 Stacks 路径，同读档原生 384 字节、全量比对与库存事件。 ./tests/EndlessGalaxy/run.ps1 -Case Stacks -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 07:01 · M2.2c1b Stacks 进行中
+
+%TEMP%/ovoni-endless-galaxy-1da442d5-ad4c-4ade-be50-b29d4813724c/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 07:02 · M2.2c1b Stacks 通过
+
+%TEMP%/ovoni-endless-galaxy-1da442d5-ad4c-4ade-be50-b29d4813724c/ PASS。原生双向重建及库存、热交换句柄、原生组件和全图回归通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 07:03 · M2.2c1b 验证通过
+
+Materials 49 次拒绝、显式字段及两轮清空原生映射后重建通过，Stacks 原生回归通过。查验组件清单、组件字节、身份、落体进度、原始标签、格值、事件、Steam 日志与无新增警告。
+
+### 2027-01-01 07:04 · M2.2c1b 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 247、锚点 126、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
 
 ## 追加记录模板
 

@@ -356,6 +356,13 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - `Util.KDestroyGameObject` 之后要等待清理。验证 KPrefabIDTracker、SaveManager、Components.Pickupables、拾取层链表、WorldInventory 和 SimTemperatureTransfer.handleInstanceMap。两件原生热交换句柄 1645 / 1646 → 16778862 / 16778861 → 33556077 / 33556078，注销后旧句柄都已移除。
 - FetchableMonitor 根据可达性注册。两星均无人，实测 GetPickupables 未收录两件物品。探针显式触发 GameHashes.AddedFetchable 和 RemovedFetchable 验证库存归属和移除，另核对 NewDay 及这两个事件的每个库存回调各一个。
 
+### T07 独立散料读写
+
+[Materials](../../tests/EndlessGalaxy/README.md#t07-独立散料读写) 批 ovoni-endless-galaxy-10953b5a-6e4d-4aad-a25e-dc09494d615c。两次卸载后清空 KSerialization.Manager 映射，三件原生组件各 384 字节完全一致。Granite 17 kg 的显式字段 46 字节。Copper 23 kg 改为优先级 8、病菌 0 号 123 个、速度 (0.125,−2) 和已下落 0.25 秒，59 字节。IronOre#7113310 12.5 kg、311 K，局部 (11.5,24.01) 处静止，34 字节。49 次拒绝通过。
+
+- Game.SaveSettings 和 LoadSettings 随档保存、恢复 KPrefabID.NextUniqueID。预制体由 Util.KInstantiate 关闭自动分配编号后创建，核查目标编号空闲，赋原号并注册，再激活。GameComps.Fallers 也包含静置散料，只有下落中才有 Gravities 记录，待 Pickupable.OnSpawn 后再写回速度与 elapsedTime。
+- [StackSupport](../../src/Mods/endless-galaxy/StackSupport.cs) 校验预制体和实例组件及运行状态。三件相对预制体只新增 Pickupable 和 HasChores 标签。Pickupable 工时 1.5 / 1.5，Movable 0 / 0。Clearable 未调用 Workable.OnPrefabInit，初始剩余正无穷，标称 0，不能按普通工时比较。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

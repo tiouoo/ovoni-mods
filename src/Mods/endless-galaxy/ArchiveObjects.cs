@@ -104,7 +104,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (var missing in machines) yield return (ArchiveBlock.InvalidRoot, $"{name} missing {missing.FullName}");
         }
 
-        private static bool SupportedAlertRules(Component component)
+        internal static bool SupportedAlertRules(Component component, bool requireEmpty = false)
         {
             var type = component.GetType();
             if (type.FullName != "Ovoni.Mods.NotificationControl.AlertRules" || type.Assembly.GetName().Name != "OvoniNotificationControl")
@@ -113,6 +113,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
             if (fields.Length != 1 || fields[0].Name != "muted" || !(fields[0].GetValue(component) is Dictionary<string, string> rules))
                 return false;
+            if (requireEmpty) return rules.Count == 0;
             foreach (var rule in rules)
                 if (string.IsNullOrEmpty(rule.Key) || rule.Value == null) return false;
             return true;

@@ -339,6 +339,16 @@ $offload = Read-Host '通过 Offload 的 manual.sav 绝对路径'
 
 [StackProbe](T07/StackProbe.cs) 在暂停和保存保护下建立 10 号 B，将 9 号 A 上的两件散料按局部位置移到 B，再原路返回。每次只销毁已核对的两件物品，等 5 个零步确认移除后再加载，另等 5 个零步复核新实例。比对永久编号、原生组件字节、物质、变换、拾取物链表、热交换句柄、保存根和两类状态机。无人星的散料不可达时显式触发一对库存增减事件，检查只有所属星登记。每阶段全量比对其余对象、星图、分区与格值。测试要求同一读档上下文并禁止写档。
 
+### T07 独立散料读写
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Materials -Save (Read-Host '通过 Retry 的 manual.sav 绝对路径')
+~~~
+
+[MaterialProbe](T07/MaterialProbe.cs) 在 Stacks 的两件散料之外加入静止铁矿，改铜的病菌、优先级和下落进度。用 [ArchivedStack](../../src/Mods/endless-galaxy/ArchivedStack.cs) 读写，再清空本次进程的 KSerialization.Manager 类型目录，按局部坐标独立重建。两轮都比对显式字段字节、原生组件字节、全部标签和格子。只在不写档的独立测试中清空原生目录。
+
+随通知管理启用时检查 49 次拒绝。包括未知和禁用组件、静音规则、保留量、持久和临时标签、清扫任务、部分工时，以及无效编号、坐标、元素、质量、温度、计数、优先级和运动数据。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。
