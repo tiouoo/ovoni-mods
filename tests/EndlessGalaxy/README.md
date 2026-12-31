@@ -179,7 +179,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ~~~
 
-复用 Store。在母星、其他原版星、刚生成的新星、当前视角、舱室、已选目的地、航行中途、停靠、人员落地和返航后检查[世界引用](../../src/Mods/endless-galaxy/ArchiveEligibility.cs)。每次比较全部格值、分区、星图、原对象和保存阻止。要求 10 条 T06 检查以及原有 T03 Store 结果。新星在暂停 5 帧完成登记后应通过引用检查，写入结束前封存请求返回 Busy。通过 [ArchiveProbe.Reject](T06/ArchiveProbe.cs) 调用正式 ArchiveRequest.Start，核对原因、目标、暂停计数、活动请求和最后一次保存阻止编号，并用 ArchiveEligibility.Check 复核。Transport 与 Tasks 同时要求准确识别两件散料。
+复用 Store。在母星、其他原版星、刚生成的新星、当前视角、舱室、已选目的地、航行中途、停靠、人员落地、返航后和开启重复航行后检查[世界引用](../../src/Mods/endless-galaxy/ArchiveEligibility.cs)。每次比较全部格值、分区、星图、原对象和保存阻止。要求 11 条 T06 检查以及原有 T03 Store 结果。新星在暂停 5 帧完成登记后应通过引用检查，写入结束前封存请求返回 Busy。通过 [ArchiveProbe.Reject](T06/ArchiveProbe.cs) 调用正式 ArchiveRequest.Start，核对原因、目标、暂停计数、活动请求和最后一次保存阻止编号，并用 ArchiveEligibility.Check 复核。Transport 与 Tasks 同时要求准确识别两件散料。
 
 ### T06 投递与传送
 
@@ -240,6 +240,16 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 [FreezeProbe](T06/FreezeProbe.cs) 直接调用正式 [ArchiveRequest](../../src/Mods/endless-galaxy/PlanetArchive.cs)。在创建期间、锁内、重复取消、另有保存阻止和锁后出现未知组件时检查拒绝、暂停计数、手动与自动保存保护。与重设铜温同帧请求封存，记录稳定后快照。探针只观察实际区域，母星推进 150 个正步，冻结星保持 8192 格及星图唯一。写独立 manual.sav 和 expected.json，验证保存前后相同，再解冻推进 50 正步。正常运行中再请求封存，外部解除暂停后同帧重暂停，检查取消和计数。再试一次，确认自动恢复速度和后续 10 正步的冻结区。
 
 Thaw 另启进程。要求恢复辐射的 128 次调用仅作用于目标的两个顶部太空行，期间暂停并阻止保存。以存档前的时钟、世界列表、星体编号、原有建筑和人员、快照完整字节对照 actual.json，在内存中模拟快照丢失、位翻转、版本 99 和封存后新增组件。检查解冻请求及直接手动与自动保存均拒绝，未生成额外存档。还原后复核对照数据，继续冻结 150 正步再解冻。两批各验证恢复后的氧气扩散、水量和热传导。
+
+### T06 封存期间的查看与航线
+
+```powershell
+./tests/EndlessGalaxy/run.ps1 -Case Access -Save (Read-Host '已通过 Freeze 的 manual.sav 绝对路径')
+```
+
+[AccessProbe](T06/AccessProbe.cs) 独立读档并复用 Thaw 的逐格与 JSON 检查。以真实世界行、数字快捷键、星图侧栏、双击、相机定位及跟随尝试查看，核对视角、雾区、缩放、选中项和封存提示。周期截图的混合与全封存队列分别保留母星和清空。比较原世界、所有格值和对象。保留 locked.png 核对游戏实际显示。
+
+母星新建投递器和火箭，允许探索迷雾，分别调用寻路、指定目的地和星图悬停点选。要求目标未改变、显示恢复提示、紧急落点跳过封存星。解冻后核对火箭原版无平台提示，在目标真空区放置平台后应可寻路并指定平台。最近落点重新指向 9，查看按钮和列表可用。这里只验证远处目标的路径与选择，燃料范围和人员往返由 Eligibility 验收。
 
 ## 测试写入隔离
 

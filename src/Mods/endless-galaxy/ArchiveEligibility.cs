@@ -18,6 +18,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         Docked,
         Orbit,
         Destination,
+        ReturnRoute,
         Inbound,
         LinkedPad,
         UnresolvedRocket,
@@ -107,6 +108,9 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (craft.Destination == entity.Location)
                     yield return (craft.Status == Clustercraft.CraftStatus.Grounded ? ArchiveBlock.Destination : ArchiveBlock.Inbound,
                         Describe(craft));
+                // A repeat trip assigns the previous location without going through SetDestination.
+                if (selector.PreviousDestination == entity.Location && (selector.Repeat || craft.Status != Clustercraft.CraftStatus.Grounded))
+                    yield return (ArchiveBlock.ReturnRoute, Describe(craft));
                 // The selector remembers pads for other destinations after the route changes.
                 var linked = selector.GetDestinationPad(entity.Location);
                 if (linked != null) yield return (ArchiveBlock.LinkedPad, $"{Describe(craft)} -> {Describe(linked)}");

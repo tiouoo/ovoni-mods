@@ -70,7 +70,7 @@ internal static class ArchiveProbe
 
     internal static void Finish()
     {
-        Require(checks == 10, $"Missing T06 reference checks, ran {checks}");
+        Require(checks == 11, $"Missing T06 reference checks, ran {checks}");
         Log("T06 Eligibility verified");
     }
 }

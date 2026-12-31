@@ -62,19 +62,8 @@ internal sealed partial class RocketTrial
         while (wait.MoveNext()) yield return null;
         Require(departure.GetMyWorld() == home && arrival.GetMyWorld() == asteroid &&
             !departure.HasRocket() && !arrival.HasRocket(), "Launch pad placement");
-        Assemble();
-        float deadline = Time.realtimeSinceStartup + 25;
-        while (craft.ModuleInterface.GetInteriorWorld() == null)
-        {
-            Require(Time.realtimeSinceStartup < deadline, "Interior door did not pair");
-            yield return null;
-        }
-        cabin = craft.ModuleInterface.GetInteriorWorld();
-        Log(Describe(cabin));
-        ArchiveProbe.Check(cabin, "cabin", ArchiveBlock.Interior);
-        wait = Advance(2);
-        while (wait.MoveNext()) yield return null;
-        CheckCabin();
+        var setupCabin = PrepareCabin();
+        while (setupCabin.MoveNext()) yield return null;
         Require(departure.HasRocketWithCommandModule() && craft.ModuleInterface.CurrentPad == departure,
             "Rocket not attached to home pad");
         var jump = Switch(cabin);
@@ -134,6 +123,50 @@ internal sealed partial class RocketTrial
             !cabin.IsDupeVisited, "Visit record changed after departure");
         if (request == "Store") CheckStock(asteroid, site);
         ArchiveProbe.Check(asteroid, "returned", ArchiveBlock.LinkedPad);
+        if (ArchiveProbe.Enabled)
+        {
+            var selector = craft.ModuleInterface.GetClusterDestinationSelector();
+            Require(!selector.Repeat && selector.PreviousDestination == arrival.GetMyWorldLocation(), "Lost previous destination");
+            try
+            {
+                selector.Repeat = true;
+                ArchiveProbe.Check(asteroid, "repeat", ArchiveBlock.ReturnRoute, ArchiveBlock.LinkedPad);
+            }
+            finally
+            {
+                selector.Repeat = false;
+            }
+        }
+        CheckCabin();
+    }
+
+    internal RocketClusterDestinationSelector RouteSelector => craft.ModuleInterface.GetClusterDestinationSelector();
+
+    internal IEnumerator PrepareRouteProbe()
+    {
+        Resume();
+        departure = Place(LaunchPadConfig.ID, FindSite()).GetComponent<LaunchPad>();
+        var wait = Advance(1);
+        while (wait.MoveNext()) yield return null;
+        var setup = PrepareCabin();
+        while (setup.MoveNext()) yield return null;
+        SpeedControlScreen.Instance.Pause(false);
+    }
+
+    private IEnumerator PrepareCabin()
+    {
+        Assemble();
+        float deadline = Time.realtimeSinceStartup + 25;
+        while (craft.ModuleInterface.GetInteriorWorld() == null)
+        {
+            Require(Time.realtimeSinceStartup < deadline, "Route probe interior pairing timed out");
+            yield return null;
+        }
+        cabin = craft.ModuleInterface.GetInteriorWorld();
+        Log(Describe(cabin));
+        ArchiveProbe.Check(cabin, "cabin", ArchiveBlock.Interior);
+        var wait = Advance(2);
+        while (wait.MoveNext()) yield return null;
         CheckCabin();
     }
 

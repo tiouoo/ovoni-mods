@@ -70,6 +70,13 @@ internal static class FreezeProbe
             Require(radiationError == null && RadiationCells.Count == 128, radiationError ?? "Missing radiation corrections");
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
             Require(File.ReadAllText(expected) == actual, "Loaded world or snapshot differs");
+            if (mode == "Access")
+            {
+                var access = AccessProbe.Run(world, folder);
+                while (access.MoveNext()) yield return null;
+                Log("T06 Access verified");
+                yield break;
+            }
             var faults = CheckDamaged(world, folder);
             while (faults.MoveNext()) yield return null;
             Require(DescribeFrozen(world) == actual, "Fault trials altered frozen state");
@@ -284,7 +291,7 @@ internal static class FreezeProbe
         Log("Archive rejected missing, damaged, future and changed world");
     }
 
-    private static IEnumerator Change(WorldContainer world, bool archive)
+    internal static IEnumerator Change(WorldContainer world, bool archive)
     {
         int pauses = Pauses;
         var request = new ArchiveRequest(world, archive);

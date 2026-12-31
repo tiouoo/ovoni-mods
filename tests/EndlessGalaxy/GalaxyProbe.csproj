@@ -10,6 +10,8 @@
     <IntermediateOutputPath>obj/$(Configuration)/T02/</IntermediateOutputPath>
   </PropertyGroup>
   <ItemGroup Condition="'$(T02)' == 'true'">
+    <Reference Include="UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro;UnityEngine.ScreenCaptureModule"
+               HintPath="$(ManagedDir)/%(Identity).dll" Private="false" />
     <Reference Include="Newtonsoft.Json" HintPath="$(ManagedDir)\Newtonsoft.Json.dll" Private="false" />
     <Reference Include="EndlessGalaxy" HintPath="$(RepositoryRoot)dist/mods/endless-galaxy/EndlessGalaxy.dll" Private="false" />
   </ItemGroup>

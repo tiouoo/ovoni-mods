@@ -288,6 +288,12 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 
 **乘员和休眠舱**　[Passengers](../../tests/EndlessGalaxy/README.md#t06-乘员与设备) 批 ovoni-endless-galaxy-d0098ac8-b6e2-4bb4-8580-2658d6b96df8。MinionStorage.SerializeMinion 创建位于 Vector3.zero 的 StoredMinion，沿用复制人实例编号。按持有者位置检查才识别目标星上的逃生舱。TravellingCargoLander.Travel 调用 BallisticClusterGridEntity.Configure 并写入 destinationWorld，移动到太空后改选仍保留 9。未开封的 CryoTank.HasDefrostedFriend() 返回真，DropContents 时才生成复制人，不经过 MinionStorage。检测到时报告 StoredResident 并保留地表对象阻止。另通过母星 RailGun 改选与清空、远星 WarpReceiver 不查询配对端的检查，8 个时点 223744 格与已有对象一致。
 
+### T06 封存时的访问
+
+- [Access](../../tests/EndlessGalaxy/README.md#t06-封存期间的查看与航线) 批 ovoni-endless-galaxy-f2118530-da4c-4190-8823-81829a16b96c。真实读回的世界 9 在紧凑列表显示 [已封存]，原生 StatusLabel 在此视图隐藏。数键 SwitchActiveWorld2 按 GetDiscoveredAsteroidIDsSorted 匹配，ChangeWorldInput 在调用 ActiveWorldStarWipe 前就会关闭星图。锁定时提前消费事件。世界行、镜头跟随和直接定位、查看与揭示、星图双击、混合截图队列和仅封存队列均通过。母星保持可查看，解冻后世界行返回母星相机 (71,45)。
+- [ArchiveAccess](../../src/Mods/endless-galaxy/ArchiveAccess.cs) 在五参数 ClusterGrid.GetPath 处理玩家目标，直接设置目的地和平台另查锁定。火箭与 RailGun 都在选航模式保持原目标 (0,0)。解冻后火箭原生拒绝缺少平台，放置平台后两种寻路都到 (−11,0)，各 11 格，使用 canNavigateFogOfWar，未验证该距离的燃料。ClosestVisibleAsteroidToLocation 按 AxialUtil.SpiralOut 查找，排除起点。从邻格 (−10,−1) 出发，封存时最近落点 0，解冻后为 9。
+- [Eligibility](../../tests/EndlessGalaxy/README.md#t06-世界与火箭引用) 批 ovoni-endless-galaxy-174c8061-d476-4deb-9476-5b699c8932d8 载人返航后第 11 个检查点。RocketClusterDestinationSelector.OnLaunch 记住起点，SetUpReturnTrip 直接改目的地。上一站为目标且重复航行或仍在飞行时报告 ReturnRoute。原平台仍能由 GetDestinationPad(位置) 查询，单独报告 LinkedPad。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

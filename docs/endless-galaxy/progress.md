@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1d2b3 特殊引用验证通过 |
-| 最近通过 | M2.1d2b3 休眠、舱内人员与逃生舱、投递选择及接收器。 |
-| 工作现场 | M2.1d2b3 特殊引用验证通过 |
+| 当前步骤 | M2.1d3a 提交前复核通过 |
+| 最近通过 | M2.1d3a 视角、航线和周期截图保护及解冻、载人往返与自动档回归。 |
+| 工作现场 | M2.1d3a 访问保护通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 核对星图和原生世界列表入口，接入玩家封存、解冻确认与状态提示，保护封存区访问。 |
+| 下一步 | M2.1d3b1 在 ArchiveObjects 和 T06 Freeze、Thaw 独立验证原地封存期间的通知设置与保存，再接星图按钮。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1a～d2b3 通过，M2.1d3 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M2 封存恢复 | M2.1a～d3a 通过，M2.1d3b 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -2241,6 +2241,158 @@ CryoTank 关闭时按 StoredResident 报告。正式与写探针构建零警告�
 ### 2027-01-01 02:45 · M2.1d2b3 特殊引用验证通过
 
 [Passengers](runtime-reference.md#t06-活动区域冻结) 补测休眠舱、乘员、定向投递、接收端和载人逃生舱。对实际封存请求逐项核对，初版封存地表读回通过。
+
+### 2027-01-01 02:46 · M2.1d3a 星图入口与访问路径核对开始
+
+起点 794d248，git diff --check、-List 15 项、链接 205 锚点 107、正式与探针两种配置均零警告零错误。目标复用原生控件在星图手动封存和解冻，先确认访问、投递和切换路径，测试保持全自动。
+
+### 2027-01-01 02:53 · M2.1d3a 原生界面与航线调用已查
+
+release 766861。星图 SelectHex → ClusterMapSelectTool.Select → RootMenu.OnSelectObject → UserMenuScreen.Refresh，再到 RefreshUserMenu。星图查看按钮先 LookAtSurface 再 SetActiveWorld，双击和世界行、数字热键走 ActiveWorldStarWipe，SetTargetPos 提前改变缩放。Timelapser 另以世界队列和 TimelapseModeOverrideActiveWorld 绕过切换。航线预览与选择共用 5 参数 GetPath，RocketClusterDestinationSelector.SetUpReturnTrip 直接写入上个目标，逃生舱和残骸用 ClosestVisibleAsteroidToLocation。
+
+### 2027-01-01 02:54 · M2.1d3a 访问保护初版构建通过
+
+ArchiveAccess 在视角切换和表面揭示前拦截，周期截图剔除封存星，星图保留实体并用原生状态文字与提示。选航同时检查路径和提交目标，逃生另选常驻星。补查循环航线的上个目标。正式 -Detailed 零警告零错误，差异检查通过。
+
+### 2027-01-01 02:56 · M2.1d3a Access 探针构建待修复
+
+正式再次构建通过。Access 增加实际世界行、相机、周期队列、星图侧栏和投递路径验证。写探针报新增 4 份界面引用 MSB3245，ScreenCapture 未解析，尚未启动游戏。
+
+### 2027-01-01 02:57 · M2.1d3a Access 待实测
+
+修正新增 HintPath 文件分隔符后探针零警告零错误。独立读取冻结档，测试星图选中、导航、相机和视角原子性、队列、最近安全着陆点和路径。 ./tests/EndlessGalaxy/run.ps1 -Case Access -Save "$env:TEMP/ovoni-endless-galaxy-2a707d93-f358-4b31-84f6-a969c657434f/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 02:57 · M2.1d3a Access 进行中
+
+%TEMP%/ovoni-endless-galaxy-d1f66ee1-9e04-4793-b0e3-c97bdddbb48b/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 02:59 · M2.1d3a Access 待复测
+
+%TEMP%/ovoni-endless-galaxy-d1f66ee1-9e04-4793-b0e3-c97bdddbb48b/。Access 的查看、强制相机、表面、周期队列、侧栏与按钮、选航和解冻通过。恢复后在 CheckRoutes 报 Incorrect emergency landing site，之前以星球自身坐标作为起点，需查 SpiralOut 是否含原点。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。确认原生最近星查找顺序，用相邻起点做恢复前后对照。
+
+### 2027-01-01 03:01 · M2.1d3a Access 待实测
+
+SpiralOut 第零圈不枚举原点，改用仅有目标可见的邻格；首图有单键“模组情况”遮挡，按仓库既有探针核对标题和按钮后在副本内关闭并维持暂停。文字采用 UI.OVONIENDLESSGALAXY 前缀。正式和探针构建通过。 ./tests/EndlessGalaxy/run.ps1 -Case Access -Save "$env:TEMP/ovoni-endless-galaxy-2a707d93-f358-4b31-84f6-a969c657434f/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:01 · M2.1d3a Access 进行中
+
+%TEMP%/ovoni-endless-galaxy-fde25f92-e345-47ee-9ed7-d155460afe32/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:02 · M2.1d3a Access 通过
+
+%TEMP%/ovoni-endless-galaxy-fde25f92-e345-47ee-9ed7-d155460afe32/ PASS。混合和全封存截图队列、列表和强制相机、星图选中、侧栏查看、双击和母星恢复、真实投递器路径拒绝均通过。相邻起点 (−10,−1) 的紧急最近星从 0 切回 9，解冻后路径长度 11、可查看并回母星。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:07 · M2.1d3a 补充返航引用
+
+实机图 locked.png 已核对，右侧监管按钮禁用，原生世界列表的状态还需随读档和切换立即刷新。查验 OnLaunch 与 SetUpReturnTrip 发现重复飞行会直接复用起飞位置，已在 Eligibility 真实载人往返后增加 Repeat 开启、拒绝并复原的第 11 个时点。
+
+### 2027-01-01 03:07 · M2.1d3a Eligibility 待实测
+
+回归实际载人往返、选航、双向门和重复返程引用。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:07 · M2.1d3a Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-174c8061-d476-4deb-9476-5b699c8932d8/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:09 · M2.1d3a Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-174c8061-d476-4deb-9476-5b699c8932d8/ PASS。载人往返、挖矿建箱和 11 个拒绝时点通过。返航后 Clustercraft#7113008 留有上一目的地 (0,−2)，启用重复航行时正确报告 ReturnRoute 和 LinkedPad。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:10 · M2.1d3a 快捷键与跟随构建待修复
+
+已接星图快捷键、跟随拒绝、世界行状态和真实火箭选航探针。构建因世界列表 LocText 缺 Unity.TextMeshPro 引用报 CS0012 与 CS0311。
+
+### 2027-01-01 03:10 · M2.1d3a 构建修复
+
+保持原生控件开关，按游戏目录显式引用 UnityEngine.UI、UIModule 和 TextMeshPro，正式 -Detailed、测试 -p:T02=true 均 0 警告 0 错误。投递器和火箭共用星图点选断言，复用 T03 的建舱流程。
+
+### 2027-01-01 03:11 · M2.1d3a Access 待实测
+
+新副本实测快捷键、相机跟随、重复刷新后列表、建舱选航与解冻。 ./tests/EndlessGalaxy/run.ps1 -Case Access -Save "$env:TEMP/ovoni-endless-galaxy-2a707d93-f358-4b31-84f6-a969c657434f/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:11 · M2.1d3a Access 进行中
+
+%TEMP%/ovoni-endless-galaxy-82b68a00-f9b6-4c75-9622-05316df2a85c/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:12 · M2.1d3a Access 待复测
+
+%TEMP%/ovoni-endless-galaxy-82b68a00-f9b6-4c75-9622-05316df2a85c/。新封存档访问、跟随和两种选航保护通过，解冻后真实火箭 GetPath 因目标无平台触发原版拒绝，探针误要求与投递器相同。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。查原版平台判定，先断言原版拒绝，再在解冻副本加平台实测复通。
+
+### 2027-01-01 03:12 · M2.1d3a 平台条件修正
+
+ClusterGrid.GetPath 对 requireLaunchPadOnAsteroidDestination 在寻路前核对 Components.LaunchPads。探针改为先核对 TOOLTIP_INVALID_DESTINATION_NO_LAUNCH_PAD，再加目标平台并检查可寻路和 SetDestinationPad。写探针构建通过。
+
+### 2027-01-01 03:12 · M2.1d3a Access 待实测
+
+先核对解冻后的无平台拒绝，再查平台建成后的真实火箭航线、投递和世界切换。 ./tests/EndlessGalaxy/run.ps1 -Case Access -Save "$env:TEMP/ovoni-endless-galaxy-2a707d93-f358-4b31-84f6-a969c657434f/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:13 · M2.1d3a Access 进行中
+
+%TEMP%/ovoni-endless-galaxy-f2118530-da4c-4190-8823-81829a16b96c/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:14 · M2.1d3a Access 通过
+
+%TEMP%/ovoni-endless-galaxy-f2118530-da4c-4190-8823-81829a16b96c/ PASS。封存星的 SwitchActiveWorld2、跟随与切换、侧栏、双击及截图均已阻止，列表即时标注。投递和火箭均拒绝。恢复后核对原版缺平台提示，放置目标平台后两种寻路均为 11 格，火箭接受平台，世界行可回母星。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:15 · M2.1d3a Freeze 待实测
+
+回归锁持有、切换取消、冻结 150 步、保存、恢复及运行时再次冻结。 ./tests/EndlessGalaxy/run.ps1 -Case Freeze -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:15 · M2.1d3a Freeze 进行中
+
+%TEMP%/ovoni-endless-galaxy-562de122-cfa8-412d-b87c-fbe0ad06ea8a/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:16 · M2.1d3a Freeze 通过
+
+%TEMP%/ovoni-endless-galaxy-562de122-cfa8-412d-b87c-fbe0ad06ea8a/ PASS。同帧写后封存，冻结 150 步，8192 格与 319814 字节快照相符，manual.sav 为 1279513 字节。解冻 50 步、取消与运行中重新冻结均通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:16 · M2.1d3a Thaw 待实测
+
+独立重读本步 Freeze，核对缺失、损坏、版本与未知组件拒绝、解冻恢复。 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save "$env:TEMP/ovoni-endless-galaxy-562de122-cfa8-412d-b87c-fbe0ad06ea8a/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:17 · M2.1d3a Thaw 进行中
+
+%TEMP%/ovoni-endless-galaxy-fd48b5ee-bc3e-491e-b449-d4d3fb654b51/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:18 · M2.1d3a Thaw 通过
+
+%TEMP%/ovoni-endless-galaxy-fd48b5ee-bc3e-491e-b449-d4d3fb654b51/ PASS。重读 128 格辐射和原始 JSON 完整核对，快照缺失、损坏、版本和额外组件拒绝。冻结 150 步、恢复 50 步热交换均通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:19 · M2.1d3a Reload 待实测
+
+真实 Cycle 8 自动档，回归已访星、世界切换、原库存取用与再登舱。 ./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:19 · M2.1d3a Reload 进行中
+
+%TEMP%/ovoni-endless-galaxy-ecf8a95b-7105-4068-95f9-cb7397c19f1d/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:20 · M2.1d3a Reload 通过
+
+%TEMP%/ovoni-endless-galaxy-ecf8a95b-7105-4068-95f9-cb7397c19f1d/ PASS。11 世界、4139 建筑、2 人、2 物品、8165 边界、8192 格一致，520 kg 出库、重新选航与登舱通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:21 · M2.1d3a 说明和读回已核对
+
+已补玩家双语说明、测试入口、速查和持久化规则。./scripts/update-steam-description.ps1 -Mod endless-galaxy 仅本地生成含公共后缀的 1441 字节 BBCode，未绑定工坊。Freeze 与 Thaw 两份对照 JSON 均为 1DD5EAA3CE555832589AB60DD22F57703E25F271FA6BF9058BB50E76B02B9A7B。整理列表刷新标志。
+
+### 2027-01-01 03:21 · M2.1d3a Eligibility 待实测
+
+验证 Access 和原 T03 共用建舱之后 11 个拒绝时点、真实载人往返、挖矿、储存。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 03:21 · M2.1d3a Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-bc29addd-070b-469c-b6ec-0396057520e4/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 03:22 · M2.1d3a Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-bc29addd-070b-469c-b6ec-0396057520e4/ PASS。共用建舱流程后原 Store 全程和 Eligibility 11 点再次通过，返航重复路线及保留平台分别命中。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 03:22 · M2.1d3a 访问保护通过
+
+封存星保留星图选择，紧凑列表状态、数字键、视角、跟随、双击、揭示与定时截图、投递器和火箭选航、紧急落点、封存及恢复、自动档重读和载人往返见上。当前玩家手动封存入口待接，原生菜单中通知控制按钮可改变世界根静音记录，应先验证封存中更改不会阻止保存和恢复。
+
+### 2027-01-01 03:23 · M2.1d3a 提交前复核通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、-Mod endless-galaxy -Detailed、GalaxyProbe 两种构建、六件产物、210 链接及 110 锚点通过。本地工坊预览 1441 字节。
 
 ## 追加记录模板
 

@@ -11,6 +11,7 @@ namespace Ovoni.Mods.EndlessGalaxy
     {
         private readonly HashSet<WorldContainer> frozen = new HashSet<WorldContainer>();
         private Dictionary<WorldContainer, PlanetSnapshot> restoring;
+        private bool refreshRows;
         private int readbacks;
         private int blocker;
         private ClusterManager manager;
@@ -98,7 +99,13 @@ namespace Ovoni.Mods.EndlessGalaxy
         }
 
         // The catalog owns the transition even if the screen which requested it has closed.
-        private void LateUpdate() => Pending?.Update();
+        private void LateUpdate()
+        {
+            Pending?.Update();
+            if (!refreshRows) return;
+            refreshRows = false;
+            ArchiveAccess.RefreshRows();
+        }
 
         [HarmonyPatch(typeof(SpeedControlScreen), nameof(SpeedControlScreen.Unpause))]
         private static class Resume
@@ -155,6 +162,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             else frozen.Remove(world);
             record.snapshot = archive ? data : null;
             record.archived = archive;
+            refreshRows = true;
         }
 
         // The game reuses its region list. Only substitute the list delivered to the native simulation.
@@ -194,6 +202,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private PlanetRecord record;
         private WorldContainer active;
         private float deadline;
+        internal WorldContainer Target => world;
         internal bool IsPending => catalog != null && catalog.Pending == this;
         internal bool Succeeded { get; private set; }
         internal IReadOnlyList<(ArchiveBlock reason, string source)> Blockers { get; private set; }
@@ -264,6 +273,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private bool Ready(ClusterManager manager) => manager != null && manager.PendingRocketInteriorDestructionCount == 0 &&
             active != null && active.IsDiscovered && manager.activeWorld == active && SpeedControlScreen.Instance != null &&
             !Game.IsQuitting() && Game.Instance != null && !Game.Instance.IsLoading() && !DebugHandler.RevealFogOfWar &&
+            !DebugHandler.TimelapseMode && CameraController.Instance != null && CameraController.Instance.activeFadeRoutine == null &&
             !AsteroidWrite.IsProtected(SaveLoader.Instance);
 
         internal void Update()

@@ -67,13 +67,18 @@ namespace Ovoni.Mods.EndlessGalaxy
             if (restoring != null || Pending != null) throw new InvalidOperationException("Busy planet catalog.");
             byLocation.Clear();
             byId.Clear();
+            refreshRows = frozen.Count > 0;
             frozen.Clear();
             LoadError = null;
             initialized = true;
             try
             {
                 Restore();
-                if (frozen.Count > 0) BeginReadback();
+                if (frozen.Count > 0)
+                {
+                    refreshRows = true;
+                    BeginReadback();
+                }
             }
             catch (Exception failure)
             {
@@ -87,6 +92,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             byId.Clear();
             foreach (var world in GeneratedWorlds())
                 if (!world.IsStartWorld && !world.IsModuleInterior) frozen.Add(world);
+            refreshRows = true;
             LoadError = failure.Message;
             OvoniMod.Log.Warning($"Planet catalog unavailable: {failure}");
         }
