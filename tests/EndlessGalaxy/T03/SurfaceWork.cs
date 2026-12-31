@@ -35,6 +35,66 @@ internal sealed partial class RocketTrial
             .Sum(p => p.GetComponent<PrimaryElement>().Mass);
     }
 
+    private IEnumerator BuildLocker(int cell)
+    {
+        var def = Assets.GetBuildingDef(StorageLockerConfig.ID);
+        var materials = new[] { Granite };
+        float cost = def.Mass.Single();
+        float deadline = Time.realtimeSinceStartup + 10;
+        while (!def.MaterialsAvailable(materials, asteroid))
+        {
+            if (Time.realtimeSinceStartup > deadline)
+                throw new InvalidOperationException($"Missing local granite {asteroid.worldInventory.GetAmount(Granite, false)}kg");
+            yield return null;
+        }
+        Require(Grid.WorldIdx[cell] == asteroid.id && !DebugHandler.InstantBuildMode && cost > 0 && cost < 920f &&
+            asteroid.worldInventory.GetAmount(Granite, false) >= cost, "Local materials or site unavailable");
+        Require(def.IsValidPlaceLocation(null, cell, Orientation.Neutral, out string reason), $"Locker site: {reason}");
+        var position = Grid.CellToPosCBC(cell, Grid.SceneLayer.Building);
+        var order = def.TryPlace(null, position, Orientation.Neutral, materials);
+        Require(order != null && order.GetComponent<Constructable>() != null, "Construction order rejected");
+        var job = order.GetComponent<Constructable>();
+        var supplies = order.GetComponent<Storage>();
+        Log($"Build order {Grid.CellToXY(cell)} granite={cost}kg {PilotState()}");
+        Require(supplies.MassStored() == 0, "Materials preloaded");
+        bool builtByPilot = false;
+        float delivered = 0;
+        job.OnWorkableEventCB += (work, evt) =>
+        {
+            if (evt == Workable.WorkableEvent.WorkStarted)
+            {
+                builtByPilot = work.GetWorker()?.gameObject == pilot.gameObject;
+                delivered = supplies.GetAmountAvailable(Granite);
+            }
+            Log($"Construct {evt} delivered={delivered}kg {PilotState()}");
+        };
+        deadline = Time.realtimeSinceStartup + 55;
+        float amount = 0;
+        while (job != null)
+        {
+            if (supplies != null && supplies.MassStored() != amount)
+            {
+                amount = supplies.MassStored();
+                Log($"Delivery {amount}kg {PilotState()}");
+            }
+            if (Time.realtimeSinceStartup > deadline)
+                throw new InvalidOperationException($"Construction stalled at {amount}kg {PilotState()}");
+            yield return null;
+        }
+        var wait = Advance(2);
+        while (wait.MoveNext()) yield return null;
+        var locker = Grid.Objects[cell, (int)def.ObjectLayer];
+        Require(locker != null && locker.PrefabID() == StorageLockerConfig.ID && locker.GetMyWorld() == asteroid &&
+            locker.GetComponent<BuildingComplete>() != null && locker.GetComponent<Storage>().MassStored() == 0,
+            "Completed locker missing or not empty");
+        var material = locker.GetComponent<PrimaryElement>();
+        float remaining = GraniteMass();
+        Log($"Built locker {Grid.CellToXY(cell)} element={material.ElementID} mass={material.Mass}kg loose={remaining}kg");
+        Require(builtByPilot && delivered == cost && material.ElementID == SimHashes.Granite &&
+            material.Mass == cost && Math.Abs(remaining + cost - 920f) < 0.01f, "Construction or mass balance mismatch");
+        CheckSurvival();
+    }
+
     private IEnumerator Mine(int cell)
     {
         Require(ClusterManager.Instance.activeWorld == asteroid && pilot.GetMyWorld() == asteroid &&

@@ -163,6 +163,10 @@ release 766861。DigTool.PlaceDig 依据挖掘工具的当前图层创建 Diggab
 
 [Mine](../../tests/EndlessGalaxy/README.md#t03-地表开采) 复测 %TEMP%/ovoni-endless-galaxy-5876c427-4721-4d37-b8f4-2d3d167e4ebb/。驾驶员在 (641,85) 执行 Dig，目标 (643,84) 硬度 80，原生顺序 WorkStarted、WorldDamage.OnDigComplete、WorkStopped。OnDigComplete 仅一次，Granite 1840 kg，破坏后格子有二氧化碳，碎料 920 kg。检验完成用该格回调和实测结果，WorkCompleted 可能缺席。
 
+**施工**　BuildTool.TryBuild 在常规建造模式下调用 BuildingDef.TryPlace。MaterialsAvailable 用 includeRelatedWorlds=true，另以 WorldInventory.GetAmount(tag, false) 只查本星可用库存。Constructable 用 BuildFetch 取料，完成后创建 Build 工作。OnCompleteWork 从工地 Storage 读取材料，再经 FinishConstruction 创建成品。
+
+[Build](../../tests/EndlessGalaxy/README.md#t03-地表施工) 首批 %TEMP%/ovoni-endless-galaxy-ca085cbd-d524-46af-8862-6b528264a8eb/。StorageLocker 在 (640,85)，工地 0→200→400 kg。驾驶员在 (641,85) 执行 Build，WorkStarted、WorkCompleted、WorkStopped，成品 400 kg 花岗岩，空箱，余料 520 kg。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

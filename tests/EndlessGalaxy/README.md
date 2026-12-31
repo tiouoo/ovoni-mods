@@ -98,6 +98,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 按 Return 去程出舱后，由[地表任务](T03/SurfaceWork.cs)使用挖掘工具给 (643,84) 的 1840 kg 花岗岩下单。驾驶员在准备阶段获得坚硬挖掘技能。验证 WorkStarted 的工人、唯一一次 WorldDamage.OnDigComplete 的位置和元素质量、挖空格及该世界 920 kg 花岗岩碎料，容差 0.01 kg。随后按 Return 再登舱返航。
 
+### T03 地表施工
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Build -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+沿用 Mine，开采后等待本地库存可用，通过 BuildingDef.TryPlace 在 (640,85) 下单花岗岩储物箱。要求初始工地无材料，施工开始时实物数量符合配方，施工者为驾驶员，成品为本星空储物箱。核对建筑质量与剩余碎料合计 920 kg，容差 0.01 kg。随后返航。
+
 ### 测试成就隔离
 
 探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。
