@@ -42,6 +42,7 @@ internal static class RecoveryProbe
             WriteProbe.CheckMigration(folder);
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
             Require(File.ReadAllText(expected) == actual, "Recovered object identities or clock changed");
+            SurveyProbe.Inspect(ClusterManager.Instance.GetWorld(9), 2);
         }
         WriteProbe.CheckSaving(0);
         Log($"T05 {request} verified");

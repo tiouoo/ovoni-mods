@@ -197,6 +197,15 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 [TaskProbe](T06/TaskProbe.cs) 暂停时用母星复制人的 MoveToLocationMonitor 指向新星，取消后留下过期目标格。另给母星 StorageFetch 指定新星散料再取消。要求仅活动引用存在时命中，保留原对象、物品、星图、格值和保存许可。测试通过 API 构造跨星关系，未实际执行跨星搬运。
 
+### T06 封闭星盘点
+
+```powershell
+./tests/EndlessGalaxy/run.ps1 -Case Survey -Save (Read-Host 'T01 专用副本绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save (Read-Host '已通过 Retry 的 manual.sav 绝对路径')
+```
+
+[SurveyProbe](T06/SurveyProbe.cs) 在创建后暂停 5 帧，查世界根、存档列表、格子各层、散料、组件和状态机。再按 Retry 放置两堆散料，暂停 5 帧复查。要求分别有 1 和 3 个根，检查前后格子、星图与存档对象完整。Reopen 在原有校验后复用第二组断言。对照 result.log 的 Survey 行确认加载前后清单。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

@@ -255,6 +255,10 @@ RailGunPayload 和 TravellingCargoLander 用 destinationWorld 保留临时编号
 
 **移动与搬运**　WorldContainer.CancelChores 会对各层对象发事件并取消任务，预检只读 GlobalChoreProvider.choreWorldMap、fetchMap 及人员状态。任务按目标的父世界编号登记，物品引用可能来自另一世界。MoveToLocationMonitor 在 moving 状态通过回调读取 targetCell。测试[Tasks](../../tests/EndlessGalaxy/README.md#t06-移动与搬运) 批 ovoni-endless-galaxy-2cc71c9b-77d3-4f15-af5c-6a7054e5b52c，Minion#7108544 的移动目标 81593 以及登记在母星的 StorageFetch#3443 指向的世界 9 花岗岩分别命中。取消两项后引用解除，targetCell 仍保留 81593。7 次全图、对象和星图验证通过。
 
+**封闭星组件**　[Survey](../../tests/EndlessGalaxy/README.md#t06-封闭星盘点) 创建批 ovoni-endless-galaxy-85410618-ba3d-4470-9e22-62af72169c54，Reopen 读档批 ovoni-endless-galaxy-094dacea-289d-4b6c-8dbc-44c6a8e851d7。带散料时 15 行盘点相同。Asteroid#7112976 的格号为 -1，按世界根引用查找。空星有 1 个存档根，包含 Transform、KPrefabID、KSelectable、SaveLoadRoot、WorldInventory、WorldContainer、AsteroidGridEntity、OrbitalMechanics、StateMachineController、InfoDescription、AsteroidVisit。另有本组模组的 [AlertRules](../../src/Mods/notification-control/AlertRules.cs)，含可保存的 muted 字典。状态机为 GameplaySeasonManager.Instance、AlertStateManager.Instance。
+
+Granite#7112977 和 Copper#7112978 分别在格 81592、81594，均同时存在于 SaveManager、Grid.ObjectLayers 第 3 层和 Pickupables，不能重复计数。两者各有 ReachabilityMonitor.Instance 和 FetchableMonitor.Instance。逐次检查前后 223744 格、397 个星图位置、空星批 5128 和散料批 5130 个存档对象相同。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1c2b 个人移动和跨星搬运引用通过 |
-| 最近通过 | M2.1b3 目录异常拒绝与保存前失败回归。 |
-| 工作现场 | M2.1c2b 个人移动和跨星搬运引用通过 |
+| 当前步骤 | M2.1c3a 封闭星创建与重读盘点通过 |
+| 最近通过 | M2.1c3a 空星、散料星、重读对象和组件盘点。 |
+| 工作现场 | M2.1c3a 封闭星创建与重读盘点通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.1c3 从无对象与散料星的实机组件和存档清单开始，建立可封存范围并拒绝未知组件。 |
+| 下一步 | 在 ArchiveEligibility 增加封存对象和组件准入，分别验证空星、未知组件、同帧新散料与重读。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1a～c2b 通过，M2.1c3 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M2 封存恢复 | M2.1a～c3a 通过，M2.1c3b 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -1621,6 +1621,50 @@ WorldContainer.CancelChores 会向各对象发事件并取消按父世界分组�
 ### 2027-01-01 00:42 · M2.1c2b 个人移动和跨星搬运引用通过
 
 母星任务指向新星时可阻止封存，取消后恢复。T06 后续要检查未知组件和对象、接入手动封存。
+
+### 2027-01-01 00:42 · M2.1c3a 星球对象和组件盘点
+
+起点 11d848c，前步正式与两种探针零警告零错误，15 项列表、175 链接、92 锚点、产物与暂存检查通过。对比刚创建的空星和带两件散料的 Retry 档，记录世界根组件、存档根、网格对象和状态机。
+
+### 2027-01-01 00:45 · M2.1c3a Survey 待实测
+
+从 T01 新副本创建封闭星，分别在空星和两堆散料状态检查根对象、组件、状态机和格子。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Survey -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:45 · M2.1c3a Survey survey1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-7222c927-c8ad-42bd-a2cd-31a30f8f64ff/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2027-01-01 00:48 · M2.1c3a Survey 取证完成，脚本待复测
+
+%TEMP%/ovoni-endless-galaxy-7222c927-c8ad-42bd-a2cd-31a30f8f64ff/ 探针 PASS，空星 1 根、散料星 3 根。星体根在 cell=-1，另有 Ovoni.Mods.NotificationControl.AlertRules 和两个状态机。游戏退出 0，57 DLL。工具会话中断，脚本进程已消失且未执行 finally。按本批 build.txt 核对哈希后将两份测试 DLL 移回批次目录，标记已消费，恢复两份配置、保存 Player.log 并核验哈希，摘要与周期图同前。
+
+### 2027-01-01 00:48 · M2.1c3a Survey 待实测
+
+补测自动清理和脚本退出。 ./tests/EndlessGalaxy/run.ps1 -Case Survey -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:48 · M2.1c3a Survey 进行中
+
+%TEMP%/ovoni-endless-galaxy-85410618-ba3d-4470-9e22-62af72169c54/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 00:49 · M2.1c3a Survey 通过
+
+%TEMP%/ovoni-endless-galaxy-85410618-ba3d-4470-9e22-62af72169c54/ PASS。创建后空星根 1、物品 0，散料星根 3、物品 2。两次盘点前后 223744 格、397 星图格、5128 和 5130 个对象一致，保存阻止归零。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:49 · M2.1c3a Reopen 待实测
+
+Reopen 加入同一盘点，写探针零警告零错误，使用带目录 Retry。 ./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-c5b0f728-0b70-45e0-8fd5-aa4bee895a79/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:49 · M2.1c3a Reopen 进行中
+
+%TEMP%/ovoni-endless-galaxy-094dacea-289d-4b6c-8dbc-44c6a8e851d7/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 00:50 · M2.1c3a Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-094dacea-289d-4b6c-8dbc-44c6a8e851d7/ PASS。Retry 7037FA62…59CB9，星体根 7112976，花岗岩 7112977、铜 7112978。全图、5130 个存档对象、397 星图格和 T05 恢复断言通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:51 · M2.1c3a 封闭星创建与重读盘点通过
+
+Compare-Object 对照两边 15 行 Survey，未见差异。组件、状态机与 AlertRules 可保存字段见速查。
 
 ## 追加记录模板
 
