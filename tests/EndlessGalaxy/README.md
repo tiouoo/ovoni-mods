@@ -264,6 +264,14 @@ Thaw 另启进程。要求恢复辐射的 128 次调用仅作用于目标的两�
 
 在批次内核对 restore.png 与 archive.png 的图标、界面位置、原生监管按钮和世界列表。以两张确认图、blocked.png、damaged.png 核对措辞、布局和点击范围。确认正文的 -sample.png 来自临时英文样本文字，只验证原生控件的自动布局。测试使用游戏内输入事件。
 
+## T07 格子回收
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Reclaim -Save (Read-Host '通过 Menu 或 Freeze 的 manual.sav 绝对路径')
+~~~
+
+[ReclaimProbe](T07/ReclaimProbe.cs) 独立读回封存手动档，先做 Thaw 同样的输入校验。在原地保留 9 号星及其归属、分区和快照，分别发送释放、重配和回填消息。每段暂停等待 5 次零步，核对保存阻止、原生元素、托管元素、固体、温度和辐射。外部 215230 格七项和两种缓存始终一致。要求清空 8514 格，重配后仅重建 322 格外沿。回填外沿原值及区域快照后，全部格子、世界、对象、星图和时钟均与回收前一致。再冻结 50 正步，解冻后复用 Thaw 的静音、错误操作、物质守恒与传播检查。批次禁止写档。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

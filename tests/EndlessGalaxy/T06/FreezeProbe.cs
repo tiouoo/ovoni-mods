@@ -31,12 +31,27 @@ internal static class FreezeProbe
         }
     }
 
+    internal static WorldContainer LoadFrozen(string folder)
+    {
+        Require(SpeedControlScreen.Instance.IsPaused && SaveLoader.GetActiveSaveFilePath() == Path.Combine(folder, "input.sav"),
+            "Unexpected speed or input");
+        SaveTrial.CheckHeader(Path.Combine(folder, "input.sav"), false);
+        var world = ClusterManager.Instance.GetWorld(9);
+        WriteProbe.CheckMigration(folder);
+        if (PlanetCatalog.Current.LoadError != null) InspectLoadFailure(world);
+        string actual = DescribeFrozen(world);
+        Log($"Radiation readback cells={RadiationCells.Count}");
+        Require(radiationError == null && RadiationCells.Count == 128, radiationError ?? "Missing radiation corrections");
+        File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
+        Require(File.ReadAllText(Path.Combine(folder, "expected.json")) == actual, "Loaded world or snapshot differs");
+        return world;
+    }
+
     internal static IEnumerator Run(string folder, string mode)
     {
         Require(SpeedControlScreen.Instance.IsPaused && SaveLoader.GetActiveSaveFilePath() == Path.Combine(folder, "input.sav"),
             "Unexpected speed or input");
         WorldContainer world;
-        string expected = Path.Combine(folder, "expected.json");
         if (mode == "Freeze")
         {
             using (var write = WriteProbe.Create())
@@ -61,15 +76,7 @@ internal static class FreezeProbe
         }
         else
         {
-            SaveTrial.CheckHeader(Path.Combine(folder, "input.sav"), false);
-            world = ClusterManager.Instance.GetWorld(9);
-            WriteProbe.CheckMigration(folder);
-            if (PlanetCatalog.Current.LoadError != null) InspectLoadFailure(world);
-            string actual = DescribeFrozen(world);
-            Log($"Radiation readback cells={RadiationCells.Count}");
-            Require(radiationError == null && RadiationCells.Count == 128, radiationError ?? "Missing radiation corrections");
-            File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-            Require(File.ReadAllText(expected) == actual, "Loaded world or snapshot differs");
+            world = LoadFrozen(folder);
             if (mode == "Access" || mode == "Menu")
             {
                 var trial = mode == "Menu" ? MenuProbe.Run(world, folder) : AccessProbe.Run(world, folder);
@@ -79,7 +86,7 @@ internal static class FreezeProbe
             }
             var faults = CheckDamaged(world, folder);
             while (faults.MoveNext()) yield return null;
-            Require(DescribeFrozen(world) == actual, "Fault trials altered frozen state");
+            Require(DescribeFrozen(world) == File.ReadAllText(Path.Combine(folder, "actual.json")), "Fault trials altered frozen state");
         }
         var catalog = PlanetCatalog.Current;
         var record = catalog.Find(world);
@@ -102,18 +109,8 @@ internal static class FreezeProbe
             var save = SaveFrozen(world, folder);
             while (save.MoveNext()) yield return null;
         }
-        var muteLabel = ObjectProbe.MuteLabel(world);
-        var thaw = Change(world, false);
-        while (thaw.MoveNext()) yield return null;
-        snapshot.Verify(world);
-        ObjectProbe.CheckRestoredMute(world, muteLabel);
-        Reject(world, false, ArchiveBlock.WrongState);
-        var resumed = RegionProbe.Observe(world, false, 50);
-        while (resumed.MoveNext()) yield return null;
-        PhysicsProbe.Check(LocalTerrain.Generate(703825761), 100);
-        Require(Grid.Mass[Grid.XYToCell(612, 24)] < oxygen && Grid.Temperature[Grid.XYToCell(650, 23)] > 280.01f &&
-            Grid.Temperature[Grid.XYToCell(651, 23)] < 319.99f, "Missing gas or heat movement after thaw");
-        SnapshotProbe.CheckChanged(snapshot, world);
+        var restored = ThawAndCheck(world, snapshot, oxygen);
+        while (restored.MoveNext()) yield return null;
         if (mode == "Freeze")
         {
             SurfaceProbe.Resume();
@@ -141,6 +138,22 @@ internal static class FreezeProbe
         WriteProbe.CheckMarker(world);
         WriteProbe.CheckSaving(0);
         Log($"T06 {mode} verified");
+    }
+
+    internal static IEnumerator ThawAndCheck(WorldContainer world, PlanetSnapshot snapshot, float oxygen)
+    {
+        var muteLabel = ObjectProbe.MuteLabel(world);
+        var thaw = Change(world, false);
+        while (thaw.MoveNext()) yield return null;
+        snapshot.Verify(world);
+        ObjectProbe.CheckRestoredMute(world, muteLabel);
+        Reject(world, false, ArchiveBlock.WrongState);
+        var resumed = RegionProbe.Observe(world, false, 50);
+        while (resumed.MoveNext()) yield return null;
+        PhysicsProbe.Check(LocalTerrain.Generate(703825761), 100);
+        Require(Grid.Mass[Grid.XYToCell(612, 24)] < oxygen && Grid.Temperature[Grid.XYToCell(650, 23)] > 280.01f &&
+            Grid.Temperature[Grid.XYToCell(651, 23)] < 319.99f, "Missing gas or heat movement after thaw");
+        SnapshotProbe.CheckChanged(snapshot, world);
     }
 
     internal static IEnumerator SaveFrozen(WorldContainer world, string folder)

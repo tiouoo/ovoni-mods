@@ -304,6 +304,16 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 - Thaw 批 ovoni-endless-galaxy-4cbfd4cd-3b40-4d28-a26a-7967a12761d2 和 Access 批 ovoni-endless-galaxy-9ae03002-7091-47a2-937a-d05c9080ca03 的读回 JSON 与写档前一致，均为 E833599C5DDA75E09C13299B4272883EE7DA5F2200382D40F7143AD370537807。解冻的 50 个正步仍能测到气体和热传导，手动菜单和访问保护共存。
 - 边界位置 (−11,0) 的星图横坐标为 −11√3，原生内容宽度为 4 × maxR，视口宽 2133.33。SetTargetFocusPosition 以距离小于 10 判定结束，在该位置实测等待 10 秒仍未结束。探针将原生 KScrollRect 滚动至最左并验证格子中心 (−995.61,0) 在视口内。M3 扩图需验证居中边界和玩家拖动。
 
+## T07 原生格子回收
+
+release 766861，[Reclaim](../../tests/EndlessGalaxy/README.md#t07-格子回收) 以 T06 封存手动档为输入。保持末项世界 9 和星图绑定，暂停并持有保存阻止，向原生模拟分别发送以下消息，每段等 5 次 Game.UnsafeSim200ms 零步。
+
+- SimDataFreeCells(64,128,602,0) 清掉 [602,666) × [0,128) 以及左右和顶边共 8514 格。元素索引为真空、质量为零，Grid.Element 仍有 6326 格指向旧元素，Grid.Solid 仍有 6319 格为真。Game.StepTheSim 更新原生指针，仅在收到变化列表时更新托管缓存。Grid.FreeGridSpace 直接遍历侧边和顶边写入 Vacuum 并刷新房间，未处理固体缓存，也未检查邻格所有权。
+- 以 736×304 为全图尺寸调用 SimDataResizeGridAndInitializeVacuumCells，在原址重建 [322 格无主外沿](#t02-原生分配外沿)。清空时已更新托管缓存，此时这 322 格仍显示真空。仅在已验证范围内按原生回读校正 Grid.Element 和 Grid.SetSolid，再刷新房间。外沿重配为 9999 kg、0 K 的 Unobtanium，读档外沿为 293 K，按原值经 ReplaceElement 回填。
+- 清空后 Grid.ExposedToSunlight 仍有 192 格非零，重配后为 8192。内区逐格 ReplaceElement、ModifyCellWorldZone，确认辐射为零后用 ModifyRadiationOnCell 补顶部两行。回填后 128 格有辐射，192 格有日照暴露。批次 %TEMP%/ovoni-endless-galaxy-702e7239-fae6-4f8a-9d9a-317fa7b2796c/ 恢复后 8192 格快照、223744 格七项与托管缓存、5135 对象和 397 星图格一致。后续先冻 50 正步再解冻 50 正步，氧气 1.4999999 kg、水 500 kg，铜 299.6875/300.3125 K。该试验沿用原归属、分区与容器，底部贴边。
+
+**世界解绑入口**　ClusterManager.UnregisterWorldContainer 在移除前发 WorldRemoved。WorldSelector.RemoveWorld 移除对应行和 previousWorldDiagnosticStatus，刷新选择。WorldContainer.OnPrefabInit 调 RegisterWorldContainer 追加，OnCleanUp 清理事件等，注销由调用者负责。原生拆舱还会返还物资并销毁库存和容器，星球释放不可走该路径。Game.StepTheSim 对固体变化按 Grid.WorldIdx 直接索引 WorldContainers 来判断顶部挖除。ClusterMapScreen.SetupVisGameObjects 和 ClusterGrid.GetLocationDescription 对小行星层直接取 WorldContainer。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

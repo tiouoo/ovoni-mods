@@ -112,7 +112,8 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 request == "Build" || request == "Store" || request == "Manual" || request == "Auto" ||
                 request == "Fault" || request == "Retry" || request == "Reopen" || request == "Catalog" ||
                 request == "Eligibility" || request == "Transport" || request == "Tasks" || request == "Survey" || request == "Region" ||
-                request == "Freeze" || request == "Thaw" || request == "Passengers" || request == "Access" || request == "Menu",
+                request == "Freeze" || request == "Thaw" || request == "Passengers" || request == "Access" || request == "Menu" ||
+                request == "Reclaim",
                 "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
@@ -122,6 +123,11 @@ public sealed class GalaxyProbe : KMod.UserMod2
             else if (request == "Fault") FaultProbe.Run(folder);
             else if (request == "Catalog") CatalogProbe.Run(folder);
             else if (request == "Tasks") TaskProbe.Run(folder);
+            else if (request == "Reclaim")
+            {
+                var trial = ReclaimProbe.Run(FreezeProbe.LoadFrozen(folder));
+                while (trial.MoveNext()) yield return null;
+            }
             else if (request == "Freeze" || request == "Thaw" || request == "Access" || request == "Menu")
             {
                 var trial = FreezeProbe.Run(folder, request);
