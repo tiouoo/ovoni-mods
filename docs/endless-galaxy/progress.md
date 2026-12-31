@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.2d3 原生外沿验证通过，待跨进程对照 |
-| 最近通过 | M1.2d2 正式分区后 Physics PASS，T02 原世界跨进程对照待核。 |
-| 工作现场 | 7955e88 上的原生外沿预检与断言已实测。 |
+| 当前步骤 | M1.2d3 通过，M1.2 / T02 完成 |
+| 最近通过 | M1.2 / T02 PASS，见[实测](runtime-reference.md#t02-物理与原世界对照结果)。 |
+| 工作现场 | 正式与探针 1910f01，跨批对照脚本及台账待提交。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 按同一构建运行 Control 两批、Physics、Commit、Layout，核对全图与对象差异。 |
-| 通过条件 | [T02](verification.md#世界生命周期) 仍待在运行中验证拒绝、分配、物质、温度、边界及原世界对照。 |
-| 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。局部消息生效、偏移表同步和边界稳定性待 T02 实测。建舱、回访及并发容量未测。 |
+| 下一步 | M1.3a 先核对 T03 的原生星图选择、航线、火箭组件、登陆及返回路径，按游戏测试规范拆分专用档夹具和正常操作验收。 |
+| 通过条件 | [T03](verification.md#世界生命周期) 正常航行、登陆、寻路、挖建、物品、切换、返航和新舱验证。 |
+| 已知风险 | T02 仅验证 64×128 封顶样本、贴底布局、30 模拟秒及单一模组组合。地表入口、正常火箭、读档、异常恢复和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1a～c、M1.2a～c 通过，M1.2d 进行中，M1.3～M1.4 待开始 | T01 PASS，T02 同帧通过，物理与对照待测，T03～T05 未运行 |
+| M1 单星登陆 | M1.1～M1.2 通过，M1.3～M1.4 待开始 | T01、T02 PASS，T03～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | 已发现星球 | 未测 | — |
 | 累计登陆并可恢复的不同星球 | 未测 | — |
-| 同时模拟的行星 / 火箭舱 / 其他世界 / 合计 | 未测 | T01 仅注册布局 9 / 0 / 0 / 9，未逐个验证模拟推进 |
+| 同时模拟的行星 / 火箭舱 / 其他世界 / 合计 | 2 / 0 / 0 / 2 | 1910f01 T02，母星与新星覆盖 150 正步且格值推进，注册 10 颗，未测整周期或并发上限。 |
 
 ## 接续规则
 
@@ -401,6 +401,66 @@ ovoni-endless-galaxy-29ef3ca1-9ed3-47d4-80b1-f95957108b9d Allocation 在第 50 �
 ### 2026-12-31 21:25 · M1.2d3 原生外沿验证通过，待跨进程对照
 
 ovoni-endless-galaxy-0ac137ea-96d5-422c-970b-07552fdfe9a8 Allocation 复测 PASS，脚本与游戏退出 0，57 DLL 同前，哈希与清理通过。预检通过，计数 0→1→0，648 个外围格精确匹配。新增 322 个外沿格，保留旧 80 格和其余 246 个真空格，全部其他无主格一致。
+
+### 2026-12-31 21:25 · M1.2d3 同构建对照开始
+
+起点 1910f01，工作区干净。按 ./tests/EndlessGalaxy/run.ps1 -Case Control、Control、Physics、Commit、Layout 各传 -Save <上方专用输入>，每批复核后再启动下一批。临时目录、恢复方式同前。
+
+### 2026-12-31 21:26 · M1.2d3 Control baseA 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-6169b629-d6ef-4abf-ada1-36fee57b62ed/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:27 · M1.2d3 Control A 通过
+
+1910f01，%TEMP%/ovoni-endless-galaxy-6169b629-d6ef-4abf-ada1-36fee57b62ed/。末行 PASS，游戏及脚本退出 0，配置、存档哈希和清理通过，原有 ActionToBinding 及翻译提示同前。57 DLL 同 Commit，正步 200、零步 46，外围 648 格一致。5134→5133。
+
+### 2026-12-31 21:27 · M1.2d3 Control baseB 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-b24eff41-7f8b-4082-8f55-b9e804f6b46c/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:28 · M1.2d3 Control B 通过
+
+1910f01，%TEMP%/ovoni-endless-galaxy-b24eff41-7f8b-4082-8f55-b9e804f6b46c/。末行 PASS，游戏及脚本退出 0，配置、存档哈希和清理通过，原有 ActionToBinding 及翻译提示同前。57 DLL 同前，正步 200、零步 46，外围 648 格一致。5135→5134。
+
+### 2026-12-31 21:28 · M1.2d3 Physics test 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-0a50cc2b-ff46-48be-a675-01a9be4c937a/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:29 · M1.2d3 Physics 通过
+
+1910f01，%TEMP%/ovoni-endless-galaxy-0a50cc2b-ff46-48be-a675-01a9be4c937a/。末行 PASS，游戏及脚本退出 0，配置、存档哈希和清理通过，原有 ActionToBinding 及翻译提示同前。57 DLL 同前，200 正步，覆盖 150。1、10、30 秒氧气 1.5000001、1.5、1.5000001 kg，10/30 秒水 500 kg 已落底，铜 299.6875/300.3125 K。首次 compare.py 结构与对象通过，动态差异待核。
+
+### 2026-12-31 21:29 · M1.2d3 Commit commit2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-3f92485c-7751-44ff-8173-f55cfd056d41/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:30 · M1.2d3 Commit 回归 通过
+
+1910f01，%TEMP%/ovoni-endless-galaxy-3f92485c-7751-44ff-8173-f55cfd056d41/。末行 PASS，游戏及脚本退出 0，配置、存档哈希和清理通过，原有 ActionToBinding 及翻译提示同前。57 DLL，原 5127 个对象、397 格星图、分区 8064 格、写格 5999 个、保存阻止和拒绝均通过。
+
+### 2026-12-31 21:30 · M1.2d3 Layout layout 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-6ae80bcc-c717-418b-88d8-23723446b979/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:31 · M1.2d3 Layout 回归 通过
+
+1910f01，%TEMP%/ovoni-endless-galaxy-6ae80bcc-c717-418b-88d8-23723446b979/。末行 PASS，游戏及脚本退出 0，配置、存档哈希和清理通过，原有 ActionToBinding 及翻译提示同前。加载 56 DLL，只有 EndlessGalaxy.dll 与前三批不同。T01 全图 223744 格一致，舱位 95→85。
+
+### 2026-12-31 21:32 · M1.2d3 结构核对通过，动态格差异追加对照
+
+compare.py 核对前三批构建、输入和原布局一致。每次检查 215552 个外部格、140448 个原世界格，原中子边界与固定建筑、存活复制人、对象变化一致。A 与 Physics 的原对象在起点相同。第 50 相对步世界 1 总格质量差 −1.783334 kg，另有三处两对照相同而实测为真空。追加同构建对照，保留差异。命令 ./tests/EndlessGalaxy/run.ps1 -Case Control -Save <上方专用输入>，输出与恢复同前。
+
+### 2026-12-31 21:32 · M1.2d3 Control baseC 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-c24f8d56-09b4-429a-9c5e-0005dbb90e41/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:33 · M1.2d3 Control C 通过
+
+1910f01，%TEMP%/ovoni-endless-galaxy-c24f8d56-09b4-429a-9c5e-0005dbb90e41/。末行 PASS，游戏及脚本退出 0，配置、存档哈希和清理通过，原有 ActionToBinding 及翻译提示同前。57 DLL，正步 200，零步 46，5134→5133 对象。compare.py 复核 A/C/Physics 结构通过。
+
+### 2026-12-31 21:34 · M1.2d3 通过，M1.2 / T02 完成
+
+1910f01 上用 python -X utf8 tests/EndlessGalaxy/compare.py 分别核对 A/B/Physics 和 A/C/Physics。详见[汇总](runtime-reference.md#t02-物理与原世界对照结果)。原边界、编号、对象与外围符合，动态变化对照已复跑。差异较大的 37868 在 Physics 写入前已有 Puft，ilspycmd 核对 PuftConfig。额外用内存样本验证重复目录、跨世界迁移和丢失建筑会被拒绝。git diff --check、构建列表、链接和两组对照复核。未修改随包说明，未运行工坊预览。T03～T05 尚待验证。
 
 ## 追加记录模板
 

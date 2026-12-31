@@ -20,7 +20,7 @@ dotnet run --project tests/EndlessGalaxy/TerrainChecks -c Release -- (& ./script
 ./tests/EndlessGalaxy/run.ps1 -Case Commit -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ```
 
-脚本在 T01 同一加载目录临时加入 EndlessGalaxy.dll，记录本批 case.txt 和 build.txt。读档后先通过 T01，然后按[隔离流程](../../docs/endless-galaxy/persistence.md#t02-隔离验证)检查拒绝和单次提交。Harmony 记录分配、注册和 ModifyCell，要求各 1、1、5999 次，逐项核对消息、保存阻止与归属。比较同帧原世界、目标外格值、保存对象、星图和迷雾。末尾应有 T02 Commit verified 和 PASS。退出后核对 Player.log 和清理结果，超时按 T01 的恢复步骤额外移除本批 EndlessGalaxy.dll。此批只检查同帧结果，物理回读另测。
+脚本在 T01 同一加载目录临时加入 EndlessGalaxy.dll，记录本批 case.txt 和 build.txt。读档后先通过 T01，然后按[隔离流程](../../docs/endless-galaxy/persistence.md#t02-隔离验证)检查拒绝和单次提交。Harmony 记录分配、注册、分区和 ModifyCell，要求各 1、1、8064、5999 次，逐项核对消息、保存阻止与归属。比较同帧原世界、目标外格值、保存对象、星图和迷雾。末尾应有 T02 Commit verified 和 PASS。退出后核对 Player.log 和清理结果，超时按 T01 的恢复步骤额外移除本批 EndlessGalaxy.dll。此批只检查同帧结果，物理回读另测。
 
 ## T02 模拟采样
 
@@ -36,7 +36,17 @@ Allocation 仅在起点预检后调用原生 Grid.GetFreeGridSpace，保持保�
 
 Physics 在起点采样后对 (-11,0) 复用 Commit 全部断言，保存阻止持续至最后一个采样点。检查目标区域进入 150 个正步，记录前 4 步的格子值。每个后续检查点逐格核对边界、矿层、真空、铜和样本，记录气液源格、目标格、分腔质量、下落水和铜格温度。按[数值判据](../../docs/endless-galaxy/persistence.md#物理与原世界对照)在 10 秒和 30 秒核对水已落地、氧气扩散和铜格换热。两批均通过后再比较原世界。
 
-从 OnSpawnComplete 开始观察每次 NewGameFrame 的活动区域和 UnsafeSim200ms 返回。以第 50 个正步为起点，此时先执行 T01。相对步 0、5、50、150 对应 0、1、10、30 模拟秒。要求 200 个 0.2 秒正步，零时长帧另计。每次检查世界、格子归属及存活复制人，输出 layout.txt、step-步号.bin 和 step-步号.tsv。二进制按全图格号依次保存归属、元素、质量、温度、病菌编号、病菌数和属性，格式为小端 B H f f B i B。对象表每行按制表符分隔持久编号、类型、类别、所在世界和格号。所有采样留在本批临时目录。
+从 OnSpawnComplete 开始观察每次 NewGameFrame 的活动区域和 UnsafeSim200ms 返回。以第 50 个正步为起点，此时先执行 T01。相对步 0、5、50、150 对应 0、1、10、30 模拟秒。Control 和 Physics 要求 200 个 0.2 秒正步，零时长帧另计。每次检查世界、格子归属及存活复制人，输出 layout.txt、step-步号.bin 和 step-步号.tsv。二进制按全图格号依次保存归属、元素、质量、温度、病菌编号、病菌数和属性，格式为小端 B H f f B i B。对象表每行按制表符分隔持久编号、类型、类别、所在世界和格号。所有采样留在本批临时目录。
+
+### T02 原世界对照
+
+同一提交连续跑两次 Control 和一次 Physics，在仓库根目录执行下列命令。Python 3 只使用标准库。
+
+~~~powershell
+python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Read-Host 'Control B 目录') (Read-Host 'Physics 目录')
+~~~
+
+核对输入档、DLL 指纹、加载列表、原布局、模拟步、原世界边界、属性、格子归属、外围与所有无主格。检查初始对象身份与所在世界，固定建筑另查位置。写入前的自然掉落可能令各批对象数不同，要求至少一个对照起点匹配。原有对象按持久编号追踪，后续新增对象的编号会因新星注册而错开，按类型、世界和数量比较。对象或结构异常返回非零。另按[物理与原世界对照](../../docs/endless-galaxy/persistence.md#物理与原世界对照)复核输出的动态差异、实际加载与游戏日志。无法解释的差异须继续复跑。
 
 ## T01 只读布局探针
 
