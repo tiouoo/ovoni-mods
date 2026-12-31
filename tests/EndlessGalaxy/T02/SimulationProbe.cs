@@ -80,6 +80,27 @@ internal static class SimulationProbe
                 !DebugHandler.RevealFogOfWar && ClusterManager.Instance.CanSave, "Unexpected trial baseline");
             var checkpoint = new ColonyCheckpoint(folder);
             checkpoint.Capture(0, null);
+            if (request == "Allocation")
+            {
+                var manager = ClusterManager.Instance;
+                var offset = AsteroidPlacement.Find(manager.WorldContainers, manager.PendingRocketInteriorDestructions);
+                Require(offset == new Vector2I(602, 0), "Unexpected native test offset");
+                int blocker = manager.AddSaveBlocker("T02 allocation only");
+                try
+                {
+                    WriteProbe.CheckSaving(1);
+                    Require(Grid.GetFreeGridSpace(new Vector2I(64, 128), out Vector2I actual) && actual == offset,
+                        "Native allocation failed");
+                    while (Waiting(StartStep + 5)) yield return null;
+                    checkpoint.Capture(5, null, allocationOnly: true);
+                    Log($"T02 Allocation verified offset={actual} step={steps}");
+                }
+                finally
+                {
+                    manager.RemoveSaveBlocker(blocker);
+                }
+                yield break;
+            }
             using (var write = request == "Physics" ? WriteProbe.Create() : null)
             {
                 WorldContainer added = null;

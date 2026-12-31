@@ -86,6 +86,10 @@ release 766861，ilspycmd 核对 SubworldZoneRenderData、Klei.WorldDetailSave �
 
 实测空位原为 Space。仅写封闭岩层时，第 5 正步氧气 1.2794906 kg、水 420 kg，重发 10 项 DefineWorldOffsets 结果相同。单改地层为 Sandstone 后总量恢复。原型对局部 0～125 行设置地层，保留顶部两行太空，用半格边界矩形描述整数格。偏移表在本轮实测中未解决漏气问题，后续登陆、存读档仍要单独验证。
 
+### T02 原生分配外沿
+
+release 766861，上述专用档仅调用 Grid.GetFreeGridSpace 的对照批 %TEMP%/ovoni-endless-galaxy-abcc5db6-e462-4af5-91b1-dee6f44840cc/。第 50 正步分配，第 55 正步检查。目标两侧 x=601、666 的 y=0～128，加上 y=128 的 x=602～665，共 322 格从真空变为 9999 kg、0 K 的 Unobtanium，归属仍为 255。其他全部无主格七项一致。与 Grid.FreeGridSpace 中清理侧面、上方的范围吻合。不得用 FreeGridSpace 试图恢复。正式预检保护目标和裁剪到全图的一格外沿。该批贴底，底部有余量的布局另测。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

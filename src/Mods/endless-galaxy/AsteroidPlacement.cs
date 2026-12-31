@@ -29,11 +29,20 @@ namespace Ovoni.Mods.EndlessGalaxy
             ValidateBounds(offset, required);
             foreach (WorldContainer world in worlds) CheckGap(offset, world.WorldOffset, world.WorldSize);
             foreach (var item in pending) CheckGap(offset, item.position, item.size);
-            for (int i = 0; i < Size.x * Size.y; i++)
+            // Native allocation also places a barrier just outside the requested rectangle.
+            int left = System.Math.Max(0, offset.x - 1);
+            int bottom = System.Math.Max(0, offset.y - 1);
+            int right = System.Math.Min(Grid.WidthInCells, offset.x + Size.x + 1);
+            int top = System.Math.Min(Grid.HeightInCells, offset.y + Size.y + 1);
+            ushort vacuum = ElementLoader.GetElementIndex(SimHashes.Vacuum);
+            for (int y = bottom; y < top; y++)
+            for (int x = left; x < right; x++)
             {
-                int cell = GameCell(offset, i);
+                int cell = Grid.XYToCell(x, y);
                 if (Grid.WorldIdx[cell] != ClusterManager.INVALID_WORLD_IDX)
                     throw new InvalidDataException($"Cell {cell} already belongs to a world.");
+                if (Grid.ElementIdx[cell] != vacuum || Grid.Mass[cell] != 0f)
+                    throw new InvalidDataException($"Nonempty allocation cell {cell}.");
                 foreach (var layer in Grid.ObjectLayers)
                     if (layer.ContainsKey(cell)) throw new InvalidDataException($"Object at cell {cell}.");
             }
@@ -42,8 +51,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (SaveLoadRoot root in group)
             {
                 var position = root.transform.position;
-                if (position.x >= offset.x && position.x < offset.x + Size.x &&
-                    position.y >= offset.y && position.y < offset.y + Size.y)
+                if (position.x >= left && position.x < right && position.y >= bottom && position.y < top)
                     throw new InvalidDataException($"Save object at {position}.");
             }
             return offset;

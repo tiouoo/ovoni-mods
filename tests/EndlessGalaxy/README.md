@@ -27,9 +27,12 @@ dotnet run --project tests/EndlessGalaxy/TerrainChecks -c Release -- (& ./script
 用相同专用输入各建新副本，沿用上节的加载和恢复步骤。Control 通过游戏速度接口推进模拟，保留现有 9 个世界。
 
 ~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Allocation -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ./tests/EndlessGalaxy/run.ps1 -Case Control -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ./tests/EndlessGalaxy/run.ps1 -Case Physics -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ~~~
+
+Allocation 仅在起点预检后调用原生 Grid.GetFreeGridSpace，保持保存阻止到相对第 5 步，检查[原生外沿](../../docs/endless-galaxy/runtime-reference.md#t02-原生分配外沿)后退出。Control 的 648 格外围含 80 格旧屏障和 568 格真空。Allocation、Physics 分配后须有 322 格符合新增原生屏障，其余 80 格旧屏障和 246 格真空保持原值。
 
 Physics 在起点采样后对 (-11,0) 复用 Commit 全部断言，保存阻止持续至最后一个采样点。检查目标区域进入 150 个正步，记录前 4 步的格子值。每个后续检查点逐格核对边界、矿层、真空、铜和样本，记录气液源格、目标格、分腔质量、下落水和铜格温度。按[数值判据](../../docs/endless-galaxy/persistence.md#物理与原世界对照)在 10 秒和 30 秒核对水已落地、氧气扩散和铜格换热。两批均通过后再比较原世界。
 

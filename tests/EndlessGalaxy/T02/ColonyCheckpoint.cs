@@ -25,7 +25,7 @@ internal sealed class ColonyCheckpoint
     private static int[] LiveIds() => Components.LiveMinionIdentities.Items
         .Select(identity => identity.GetComponent<KPrefabID>().InstanceID).OrderBy(id => id).ToArray();
 
-    internal void Capture(int elapsed, WorldContainer added)
+    internal void Capture(int elapsed, WorldContainer added, bool allocationOnly = false)
     {
         var manager = ClusterManager.Instance;
         Require(manager.WorldContainers.Count == original.Length + (added == null ? 0 : 1) && manager.activeWorldId == 0 &&
@@ -33,6 +33,7 @@ internal sealed class ColonyCheckpoint
             original.SequenceEqual(manager.WorldContainers.Take(original.Length)) && live.SequenceEqual(LiveIds()),
             "Original worlds or live minions changed");
         ValidateOwnership(manager.WorldContainers.ToArray());
+        CheckPerimeter(added != null || allocationOnly);
         if (added != null)
         {
             var entity = added.GetComponent<AsteroidGridEntity>();
@@ -74,5 +75,28 @@ internal sealed class ColonyCheckpoint
             }
         }
         Log($"Snapshot objects={objects} live={string.Join(",", live)} cells={Grid.CellCount}");
+    }
+
+    private static void CheckPerimeter(bool allocated)
+    {
+        int barriers = 0;
+        int checkedCells = 0;
+        for (int y = 0; y < 130; y++)
+        for (int x = 600; x < 668; x++)
+        {
+            if (x >= 602 && x < 666 && y < 128) continue;
+            bool barrier = allocated && x >= 601 && x <= 666 && y <= 128;
+            bool originalBarrier = x == 600 && y < 80;
+            bool solid = barrier || originalBarrier;
+            var element = solid ? SimHashes.Unobtanium : SimHashes.Vacuum;
+            var actual = ReadCell(Grid.XYToCell(x, y));
+            if (!actual.Equals((byte.MaxValue, ElementLoader.GetElementIndex(element), solid ? 9999f : 0f,
+                originalBarrier ? 293f : 0f, byte.MaxValue, 0, (byte)0)))
+                throw new InvalidOperationException($"Unexpected perimeter ({x},{y}) {actual}");
+            if (barrier) barriers++;
+            checkedCells++;
+        }
+        Require(checkedCells == 648 && barriers == (allocated ? 322 : 0), "Wrong perimeter size");
+        Log($"Perimeter cells={checkedCells} native barriers={barriers}");
     }
 }

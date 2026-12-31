@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics')][string]$Case = 'Layout'
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation')][string]$Case = 'Layout'
 )
 
 $ErrorActionPreference = 'Stop'
