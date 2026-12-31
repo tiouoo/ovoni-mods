@@ -168,6 +168,18 @@ internal static class ExchangeProbe
         AccessProbe.CheckRow(world, true);
     }
 
+    internal static void MarkSecond(WorldContainer a, WorldContainer b)
+    {
+        Require(!Catalog.IsFrozen(b) && Catalog.IsReleased(a) && Catalog.Find(a) != Catalog.Find(b) &&
+            Materials.GetPreviousElement(9, 0, StorageLockerConfig.ID) == Tag.Invalid, "Stale slot after reuse");
+        Navigation.SetWorldCameraStartPosition(9, new Vector3(638, 48));
+        Keys[2] = Cameras[9];
+        Materials.SetSelectedElement(9, 0, StorageLockerConfig.ID, SimHashes.SandStone.CreateTag());
+        ColonyDiagnosticUtility.Instance.diagnosticDisplaySettings[9]["StressDiagnostic"] = Display.Always;
+        SimMessages.ReplaceElement(Grid.XYToCell(650, 23), SimHashes.Copper, CellEventLogger.Instance.SandBoxTool, 100f, 285f);
+        SimMessages.ReplaceElement(Grid.XYToCell(651, 23), SimHashes.Copper, CellEventLogger.Instance.SandBoxTool, 100f, 315f);
+    }
+
     internal static IEnumerator Run(string folder, string mode)
     {
         CheckOffsets();
@@ -183,14 +195,7 @@ internal static class ExchangeProbe
             var add = DualProbe.CreateSecond(a, true);
             while (add.MoveNext()) yield return null;
             b = Manager.GetWorld(9);
-            Require(!Catalog.IsFrozen(b) && Catalog.IsReleased(a) && Catalog.Find(a) != Catalog.Find(b) &&
-                Materials.GetPreviousElement(9, 0, StorageLockerConfig.ID) == Tag.Invalid, "Stale slot after reuse");
-            Navigation.SetWorldCameraStartPosition(9, new Vector3(638, 48));
-            Keys[2] = Cameras[9];
-            Materials.SetSelectedElement(9, 0, StorageLockerConfig.ID, SimHashes.SandStone.CreateTag());
-            ColonyDiagnosticUtility.Instance.diagnosticDisplaySettings[9]["StressDiagnostic"] = Display.Always;
-            SimMessages.ReplaceElement(Grid.XYToCell(650, 23), SimHashes.Copper, CellEventLogger.Instance.SandBoxTool, 100f, 285f);
-            SimMessages.ReplaceElement(Grid.XYToCell(651, 23), SimHashes.Copper, CellEventLogger.Instance.SandBoxTool, 100f, 315f);
+            MarkSecond(a, b);
             var freeze = FreezeProbe.Change(b, true);
             while (freeze.MoveNext()) yield return null;
             var second = DualProbe.Read(b);

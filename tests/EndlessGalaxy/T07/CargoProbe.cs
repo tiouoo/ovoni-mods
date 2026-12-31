@@ -16,7 +16,7 @@ internal static class CargoProbe
     private static Pickupable[] Ordered(WorldContainer world) => Components.Pickupables.GetWorldItems(world.id)
         .OrderBy(item => item.GetComponent<KPrefabID>().InstanceID).ToArray();
 
-    private static byte[][] Inspect(WorldContainer world)
+    internal static byte[][] Inspect(WorldContainer world)
     {
         var items = Ordered(world);
         Require(items.Length == 3 && items.Sum(item => item.GetComponent<PrimaryElement>().Mass) == 52.5f,
@@ -35,13 +35,13 @@ internal static class CargoProbe
         return items.Select(item => MaterialProbe.Capture(world, item)).ToArray();
     }
 
-    private static void Compare(byte[][] expected, byte[][] actual)
+    internal static void Compare(byte[][] expected, byte[][] actual)
     {
         Require(actual.Length == expected.Length && actual.Select((bytes, i) => bytes.SequenceEqual(expected[i])).All(b => b),
             "Changed material bytes");
     }
 
-    private static byte[] Encode(ArchivedStack stack)
+    internal static byte[] Encode(ArchivedStack stack)
     {
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer);
@@ -50,10 +50,10 @@ internal static class CargoProbe
         return buffer.ToArray();
     }
 
-    internal static byte[][] Frozen(WorldContainer world)
+    internal static byte[][] Frozen(WorldContainer world, int count = 3)
     {
         var snapshot = DualProbe.Read(world);
-        Require(Catalog.IsFrozen(world) && snapshot.Stacks.Length == 3 && Ordered(world).Length == 0 &&
+        Require(Catalog.IsFrozen(world) && snapshot.Stacks.Length == count && Ordered(world).Length == 0 &&
             ArchiveEligibility.Check(world).Count == 0 && Catalog.SaveError() == null, "Incomplete stack archive");
         foreach (var stack in snapshot.Stacks)
             Require(ReferenceEquals(KPrefabIDTracker.Get().GetInstance(stack.Id), null), "ID still registered");
@@ -63,7 +63,7 @@ internal static class CargoProbe
         return bytes;
     }
 
-    private static string DescribeArchive(WorldContainer world)
+    internal static string DescribeArchive(WorldContainer world)
     {
         var manager = ClusterManager.Instance;
         var buildings = BuildingIdentities();

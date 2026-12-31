@@ -371,6 +371,14 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - Quarantine 批 ovoni-endless-galaxy-b3ba6279-b0d3-4f3e-86c0-9b62ed59583a 在恢复期间更换快照，实测 Incomplete planet transfer objects on world 9，撤掉注入后仍保持暂停，拒绝保存和重新绑定。
 - 在 Unpack 复测时增加完整摘要下的超量、重号、同格、占用根编号和非数质量，以及冻结期间出现实物。每次拒绝手动及自动保存并拦截还原。修复输入后可继续解冻。
 
+### T07 双星散料交换
+
+[Freight → Relocate → Reverse](../../tests/EndlessGalaxy/README.md#t07-双星散料交换) 首轮使用 Cargo 0BAF30B2…5940DB。批次 ovoni-endless-galaxy-015abdde-89b4-4e74-9e32-c15986a997ff 与 ovoni-endless-galaxy-16c97f57-e12f-4057-a06b-d45040d60bf3 输出的手动档分别为 7E938D02…75CB7、94D60F8D…E60C8。批次 ovoni-endless-galaxy-1524166b-f1f1-4df4-b80e-b380c4c2460e 读第二档再交换。
+
+- A 三件 52.5 kg、快照 319957 字节。B 在旧 9 号局部 (30,110)、(32,110) 放入 Copper#7113655 29 kg、Granite#7113656 13 kg，均 305 K，快照 319906 字节。A 释放、B 冻结和 A 换址回填后的两次重读都只补 B 顶部 128 格辐射。A 从初始未推进的地表封存，需补 0 格。
+- 让 B 复用 A 的 7112977 号并重算摘要，实测 Duplicate archived stack 7112977，写入及恢复前被拒绝。还原后，在 A10、B9 和 A9、B10 各解冻一次，5 个不同永久编号和热交换句柄，共 94.5 kg。对每件物品触发 AddedFetchable、RemovedFetchable，只有所属库存记录该件，各事件只订阅一次。A 单独冻结时 B 推进 10 正步，两件均落到 y < 110，仍为 42 kg，A 铜的下落时间仍为 0.25 秒。
+- 改用 Cargo FA6EA4DC…64C0 复跑，B 新生成的两件为 7113654、7113655。各轮以本轮创建的身份为准。两种编号均在对应的两次交换中保持一致。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

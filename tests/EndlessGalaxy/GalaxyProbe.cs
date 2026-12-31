@@ -116,7 +116,8 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 request == "Reclaim" || request == "Detach" || request == "Rollback" || request == "Isolate" ||
                 request == "Dual" || request == "Rebind" || request == "Exchange" || request == "Reswap" ||
                 request == "Offload" || request == "Reattach" || request == "Vacate" || request == "Refill" ||
-                request == "Stacks" || request == "Materials" || request == "Cargo" || request == "Unpack" || request == "Quarantine",
+                request == "Stacks" || request == "Materials" || request == "Cargo" || request == "Unpack" || request == "Quarantine" ||
+                request == "Freight" || request == "Relocate" || request == "Reverse",
                 "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
@@ -126,6 +127,11 @@ public sealed class GalaxyProbe : KMod.UserMod2
             else if (request == "Fault") FaultProbe.Run(folder);
             else if (request == "Catalog") CatalogProbe.Run(folder);
             else if (request == "Tasks") TaskProbe.Run(folder);
+            else if (request == "Freight" || request == "Relocate" || request == "Reverse")
+            {
+                var trial = FreightProbe.Run(folder, request);
+                while (trial.MoveNext()) yield return null;
+            }
             else if (request == "Cargo" || request == "Unpack" || request == "Quarantine")
             {
                 var trial = CargoProbe.Run(folder, request);

@@ -95,7 +95,7 @@ internal static class OffloadProbe
         SaveTrial.CheckHeader(path, false);
     }
 
-    private static void CheckInput(string folder, bool empty)
+    internal static void CheckInput(string folder, bool empty)
     {
         var catalog = PlanetCatalog.Current;
         Require(catalog.LoadError == null, catalog.LoadError);

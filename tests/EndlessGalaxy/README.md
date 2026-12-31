@@ -360,6 +360,18 @@ $cargo = Read-Host '通过 Cargo 的 manual.sav 绝对路径'
 
 [CargoProbe](T07/CargoProbe.cs) 在正式封存前准备三件散料，检查保留量、未知组件和缺失保存根。封存后核对三件原生物品已注销，地表及其余对象、星图、事件和时钟完整。母星前进 50 步后保存。Unpack 重读后向快照注入五种含完整摘要的无效数据，并在冻结地表放置额外散料，逐项核对拒绝恢复和保存。移除注入后复原、再封存 50 步、再次复原，比较原编号、物质、病菌、优先级和下落状态，再运行 10 步检查运动和质量。Quarantine 在物品重建后、最终确认前临时替换快照，要求隔离、暂停和拒绝保存，Player.log 中应有 Changed planet snapshot。
 
+### T07 双星散料交换
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Freight -Save (Read-Host '通过 Cargo 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Relocate -Save (Read-Host '通过 Freight 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Reverse -Save (Read-Host '通过 Relocate 的 manual.sav 绝对路径')
+~~~
+
+[FreightProbe](T07/FreightProbe.cs) 从含三件散料的封存档开始。A 释放后，B 在原区域的相同两个格子对调铜和花岗岩，改用 29 和 13 kg，检查 A 的三件物资逐字节一致。母星独立运行 50 正步，A 保持释放、B 保持冻结并保存。Relocate 读回后把 A 的首个编号写入 B 的快照并重算摘要，确认重复编号阻止手动、自动保存和恢复。撤掉注入，复原 A 到 10 号并解冻两颗，复核物品后再封存、保存。
+
+Reverse 从第二份输出新副本启动，依次释放 A、B，改回 A 为 9 号、B 为 10 号。两次交换都核对原生偏移、五件物品的独立字节、所属世界、热交换句柄、总质量、库存的订阅与收发事件。单独复冻 A，推进 B 十个正步，检查 B 下落且总量守恒，A 再解冻后保留原速度和下落进度。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。
