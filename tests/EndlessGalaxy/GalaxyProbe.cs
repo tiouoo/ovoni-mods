@@ -111,7 +111,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 request == "Board" || request == "Flight" || request == "Return" || request == "Mine" ||
                 request == "Build" || request == "Store" || request == "Manual" || request == "Auto" ||
                 request == "Fault" || request == "Retry" || request == "Reopen" || request == "Catalog" ||
-                request == "Eligibility" || request == "Transport", "Missing trial request");
+                request == "Eligibility" || request == "Transport" || request == "Tasks", "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
             LayoutProbe.Run();
@@ -119,6 +119,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
             if (request == "Commit") WriteProbe.Run();
             else if (request == "Fault") FaultProbe.Run(folder);
             else if (request == "Catalog") CatalogProbe.Run(folder);
+            else if (request == "Tasks") TaskProbe.Run(folder);
             else if (request == "Transport")
             {
                 var transport = TransportProbe.Run(folder);

@@ -189,6 +189,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 [TransportProbe](T06/TransportProbe.cs) 暂停时在标准导航表添加临时入站和出站关系并移除，另用真实 RailGunPayload 组件调用 Launch。检查起飞和只保留目标世界编号两种状态，再移除测试投递物。分别检查 [TransportReferences](../../src/Mods/endless-galaxy/ArchiveTransport.cs) 及前后格子、对象、星图与保存许可。此处覆盖导航表和投递组件的直接调用，未运行完整发射器生产流程。
 
+### T06 移动与搬运
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Tasks -Save (Read-Host '带目录的 Retry 批 manual.sav 绝对路径')
+~~~
+
+[TaskProbe](T06/TaskProbe.cs) 暂停时用母星复制人的 MoveToLocationMonitor 指向新星，取消后留下过期目标格。另给母星 StorageFetch 指定新星散料再取消。要求仅活动引用存在时命中，保留原对象、物品、星图、格值和保存许可。测试通过 API 构造跨星关系，未实际执行跨星搬运。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

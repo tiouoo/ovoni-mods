@@ -22,7 +22,10 @@ namespace Ovoni.Mods.EndlessGalaxy
         Payload,
         DeliveryTarget,
         TeleportLink,
-        WarpDevice
+        WarpDevice,
+        MoveOrder,
+        PendingChore,
+        FetchOrder
     }
 
     internal static partial class ArchiveEligibility

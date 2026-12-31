@@ -253,6 +253,8 @@ RocketClusterDestinationSelector 按世界编号保留 m_launchPad。GetDestinat
 
 RailGunPayload 和 TravellingCargoLander 用 destinationWorld 保留临时编号，另以 ClusterDestinationSelector 保存坐标。ClusterTraveler.Destination 会根据缓存路径重算，读取目标应检查选择器。实测暂停调用 RailGunPayload#7113309 的 StartSM、Launch，然后改选母星，状态机仍保留 9。两种状态均命中，移除后通过。新货箱在暂停同帧尚未增加 SaveManager 列表项，Components.ClusterTravelers 已可找到。
 
+**移动与搬运**　WorldContainer.CancelChores 会对各层对象发事件并取消任务，预检只读 GlobalChoreProvider.choreWorldMap、fetchMap 及人员状态。任务按目标的父世界编号登记，物品引用可能来自另一世界。MoveToLocationMonitor 在 moving 状态通过回调读取 targetCell。测试[Tasks](../../tests/EndlessGalaxy/README.md#t06-移动与搬运) 批 ovoni-endless-galaxy-2cc71c9b-77d3-4f15-af5c-6a7054e5b52c，Minion#7108544 的移动目标 81593 以及登记在母星的 StorageFetch#3443 指向的世界 9 花岗岩分别命中。取消两项后引用解除，targetCell 仍保留 81593。7 次全图、对象和星图验证通过。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
