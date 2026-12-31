@@ -259,6 +259,8 @@ RailGunPayload 和 TravellingCargoLander 用 destinationWorld 保留临时编号
 
 Granite#7112977 和 Copper#7112978 分别在格 81592、81594，均同时存在于 SaveManager、Grid.ObjectLayers 第 3 层和 Pickupables，不能重复计数。两者各有 ReachabilityMonitor.Instance 和 FetchableMonitor.Instance。逐次检查前后 223744 格、397 个星图位置、空星批 5128 和散料批 5130 个存档对象相同。
 
+**对象准入**　[Survey](../../tests/EndlessGalaxy/README.md#t06-对象准入) 批 ovoni-endless-galaxy-e7e4a623-f5bb-4d5a-91e0-8e4c992553e7 计 13 个时点，Reopen 批 ovoni-endless-galaxy-e0c6b443-2335-49fe-8867-73305f6af6ce。创建散料同帧 SaveManager 仍为 5128 根，5 帧后 5130，三次均各命中两件。只挂在 Grid.ObjectLayers 的对象按记录的格号报告。FindObjectsByType 包含停用节点，按 WorldContainer.ContainsPoint 半开矩形排查未注册脚本。额外组件、子节点、状态机、缺失注册、黄警报、非空静音规则和季节各命中，移除后恢复。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

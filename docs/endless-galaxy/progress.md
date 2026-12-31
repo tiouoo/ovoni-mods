@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.1c3a 封闭星创建与重读盘点通过 |
-| 最近通过 | M2.1c3a 空星、散料星、重读对象和组件盘点。 |
-| 工作现场 | M2.1c3a 封闭星创建与重读盘点通过 |
+| 当前步骤 | M2.1c3b 对象准入通过 |
+| 最近通过 | M2.1c3b 封存前的未知组件与对象拒绝。 |
+| 工作现场 | M2.1c3b 对象准入通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 在 ArchiveEligibility 增加封存对象和组件准入，分别验证空星、未知组件、同帧新散料与重读。 |
+| 下一步 | 在 ArchiveEligibility 合并四组检查，补查关联对象及版本绑定，先验证拒绝路径和可封存空星。 |
 | 通过条件 | [T06](verification.md#世界生命周期) 逐项拒绝不可封存者，合格无人星可封存。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1a～c3a 通过，M2.1c3b 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
+| M2 封存恢复 | M2.1a～c3b 通过，M2.1c4 待开始，M2.2～M2.3 待开始 | T06 进行中，T07～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -1665,6 +1665,58 @@ Reopen 加入同一盘点，写探针零警告零错误，使用带目录 Retry�
 ### 2027-01-01 00:51 · M2.1c3a 封闭星创建与重读盘点通过
 
 Compare-Object 对照两边 15 行 Survey，未见差异。组件、状态机与 AlertRules 可保存字段见速查。
+
+### 2027-01-01 00:52 · M2.1c3b 封存对象准入开始
+
+起点 bc01238。前步两种探针零警告零错误，15 个模组、178 链接、93 锚点和差异检查通过。按 T06 实测限定根组件和状态机，同时排查活动及未登记对象。
+
+### 2027-01-01 00:53 · M2.1c3b 确定检查范围
+
+release 766861 现有缓存和 ilspycmd 核对。GetLists 只含 SaveManager.Register 后的根，Grid.ObjectLayers 为按层字典，ContainsPoint 使用半开矩形。GameplaySeasonManager.Instance 有活动季节表，AlertStateManager.Instance 可读 IsOn。另查本仓 AlertRules.muted。
+
+### 2027-01-01 00:54 · M2.1c3b 对象检查接入
+
+ArchiveObjects.cs 和 ArchiveBlock 已接入，./scripts/build.ps1 -Mod endless-galaxy -Detailed 零警告零错误。场景按世界范围补查含脚本的非界面节点，根组件和状态机按精确类型计数。
+
+### 2027-01-01 00:54 · M2.1c3b Survey 待实测
+
+写探针构建零警告零错误。逐项构造未知组件、状态机、非空规则及散料引用并验证拒绝和恢复。 ./tests/EndlessGalaxy/run.ps1 -Case Survey -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:54 · M2.1c3b Survey 进行中
+
+%TEMP%/ovoni-endless-galaxy-db373a12-2385-431d-b82a-0d3ef08c49c0/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 00:55 · M2.1c3b Survey 通过
+
+%TEMP%/ovoni-endless-galaxy-db373a12-2385-431d-b82a-0d3ef08c49c0/ PASS。10 个时点。空星和恢复后无阻塞，根、停用子节点、未登记独立物体、额外状态机、非空 AlertRules、季节、同帧与登记后两堆散料均命中，前后完整性通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:56 · M2.1c3b Survey 待实测
+
+格子层对象使用实际占用格报告。增测黄警报、缺根注册、单层引用及同帧未注册前提。正式和写探针构建均零警告零错误。 ./tests/EndlessGalaxy/run.ps1 -Case Survey -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:56 · M2.1c3b Survey 进行中
+
+%TEMP%/ovoni-endless-galaxy-e7e4a623-f5bb-4d5a-91e0-8e4c992553e7/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 00:57 · M2.1c3b Survey 通过
+
+%TEMP%/ovoni-endless-galaxy-e7e4a623-f5bb-4d5a-91e0-8e4c992553e7/ PASS。13 个时点通过。未注册独立节点与仅占用第 3 层的对象均报告格 81593。缺根、额外状态机、黄警报、非空静音设置和季节都拒绝，清除后恢复。散料登记前后各命中两件。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:57 · M2.1c3b Reopen 待实测
+
+复核带目录 Retry 的两件散料，仍须通过恢复、全图和存档对象校验。 ./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-c5b0f728-0b70-45e0-8fd5-aa4bee895a79/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 00:57 · M2.1c3b Reopen 进行中
+
+%TEMP%/ovoni-endless-galaxy-e0c6b443-2335-49fe-8867-73305f6af6ce/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 00:58 · M2.1c3b Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-e0c6b443-2335-49fe-8867-73305f6af6ce/ PASS。重读再次逐件命中 Granite#7112977 格 81592、Copper#7112978 格 81594。T05 属性与编号校验、两次 223744 格和 5130 对象前后一致。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 00:58 · M2.1c3b 对象准入通过
+
+根组件、状态机、同帧与读档散料的独立引用检查通过。尚需一次入口组合检查和实际封存。
 
 ## 追加记录模板
 

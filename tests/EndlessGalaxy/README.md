@@ -206,6 +206,10 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 [SurveyProbe](T06/SurveyProbe.cs) 在创建后暂停 5 帧，查世界根、存档列表、格子各层、散料、组件和状态机。再按 Retry 放置两堆散料，暂停 5 帧复查。要求分别有 1 和 3 个根，检查前后格子、星图与存档对象完整。Reopen 在原有校验后复用第二组断言。对照 result.log 的 Survey 行确认加载前后清单。
 
+### T06 对象准入
+
+沿用[封闭星盘点](#t06-封闭星盘点)的两条命令。[ObjectProbe](T06/ObjectProbe.cs) 在 Survey 的空星上逐项挂载测试组件、停用子节点和独立对象，模拟仅有格子层记录、缺失根登记、额外状态机、活动警报、非空静音设置和季节。注入仅发生在副本内，逐项核验原状态并还原。要求空星和还原后无阻塞，异常均给出具体引用。无通知控制模组时跳过静音设置注入。两件散料在同帧尚未登记、登记后及 Reopen 读回时都应各命中一次。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

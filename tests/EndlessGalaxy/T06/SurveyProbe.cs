@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Ovoni.Mods.EndlessGalaxy;
 using UnityEngine;
 using static GalaxyProbe;
 using static LayoutProbe;
@@ -14,7 +15,12 @@ internal static class SurveyProbe
             WriteProbe.Commit(write, out var world);
             for (int i = 0; i < 5; i++) yield return null;
             Inspect(world, 0);
+            var restrictions = ObjectProbe.RejectUnknown(world);
+            while (restrictions.MoveNext()) yield return null;
             FaultProbe.PlaceItems();
+            Require(!SaveLoader.Instance.saveManager.GetLists().Values.SelectMany(roots => roots)
+                .Any(root => world.ContainsPoint(root.transform.position)), "Expected stacks pending registration");
+            ObjectProbe.Check(world, "same frame", ArchiveBlock.UnsupportedObject, "Granite#", "Copper#");
             for (int i = 0; i < 5; i++) yield return null;
             Inspect(world, 2);
             write.Complete();
@@ -55,6 +61,8 @@ internal static class SurveyProbe
         Log($"Survey roots={roots} objects={objects.Count} items={Components.Pickupables.GetWorldItems(world.id).Count}");
         Require(roots == expectedItems + 1 && objects.Count == roots &&
             Components.Pickupables.GetWorldItems(world.id).Count == expectedItems, "Unexpected survey objects");
+        if (expectedItems == 0) ObjectProbe.Check(world, "empty");
+        else ObjectProbe.Check(world, "registered", ArchiveBlock.UnsupportedObject, "Granite#", "Copper#");
         original.Verify();
     }
 }

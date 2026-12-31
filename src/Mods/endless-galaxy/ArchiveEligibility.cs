@@ -25,7 +25,13 @@ namespace Ovoni.Mods.EndlessGalaxy
         WarpDevice,
         MoveOrder,
         PendingChore,
-        FetchOrder
+        FetchOrder,
+        InvalidRoot,
+        UnknownComponent,
+        UnknownMachine,
+        ActiveSeason,
+        ActiveAlert,
+        UnsupportedObject
     }
 
     internal static partial class ArchiveEligibility

@@ -1,0 +1,105 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+
+namespace Ovoni.Mods.EndlessGalaxy
+{
+    internal static partial class ArchiveEligibility
+    {
+        internal static IEnumerable<(ArchiveBlock reason, string source)> ObjectReferences(WorldContainer world)
+        {
+            foreach (var blocker in RootComponents(world)) yield return blocker;
+
+            var objects = new Dictionary<GameObject, int>();
+            int registrations = 0;
+            foreach (var group in SaveLoader.Instance.saveManager.GetLists().Values)
+            foreach (var root in group)
+            {
+                if (root == null) continue;
+                if (root.gameObject == world.gameObject) registrations++;
+                else if (world.ContainsPoint(root.transform.position)) objects[root.gameObject] = Grid.PosToCell(root);
+            }
+            if (registrations != 1)
+                yield return (ArchiveBlock.InvalidRoot, $"{Describe(world)} registrations={registrations}");
+
+            foreach (var item in Components.Pickupables.GetWorldItems(world.id)) objects[item.gameObject] = Grid.PosToCell(item);
+
+            // Newly instantiated objects may not have spawned or registered in the save lists yet.
+            foreach (var node in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (node is RectTransform || node == world.transform || !world.ContainsPoint(node.position)) continue;
+                if (node.GetComponent<MonoBehaviour>() != null) objects[node.gameObject] = Grid.PosToCell(node.gameObject);
+            }
+            foreach (var layer in Grid.ObjectLayers)
+            foreach (var entry in layer)
+            {
+                if (!InWorld(entry.Key, world)) continue;
+                if (entry.Value == null) yield return (ArchiveBlock.UnsupportedObject, $"Missing object at cell={entry.Key}");
+                else objects[entry.Value] = entry.Key;
+            }
+            foreach (var entry in objects)
+            {
+                var prefab = entry.Key.GetComponent<KPrefabID>();
+                string name = prefab == null ? entry.Key.name : Describe(prefab);
+                yield return (ArchiveBlock.UnsupportedObject, $"{name} cell={entry.Value}");
+            }
+        }
+
+        private static IEnumerable<(ArchiveBlock, string)> RootComponents(WorldContainer world)
+        {
+            var required = new HashSet<Type>
+            {
+                typeof(Transform), typeof(KPrefabID), typeof(KSelectable), typeof(SaveLoadRoot), typeof(WorldInventory),
+                typeof(WorldContainer), typeof(AsteroidGridEntity), typeof(OrbitalMechanics), typeof(StateMachineController),
+                typeof(InfoDescription), typeof(AsteroidVisit)
+            };
+            string name = Describe(world);
+            bool foundRules = false;
+            foreach (var component in world.GetComponentsInChildren<Component>(true))
+            {
+                if (component == null)
+                {
+                    yield return (ArchiveBlock.UnknownComponent, $"{name} missing script");
+                    continue;
+                }
+                var type = component.GetType();
+                if (component.gameObject == world.gameObject)
+                {
+                    if (required.Remove(type)) continue;
+                    if (!foundRules && EmptyAlertRules(component))
+                    {
+                        foundRules = true;
+                        continue;
+                    }
+                }
+                yield return (ArchiveBlock.UnknownComponent, $"{name}/{component.name} {type.FullName}");
+            }
+            foreach (var missing in required) yield return (ArchiveBlock.InvalidRoot, $"{name} missing {missing.FullName}");
+
+            var controller = world.GetComponent<StateMachineController>();
+            if (controller == null) yield break;
+            var machines = new HashSet<Type> { typeof(GameplaySeasonManager.Instance), typeof(AlertStateManager.Instance) };
+            foreach (var machine in controller)
+            {
+                if (machine == null || !machines.Remove(machine.GetType()))
+                    yield return (ArchiveBlock.UnknownMachine, $"{name} {machine?.GetType().FullName ?? "missing state machine"}");
+                else if (machine is GameplaySeasonManager.Instance seasons &&
+                    (seasons.activeSeasons.Count != 0 || world.GetSeasonIds().Count != 0))
+                    yield return (ArchiveBlock.ActiveSeason, name);
+                else if (machine is AlertStateManager.Instance alert && alert.IsOn())
+                    yield return (ArchiveBlock.ActiveAlert, name);
+            }
+            foreach (var missing in machines) yield return (ArchiveBlock.InvalidRoot, $"{name} missing {missing.FullName}");
+        }
+
+        private static bool EmptyAlertRules(Component component)
+        {
+            var type = component.GetType();
+            if (type.FullName != "Ovoni.Mods.NotificationControl.AlertRules" || type.Assembly.GetName().Name != "OvoniNotificationControl")
+                return false;
+            var field = type.GetField("muted", BindingFlags.Instance | BindingFlags.NonPublic);
+            return field?.GetValue(component) is Dictionary<string, string> rules && rules.Count == 0;
+        }
+    }
+}
