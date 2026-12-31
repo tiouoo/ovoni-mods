@@ -56,6 +56,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Surface -Save (Read-Host 'T01 专用存档副本的绝对路径')
 ~~~
 
+### T03 火箭准备与选点
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Rocket -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+沿用 Surface，随后由 [RocketTrial](T03/RocketTrial.cs) 直接准备两座平台、二氧化碳引擎和小型太空舱。只在调用 AddBaseModule 时临时启用沙盒建造，恢复原开关后加注。检查真实内外门、控制站、舱世界、原世界归属、舱室切换、航程和降落条件。经星图选择真实目标格和平台。此批结束时火箭仍停在母星。
+
 ## T01 只读布局探针
 
 按[游戏内自动化测试](../../docs/agents/game-testing.md)准备 PowerShell 7、Steam 和启用《眼冒金星》的专用测试档。当前用已启用的本地 `camera-zoom` 加载独立 DLL。沿用现有模组组合，火箭相关模组可能改变舱尺寸。先查[上次结果](../../docs/endless-galaxy/progress.md#当前交接点)。

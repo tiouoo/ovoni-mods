@@ -89,7 +89,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 while (trial.MoveNext()) yield return null;
                 yield break;
             }
-            LayoutProbe.Require(request == "Commit" || request == "Surface", "Missing trial request");
+            LayoutProbe.Require(request == "Commit" || request == "Surface" || request == "Rocket", "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
             LayoutProbe.Run();
@@ -97,7 +97,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
             if (request == "Commit") WriteProbe.Run();
             else
             {
-                IEnumerator trial = SurfaceProbe.Run();
+                IEnumerator trial = SurfaceProbe.Run(request);
                 while (trial.MoveNext()) yield return null;
             }
 #endif

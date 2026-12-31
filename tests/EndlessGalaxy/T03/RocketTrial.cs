@@ -1,0 +1,157 @@
+﻿using System;
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+using static GalaxyProbe;
+using static LayoutProbe;
+using static SurfaceProbe;
+
+internal sealed class RocketTrial
+{
+    private readonly WorldContainer home;
+    private readonly WorldContainer asteroid;
+    private LaunchPad departure;
+    private LaunchPad arrival;
+    private Clustercraft craft;
+    private WorldContainer cabin;
+
+    internal RocketTrial(WorldContainer home, WorldContainer asteroid)
+    {
+        this.home = home;
+        this.asteroid = asteroid;
+    }
+
+    internal IEnumerator Run()
+    {
+        Resume();
+        int homeCell = FindSite();
+        int site = Grid.XYToCell(asteroid.WorldOffset.x + 32, asteroid.WorldOffset.y + 85);
+        Log($"Pads home={Grid.CellToXY(homeCell)} ceiling={home.maximumBounds.y} target={Grid.CellToXY(site)}");
+        GridVisibility.Reveal(Grid.CellToXY(homeCell).x, Grid.CellToXY(homeCell).y, 14, 1f);
+        departure = Place(LaunchPadConfig.ID, homeCell).GetComponent<LaunchPad>();
+        arrival = Place(LaunchPadConfig.ID, site).GetComponent<LaunchPad>();
+        var wait = Advance(1);
+        while (wait.MoveNext()) yield return null;
+        Require(departure.GetMyWorld() == home && arrival.GetMyWorld() == asteroid &&
+            !departure.HasRocket() && !arrival.HasRocket(), "Launch pad placement");
+        Assemble();
+        float deadline = Time.realtimeSinceStartup + 25;
+        while (craft.ModuleInterface.GetInteriorWorld() == null)
+        {
+            Require(Time.realtimeSinceStartup < deadline, "Interior door did not pair");
+            yield return null;
+        }
+        cabin = craft.ModuleInterface.GetInteriorWorld();
+        Log(Describe(cabin));
+        wait = Advance(2);
+        while (wait.MoveNext()) yield return null;
+        CheckCabin();
+        Require(departure.HasRocketWithCommandModule() && craft.ModuleInterface.CurrentPad == departure,
+            "Rocket not attached to home pad");
+        var jump = Switch(cabin);
+        while (jump.MoveNext()) yield return null;
+        jump = Switch(home);
+        while (jump.MoveNext()) yield return null;
+        var route = SelectRoute(arrival);
+        while (route.MoveNext()) yield return null;
+        CheckCabin();
+    }
+
+    private int FindSite()
+    {
+        int ceiling = (int)home.maximumBounds.y;
+        for (int x = 12; x < home.WorldSize.x - 12; x++)
+        {
+            int floor = ceiling - 40;
+            bool clear = true;
+            for (int dx = -5; dx <= 5 && clear; dx++)
+            for (int y = floor; y <= ceiling; y++)
+            {
+                int cell = Grid.XYToCell(x + dx, y);
+                if (Grid.WorldIdx[cell] != home.id || Grid.Element[cell].id != SimHashes.Vacuum ||
+                    Grid.Objects[cell, (int)ObjectLayer.Building] != null)
+                {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear) return Grid.XYToCell(x, floor);
+        }
+        throw new InvalidOperationException($"No clear pad site on home world, ceiling={ceiling}");
+    }
+
+    private static GameObject Place(string id, int cell)
+    {
+        BuildingDef def = Assets.GetBuildingDef(id);
+        var building = def.Build(cell, Orientation.Neutral, null, def.DefaultElements(), 295f, false);
+        Require(building != null, $"Could not build {id} at {cell}");
+        return building;
+    }
+
+    private void Assemble()
+    {
+        var engineDef = Assets.GetBuildingDef(CO2EngineConfig.ID);
+        bool sandbox = Game.Instance.SandboxModeActive;
+        GameObject engine;
+        try
+        {
+            Game.Instance.SandboxModeActive = true;
+            engine = departure.AddBaseModule(engineDef, engineDef.DefaultElements());
+        }
+        finally
+        {
+            Game.Instance.SandboxModeActive = sandbox;
+        }
+        Require(engine != null, "Missing rocket base");
+        var modules = engine.GetComponent<RocketModuleCluster>().CraftInterface;
+        craft = modules.GetComponent<Clustercraft>();
+        int top = Grid.OffsetCell(departure.RocketBottomPosition, 0, engineDef.HeightInCells);
+        var nose = Place(HabitatModuleSmallConfig.ID, top).GetComponent<RocketModuleCluster>();
+        if (nose.CraftInterface == null) modules.AddModule(nose);
+        Require(nose.CraftInterface == modules && modules.ClusterModules.Count == 2, "Module attachment");
+        var fuel = engine.GetComponent<FuelTank>();
+        fuel.storage.AddGasChunk(SimHashes.CarbonDioxide, fuel.targetFillMass, 295f, byte.MaxValue, 0, false);
+        Log($"Modules={modules.ClusterModules.Count} engine={Grid.CellToXY(Grid.PosToCell(engine))} " +
+            $"nose={Grid.CellToXY(top)} fuel={fuel.storage.MassStored()}kg");
+    }
+
+    private void CheckCabin()
+    {
+        var modules = craft.ModuleInterface;
+        var door = modules.GetPassengerModule().GetComponent<ClustercraftExteriorDoor>();
+        Require(door.HasTargetWorld() && door.GetTargetWorld() == cabin && door.GetInteriorDoor().GetMyWorld() == cabin &&
+            cabin.IsModuleInterior && cabin.id == 10 && cabin.ParentWorldId == home.id && cabin.IsDiscovered &&
+            cabin.WorldSize == TUNING.ROCKETRY.ROCKET_INTERIOR_SIZE, "Interior ownership or paired door");
+        ValidateOwnership(ClusterManager.Instance.WorldContainers.ToArray());
+        var stations = Components.RocketControlStations.GetWorldItems(cabin.id);
+        Log($"Door exterior={Grid.CellToXY(Grid.PosToCell(door))} interior={Grid.CellToXY(door.TargetCell())} " +
+            $"stations={stations.Count} range={modules.RangeInTiles} height={modules.RocketHeight}");
+        Require(stations.Count == 1, "Expected one control station in the cabin");
+    }
+
+    private IEnumerator SelectRoute(LaunchPad pad)
+    {
+        var modules = craft.ModuleInterface;
+        var selector = modules.GetClusterDestinationSelector();
+        AxialI end = pad.GetMyWorldLocation();
+        var landing = craft.CanLandAtPad(pad, out string reason);
+        Require(landing == Clustercraft.PadLandingStatus.CanLandImmediately, $"Landing {landing}: {reason}");
+        foreach (var part in modules.ClusterModules)
+            Require(ConditionFlightPathIsClear.HasModuleAccessToSpace(part.Get().GetComponent<Building>(), out int obstruction),
+                $"Flight path blocked at cell {obstruction}");
+        var path = ClusterGrid.Instance.GetPath(craft.Location, end, selector, out string failure);
+        Require(path != null && path.Count == 2 && path.Last() == end, $"Flight path: {failure}");
+        Log($"Path to ({end.r},{end.q}) hops={path.Count} fuel range={modules.RangeInTiles} landing={landing}");
+        Require(modules.RangeInTiles >= path.Count * 2, "Insufficient round-trip fuel");
+        var map = ClusterMapScreen.Instance;
+        map.ShowInSelectDestinationMode(selector);
+        yield return null;
+        map.SelectHex(map.GetClusterMapHexAtLocation(end));
+        yield return null;
+        Require(craft.Destination == end, "Destination not selected by starmap");
+        selector.SetDestinationPad(pad);
+        Require(selector.GetDestinationPad() == pad, "Landing pad selection");
+        ManagementMenu.Instance.CloseAll();
+        Log($"Route selected status={craft.Status} readyForBoarding={modules.CheckPreppedForLaunch()}");
+    }
+}

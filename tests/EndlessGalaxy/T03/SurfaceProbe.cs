@@ -9,7 +9,7 @@ using static LayoutProbe;
 
 internal static class SurfaceProbe
 {
-    internal static IEnumerator Run()
+    internal static IEnumerator Run(string request)
     {
         var manager = ClusterManager.Instance;
         WorldContainer home = manager.GetStartWorld();
@@ -67,6 +67,12 @@ internal static class SurfaceProbe
                 }
                 CheckSurface(world, terrain);
                 Require(!world.IsDupeVisited && manager.activeWorld == home, "Unexpected visit or active world");
+                if (request == "Rocket")
+                {
+                    var rocket = new RocketTrial(home, world);
+                    var trial = rocket.Run();
+                    while (trial.MoveNext()) yield return null;
+                }
                 WriteProbe.CheckSaving(1);
             }
         }
@@ -74,7 +80,7 @@ internal static class SurfaceProbe
         {
             WriteProbe.CheckSaving(0);
         }
-        Log("T03 Surface verified");
+        Log($"T03 {request} verified");
     }
 
     private static void CheckSurface(WorldContainer world, TerrainCell[] terrain)

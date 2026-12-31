@@ -121,6 +121,10 @@ WorldContainer.OnPrefabInit 的 RegisterWorldContainer 只追加列表。release
 
 首批[地表](../../tests/EndlessGalaxy/README.md#t03-地表)实测输入同 T01，%TEMP%/ovoni-endless-galaxy-c4bc6f6a-1a5c-441e-95d7-452423b2e60a/。母星 (0,0)，二圈 12 个未揭示空格，首个 (0,-2)。openSky=true，局部 x=16～47、y=84 平整，y=85～127 净空，分区 y=99 开始为太空。314 格边界、32 格台地。提交后推进至少 1 模拟秒，再 LookAtSurface。ManagementMenu.ToggleClusterMap、真实目标格 SelectHex 和选中实体核验通过。世界行切到 9 再返回 0，相机分别 (634,106) 和 (71,45)，星球仍未标记复制人到访。仅地表与切换验收。
 
+### T03 建舱实测
+
+release 766861，首批 [Rocket](../../tests/EndlessGalaxy/README.md#t03-火箭准备与选点) 目录 %TEMP%/ovoni-endless-galaxy-318e6eb7-89c8-4020-905a-8d70a0918939/。输入与加载沿用 T03 地表。母星最高 y=273，选 (12,233) 平台，新星平台 (634,85)。母星引擎 (12,235)、小舱 (12,237)，二氧化碳 100 kg、航程 6 格、总高 5。新舱 id 10、偏移 (668,0)，28×22，内门 (670,2)，1 个控制站。全图归属通过，切舱相机 (682,11)，可切回母星。原生星图选择 (0,-2) 航线 2 格，CanLandImmediately，CheckPreppedForLaunch 为真。此批尚未上客或发射。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
