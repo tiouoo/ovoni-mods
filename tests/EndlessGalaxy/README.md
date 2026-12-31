@@ -48,6 +48,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 核对输入档、DLL 指纹、加载列表、原布局、模拟步、原世界边界、属性、格子归属、外围与所有无主格。检查初始对象身份与所在世界，固定建筑另查位置。写入前的自然掉落可能令各批对象数不同，要求至少一个对照起点匹配。原有对象按持久编号追踪，后续新增对象的编号会因新星注册而错开，按类型、世界和数量比较。对象或结构异常返回非零。另按[物理与原世界对照](../../docs/endless-galaxy/persistence.md#物理与原世界对照)复核输出的动态差异、实际加载与游戏日志。无法解释的差异须继续复跑。
 
+## T03 地表
+
+同一专用输入用下列命令验证地表。执行 T01，检查母星附近未揭示空格、地形生效、星图可见性、相机和原生世界列表切换。两种地形的离线检查共用 TerrainChecks，开放地表为局部 x=16～47、y=84 的花岗岩平地，y=99 起为太空分区。
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Surface -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
 ## T01 只读布局探针
 
 按[游戏内自动化测试](../../docs/agents/game-testing.md)准备 PowerShell 7、Steam 和启用《眼冒金星》的专用测试档。当前用已启用的本地 `camera-zoom` 加载独立 DLL。沿用现有模组组合，火箭相关模组可能改变舱尺寸。先查[上次结果](../../docs/endless-galaxy/progress.md#当前交接点)。

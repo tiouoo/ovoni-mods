@@ -31,7 +31,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             this.location = location;
         }
 
-        internal WorldContainer Commit(TerrainCell[] terrain)
+        internal WorldContainer Commit(TerrainCell[] terrain, bool openSky = false)
         {
             if (!Game.IsOnMainThread()) throw new InvalidOperationException("Main thread required.");
             if (closed || blocker != 0) throw new InvalidOperationException("Request already consumed.");
@@ -47,9 +47,10 @@ namespace Ovoni.Mods.EndlessGalaxy
                     throw new InvalidOperationException("Prototype already registered.");
 
             var cells = (TerrainCell[])terrain?.Clone();
-            LocalTerrain.Validate(cells, ElementLoader.elementTable, ElementLoader.elements);
+            LocalTerrain.Validate(cells, ElementLoader.elementTable, ElementLoader.elements, openSky);
             Vector2I offset = Find(manager.WorldContainers, manager.PendingRocketInteriorDestructions);
-            WorldDetailSave.OverworldCell zone = PrepareZone(offset);
+            int zoneHeight = LocalTerrain.ZoneHeight(openSky);
+            WorldDetailSave.OverworldCell zone = PrepareZone(offset, zoneHeight);
             int id = manager.WorldContainers.Count;
             WorldGen details = PrepareDetails(offset);
             GameObject prefab = Assets.GetPrefab(AsteroidConfig.ID);
@@ -91,7 +92,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Pathfinding.Instance.AddDirtyNavGridCell(cell);
             }
             save.clusterDetailSave.overworldCells.Add(zone);
-            for (int i = 0; i < Size.x * (Size.y - Grid.TopBorderHeight); i++)
+            for (int i = 0; i < Size.x * zoneHeight; i++)
             {
                 int cell = GameCell(offset, i);
                 SimMessages.ModifyCellWorldZone(cell, (byte)zone.zoneType);
@@ -103,10 +104,11 @@ namespace Ovoni.Mods.EndlessGalaxy
             WriteLayer(cells, offset, id, samples: false);
             WriteLayer(cells, offset, id, samples: true);
             Game.Instance.roomProber.Refresh();
+            manager.BoxingTrigger((int)GameHashes.WorldAdded, id);
             return world;
         }
 
-        private WorldDetailSave.OverworldCell PrepareZone(Vector2I offset)
+        private WorldDetailSave.OverworldCell PrepareZone(Vector2I offset, int zoneHeight)
         {
             // Unzoned vacuum is space and vents gas and liquid even inside sealed rock.
             var zones = World.Instance?.zoneRenderData?.worldZoneTypes;
@@ -117,7 +119,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                     throw new InvalidDataException($"Occupied zone at local index {i}.");
 
             // GenerateTexture samples polygons at integer grid coordinates on reload.
-            var bounds = new Rect(offset.x - 0.5f, offset.y - 0.5f, Size.x, Size.y - Grid.TopBorderHeight);
+            var bounds = new Rect(offset.x - 0.5f, offset.y - 0.5f, Size.x, zoneHeight);
             return new WorldDetailSave.OverworldCell
             {
                 poly = new Polygon(bounds),

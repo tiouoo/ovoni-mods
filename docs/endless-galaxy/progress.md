@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.3a 航行与登陆接口核对完成 |
-| 最近通过 | M1.2 / T02 PASS，见[实测](runtime-reference.md#t02-物理与原世界对照结果)。 |
-| 工作现场 | T02 对照已提交 a3b2d59，开始接入 T03。 |
+| 当前步骤 | M1.3b 地表与切换通过，M1.3c 待开始 |
+| 最近通过 | M1.3b [地表与切换](runtime-reference.md#t03-地表与切换) 与 T02 Physics 回归 PASS。 |
+| 工作现场 | 起点 420baeb，开放地表、世界事件与探针待提交。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.3b 在 LocalTerrain 与 AsteroidWrite 增加独立可登陆地表，复测封闭样本和新地表，运行独立切换与净空探针。 |
+| 下一步 | M1.3c 在 tests/EndlessGalaxy/T03 复用 Surface，新建两端 LaunchPad 和母星 CO2Engine + HabitatModuleSmall，验证原生建舱、门、航线。 |
 | 通过条件 | [T03](verification.md#世界生命周期) 正常航行、登陆、寻路、挖建、物品、切换、返航和新舱验证。 |
 | 已知风险 | T02 仅验证 64×128 封顶样本、贴底布局、30 模拟秒及单一模组组合。地表入口、正常火箭、读档、异常恢复和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.2、M1.3a 通过，M1.3b～e、M1.4 待开始 | T01、T02 PASS，T03～T05 未运行 |
+| M1 单星登陆 | M1.1～M1.2、M1.3a～b 通过，M1.3c～e、M1.4 待开始 | T01、T02 PASS，T03 地表通过，载人往返待测，T04～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -469,6 +469,34 @@ compare.py 核对前三批构建、输入和原布局一致。每次检查 21555
 ### 2026-12-31 21:38 · M1.3a 航行与登陆接口核对完成
 
 a3b2d59 起步。查游戏缓存、PiTweak 夹具与 ilspycmd，整理[航行接口](runtime-reference.md#t03-航行与登陆接口)和[往返验证](persistence.md#t03-单星往返验证)。T02 封顶阻挡净空检查，原档无火箭。先增加地表入口，再以预建平台验证真实载人火箭往返。仅静态核对，尚未运行 T03。
+
+### 2026-12-31 21:39 · M1.3b 接入可登陆地表
+
+起点 420baeb，工作区干净。先在正式项目生成无顶地表、中央平地和太空带，TerrainChecks 验证地形和拒绝。再在独立探针核对邻近目标、净空、地表刷新和切换。
+
+### 2026-12-31 21:40 · M1.3b 两种地形离线首轮通过
+
+openSky 地表 x=16～47、y=84，y=99 起太空，314 格边界，原型封闭样本为默认。./scripts/build.ps1 -Mod endless-galaxy -Detailed 零警告零错误。TerrainChecks 两种各 135 种子、47 项拒绝和重试 PASS，开放样本 SHA-256 F52AAED44F47EF9ACE7C3013580ACEAF5185CD130CAEA0D873B4719581463088。后续固定摘要，复测并接入游戏切换。
+
+### 2026-12-31 21:42 · M1.3b Surface 探针及世界列表接入已构建
+
+复核 WorldSelector、CameraController、UserNavigation、GameHashes。RegisterWorldContainer 只追加列表，动态建舱通过 WorldAdded 增加行，正式入口在提交末触发同事件。固定两种地形摘要后离线 135×2 种子、47 拒绝及重试 PASS。正式和 T02/T03 探针构建零警告零错误。首批 ./tests/EndlessGalaxy/run.ps1 -Case Surface -Save <上方专用输入>，%TEMP%/ovoni-endless-galaxy-<GUID>/，同测试 README，退出后复核临时文件与备份。
+
+### 2026-12-31 21:43 · M1.3b Surface surface1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-c4bc6f6a-1a5c-441e-95d7-452423b2e60a/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:43 · M1.3b Surface 首批通过，待封闭样本回归
+
+%TEMP%/ovoni-endless-galaxy-c4bc6f6a-1a5c-441e-95d7-452423b2e60a/，T01 与 Surface PASS，游戏及脚本退出 0，57 DLL 与早期告警同前，恢复与哈希核验通过。母星 (0,0)，二圈 12 个空格，选 (0,-2)。地表 32 格全揭示，314 个边界，净空至 127。星图 SelectHex 选中新实体；WorldSelector 切 9、0，相机 (634,106)、(71,45)。继续 ./tests/EndlessGalaxy/run.ps1 -Case Physics -Save <上方专用输入>，临时目录和恢复同前。
+
+### 2026-12-31 21:44 · M1.3b Physics physics3 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-f500314c-4125-4ce5-be93-f3f02eba74a5/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:44 · M1.3b 地表与切换通过，M1.3c 待开始
+
+%TEMP%/ovoni-endless-galaxy-f500314c-4125-4ce5-be93-f3f02eba74a5/，回归 Physics PASS，57 DLL、早期告警同前，游戏和脚本退出 0，恢复清理和哈希通过。30 秒氧气 1.4999998 kg，水 500 kg，铜 299.6875/300.3125 K，376 格边界、648 格外围和同帧原世界通过。独立 Layout 编译零警告零错误。构建列表 15 项，分发 6 文件，114 个相对链接、55 个锚点通过。尚未组装或航行。
 
 ## 追加记录模板
 

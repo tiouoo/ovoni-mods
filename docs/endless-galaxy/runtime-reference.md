@@ -115,6 +115,12 @@ release 766861、提交 1910f01，输入与 T01 相同。Control A、B、C 和 P
 - **星图**　ClusterDestinationSideScreen 使用 ClusterMapScreen.ShowInSelectDestinationMode。用 GetClusterMapHexAtLocation 取真实格，SelectHex 在目的地模式下检查 ClusterGrid.GetPath，成功才调用选择器 SetDestination。路径列表含终点、不含起点，按选择器检查迷雾和平台。指定落点用 RocketClusterDestinationSelector.SetDestinationPad。Clustercraft.CanLandAtPad 校验平台占用、净空、启用状态及实际模块占位。到达后根据目标平台 Land 和 CraftModuleInterface.DoLand，移动模块并触发事件。
 - **驾驶**　AssignmentGroupController.SetMember 管理 MinionAssignablesProxy。PassengerRocketModule.GetDupePilot 检查 CanUseRocketControlStation，CheckPilotBoarded 核对飞行员所在世界与内门目标。ConditionHasControlStation 按舱世界查控制台。LaunchButtonSideScreen.TriggerLaunch 经 CraftModuleInterface.TriggerLaunch 调用 Clustercraft.RequestLaunch。准备阶段检查 RocketPrep、RocketStorage、RocketFlight，发射还需 RocketBoard。载人火箭由 RocketControlStation 的发射工作触发 Launch，检查后耗油并推进航线。InstantBuildMode 可绕过部分条件，正常航行验收应关闭。
 
+### T03 地表与切换
+
+WorldContainer.OnPrefabInit 的 RegisterWorldContainer 只追加列表。release 766861 的 WorldSelector 在 ClusterManager 上监听 GameHashes.WorldAdded，创建行并绑定 OnWorldRowClicked。按原生动态建舱方式在注册和初始化完成后调用 manager.BoxingTrigger((int)GameHashes.WorldAdded, id)。原生行回调走 CameraController.ActiveWorldStarWipe，经淡入淡出切换并由 UserNavigation 定位。以上类型缓存同前。
+
+首批[地表](../../tests/EndlessGalaxy/README.md#t03-地表)实测输入同 T01，%TEMP%/ovoni-endless-galaxy-c4bc6f6a-1a5c-441e-95d7-452423b2e60a/。母星 (0,0)，二圈 12 个未揭示空格，首个 (0,-2)。openSky=true，局部 x=16～47、y=84 平整，y=85～127 净空，分区 y=99 开始为太空。314 格边界、32 格台地。提交后推进至少 1 模拟秒，再 LookAtSurface。ManagementMenu.ToggleClusterMap、真实目标格 SelectHex 和选中实体核验通过。世界行切到 9 再返回 0，相机分别 (634,106) 和 (71,45)，星球仍未标记复制人到访。仅地表与切换验收。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

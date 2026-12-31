@@ -36,7 +36,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private static readonly TerrainCell Ore = new TerrainCell(SimHashes.IronOre, 800f);
 
         // The array index is the only cell address. It is local to this asteroid.
-        internal static TerrainCell[] Generate(int seed)
+        internal static TerrainCell[] Generate(int seed, bool openSky = false)
         {
             var cells = new TerrainCell[Width * Height];
             uint state = unchecked((uint)seed);
@@ -51,7 +51,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 {
                     TerrainCell layer = y > surface ? Vacuum : Rock;
                     if (y >= vein && y < vein + thickness) layer = Ore;
-                    cells[y * Width + x] = FixedCell(x, y) ?? layer;
+                    cells[y * Width + x] = FixedCell(x, y, openSky) ?? layer;
                 }
             }
             return cells;
@@ -64,10 +64,15 @@ namespace Ovoni.Mods.EndlessGalaxy
             return (int)((state >> 16) % count);
         }
 
-        private static TerrainCell? FixedCell(int x, int y)
+        internal static int ZoneHeight(bool openSky) => openSky ? MaxSurface + 1 : Roof + 1;
+
+        private static TerrainCell? FixedCell(int x, int y, bool openSky)
         {
             if (y > Roof) return Vacuum;
-            if (y == 0 || y == Roof || x == 0 || x == Width - 1) return Boundary;
+            if (y == 0 || x == 0 || x == Width - 1 || (!openSky && y == Roof)) return Boundary;
+            // Keep the vein and underground samples intact below a level landing site.
+            if (openSky && x >= 16 && x <= 47 && y >= MinSurface)
+                return y <= 84 ? Rock : Vacuum;
 
             // Separate horizontal diffusion, vertical flow and heat exchange samples.
             if (y == 24 && x >= 10 && x <= 15)
@@ -83,7 +88,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             return null;
         }
 
-        internal static void Validate(TerrainCell[] cells, Dictionary<int, Element> table, List<Element> elements)
+        internal static void Validate(TerrainCell[] cells, Dictionary<int, Element> table, List<Element> elements,
+            bool openSky = false)
         {
             if (cells == null || cells.Length != Width * Height)
                 throw new InvalidDataException($"Expected {Width * Height} local cells.");
@@ -99,7 +105,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 {
                     TerrainCell cell = cells[y * Width + x];
                     ValidateElement(cell, x, y, table, elements);
-                    TerrainCell? expected = FixedCell(x, y);
+                    TerrainCell? expected = FixedCell(x, y, openSky);
                     if (expected.HasValue)
                     {
                         TerrainCell sample = expected.Value;

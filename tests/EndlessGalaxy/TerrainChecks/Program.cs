@@ -51,6 +51,7 @@ internal static class TerrainChecks
         Require(LocalTerrain.Width == 64 && LocalTerrain.Height == 128, "Wrong dimensions");
         TerrainCell[] baseline = LocalTerrain.Generate(Seed);
         CheckGeometry(baseline);
+        CheckLanding(Seed, baseline);
         string digest = Digest(baseline);
         Console.WriteLine($"seed={Seed}, cells={baseline.Length}, SHA-256={digest}");
         Require(digest == "09F042C61527DCACC505C9347F5B32617AEAD68257A90CE40FD418053601A74A", "Baseline changed");
@@ -59,6 +60,7 @@ internal static class TerrainChecks
 
         TerrainCell[] alternate = LocalTerrain.Generate(Seed + 1);
         CheckGeometry(alternate);
+        CheckLanding(Seed + 1, alternate);
         int changes = 0;
         TerrainCell[] repeat = LocalTerrain.Generate(Seed);
         for (int i = 0; i < baseline.Length; i++)
@@ -73,7 +75,9 @@ internal static class TerrainChecks
         {
             try
             {
-                CheckGeometry(LocalTerrain.Generate(seed));
+                TerrainCell[] cells = LocalTerrain.Generate(seed);
+                CheckGeometry(cells);
+                CheckLanding(seed, cells);
                 seedCount++;
             }
             catch (Exception error)
@@ -84,7 +88,7 @@ internal static class TerrainChecks
         CheckRejections(baseline);
         CheckGeometry(baseline);
         Require(digest == Digest(baseline), "Validation modified the input");
-        Console.WriteLine($"{seedCount} seeds, {rejected} rejections, valid retry");
+        Console.WriteLine($"{seedCount} seeds per profile, {rejected} rejections, valid retry");
     }
 
     private static void Add(SimHashes id, Element.State state, float capacity, float low, float high)
@@ -146,6 +150,39 @@ internal static class TerrainChecks
                 Expect(cells, x, y, SimHashes.Copper, 100f, x == 48 ? 280f : 320f);
             else Expect(cells, x, y, SimHashes.Vacuum, 0f, 0f);
         }
+    }
+
+    private static void CheckLanding(int seed, TerrainCell[] closed)
+    {
+        var open = LocalTerrain.Generate(seed, openSky: true);
+        LocalTerrain.Validate(open, Table, Elements, openSky: true);
+        Require(LocalTerrain.ZoneHeight(true) == 99 && LocalTerrain.ZoneHeight(false) == 126, "Zone height");
+        Require(open.Count(c => c.Element == SimHashes.Unobtanium) == 314, "Open boundary");
+        for (int i = 0; i < open.Length; i++)
+        {
+            int x = i % 64;
+            int y = i / 64;
+            if (x >= 16 && x <= 47 && y >= 78)
+            {
+                if (y > 84) Expect(open, x, y, SimHashes.Vacuum, 0f, 0f);
+                else Expect(open, x, y, SimHashes.Granite, 1840f, 300f);
+            }
+            else if (y == 125 && x > 0 && x < 63) Expect(open, x, y, SimHashes.Vacuum, 0f, 0f);
+            else if (!open[i].Equals(closed[i])) throw new Exception($"Unexpected change at ({x},{y})");
+        }
+        if (seed != Seed) return;
+        string digest = Digest(open);
+        Console.WriteLine($"Open sky SHA-256={digest}");
+        Require(digest == "F52AAED44F47EF9ACE7C3013580ACEAF5185CD130CAEA0D873B4719581463088", "Landing profile changed");
+        Reject(open, "open roof in closed world");
+        Reject(closed, "closed landing site", true);
+        open[84 * 64 + 16] = open[127 * 64];
+        Reject(open, "missing ground", true);
+        open[84 * 64 + 16] = open[65];
+        open[85 * 64 + 47] = open[65];
+        Reject(open, "obstructed landing", true);
+        open[85 * 64 + 47] = open[127 * 64];
+        LocalTerrain.Validate(open, Table, Elements, openSky: true);
     }
 
     private static void CheckWalls(TerrainCell[] cells, int left, int bottom, int right, int top)
@@ -232,11 +269,11 @@ internal static class TerrainChecks
         water.lowTemp = 272.5f;
     }
 
-    private static void Reject(TerrainCell[] cells, string reason)
+    private static void Reject(TerrainCell[] cells, string reason, bool openSky = false)
     {
         try
         {
-            LocalTerrain.Validate(cells, Table, Elements);
+            LocalTerrain.Validate(cells, Table, Elements, openSky);
         }
         catch (InvalidDataException)
         {
