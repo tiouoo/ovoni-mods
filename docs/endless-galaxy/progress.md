@@ -6,14 +6,14 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.1 待开始。方案与本机接口静态调查已完成 |
-| 最近通过 | 仅完成文档和静态调查。游戏内用例尚未运行 |
-| 工作现场 | 目前只有 `docs/endless-galaxy/` 设计文件。拟建 `tests/EndlessGalaxy/` 和 `src/Mods/endless-galaxy/`，接手时先核对实际工作区 |
-| 环境与输入 | 本次静态调查为 release 766861。M1 需要启用《眼冒金星》的专用测试档副本，尚未选定。尚无测试结果日志 |
-| 下一步 | 读[游戏内自动化测试](../agents/game-testing.md)和[测试脚本示例](../../tests/CameraZoom/run.ps1)，核对当前版本的 `BestFit.GetGridOffset`、`Grid.GetFreeGridSpace` 和 `ClusterManager.WorldContainers`。建立只读探针，输出每个世界的编号、类型、矩形和 64 × 128 空间探测结果 |
-| 通过条件 | [T01](verification.md#世界生命周期) 输出可复查的布局和余量，探测前后世界与格子一致。记录日志后接 M1.2 |
-| 已知风险 | 尚未确认能在运行期间安全写入单星地形，也未验证完整快照、世界复用及超过 255 个世界的并发模拟。探测时避免调用会初始化真空格的分配方法 |
-| 待处理现场 | 无本项目启动的游戏、测试标记或待恢复配置。未选定测试档时可先编写并构建探针，再记录运行所缺条件 |
+| 当前步骤 | M1.1 完成，建立回滚点，交接文档进行中 |
+| 最近通过 | M1.1 / T01。`%TEMP%/ovoni-endless-galaxy-6ac366f5-76e9-47a7-8d8b-0bf8aae44ac7/` 的 result.log 末行 PASS，Player.log 退出 0。 |
+| 工作现场 | 基线 46b10c0，未提交 docs/endless-galaxy/progress.md、tests/EndlessGalaxy/。 |
+| 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
+| 下一步 | 提交 M1.1，编写 docs/endless-galaxy/runtime-reference.md，更新项目入口、路线、接续规则和提示词，核对链接后另行提交。 |
+| 通过条件 | [T01](verification.md#世界生命周期) 通过。下项 T02 需在运行中验证物质、温度、边界和原世界完整性。 |
+| 已知风险 | T01 仅在加载火箭相关模组、舱尺寸 28×22 的布局测量。原版默认 32×32。未写地形、建舱、验证回访或并发容量。 |
+| 待处理现场 | 无运行中游戏、探针标记、待恢复配置或后台测试。 |
 
 ## 步骤状态
 
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.4 待开始 | T01～T05 未运行 |
+| M1 单星登陆 | M1.1a～c 通过，M1.2～M1.4 待开始 | T01 第 1 批重启后 PASS，T02～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | 已发现星球 | 未测 | — |
 | 累计登陆并可恢复的不同星球 | 未测 | — |
-| 同时模拟的行星 / 火箭舱 / 其他世界 / 合计 | 未测 | — |
+| 同时模拟的行星 / 火箭舱 / 其他世界 / 合计 | 未测 | T01 仅注册布局 9 / 0 / 0 / 9，未逐个验证模拟推进 |
 
 ## 接续规则
 
@@ -57,6 +57,88 @@
 - **工作区**　8 份新文档位于 `docs/endless-galaxy/`，尚未提交。当前阶段的产物为需求、方案、路线、验收用例、进度与交接提示词。
 - **验证**　`git diff --check` 退出码 0，`./scripts/build.ps1 -List` 列出 14 个已有模组。另用 PowerShell 遍历新文档，54 个相对链接（含 12 个锚点）、21 个路线图用例编号、编码、换行和行尾空白检查通过。
 - **后续**　尚无本模组代码和测试项目，未运行模组构建、游戏内验证或工坊描述预览。下一项为 M1.1，只读探测测试档布局。
+
+### 2026-12-31 20:03 · M1.1a 进行中，复核 T01 运行条件与分配接口
+
+`git status --short --untracked-files=all` 起始为空，`git log -3 --oneline` 和 `git show -1 --stat` 确认 8 份文档已提交到 46b10c0，修正上次工作区描述。根 README 无本模组，未见本项目代码和探针残留。Steam 在运行，.env 已指定游戏目录，`Get-Command ilspycmd` 未在 PATH 找到命令。
+
+下一步　定位本机反编译工具，复核游戏 DLL、已启用的本地加载目录与可用副本，再按 tests/CameraZoom/run.ps1 建独立探针。
+
+### 2026-12-31 20:05 · M1.1a 通过，M1.1b 进行中，编写 T01 独立探针
+
+从 `%TEMP%/ovoni-geyser-*/tools/` 找到 ilspycmd 9.1，`ilspycmd -t <类型> Assembly-CSharp.dll` 复核 release 766861。ClusterManager.GetNextWorldId 扫描 0～254，耗尽返回 255。容器 id 为 int，Grid.WorldIdx 为 byte[]，255 无效。CreateRocketInteriorWorld 共用编号和网格，TUNING.ROCKETRY 默认 32×32。BestFit.GetGridOffset 只读，计入待拆舱、留两格间距，可能返回超高尺寸。CountRocketInteriors 忽略待拆舱。Grid.GetFreeGridSpace 成功时写真空并刷新房间。Game 中另见 WorldContainers[num] 按格子编号索引，复用需检查稀疏编号。
+
+`Get-FileHash` 与存档头确认旧自动化测试副本 SHA-256 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`，第 6 周期、2 人、ForestStartCluster，包含 EXPANSION1_ID、DLC2/3/4_ID。mods.json 已启用本地 camera-zoom，选它承载独立 DLL。
+
+下一步　在 tests/EndlessGalaxy/ 编写 T01 入口与 run.ps1，以原生只读 BestFit 测量放置前后舱位，逐格校验，构建 net48。
+
+### 2026-12-31 20:06 · M1.1b 进行中，T01 断言已接入，待构建
+
+新增 tests/EndlessGalaxy/GalaxyProbe.csproj、GalaxyProbe.cs 与 LayoutProbe.cs。以一次性标记加载 input.sav，OnSpawnComplete 后校验容器、归属与无主格。仅在待拆列表副本上追加假想矩形，分别测舱位与编号预算，逐格比较同帧探测前后 7 项属性。尚未编译或运行。
+
+下一步　补 run.ps1 的备份和清理，执行 `dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release`。
+
+### 2026-12-31 20:06 · M1.1b 进行中，T01 脚本已接入，开始构建
+
+tests/EndlessGalaxy/run.ps1 检查已启用的本地相机目录与进程，按批次复制存档和配置，通过 Steam 启动。退出后保留 Player.log、result.log 并校验备份和副本。
+
+下一步　`dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release --nologo`，验证脚本语法与本地条目。
+
+### 2026-12-31 20:06 · M1.1b 构建阻塞，修正项目引用
+
+首轮 Release 构建 MSB3245，4 个引用未解析、22 个编译错误。脚本语法和本地平台 0、id camera-zoom 已核对，尚未启动游戏。
+
+下一步　对照 tests/CameraZoom/ZoomProbe.csproj 核查 HintPath 与 ManagedDir，修正后重跑相同命令。
+
+### 2026-12-31 20:07 · M1.1b 已修正 HintPath，待复测
+
+`dotnet msbuild tests/EndlessGalaxy/GalaxyProbe.csproj -getProperty:ManagedDir` 解析正常。修复项目引用在目录和文件名之间缺少的分隔符。
+
+下一步　复跑 `dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release --nologo`。
+
+### 2026-12-31 20:07 · M1.1b 构建通过，M1.1c 进行中，T01 第 1 批
+
+Release 构建 0 错误、0 警告。`./tests/EndlessGalaxy/run.ps1 -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"`，用上述 SHA-256 副本，沿用本机模组组合。输出 %TEMP%/ovoni-endless-galaxy-<GUID>/。等待游戏退出，若脚本中断，清理 Local/camera-zoom/GalaxyProbe.dll 与同名 .run，从本批目录恢复 mods/mods.json 与文档根 kplayerprefs.yaml，校验哈希。
+
+下一步　运行 T01，核对 result.log、Player.log、进程退出、配置及副本哈希。
+
+### 2026-12-31 20:08 · M1.1c 第 1 批启动阻塞，等待脚本清理
+
+`%TEMP%/ovoni-endless-galaxy-6ac366f5-76e9-47a7-8d8b-0bf8aae44ac7/` 已复制输入和两份配置。Steam logs/console_log.txt 20:07:32 WaitingPrevProcess，20:07:37 AppError_16。Player.log 仍为 19:14:53，上次日志不能作本次证据。无游戏进程，result.log 未生成，当前脚本 58402 在等 5 分钟超时。
+
+下一步　核对 Steam 追踪的进程，待脚本清理后验证两份配置和存档哈希。按新增要求完成本任务即提交并交接。
+
+### 2026-12-31 20:09 · M1.1c 已解除 Steam 占用，原批次重新启动
+
+Steam gameprocess_log.txt 指向 PID 29504，Get-Process -Module 确认 VS Code PowerShell 编辑器服务加载游戏 steam_api64.dll。按用户指示核对无子进程后 `Stop-Process -InputObject $holder -Force`，20:09:46 Remove 457140 from running list，Running=0。脚本仍在等待且标记完整，共用同批副本和备份。
+
+下一步　原脚本 58402 超时前通过 Steam `-applaunch 457140` 重试，核对退出、日志和清理。
+
+### 2026-12-31 20:10 · M1.1c T01 副本测试进行中，探针已加载
+
+20:10:08 Steam Action 11 启动成功。Player.log 记录 U60-766861-SCRP release、CustomRocketInterior.dll、BetterRocketryMerged.dll、GalaxyProbe.dll、OvoniCameraZoom.dll。加载探针前有 GameUtil.ActionToBinding 空引用警告，旧日志同样出现。result.log 已写 T01 loaded。
+
+下一步　等同批脚本退出，再核对 PASS、日志异常和哈希。
+
+### 2026-12-31 20:11 · M1.1c 第 1 批 result.log 为 PASS，复核日志与现场
+
+`%TEMP%/ovoni-endless-galaxy-6ac366f5-76e9-47a7-8d8b-0bf8aae44ac7/result.log` 末行 PASS，脚本退出 0，报告配置、存档 SHA-256 一致，探针已移除。种子 703825761，736×304，当前世界 0。9 颗原版星，火箭舱、其他、待拆均 0，只有 0 已发现并访问。255 无效，下个编号 9，剩 246 个。64×128 在 (602,0) 可放置，模拟占位后剩 245 个编号。实际舱尺寸 28×22，几何余量 95 → 85。223744 格归属与各容器相符，布局和 7 项格子数据同帧前后一致。
+
+下一步　检查本批 Player.log 末行及补丁异常、进程和临时文件，确认 T01 验收。
+
+### 2026-12-31 20:11 · M1.1 通过，整理 T01 证据与提交
+
+本批 Player.log 有 56 条 Loading MOD dll，含 GalaxyProbe、OvoniCameraZoom 和上述两个火箭模组。仅见探针加载前已有的快捷键空引用警告，无探针或补丁错误，94 帧后退出码 0。`Get-FileHash` 复核输入与副本、mods.json、kplayerprefs.yaml 各自相同。进程、临时 DLL 和标记已清，Steam Running=0。`git diff --check` 通过，`./scripts/build.ps1 -List` 列出 14 项。
+
+按 id 顺序保留布局（左下 x,y 与宽×高）供复核。0 ForestMoonlet (0,0) 160×274；1 SwampyLandingSite (244,0) 128×153；2 OilRichWarpTarget (374,0) 128×153；3 TundraMoonlet (162,176) 64×128；4 MarshyMoonlet (228,176) 64×96；5 MooMoonlet (504,0) 96×80；6 WaterMoonlet (162,0) 80×174；7 NiobiumMoonlet (294,155) 64×96；8 RegolithMoonlet (360,155) 160×96。
+
+下一步　补测试项目运行说明，提交 T01 探针和台账，再按用户要求更新自动提交与新对话交接规则。
+
+### 2026-12-31 20:12 · M1.1 完成，建立回滚点，交接文档进行中
+
+[测试说明](../../tests/EndlessGalaxy/README.md) 已补齐运行条件、命令、断言与恢复入口。首个本地提交包含独立测试和本次实测台账。按追加要求，单独整理可复用的接口与现场信息，更新 Codex 分任务交接、自动提交和署名规则。
+
+下一步　提交 M1.1，编写 docs/endless-galaxy/runtime-reference.md，更新项目入口、路线、接续规则和提示词，核对链接后另行提交。
 
 ## 追加记录模板
 
