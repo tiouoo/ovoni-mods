@@ -6,7 +6,7 @@ using static GalaxyProbe;
 using static LayoutProbe;
 using static SurfaceProbe;
 
-internal sealed class RocketTrial
+internal sealed partial class RocketTrial
 {
     private readonly WorldContainer home;
     private readonly WorldContainer asteroid;
@@ -21,7 +21,7 @@ internal sealed class RocketTrial
         this.asteroid = asteroid;
     }
 
-    internal IEnumerator Run()
+    internal IEnumerator Run(string request)
     {
         Resume();
         int homeCell = FindSite();
@@ -55,6 +55,23 @@ internal sealed class RocketTrial
         var route = SelectRoute(arrival);
         while (route.MoveNext()) yield return null;
         CheckCabin();
+        if (request == "Rocket") yield break;
+        Resume();
+        var setup = PreparePilot();
+        while (setup.MoveNext()) yield return null;
+        var board = Board(home);
+        while (board.MoveNext()) yield return null;
+        if (request == "Board")
+        {
+            for (int i = 0; i < 18; i++)
+            {
+                wait = Advance(10);
+                while (wait.MoveNext()) yield return null;
+                CheckSurvival();
+            }
+            Log($"After 180s {PilotState()}");
+            Require(passengers.CheckPilotBoarded() && craft.CheckReadyToLaunch(), "Lost pilot or readiness");
+        }
     }
 
     private int FindSite()

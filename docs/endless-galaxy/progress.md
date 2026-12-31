@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.3c1 舱室和航线通过，待驾驶员登舱 |
-| 最近通过 | M1.3c1 原生建舱与选择航线通过，尚无人员上船。 |
-| 工作现场 | a72ee2d 上 Rocket 夹具已实测。 |
+| 当前步骤 | M1.3c2 驾驶员登舱通过 |
+| 最近通过 | M1.3c2 乘员实际过门，舱内 1/1，180 秒两人存活并仍可发射。 |
+| 工作现场 | Board 实测通过，新增登舱探针和成就隔离。 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.3c2 补驾驶员测试准备、分配、呼叫登舱和生存条件，验证舱内可达及原生发射就绪。 |
+| 下一步 | M1.3d1 在 RocketTrial 中通过 TriggerLaunch、原生驾驶工作、航行与落地验证前往世界 9。 |
 | 通过条件 | [T03](verification.md#世界生命周期) 正常航行、登陆、寻路、挖建、物品、切换、返航和新舱验证。 |
 | 已知风险 | T02 仅验证 64×128 封顶样本、贴底布局、30 模拟秒及单一模组组合。地表入口、正常火箭、读档、异常恢复和容量待测。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1～M1.2、M1.3a～b 通过，M1.3c1 进行中，M1.3d～e、M1.4 待开始 | T01、T02 PASS，T03 地表通过，载人往返待测，T04～T05 未运行 |
+| M1 单星登陆 | M1.1～M1.2、M1.3a～c2 通过，M1.3d～e、M1.4 待开始 | T01、T02 PASS，T03 真实登舱通过，载人往返待测，T04～T05 未运行 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -513,6 +513,70 @@ openSky 地表 x=16～47、y=84，y=99 起太空，314 格边界，原型封闭�
 ### 2026-12-31 21:47 · M1.3c1 舱室和航线通过，待驾驶员登舱
 
 首批 %TEMP%/ovoni-endless-galaxy-318e6eb7-89c8-4020-905a-8d70a0918939/ Rocket PASS，57 DLL 与早期提示同前，游戏与脚本退出 0，恢复清理、输入和配置哈希通过。新舱 10、(668,0)、28×22，配对、控制站和切换通过。100 kg 航程 6，选中两格目标 CanLandImmediately，准备条件为真。详见[建舱实测](runtime-reference.md#t03-建舱实测)。
+
+### 2026-12-31 21:48 · M1.3c2 准备驾驶员并验证真实登舱
+
+起点 ba479d5。复用双平台和小舱，专用副本准备驾驶技能、太空服和平台通路，经游戏分配、登舱路径核对控制站及发射条件。
+
+### 2026-12-31 21:52 · M1.3c2 Board 待验证
+
+接通 Board。GetCrewBoardedFraction 返回 firstpass 的 Tuple，以 Deconstruct 修正 Item1/Item2 造成的 CS1061。dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release --nologo -p:T02=true 零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Board -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，超时按测试 README 恢复。
+
+### 2026-12-31 21:52 · M1.3c2 Board board1 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-74e68a51-698f-4128-a3cf-d1f93e2deec4/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:53 · M1.3c2 Board 待复测
+
+%TEMP%/ovoni-endless-galaxy-74e68a51-698f-4128-a3cf-d1f93e2deec4/。外门和内门均可达，驾驶员世界已变，MigrateMinion 计数为 0。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。核对实际过门时序与事件接口后再跑 Board。
+
+### 2026-12-31 21:55 · M1.3c2 过门取证修正
+
+核对 release 766861 的 Assembly-CSharp 调用点，正常过门走 NavTeleportTransitionLayer.BeginTransition。增加过门任务、源格与目标格检查，抵达后要求世界和人员列表同时确认，记录到访标志。构建零警告零错误，沿用 Board 命令复测。
+
+### 2026-12-31 21:55 · M1.3c2 Board board2 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-220dd239-8292-43d5-9320-2e454d1891e5/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:56 · M1.3c2 Board 待复测
+
+%TEMP%/ovoni-endless-galaxy-220dd239-8292-43d5-9320-2e454d1891e5/。第二批在 (11,237) 超时，内外可达，剩氧 74.58 kg，Player.log 出现两次 OnDeath。Rocket 与两批 Board 均有 SetAchievement SOFT_LAUNCH 和 StoreStats True、建舱端口及布局警告。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。隔离后续成就写入，核对两名复制人的生存条件，追查建舱警告。
+
+### 2026-12-31 21:58 · M1.3c2 测试隔离与补给
+
+核对 SteamAchievementService.Unlock 是当前版成就写入入口。一次性探针启动时设置前置拦截，脚本复查日志。Board 解暂停前记录两个复制人的热量、精力和呼吸，单次补满热量和精力，新增死亡原因记录与存活断言。探针构建通过，沿用 Board 复测。
+
+### 2026-12-31 21:58 · M1.3c2 Board board3 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-ae705d1d-2404-4a2d-ba89-b2f2d5fbf7cd/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 21:59 · M1.3c2 过门通过，补给待复核
+
+%TEMP%/ovoni-endless-galaxy-ae705d1d-2404-4a2d-ba89-b2f2d5fbf7cd/ Board PASS。RocketEnterExit (12,237)→(670,2)，舱内 1/1，氧气 74.440094 kg，控制台与发射就绪为真，到访标志仍为假。拦截 SOFT_LAUNCH，Player.log 无成就写入。游戏和脚本退出 0，57 DLL，清理和哈希通过。输入人员热量 3424364.8 / 3114442.2，呼吸 37.27 / 0，早期死亡原因待对照。端口提示位于 CustomRocketInterior 修改的舱内 (682,20)、(681,1)，布局警告在建舱前已有。
+
+### 2026-12-31 21:59 · M1.3c2 无补给生存对照
+
+临时 Board 在 T01 后阻止保存，原布局解暂停，每 5 模拟秒记录呼吸、所在格、HP 和热量，最多 80 秒，主动抛 Survival control only，预期脚本非零。沿用 Board 命令和恢复流程。
+
+### 2026-12-31 21:59 · M1.3c2 Board survive 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-60289594-9245-4a2a-ad5d-b0b1a876b804/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:00 · M1.3c2 真空起点已核实
+
+对照 %TEMP%/ovoni-endless-galaxy-60289594-9245-4a2a-ad5d-b0b1a876b804/ 无星球和火箭写入。两人从 (99,180)、(100,180) 开始均处真空，呼吸 37.27 和 0，75 秒均为 0，HP 100，热量充足。SuffocationMonitor 失能后另倒计时 120 秒。对照按预期中止，游戏退出 0，配置、输入和清理通过。
+
+### 2026-12-31 22:01 · M1.3c2 双人供氧待验证
+
+移除临时对照与热量、精力准备。Board 解暂停前穿两套 75 kg 氧气太空服，取呼吸较多者驾驶。登舱后每 10 模拟秒检查两名复制人的呼吸与存活，共 180 秒。探针零警告零错误，沿用 Board 命令。
+
+### 2026-12-31 22:01 · M1.3c2 Board board4 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-0bb1da1b-6395-46ce-a73c-50c8bc94374e/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 22:03 · M1.3c2 驾驶员登舱通过
+
+%TEMP%/ovoni-endless-galaxy-0bb1da1b-6395-46ce-a73c-50c8bc94374e/ Board PASS。两套太空服，真实过门与 180 秒存活通过，见[登舱结果](runtime-reference.md#t03-驾驶员与登舱)。拦截 SOFT_LAUNCH，57 DLL、早期提示及舱内端口警告同前，游戏和脚本退出 0，哈希清理通过。默认和带 T02 的构建零警告零错误。尚未发射。
 
 ## 追加记录模板
 

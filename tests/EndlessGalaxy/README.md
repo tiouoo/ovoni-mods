@@ -64,6 +64,18 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用 Surface，随后由 [RocketTrial](T03/RocketTrial.cs) 直接准备两座平台、二氧化碳引擎和小型太空舱。只在调用 AddBaseModule 时临时启用沙盒建造，恢复原开关后加注。检查真实内外门、控制站、舱世界、原世界归属、舱室切换、航程和降落条件。经星图选择真实目标格和平台。此批结束时火箭仍停在母星。
 
+### T03 驾驶员登舱
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Board -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+沿用 Rocket。专用输入有两名复制人处于真空。[登舱探针](T03/Boarding.cs) 在解暂停前给两人装备充氧太空服，为呼吸值较高者补驾驶技能，分配为唯一乘员，设置在母星平台外门旁。此后由游戏执行登舱指令。检查一次 RocketEnterExit 过门及两端门格、驾驶员身份、乘员 1/1、舱内存活人员列表、太空服氧气、控制台可达和正常发射就绪。Board 再观察 180 模拟秒，每 10 秒检查两人存活、呼吸、失能状态和驾驶员供氧。末行应为 PASS。
+
+### 测试成就隔离
+
+探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。
+
 ## T01 只读布局探针
 
 按[游戏内自动化测试](../../docs/agents/game-testing.md)准备 PowerShell 7、Steam 和启用《眼冒金星》的专用测试档。当前用已启用的本地 `camera-zoom` 加载独立 DLL。沿用现有模组组合，火箭相关模组可能改变舱尺寸。先查[上次结果](../../docs/endless-galaxy/progress.md#当前交接点)。

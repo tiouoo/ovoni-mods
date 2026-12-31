@@ -35,6 +35,12 @@ internal static class SurfaceProbe
                 WriteProbe.CheckSaving(1);
                 Require(world.id == 9 && world.WorldOffset == new Vector2I(602, 0) && world.WorldSize == new Vector2I(64, 128),
                     "Unexpected landing site");
+                var rocket = new RocketTrial(home, world);
+                if (request != "Surface" && request != "Rocket")
+                {
+                    var provision = rocket.Provision();
+                    while (provision.MoveNext()) yield return null;
+                }
                 Resume();
                 var wait = Advance(1);
                 while (wait.MoveNext()) yield return null;
@@ -67,10 +73,9 @@ internal static class SurfaceProbe
                 }
                 CheckSurface(world, terrain);
                 Require(!world.IsDupeVisited && manager.activeWorld == home, "Unexpected visit or active world");
-                if (request == "Rocket")
+                if (request != "Surface")
                 {
-                    var rocket = new RocketTrial(home, world);
-                    var trial = rocket.Run();
+                    var trial = rocket.Run(request);
                     while (trial.MoveNext()) yield return null;
                 }
                 WriteProbe.CheckSaving(1);

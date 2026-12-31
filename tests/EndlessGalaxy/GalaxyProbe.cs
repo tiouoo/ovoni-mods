@@ -22,6 +22,16 @@ public sealed class GalaxyProbe : KMod.UserMod2
 
     internal static void Log(string line) => File.AppendAllText(Path.Combine(folder, "result.log"), line + "\n");
 
+    [HarmonyPatch(typeof(SteamAchievementService), nameof(SteamAchievementService.Unlock))]
+    private static class TestAchievements
+    {
+        private static bool Prefix(string achievement_id)
+        {
+            Log($"Skipped Steam achievement {achievement_id} in test copy");
+            return false;
+        }
+    }
+
     [HarmonyPatch(typeof(MainMenu), "OnSpawn")]
     private static class Menu
     {
@@ -89,7 +99,8 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 while (trial.MoveNext()) yield return null;
                 yield break;
             }
-            LayoutProbe.Require(request == "Commit" || request == "Surface" || request == "Rocket", "Missing trial request");
+            LayoutProbe.Require(request == "Commit" || request == "Surface" || request == "Rocket" ||
+                request == "Board", "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
             LayoutProbe.Run();

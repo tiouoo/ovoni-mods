@@ -125,6 +125,22 @@ WorldContainer.OnPrefabInit 的 RegisterWorldContainer 只追加列表。release
 
 release 766861，首批 [Rocket](../../tests/EndlessGalaxy/README.md#t03-火箭准备与选点) 目录 %TEMP%/ovoni-endless-galaxy-318e6eb7-89c8-4020-905a-8d70a0918939/。输入与加载沿用 T03 地表。母星最高 y=273，选 (12,233) 平台，新星平台 (634,85)。母星引擎 (12,235)、小舱 (12,237)，二氧化碳 100 kg、航程 6 格、总高 5。新舱 id 10、偏移 (668,0)，28×22，内门 (670,2)，1 个控制站。全图归属通过，切舱相机 (682,11)，可切回母星。原生星图选择 (0,-2) 航线 2 格，CanLandImmediately，CheckPreppedForLaunch 为真。此批尚未上客或发射。
 
+### T03 驾驶员与登舱
+
+release 766861。MinionResume.ApplyAdditionalSkillPerks 可补 CanUseRocketControlStation。用 SuitTank.storage.AddGasChunk 充氧，按 SuitLocker.EquipTo 的顺序调用 Equippable.Assign、EquippableWorkable.CancelChore 和 Equipment.Equip。AssignmentGroupController.SetMember 使用 pilot.assignableProxy.Get()，按 PassengerRocketModule.GetDupePilot 复核实际驾驶员。
+
+PassengerRocketModule.RequestCrewBoard(Request) 经 RefreshOrders 给乘员的 RocketPassengerMonitor 设置目标，生成 RocketEnterExit 移动工作。外门 NavTeleporter.GetCell 与 ClustercraftExteriorDoor.TargetCell 对应，Request 收紧内门权限，Release 在无发射请求时解除限制。ClusterManager.MigrateMinion(MinionIdentity, int targetID, int prevID) 更新到访和分配。GetCrewBoardedFraction 返回 firstpass 的 Tuple，可解构为已登舱和已分配人数。Navigator.CanReach 可查单格和控制台 Workable。
+
+本版 Assembly-CSharp 中调用 MigrateMinion 的入口为 WarpPortal 和 ClustercraftExteriorDoor.FerryMinion。正常过门由 NavTeleportTransitionLayer.BeginTransition 按 NavType.Teleport 从导航表查目标格并填入位移。Harmony 后置读取起格与位移，配合当前任务、最终世界和人员列表核验。
+
+专用输入两人在 (99,180)、(100,180) 真空，呼吸 37.27 和 0，HP 100。无写入对照 75 秒两人呼吸均为 0。SuffocationMonitor 在呼吸耗尽失能后有 120 秒倒计时，短时存活不足以证明可工作。载人测试要在第一次解暂停前供氧。
+
+**测试隔离**　release 766861 建舱可触发 SOFT_LAUNCH。原 Rocket 与前两批 Board 的 Player.log 有 SetAchievement SOFT_LAUNCH True、StoreStats True，无法从日志确认此前是否已有该成就。从第三批 Board 起，测试 DLL 在一次性入口拦截 SteamAchievementService.Unlock，并由脚本复核。正式模组无此补丁。
+
+**兼容记录**　CustomRocketInterior 将 habitat_small 从 8×8 改为 26×20。建舱时 Player.log 有 No rocket conduit receiver、No warp conduit sender 和 Cell 15402、1417 已有管网端点警告。两格坐标 (682,20)、(681,1) 均在新舱，与地表世界 9 无重叠。EntryContainer 重复 VerticalLayoutGroup 提示在建舱前已出现。管道通断另需专门测试，当前载人飞行自带氧气。
+
+[Board](../../tests/EndlessGalaxy/README.md#t03-驾驶员登舱) 通过批次 %TEMP%/ovoni-endless-galaxy-0bb1da1b-6395-46ce-a73c-50c8bc94374e/。各配 75 kg 氧气，驾驶员 (11,237) 起步，RocketEnterExit 过门 (12,237)→(670,2)，舱内世界 10、乘员 1/1、控制台可达、发射就绪。正常过门后舱的 IsDupeVisited 仍为假。180 模拟秒内两人存活、呼吸为正，驾驶员剩氧 70.691→52.512 kg，仍可发射。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

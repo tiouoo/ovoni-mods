@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket')][string]$Case = 'Layout'
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board')][string]$Case = 'Layout'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -75,6 +75,9 @@ try {
     } while ((Test-GameRunning) -or !(Test-Path "$run/result.log"))
     Get-Content "$run/result.log"
     if ((Get-Content "$run/result.log" -Tail 1) -cne 'PASS') { throw 'Game test failed.' }
+    if (Select-String -LiteralPath $player -Pattern 'SetAchievement |StoreStats ' -Quiet) {
+        throw 'Steam achievement isolation failed.'
+    }
     foreach ($dll in $installed) {
         $name = Split-Path $dll -Leaf
         if (!(Select-String -LiteralPath $player -SimpleMatch "Loading MOD dll: $name" -Quiet)) { throw "$name not loaded" }
