@@ -1,7 +1,7 @@
 ﻿#requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Save,
-    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog')]
+    [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build','Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )

@@ -245,6 +245,10 @@ release 766861。复用 [SweepData](../../src/Mods/sweep-presets/SweepData.cs) �
 
 **异常目录**　[CatalogProbe](../../tests/EndlessGalaxy/T06/CatalogProbe.cs) 批 ovoni-endless-galaxy-2cb98920-6e91-4a49-9e68-1c2b4f09c3c5。在加载成功后暂停，逐项改变内存字段并调用 RebuildBindings。10 个异常均拒绝新建、手动和自动保存，原有 223744 格、5130 个持久对象和 397 个星图位置匹配，恢复字段再重建成功。未模拟反序列化器本身拒绝加载的情况。
 
+**世界与火箭引用**　[Eligibility](../../tests/EndlessGalaxy/README.md#t06-世界与火箭引用) 批 ovoni-endless-galaxy-fb2bed7f-dd01-4f27-819e-f64b5c3a7020。世界 9 从无引用到当前视角、被选为目标、航行第一个中间格、停靠、人员落地、人员撤离逐项检查。停靠时舱 10 的 ParentWorldId 为 9，驾驶员在舱内时未被计入地表人员。落地检测到 Minion#7108544。10 次检查前后各 223744 格、星图与存档对象相同。Components.GetWorldItems 默认按直接占用的世界编号筛选。StoredMinionIdentities 与 MinionStorages.GetStoredMinionInfo 已接入，尚未单独构造冷冻人员。
+
+RocketClusterDestinationSelector 按世界编号保留 m_launchPad。GetDestinationPad(AxialI) 按坐标查该编号的 Ref。实测返航后，Clustercraft#7113007 依旧指向 LaunchPad#7112996，其他已命中的世界与火箭限制均解除。仅按当前航线判断会漏掉该关联。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

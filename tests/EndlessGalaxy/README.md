@@ -173,6 +173,14 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 [CatalogProbe](T06/CatalogProbe.cs) 在暂停时逐项替换内存中的版本、身份、种子、列表、记录、坐标、分区或访问数据，调用正式重建入口。要求异常状态下写星与两类直接保存均被拒绝。每次恢复原字段并重新绑定，核对全图格值、持久对象、星图与原存档。Player.log 会记录各类目录错误，result.log 应有十组拒绝。
 
+### T06 世界与火箭引用
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save (Read-Host 'T01 专用存档副本的绝对路径')
+~~~
+
+复用 Store。在母星、其他原版星、刚生成的新星、当前视角、舱室、已选目的地、航行中途、停靠、人员落地和返航后检查[世界引用](../../src/Mods/endless-galaxy/ArchiveEligibility.cs)。每次比较全部格值、分区、星图、原对象和保存阻止。要求 10 条 T06 检查以及原有 T03 Store 结果。新星最初未命中这一组引用，封存还需检查其他状态。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

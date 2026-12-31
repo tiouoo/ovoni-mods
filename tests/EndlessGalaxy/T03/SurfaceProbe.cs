@@ -37,6 +37,9 @@ internal static class SurfaceProbe
                 Require(world.id == 9 && world.WorldOffset == new Vector2I(602, 0) && world.WorldSize == new Vector2I(64, 128),
                     "Unexpected landing site");
                 var rocket = new RocketTrial(home, world);
+                ArchiveProbe.Check(home, "home", ArchiveBlock.Home);
+                ArchiveProbe.Check(manager.GetWorld(1), "original", ArchiveBlock.Original);
+                ArchiveProbe.Check(world, "new");
                 if (request != "Surface" && request != "Rocket")
                 {
                     var provision = rocket.Provision();
@@ -68,6 +71,7 @@ internal static class SurfaceProbe
                     while (change.MoveNext()) yield return null;
                     if (destination == world)
                     {
+                        ArchiveProbe.Check(world, "view", ArchiveBlock.Current);
                         for (int x = 16; x <= 47; x++)
                             Require(Grid.Visible[Grid.XYToCell(602 + x, 85)] > 0, $"Unrevealed surface x={x}");
                     }

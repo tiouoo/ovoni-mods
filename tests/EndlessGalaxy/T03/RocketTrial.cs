@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Linq;
+using Ovoni.Mods.EndlessGalaxy;
 using UnityEngine;
 using static GalaxyProbe;
 using static LayoutProbe;
@@ -70,6 +71,7 @@ internal sealed partial class RocketTrial
         }
         cabin = craft.ModuleInterface.GetInteriorWorld();
         Log(Describe(cabin));
+        ArchiveProbe.Check(cabin, "cabin", ArchiveBlock.Interior);
         wait = Advance(2);
         while (wait.MoveNext()) yield return null;
         CheckCabin();
@@ -81,6 +83,7 @@ internal sealed partial class RocketTrial
         while (jump.MoveNext()) yield return null;
         var route = SelectRoute(arrival);
         while (route.MoveNext()) yield return null;
+        ArchiveProbe.Check(asteroid, "selected", ArchiveBlock.Destination, ArchiveBlock.LinkedPad);
         CheckCabin();
         if (request == "Rocket") yield break;
         Resume();
@@ -103,6 +106,7 @@ internal sealed partial class RocketTrial
         var flight = Fly(departure, arrival);
         while (flight.MoveNext()) yield return null;
         Require(!asteroid.IsDupeVisited && visits == 0, "Landing a crewed rocket counted as a visit");
+        ArchiveProbe.Check(asteroid, "docked", ArchiveBlock.Docked, ArchiveBlock.ChildWorld);
         if (request == "Flight") yield break;
 
         jump = Switch(asteroid);
@@ -110,6 +114,7 @@ internal sealed partial class RocketTrial
         var exit = Disembark(asteroid, site + 7);
         while (exit.MoveNext()) yield return null;
         Require(asteroid.IsDupeVisited && visits == 1 && pilotPresent && visitedAt > 0, "Surface visit missing");
+        ArchiveProbe.Check(asteroid, "occupied", ArchiveBlock.Resident, ArchiveBlock.Current);
         var work = WorkOnSurface(request, site);
         while (work.MoveNext()) yield return null;
         route = SelectRoute(departure);
@@ -128,6 +133,7 @@ internal sealed partial class RocketTrial
         Require(asteroid.IsDupeVisited && visits == 1 && asteroid.DupeVisitedTimestamp == visitedAt &&
             !cabin.IsDupeVisited, "Visit record changed after departure");
         if (request == "Store") CheckStock(asteroid, site);
+        ArchiveProbe.Check(asteroid, "returned", ArchiveBlock.LinkedPad);
         CheckCabin();
     }
 

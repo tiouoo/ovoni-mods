@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using Ovoni.Mods.EndlessGalaxy;
 using UnityEngine;
 using static GalaxyProbe;
 using static LayoutProbe;
@@ -79,6 +80,8 @@ internal sealed partial class RocketTrial
                 if (craft.Location != last)
                 {
                     Log($"Route {Position()}");
+                    if (target == arrival && craft.Location == waypoint)
+                        ArchiveProbe.Check(asteroid, "in flight", ArchiveBlock.Inbound);
                     Require(craft.Location == (last == start ? waypoint : end) && last != end, "Unexpected hop");
                     float remaining = Fuel();
                     float expected = fuel - (last == start ? modules.FuelPerHex : cost);
