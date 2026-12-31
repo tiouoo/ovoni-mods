@@ -88,6 +88,8 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 完成 Flight 后切到新星，释放乘员，按游戏移动指令让驾驶员出舱走到平台外地表。核对移动任务、内外门格、到达格、人员列表和回程可达。用星图选择母星，重新呼叫登舱，复用同一舱室和余油返航，再次出舱到母星平台。两次航行都要通过发射、降落和耗油检查。
 
+首次到访要求新星在观察、发现、切换和载人停靠后仍未访问。出舱后恰有一次该星的 NewWorldVisited，事件触发时驾驶员已在新星，DupeVisitedTimestamp 为正。返航后时间不变，舱室保持原访问状态。
+
 ### 测试成就隔离
 
 探针只在消费一次性标记后启用补丁，跳过 SteamAchievementService.Unlock 并记录请求。建舱时在 result.log 核对 Skipped Steam achievement SOFT_LAUNCH。脚本检查 Player.log 中的 SetAchievement 和 StoreStats，发生写入即失败。

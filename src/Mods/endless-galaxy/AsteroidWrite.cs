@@ -71,6 +71,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             world.SetWorldDetails(details);
             AsteroidGridEntity entity = asteroid.GetComponent<AsteroidGridEntity>();
             entity.Init(Name, location, details.Settings.world.asteroidIcon);
+            asteroid.AddComponent<AsteroidVisit>();
             asteroid.SetActive(true);
             // Start may run next frame. Register before discovery listeners inspect the map.
             entity.Spawn();

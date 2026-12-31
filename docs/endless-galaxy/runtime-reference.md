@@ -155,6 +155,8 @@ MoveToLocationTool.CanMoveTo 检查 MoveToLocationMonitor 和 Navigator.CanReach
 
 [Return](../../tests/EndlessGalaxy/README.md#t03-驾驶员往返) 首批 %TEMP%/ovoni-endless-galaxy-667c24ca-8465-48fb-a609-10076ec5df4b/。同一人从内门 (670,2) 走到外门 (634,89)，沿平台下到 (641,85)，可原路返回，无需梯子。此时世界 9 人员列表含驾驶员，IsDupeVisited 仍为假。原生再次登舱，返航经 (0,-1) 余油 50.000008 kg，抵达 (0,0) 余油 33.333344 kg。出舱到母星平台 (10,235)，氧气 56.232 kg，母星两人，舱内无人。
 
+**访问标记**　[AsteroidVisit](../../src/Mods/endless-galaxy/AsteroidVisit.cs) 加在动态创建的星球上。ISim200ms 正步按存活人员自身世界编号判断，停靠舱室的父编号不参与。WorldContainer.SetDupeVisited() 记录首次 GameUtil.GetCurrentTimeInCycles()，触发 GameHashes.NewWorldVisited，参数为该世界。修复后 %TEMP%/ovoni-endless-galaxy-bd270790-7787-4609-a948-4e5a41d65fa4/ Return 实测，停靠时未访问，出舱后一次事件，时间 7.6545167 周期，返航后保持。覆盖本次运行内的人物登陆，载荷和跨进程恢复待后续验证。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

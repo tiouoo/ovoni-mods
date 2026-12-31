@@ -15,6 +15,9 @@ internal sealed partial class RocketTrial
     private Clustercraft craft;
     private WorldContainer cabin;
     private AxialI waypoint;
+    private int visits;
+    private float visitedAt;
+    private bool pilotPresent;
 
     internal RocketTrial(WorldContainer home, WorldContainer asteroid)
     {
@@ -23,6 +26,29 @@ internal sealed partial class RocketTrial
     }
 
     internal IEnumerator Run(string request)
+    {
+        int subscription = Game.Instance.Subscribe((int)GameHashes.NewWorldVisited, OnVisit);
+        try
+        {
+            var trial = RunRoute(request);
+            while (trial.MoveNext()) yield return null;
+        }
+        finally
+        {
+            Game.Instance.Unsubscribe(subscription);
+        }
+    }
+
+    private void OnVisit(object data)
+    {
+        if (!ReferenceEquals(data, asteroid)) return;
+        visits++;
+        visitedAt = asteroid.DupeVisitedTimestamp;
+        pilotPresent = pilot != null && pilot.GetMyWorld() == asteroid;
+        Log($"Visit world={asteroid.id} pilotPresent={pilotPresent} cycles={visitedAt}");
+    }
+
+    private IEnumerator RunRoute(string request)
     {
         Resume();
         int homeCell = FindSite();
@@ -76,12 +102,14 @@ internal sealed partial class RocketTrial
         }
         var flight = Fly(departure, arrival);
         while (flight.MoveNext()) yield return null;
+        Require(!asteroid.IsDupeVisited && visits == 0, "Landing a crewed rocket counted as a visit");
         if (request == "Flight") yield break;
 
         jump = Switch(asteroid);
         while (jump.MoveNext()) yield return null;
         var exit = Disembark(asteroid, site + 7);
         while (exit.MoveNext()) yield return null;
+        Require(asteroid.IsDupeVisited && visits == 1 && pilotPresent && visitedAt > 0, "Surface visit missing");
         route = SelectRoute(departure);
         while (route.MoveNext()) yield return null;
         Resume();
@@ -95,6 +123,8 @@ internal sealed partial class RocketTrial
         while (exit.MoveNext()) yield return null;
         Require(Components.LiveMinionIdentities.GetWorldItems(home.id).Count == 2 &&
             craft.ModuleInterface.RangeInTiles == 2, "Missing returning crew or fuel reserve");
+        Require(asteroid.IsDupeVisited && visits == 1 && asteroid.DupeVisitedTimestamp == visitedAt &&
+            !cabin.IsDupeVisited, "Visit record changed after departure");
         CheckCabin();
     }
 
