@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -88,14 +89,24 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        internal void Verify(WorldContainer world)
+        internal void Verify(WorldContainer world, List<(int cell, float amount)> missingRadiation = null)
         {
             if (!settings.SequenceEqual(Settings(world))) throw new InvalidDataException("Changed planet settings.");
             for (int i = 0; i < Cells.Length; i++)
             {
                 int cell = GameCell(world.WorldOffset, i);
-                if (Grid.WorldIdx[cell] != world.id || !Cells[i].Equals(new ArchivedCell(cell)))
-                    throw new InvalidDataException($"Changed planet cell at local ({i % Size.x},{i / Size.x}).");
+                // A fresh native grid can report zero radiation on load until the first positive update.
+                // Only plan the missing value. The caller must validate all worlds before sending messages.
+                float? pending = null;
+                if (missingRadiation != null && Grid.Radiation[cell] == 0f && Cells[i].Radiation > 0f)
+                {
+                    pending = Cells[i].Radiation;
+                    missingRadiation.Add((cell, pending.Value));
+                }
+                var actual = new ArchivedCell(cell, pending);
+                if (Grid.WorldIdx[cell] != world.id || !Cells[i].Equals(actual))
+                    throw new InvalidDataException($"Changed planet cell at local ({i % Size.x},{i / Size.x}) owner={Grid.WorldIdx[cell]}: " +
+                        $"{Cells[i]} -> {actual}");
             }
         }
 

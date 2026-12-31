@@ -16,12 +16,13 @@ internal static class RegionProbe
     private static int frozen;
     private static int zero;
     private static bool exclude;
+    private static bool observeOnly;
     private static string failure;
 
     [HarmonyPrefix, HarmonyPatch(typeof(SimMessages), nameof(SimMessages.NewGameFrame))]
     private static void Filter(ref List<Game.SimActiveRegion> activeRegions)
     {
-        if (target == null) return;
+        if (target == null || observeOnly) return;
         if (activeRegions.Count != 2 || activeRegions[0].region.first != Vector2I.zero ||
             activeRegions[0].region.second != new Vector2I(160, 274) ||
             activeRegions[1].region.first != target.WorldOffset ||
@@ -37,7 +38,10 @@ internal static class RegionProbe
     private static void Sent(float elapsed_seconds, List<Game.SimActiveRegion> activeRegions)
     {
         if (target == null) return;
-        if (activeRegions.Count != (exclude ? 1 : 2) || (elapsed_seconds != 0f && elapsed_seconds != 0.2f))
+        if (activeRegions.Count != (exclude ? 1 : 2) || (elapsed_seconds != 0f && elapsed_seconds != 0.2f) ||
+            activeRegions[0].region.first != Vector2I.zero || activeRegions[0].region.second != new Vector2I(160, 274) ||
+            (!exclude && (activeRegions[1].region.first != target.WorldOffset ||
+                activeRegions[1].region.second != target.WorldOffset + target.WorldSize)))
             failure = "Unexpected forwarded simulation frame";
         if (elapsed_seconds == 0) zero++;
         else if (exclude) frozen++;
@@ -98,6 +102,28 @@ internal static class RegionProbe
             yield return null;
         }
         Require(failure == null && active + frozen - start == count, failure ?? "Missed target frame");
+    }
+
+    internal static IEnumerator Observe(WorldContainer world, bool expectFrozen, int steps)
+    {
+        target = world;
+        observeOnly = true;
+        exclude = expectFrozen;
+        try
+        {
+            double start = GameClock.Instance.GetTimeAsDouble();
+            var advance = Advance(steps);
+            while (advance.MoveNext()) yield return null;
+            double elapsed = GameClock.Instance.GetTimeAsDouble() - start;
+            Log($"Observed regions frozen={expectFrozen} steps={steps} elapsed={elapsed:R}");
+            Require(Math.Abs(elapsed - steps * 0.2) < 0.5, "Simulation clock mismatch");
+        }
+        finally
+        {
+            target = null;
+            observeOnly = false;
+            exclude = false;
+        }
     }
 
     internal static IEnumerator Run()

@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$Save,
     [ValidateSet('Layout','Commit','Control','Physics','Allocation','Surface','Rocket','Board','Flight','Return','Mine','Build',
-        'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region')]
+        'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region',
+        'Freeze','Thaw')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -54,11 +55,11 @@ Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
 $retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks'
-if ($Case -eq 'Reload' -or $retryInput) {
+if ($Case -in 'Reload','Thaw' -or $retryInput) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
     $source = if ($automatic) { $checkpoint.Directory.Parent.FullName } else { $checkpoint.DirectoryName }
-    $mode = if ($retryInput) { 'Retry' } elseif ($automatic) { 'Auto' } else { 'Manual' }
+    $mode = if ($retryInput) { 'Retry' } elseif ($Case -eq 'Thaw') { 'Freeze' } elseif ($automatic) { 'Auto' } else { 'Manual' }
     $manifest = Get-Content -LiteralPath "$source/output.json" -Raw | ConvertFrom-Json
     if ((Get-Content -LiteralPath "$source/case.txt" -First 1) -cne $mode -or
         (Get-Content -LiteralPath "$source/result.log" -Tail 1) -cne 'PASS' -or $checkpoint.Extension -ne '.sav' -or
@@ -115,10 +116,10 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -eq 'Fault' -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw' -or $retryInput) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
-    if ($Case -in 'Manual','Auto','Retry') {
+    if ($Case -in 'Manual','Auto','Retry','Freeze') {
         $saved = if ($Case -ne 'Auto') { Get-Item -LiteralPath "$run/manual.sav" }
                  else { Get-ChildItem -LiteralPath "$run/auto_save" -Filter '*.sav' -File }
         $output = @($saved) + @(Get-Item -LiteralPath "$run/expected.json")

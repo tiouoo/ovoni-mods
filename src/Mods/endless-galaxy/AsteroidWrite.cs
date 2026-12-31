@@ -20,6 +20,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private const string Name = "OvoniEndlessGalaxy";
         private static readonly ConditionalWeakTable<SaveLoader, AsteroidWrite> ProtectedSaves =
             new ConditionalWeakTable<SaveLoader, AsteroidWrite>();
+        internal static bool IsProtected(SaveLoader loader) => loader != null && ProtectedSaves.TryGetValue(loader, out _);
         private readonly ClusterManager manager;
         private readonly SaveLoader save;
         private readonly WorldContainer active;
@@ -42,7 +43,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         {
             if (!Game.IsOnMainThread()) throw new InvalidOperationException("Main thread required.");
             if (closed || blocker != 0) throw new InvalidOperationException("Request already consumed.");
-            if (save != null && ProtectedSaves.TryGetValue(save, out _))
+            if (IsProtected(save))
                 throw new InvalidOperationException("Unfinished asteroid write. Reload the last complete save.");
             if (manager == null || manager != ClusterManager.Instance || save == null || save != SaveLoader.Instance ||
                 active == null || manager.activeWorld != active || Game.IsQuitting() || Game.Instance.IsLoading() ||
@@ -207,9 +208,9 @@ namespace Ovoni.Mods.EndlessGalaxy
             [HarmonyPriority(Priority.First)]
             private static bool Prefix(SaveLoader __instance, bool isAutoSave, ref string __result)
             {
-                string failure = ProtectedSaves.TryGetValue(__instance, out _) ? "Incomplete asteroid write." : null;
+                string failure = IsProtected(__instance) ? "Incomplete asteroid write." : null;
                 if (failure == null && __instance == SaveLoader.Instance && SaveGame.Instance != null)
-                    failure = PlanetCatalog.Current?.LoadError;
+                    failure = PlanetCatalog.Current?.SaveError();
                 if (failure == null) return true;
                 if (!isAutoSave) throw new IOException(failure + " Reload the last complete save.");
                 __result = SaveLoader.GetActiveSaveFilePath();

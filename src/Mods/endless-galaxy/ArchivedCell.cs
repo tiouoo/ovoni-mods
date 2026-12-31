@@ -19,7 +19,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal readonly byte Insulation;
         internal readonly ZoneType Zone;
 
-        internal ArchivedCell(int cell)
+        internal ArchivedCell(int cell, float? radiation = null)
         {
             var element = Grid.Element[cell];
             if (element == null || element.idx != Grid.ElementIdx[cell])
@@ -35,7 +35,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             Visible = Grid.Visible[cell];
             Spawnable = Grid.Spawnable[cell];
             Damage = Grid.Damage[cell];
-            Radiation = Grid.Radiation[cell];
+            Radiation = radiation ?? Grid.Radiation[cell];
             Light = Grid.LightCount[cell];
             Exposure = Grid.ExposedToSunlight[cell];
             Strength = Grid.StrengthInfo[cell];
@@ -79,6 +79,11 @@ namespace Ovoni.Mods.EndlessGalaxy
             Zone = (ZoneType)reader.ReadInt32();
         }
 
+        public override string ToString() =>
+            $"{Material.Element} {Material.Mass:R}kg {Material.Temperature:R}K disease={Disease}/{Count} properties={Properties} " +
+            $"visible={Visible} spawnable={Spawnable} damage={Damage:R} radiation={Radiation:R} light={Light} " +
+            $"exposure={Exposure} strength={Strength} insulation={Insulation} zone={Zone}";
+
         internal void Validate(int index, ZoneType expectedZone)
         {
             if (!ElementLoader.elementTable.TryGetValue((int)Material.Element, out var element) || element == null ||
@@ -87,7 +92,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 throw new InvalidDataException($"Unavailable element {Material.Element} at local index {index}.");
             if (!(Material.Mass >= 0 && Material.Mass < float.PositiveInfinity &&
                 Material.Temperature >= 0 && Material.Temperature <= 10000 && Damage >= 0 && Damage < float.PositiveInfinity &&
-                Radiation >= 0 && Radiation < float.PositiveInfinity) || Light < 0 || Zone != expectedZone ||
+                Radiation >= Sim.MinRadiation && Radiation <= Sim.MaxRadiation) || Light < 0 || Zone != expectedZone ||
                 (Material.Mass > 0 && (element.IsVacuum || Material.Temperature == 0)))
                 throw new InvalidDataException($"Invalid planet cell at local index {index}.");
             if (Count < 0 || (Disease.Length == 0 ? Count != 0 : Db.Get().Diseases.GetIndex(new HashedString(Disease)) == byte.MaxValue))

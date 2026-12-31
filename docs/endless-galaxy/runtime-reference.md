@@ -274,6 +274,12 @@ release 766861，[Region](../../tests/EndlessGalaxy/README.md#t06-活动区域�
 
 **局部地表快照**　[PlanetSnapshot](../../src/Mods/endless-galaxy/PlanetSnapshot.cs) 与 [ArchivedCell](../../src/Mods/endless-galaxy/ArchivedCell.cs) 的 Region 批 ovoni-endless-galaxy-76f0d410-84c6-436e-9be9-10f2958c6f1c。初版封闭星 319814 字节，主线程一次捕获、解码、逐格回读约 11 ms。暂停时三次内容一致。校验和覆盖版本、身份、尺寸、名称、模板、访问与特质、DLC、冻结时间、光照、世界设置和格子。未记录全局格号或临时世界编号。SaveLoader 默认整档压缩。FallingWater.GetInfo 会遍历物理粒子，首版检测到目标格有粒子即拒绝，后续测大档开销。
 
+**目录版本 2 与原地冻结**　[Freeze](../../tests/EndlessGalaxy/README.md#t06-封存与解冻) 批 ovoni-endless-galaxy-d7752a8e-3ec8-4423-9841-5245f754e52b，时刻 3896.8334045410156 取得快照，时刻 3926.926055908203 手动保存。档 1279947 字节，SHA-256 A05FA5529E1D565F0B93A727044529C56404322D90E42804F8AF1EF80F75E01D。相同记录和区域保留，重读与写档的对照 JSON 均为 1E80933334AC417B2525D34CD00C469EA924D7DE685A75C2D93CB83D28EFD58D。
+
+- 首次两批 Thaw 触发保护。OnSpawnComplete 首差位于 (0,125)，日照暴露 255 → 0，45 帧后暴露恢复，但最上两行 128 个太空格的辐射仍为 0，期望 250。批 ovoni-endless-galaxy-5c7239c3-60b6-42ae-b12a-66d0538fd1c8 在隔离副本用 SimMessages.ModifyRadiationOnCell 补差，首帧仍为 0，第二帧恢复，50 个正步后稳定。
+- 正式修复后批 ovoni-endless-galaxy-c28380e0-16bf-4994-a967-b4b49be74dff。重建后保持暂停和保存阻止，3 次 UnsafeSim200ms(0f) 后先验证全部快照和地表，仅当原生辐射读数为零且快照值为正时安排补差。发送 128 次消息后再等 3 次零步，全量比对才解除阻止。额外冻结 150 正步、恢复 50 步后氧气 1.5000001 kg，水 500 kg，铜温 299.6875/300.3125 K。
+- 第二轮 Freeze 批 ovoni-endless-galaxy-1d3d2d55-73f6-45f9-9a6f-93398616f991，Thaw 批 ovoni-endless-galaxy-69d0c623-ac7d-47ae-ac3a-f40aeb5f080a。冻结时刻 3896.9000549316406，保存和重读时刻 3926.8260803222656。两批对照 JSON 的 SHA-256 均为 B992984EFC108F7B15161313516CDE4FC8DB0FC9A23B736DC10128C880E8E29E。重读前后各连续冻结 150 正步。写入批另在解冻 50 步后正常运行中再次封存，自动恢复速度并维持 10 步。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

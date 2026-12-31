@@ -33,7 +33,11 @@ namespace Ovoni.Mods.EndlessGalaxy
         UnknownMachine,
         ActiveSeason,
         ActiveAlert,
-        UnsupportedObject
+        UnsupportedObject,
+        Busy,
+        WrongState,
+        Cancelled,
+        InvalidSnapshot
     }
 
     internal static partial class ArchiveEligibility

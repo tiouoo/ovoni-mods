@@ -23,12 +23,14 @@ namespace Ovoni.Mods.EndlessGalaxy
         [Serialize] internal bool discovered;
         [Serialize] internal bool visited;
         [Serialize] internal float visitTime;
+        [Serialize] internal bool archived;
+        [Serialize] internal byte[] snapshot;
     }
 
     [SerializationConfig(MemberSerialization.OptIn)]
-    internal sealed class PlanetCatalog : KMonoBehaviour, ISaveLoadable
+    internal sealed partial class PlanetCatalog : KMonoBehaviour, ISaveLoadable
     {
-        private const int CurrentVersion = 1;
+        private const int CurrentVersion = 2;
         [Serialize] private int version;
         [Serialize] private string colony;
         [Serialize] private int clusterSeed;
@@ -40,7 +42,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private bool initialized;
         internal string LoadError { get; private set; }
 
-        internal static PlanetCatalog Current => SaveGame.Instance.GetComponent<PlanetCatalog>();
+        internal static PlanetCatalog Current => SaveGame.Instance == null ? null : SaveGame.Instance.GetComponent<PlanetCatalog>();
         internal int Count => planets.Count;
         internal string Colony => colony;
         internal bool Migrated { get; private set; }
@@ -54,26 +56,39 @@ namespace Ovoni.Mods.EndlessGalaxy
         protected override void OnSpawn()
         {
             base.OnSpawn();
-            Game.Instance.OnSpawnComplete += RebuildBindings;
+            Game.Instance.OnSpawnComplete += () =>
+            {
+                if (!initialized) RebuildBindings();
+            };
         }
 
         internal void RebuildBindings()
         {
+            if (restoring != null || Pending != null) throw new InvalidOperationException("Busy planet catalog.");
             byLocation.Clear();
             byId.Clear();
+            frozen.Clear();
             LoadError = null;
             initialized = true;
             try
             {
                 Restore();
+                if (frozen.Count > 0) BeginReadback();
             }
             catch (Exception failure)
             {
-                byLocation.Clear();
-                byId.Clear();
-                LoadError = failure.Message;
-                OvoniMod.Log.Warning($"Planet catalog unavailable: {failure}");
+                RejectLoad(failure);
             }
+        }
+
+        private void RejectLoad(Exception failure)
+        {
+            byLocation.Clear();
+            byId.Clear();
+            foreach (var world in GeneratedWorlds())
+                if (!world.IsStartWorld && !world.IsModuleInterior) frozen.Add(world);
+            LoadError = failure.Message;
+            OvoniMod.Log.Warning($"Planet catalog unavailable: {failure}");
         }
 
         internal void CheckReady()
@@ -93,7 +108,12 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Migrated = true;
                 return;
             }
-            foreach (var binding in ReadBindings(worlds)) Bind(binding.record, binding.world);
+            foreach (var binding in ReadBindings(worlds))
+            {
+                Bind(binding.record, binding.world);
+                if (binding.record.archived) frozen.Add(binding.world);
+            }
+            version = CurrentVersion;
         }
 
         private static WorldContainer[] GeneratedWorlds() =>
@@ -106,14 +126,14 @@ namespace Ovoni.Mods.EndlessGalaxy
             if (byId.Count != worlds.Length || byLocation.Count != worlds.Length)
                 throw new InvalidDataException("Planet index count mismatch.");
             foreach (var binding in ReadBindings(worlds))
-                if (Find(binding.world) != binding.record)
+                if (Find(binding.world) != binding.record || frozen.Contains(binding.world) != binding.record.archived)
                     throw new InvalidDataException($"Stale planet binding for world {binding.world.id}.");
         }
 
         private IEnumerable<(PlanetRecord record, WorldContainer world)> ReadBindings(WorldContainer[] worlds)
         {
             var save = SaveLoader.Instance;
-            if (version != CurrentVersion)
+            if (version != 1 && version != CurrentVersion)
                 throw new InvalidDataException($"Unsupported planet catalog version {version}.");
             if (!Guid.TryParseExact(colony, "N", out Guid identity) || identity == Guid.Empty ||
                 (save.GameInfo.colonyGuid != Guid.Empty && identity != save.GameInfo.colonyGuid))
@@ -125,6 +145,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (var record in planets)
             {
                 if (record == null) throw new InvalidDataException("Missing planet record.");
+                if (record.archived != (record.snapshot != null) || (record.archived && version == 1))
+                    throw new InvalidDataException($"Invalid archive state at ({record.location.r},{record.location.q}).");
                 if (records.ContainsKey(record.location))
                     throw new InvalidDataException($"Duplicate planet at ({record.location.r},{record.location.q}).");
                 records.Add(record.location, record);

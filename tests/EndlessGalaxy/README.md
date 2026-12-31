@@ -222,6 +222,17 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 沿用 [Region](#t06-活动区域冻结)。[SnapshotProbe](T06/SnapshotProbe.cs) 在暂停时核对三次捕获字节一致、全部 8192 格数据与直接取值相同，检查空数据、截断、翻转一位、版本 99、错误殖民地和交换轴坐标的拒绝原因。冻结的三次采样都要与快照匹配，恢复后检查能定位到变化格。
 
+### T06 封存与解冻
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Freeze -Save (Read-Host 'T01 专用副本绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save (Read-Host '已通过 Freeze 的 manual.sav 绝对路径')
+~~~
+
+[FreezeProbe](T06/FreezeProbe.cs) 直接调用正式 [ArchiveRequest](../../src/Mods/endless-galaxy/PlanetArchive.cs)。在创建期间、锁内、取消和锁后出现未知组件时检查拒绝、暂停计数、手动与自动保存保护。与重设铜温同帧请求封存，记录稳定后快照。探针只观察实际区域，母星推进 150 个正步，冻结星保持 8192 格及星图唯一。写独立 manual.sav 和 expected.json，验证保存前后相同，再解冻推进 50 正步。正常运行中再请求封存，确认自动恢复速度和后续 10 正步的冻结区。
+
+Thaw 另启进程。要求恢复辐射的 128 次调用仅作用于目标的两个顶部太空行，期间暂停并阻止保存。以存档前的时钟、世界列表、星体编号、原有建筑和人员、快照完整字节对照 actual.json，继续冻结 150 正步再解冻。两批各验证恢复后的氧气扩散、水量和热传导。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。
