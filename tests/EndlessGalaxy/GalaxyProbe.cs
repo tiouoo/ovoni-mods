@@ -130,7 +130,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
             }
             else if (request == "Reclaim" || request == "Detach")
             {
-                var trial = ReclaimProbe.Run(FreezeProbe.LoadFrozen(folder), request);
+                var trial = ReclaimProbe.Run(FreezeProbe.LoadFrozen(folder), request, folder);
                 while (trial.MoveNext()) yield return null;
             }
             else if (request == "Freeze" || request == "Thaw" || request == "Access" || request == "Menu")

@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2b1 提交前验证通过 |
-| 最近通过 | M2.2b1 双星独立写入、快照、保存重读与分别解冻。 |
-| 工作现场 | M2.2b1 验证通过 |
+| 当前步骤 | M2.2b2a 提交前验证通过 |
+| 最近通过 | M2.2b2a 分阶段正式释放、原位恢复，保护与单星、双星回归。 |
+| 工作现场 | M2.2b2a 验证通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.2b2a 在正式项目接入封存星末项释放与原址恢复，先验证状态切换、旧档保护和回滚，确认可靠后再接持久化和跨址。 |
+| 下一步 | 由 PlanetCatalog.LateUpdate 驱动释放后按原位回滚，加入撤销与失败隔离，复用 T07 Detach、原始冻结档及外部锁模拟。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
-| 已知风险 | 专用输入、一组模组、预建平台。已验证封存仅限原地空星。编号连续性、释放边沿、遗留引用、首次无平台开拓和容量待验证。 |
+| 已知风险 | 专用输入、一组模组、预建平台。已验证暂停期间末项空星释放和原位复原。跨址、非末项、地表物件、首次无平台开拓和容量待验证。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2b1 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2b2a 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -3053,6 +3053,110 @@ python -X utf8 tests/EndlessGalaxy/compare.py 按 D/A/Physics 与 D/B/Physics2 �
 ### 2027-01-01 05:14 · M2.2b1 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 225、锚点 118，工坊描述本地预览 2313 字节，包内说明相同、两份清单无 BOM，根 README 的无尽星海暂缺工坊 ID。批量检查中的 rg 零匹配退出 1，单独复核没有遗留 TODO 等标记。
+
+### 2027-01-01 05:14 · M2.2b2a 正式释放与复原接入
+
+起点 51d30f9，T07。正式项目先验证已冻结空星在持锁内释放、原生索引和原址复原，包括暂停保护、中途取消、故障后回滚。未验证的状态暂由测试显式驱动。
+
+### 2027-01-01 05:15 · M2.2b2a 确认正式分层与首批限制
+
+现有 AsteroidPlacement、ArchiveEligibility、PlanetSnapshot 复用；以暂停与保存阻止内的原生操作作为小步。先限定连续编号的末项、贴底且外沿完整的 64×128 空星，使用独立正式方法处理清空、重配、回填与临时解绑。保留星图实体和区域对象、视觉标记、镜头和快捷键、材料选择及诊断设置。释放和新分配之间暂保持锁，按相同快照回滚。
+
+### 2027-01-01 05:16 · M2.2b2a 网格与独立设置实现
+
+SurfaceGrid 对分区多边形、视野、外围归属与物质和对象作检查，清空重配时按原生实际数据刷新缓存、显示和寻路，使用持久本地快照回填。网格部分正式详细构建通过。SurfaceSettings 按局部坐标保留镜头、快捷键，迁移全局材料和诊断项，已重设的全局按键优先。
+
+### 2027-01-01 05:19 · M2.2b2a 正式释星和回填入口编译通过
+
+SurfaceTransfer 串联末位空星的原生解绑、清空、原位重配与回填，PlanetCatalog 负责暂停和保存保护、边界与快照复核。./scripts/build.ps1 -Mod endless-galaxy -Detailed 零警告零错误。待游戏内检查原生索引、全图格值、引用与副作用。
+
+### 2027-01-01 05:21 · M2.2b2a Detach 改用正式入口
+
+独立探针保留原生 Reclaim 对照，Detach 改由正式目录解绑、分配并恢复。增加无锁、过早调用、重复调用、脏外围、错误多边形、保存保护、镜头与快捷键重设断言。dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release -p:T02=true 通过，零警告零错误。
+
+### 2027-01-01 05:21 · M2.2b2a Detach 待实测
+
+正式释放和原位回填首批，核对六类拒绝、快捷键及独立全图监督。 ./tests/EndlessGalaxy/run.ps1 -Case Detach -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 05:21 · M2.2b2a Detach 进行中
+
+%TEMP%/ovoni-endless-galaxy-aef73f6a-28c9-45ee-b10e-6e4541e962ff/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 05:22 · M2.2b2a Detach 通过
+
+%TEMP%/ovoni-endless-galaxy-aef73f6a-28c9-45ee-b10e-6e4541e962ff/ PASS。正式解绑重配通过。9 次拒绝及直接手动与自动保存拦截通过，19 张寻路表 18047 项变化后归零，890 个追踪重新唯一建立，清除两处快捷键，原位恢复一处并保留另一处的重设。223744 格、5135 对象、397 图格、322 格外沿完整，冻结及解冻各 50 正步。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 05:24 · M2.2b2a 补齐独占保护与原位预检
+
+复用目录暂停计数和当前世界、会话、加载、相机、待拆舱与原生阻止计数检查。先对其余世界执行原生 BestFit 预演，校验其他星快照，再允许操作。网格写入限于目录内部，拒绝中途放锁及重建索引。增补外部持锁前后拒绝。正式及写探针构建和 git diff --check 通过。
+
+### 2027-01-01 05:24 · M2.2b2a Detach 待实测
+
+正式原位释放加固复测，包含前后外部锁。 ./tests/EndlessGalaxy/run.ps1 -Case Detach -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 05:24 · M2.2b2a Detach 进行中
+
+%TEMP%/ovoni-endless-galaxy-972b88d1-aac7-42be-b6e9-a0dc7177c3a8/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 05:25 · M2.2b2a Detach 通过
+
+%TEMP%/ovoni-endless-galaxy-972b88d1-aac7-42be-b6e9-a0dc7177c3a8/ PASS。13 项拒绝、保存保护、快捷键、19 张寻路表、镜头与材料、890 追踪、全图及冻融通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 05:25 · M2.2b2a Reclaim 待实测
+
+复用 T06 故障与物理检查，独立复测格子回收和旧址回填。 ./tests/EndlessGalaxy/run.ps1 -Case Reclaim -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 05:25 · M2.2b2a Reclaim 进行中
+
+%TEMP%/ovoni-endless-galaxy-f1401fe2-6344-4b2d-915b-48187241118b/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 05:26 · M2.2b2a Reclaim 通过
+
+%TEMP%/ovoni-endless-galaxy-f1401fe2-6344-4b2d-915b-48187241118b/ PASS。各阶段外部 215230 格一致，重建 322 边沿，恢复后全部 223744 格、星图及对象无差异，50+50 步冻结与解冻、静音和保存保护通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 05:26 · M2.2b2a Freeze 待实测
+
+回归 T06 运行中请求、用户暂停、抢占取消、快照及冻结保存。 ./tests/EndlessGalaxy/run.ps1 -Case Freeze -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 05:26 · M2.2b2a Freeze 进行中
+
+%TEMP%/ovoni-endless-galaxy-3418eb29-9062-4ac1-a108-e1eee15dce39/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 05:27 · M2.2b2a Freeze 通过
+
+%TEMP%/ovoni-endless-galaxy-3418eb29-9062-4ac1-a108-e1eee15dce39/ PASS。运行与暂停中请求、取消、冻结后 150 步、通知和手动保存通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 05:27 · M2.2b2a Thaw 待实测
+
+重读刚生成的冻结档，复测目录读回、物理与损坏拒绝。 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save "$env:TEMP/ovoni-endless-galaxy-3418eb29-9062-4ac1-a108-e1eee15dce39/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 05:28 · M2.2b2a Thaw 进行中
+
+%TEMP%/ovoni-endless-galaxy-46432a46-110c-4858-92bd-d61c112373c2/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 05:29 · M2.2b2a Thaw 通过
+
+%TEMP%/ovoni-endless-galaxy-46432a46-110c-4858-92bd-d61c112373c2/ PASS。新档、损坏拒绝、静音、冻结 150 正步和解冻 50 正步通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 05:29 · M2.2b2a Rebind 待实测
+
+复核双星完整快照与暂停回读，分别恢复。 ./tests/EndlessGalaxy/run.ps1 -Case Rebind -Save "$env:TEMP/ovoni-endless-galaxy-53de589b-8ef5-47d9-9b56-58b600505977/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 05:29 · M2.2b2a Rebind 进行中
+
+%TEMP%/ovoni-endless-galaxy-f04bcce4-c46b-4bce-b7c0-995e2de1537e/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 05:30 · M2.2b2a Rebind 通过
+
+%TEMP%/ovoni-endless-galaxy-f04bcce4-c46b-4bce-b7c0-995e2de1537e/ PASS。两颗独立星体重读、绑定、各自解冻与物理推进通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 05:30 · M2.2b2a 验证通过
+
+正式分阶段 API，Detach 和原 Reclaim 对照通过。Freeze 产生新手动档 A2CE5CF6E04FBA3044420FA391EE401D824C3574F5498A9CDD4611F649A91CCA，独立 Thaw 重读一致，双星 Rebind 通过。当前只在暂停锁内原位复原。已记录设置、阶段和验证边界，取消与自动回滚独立在下一小步实施。
+
+### 2027-01-01 05:31 · M2.2b2a 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 229、锚点 118、清单和包内文档相同，根 README 的无尽星海无工坊 ID。第二批起另见 PLib 提示急救室 Active 0.1.14 / Steam 0.1.24，3518867699 的 mod.yaml 解析提示增加工坊缓存路径，57 DLL 名单不变。
 
 ## 追加记录模板
 

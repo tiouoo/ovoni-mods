@@ -38,7 +38,7 @@ internal static class ReclaimProbe
         Require(positive == positiveFrames, "Positive step while waiting for paused readback");
     }
 
-    internal static IEnumerator Run(WorldContainer world, string mode)
+    internal static IEnumerator Run(WorldContainer world, string mode, string folder)
     {
         var manager = ClusterManager.Instance;
         var catalog = PlanetCatalog.Current;
@@ -50,51 +50,20 @@ internal static class ReclaimProbe
         var original = new ColonySnapshot();
         var grid = new GridCheck();
         double time = GameClock.Instance.GetTimeAsDouble();
-        int blocker = manager.AddSaveBlocker("T07 Reclaim");
+        int pauses = ArchiveProbe.Pauses;
+        int blocker = 0;
+        if (detach == null) blocker = manager.AddSaveBlocker("T07 Reclaim");
+        else
+        {
+            WriteProbe.Reject<InvalidOperationException>(() => catalog.BeginRelease(world), "Planet release requires");
+            catalog.Hold("T07 Detach");
+        }
         try
         {
             WriteProbe.CheckSaving(1);
             grid.Check("before");
-            detach?.Unbind();
-            SimMessages.SimDataFreeCells(Size.x, Size.y, Origin.x, Origin.y);
-            var wait = WaitForReadback();
-            while (wait.MoveNext()) yield return null;
-            grid.Check("free", detach != null);
-            SyncEmptyCells(false);
-            grid.Check("cleared", detach != null);
-
-            if (detach == null)
-                SimMessages.SimDataResizeGridAndInitializeVacuumCells(new Vector2I(Grid.WidthInCells, Grid.HeightInCells),
-                    Size.x, Size.y, Origin.x, Origin.y);
-            else
-            {
-                var reuse = detach.CheckAndAllocate();
-                while (reuse.MoveNext()) yield return null;
-            }
-            wait = WaitForReadback();
-            while (wait.MoveNext()) yield return null;
-            grid.Check("allocate", detach != null);
-            SyncEmptyCells(true);
-            grid.Check("ready", detach != null);
-            detach?.Bind(snapshot);
-            grid.RestorePerimeter();
-
-            for (int i = 0; i < snapshot.Cells.Length; i++)
-            {
-                var saved = snapshot.Cells[i];
-                var material = saved.Material;
-                int cell = Grid.XYToCell(Origin.x + i % Size.x, Origin.y + i / Size.x);
-                Require(Grid.WorldIdx[cell] == world.id, "Lost cell ownership");
-                byte disease = saved.Disease.Length == 0 ? byte.MaxValue : Db.Get().Diseases.GetIndex(new HashedString(saved.Disease));
-                SimMessages.ReplaceElement(cell, material.Element, CellEventLogger.Instance.SandBoxTool,
-                    material.Mass, material.Temperature, disease, saved.Count);
-                SimMessages.ModifyCellWorldZone(cell, saved.Zone == ZoneType.Space ? byte.MaxValue : (byte)saved.Zone);
-                Require(Grid.Radiation[cell] == 0, "Residual radiation after reallocation");
-                if (saved.Radiation != 0) SimMessages.ModifyRadiationOnCell(cell, saved.Radiation);
-            }
-            wait = WaitForReadback();
-            while (wait.MoveNext()) yield return null;
-            detach?.CheckBindings();
+            var operation = detach == null ? Reclaim(world, snapshot, grid) : Transfer(world, detach, grid, folder);
+            while (operation.MoveNext()) yield return null;
             grid.Check("restored");
             snapshot.Verify(world);
             original.Verify();
@@ -103,8 +72,10 @@ internal static class ReclaimProbe
         }
         finally
         {
-            manager.RemoveSaveBlocker(blocker);
+            if (detach == null) manager.RemoveSaveBlocker(blocker);
+            else if (catalog.Moving == null) catalog.Release();
         }
+        Require(ArchiveProbe.Pauses == pauses, "Transfer pause leak");
         WriteProbe.CheckSaving(0);
         float oxygen = Grid.Mass[Grid.XYToCell(612, 24)];
         var frozen = RegionProbe.Observe(world, true, 50);
@@ -114,6 +85,82 @@ internal static class ReclaimProbe
         while (restored.MoveNext()) yield return null;
         WriteProbe.CheckSaving(0);
         Log($"T07 {mode} verified");
+    }
+
+    private static IEnumerator Transfer(WorldContainer world, DetachProbe probe, GridCheck grid, string folder)
+    {
+        var catalog = PlanetCatalog.Current;
+        WriteProbe.Reject<InvalidOperationException>(() => catalog.BeginRelease(world), "Planet release requires");
+        var wait = WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        var manager = ClusterManager.Instance;
+        int foreign = manager.AddSaveBlocker("T07 other operation");
+        WriteProbe.Reject<InvalidOperationException>(() => catalog.BeginRelease(world), "Planet release requires");
+        manager.RemoveSaveBlocker(foreign);
+        probe.CheckRejections();
+        grid.Check("before");
+        var transfer = catalog.BeginRelease(world);
+        WriteProbe.Reject<InvalidOperationException>(() => catalog.BeginRelease(world), "Planet release requires");
+        WriteProbe.Reject<InvalidOperationException>(transfer.FinishRelease, "Planet transfer unavailable");
+        WriteProbe.Reject<InvalidOperationException>(() => catalog.Release(), "Cannot unlock a moving planet");
+        WriteProbe.Reject<InvalidOperationException>(catalog.RebuildBindings, "Busy planet catalog");
+        FaultProbe.CheckSaveGuard(folder, "Planet archive in progress.");
+        wait = WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        grid.Check("free", true);
+        foreign = manager.AddSaveBlocker("T07 simultaneous operation");
+        WriteProbe.Reject<InvalidOperationException>(transfer.FinishRelease, "Planet transfer unavailable");
+        manager.RemoveSaveBlocker(foreign);
+        transfer.FinishRelease();
+        grid.Check("cleared", true);
+        var check = probe.CheckFree();
+        while (check.MoveNext()) yield return null;
+        transfer.Allocate();
+        WriteProbe.Reject<InvalidOperationException>(transfer.Restore, "Planet transfer unavailable");
+        wait = WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        grid.Check("allocate", true);
+        transfer.Restore();
+        WriteProbe.Reject<InvalidOperationException>(transfer.FinishRestore, "Planet transfer unavailable");
+        wait = WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        transfer.FinishRestore();
+        WriteProbe.Reject<InvalidOperationException>(transfer.Allocate, "Planet transfer unavailable");
+        probe.CheckBindings();
+    }
+
+    private static IEnumerator Reclaim(WorldContainer world, PlanetSnapshot snapshot, GridCheck grid)
+    {
+        SimMessages.SimDataFreeCells(Size.x, Size.y, Origin.x, Origin.y);
+        var wait = WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        grid.Check("free");
+        SyncEmptyCells(false);
+        grid.Check("cleared");
+        SimMessages.SimDataResizeGridAndInitializeVacuumCells(new Vector2I(Grid.WidthInCells, Grid.HeightInCells),
+            Size.x, Size.y, Origin.x, Origin.y);
+        wait = WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        grid.Check("allocate");
+        SyncEmptyCells(true);
+        grid.Check("ready");
+        grid.RestorePerimeter();
+
+        for (int i = 0; i < snapshot.Cells.Length; i++)
+        {
+            var saved = snapshot.Cells[i];
+            var material = saved.Material;
+            int cell = Grid.XYToCell(Origin.x + i % Size.x, Origin.y + i / Size.x);
+            Require(Grid.WorldIdx[cell] == world.id, "Lost cell ownership");
+            byte disease = saved.Disease.Length == 0 ? byte.MaxValue : Db.Get().Diseases.GetIndex(new HashedString(saved.Disease));
+            SimMessages.ReplaceElement(cell, material.Element, CellEventLogger.Instance.SandBoxTool,
+                material.Mass, material.Temperature, disease, saved.Count);
+            SimMessages.ModifyCellWorldZone(cell, saved.Zone == ZoneType.Space ? byte.MaxValue : (byte)saved.Zone);
+            Require(Grid.Radiation[cell] == 0, "Residual radiation after reallocation");
+            if (saved.Radiation != 0) SimMessages.ModifyRadiationOnCell(cell, saved.Radiation);
+        }
+        wait = WaitForReadback();
+        while (wait.MoveNext()) yield return null;
     }
 
     private static void SyncEmptyCells(bool perimeter)

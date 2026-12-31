@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -34,7 +35,10 @@ internal sealed class DetachProbe
         .ToDictionary(grid => grid.NavTable, grid => ValidCells(grid.NavTable).ToArray());
     private readonly Grid.VisFlags[] visibility = Grid.VisMasks.ToArray();
     private readonly object camera;
-    private readonly object selection;
+    private readonly object hotkey;
+    private object reassigned;
+
+    private IList Hotkeys => Traverse.Create(navigation).Field("hotkeyNavPoints").GetValue<IList>();
 
     private IDictionary Cameras => Traverse.Create(navigation).Field("worldCameraPositions").GetValue<IDictionary>();
     private IList Selections => Traverse.Create(materials).Field("previouslySelectedElementsPerWorld").GetValue<IList>();
@@ -68,49 +72,28 @@ internal sealed class DetachProbe
         navigation.SetWorldCameraStartPosition(Id, new Vector3(634, 42, 0));
         materials.SetSelectedElement(Id, 0, StorageLockerConfig.ID, SimHashes.Granite.CreateTag());
         camera = Cameras[Id];
-        selection = Selections[Id];
-        Require(camera != null && selection != null && trackers.Length > 0 && row != null, "Missing world settings");
+        Hotkeys[0] = Hotkeys[1] = hotkey = camera;
+        Require(camera != null && Selections[Id] != null && trackers.Length > 0 && row != null, "Missing world settings");
         Log($"Detach original trackers={trackers.Length} display={display.Count} criteria={disabled.Count} mute={mute}");
     }
 
-    internal void Unbind()
+    internal void CheckRejections()
     {
-        manager.UnregisterWorldContainer(world);
-        Require(!diagnostics.diagnosticDisplaySettings.ContainsKey(Id) && diagnostics.diagnosticCriteriaDisabled.Remove(Id) &&
-            ById.Remove(Id) && !WorldSelector.Instance.worldRows.ContainsKey(Id) && Trackers.Length == 0,
-            "Incomplete native removal");
-        Cameras.Remove(Id);
-        materials.WipeWorldSelectionData(Id);
-        world.worldInventory.enabled = false;
-        world.SetID(-1);
-        Traverse.Create(world).Field<Vector2I>("worldOffset").Value = Vector2I.zero;
-        Traverse.Create(world).Field<Vector2I>("worldSize").Value = Vector2I.zero;
-        zones.RemoveAt(zones.Count - 1);
-        for (int i = 0; i < Size.x * Size.y; i++)
-        {
-            int cell = GameCell(origin, i);
-            Grid.WorldIdx[cell] = byte.MaxValue;
-            Grid.Visible[cell] = 0;
-            Grid.Spawnable[cell] = 0;
-            Grid.Damage[cell] = 0;
-            Grid.Revealed[cell] = false;
-            Require(Grid.LightCount[cell] == 0, "Unexpected light source");
-            World.Instance.zoneRenderData.worldZoneTypes[cell] = ZoneType.Space;
-            SimMessages.ModifyCellWorldZone(cell, byte.MaxValue);
-        }
-        RefreshAlert();
-        Log("Detach unregistered world, zone, navigation and settings");
-    }
-
-    private void RefreshAlert()
-    {
-        var icon = ClusterMapScreen.Instance.GetEntityVisAnim(asteroid);
-        if (icon != null) icon.alertVignette.worldID = world.id;
+        int cell = Grid.XYToCell(601, 0);
+        Require(Grid.Damage[cell] == 0, "Damaged perimeter");
+        Grid.Damage[cell] = 1;
+        WriteProbe.Reject<InvalidDataException>(() => catalog.BeginRelease(world), "Occupied or altered planet perimeter");
+        Grid.Damage[cell] = 0;
+        region.zoneType = ZoneType.Space;
+        WriteProbe.Reject<InvalidDataException>(() => catalog.BeginRelease(world), "Overlapping or altered planet zone");
+        region.zoneType = ZoneType.Sandstone;
+        Require(catalog.Moving == null && catalog.Find(world) == record && manager.GetWorld(Id) == world &&
+            world.worldInventory.enabled && camera.Equals(Cameras[Id]) && hotkey.Equals(Hotkeys[0]) &&
+            WorldSelector.Instance.worldRows[Id] == row && Trackers.SequenceEqual(trackers), "Rejection changed bindings");
     }
 
     private void CheckNavigation(bool restored)
     {
-        Pathfinding.Instance.UpdateNavGrids();
         int changes = 0;
         int touched = 0;
         foreach (var pair in routes)
@@ -133,7 +116,7 @@ internal sealed class DetachProbe
         Require(routes.Count > 0 && (restored || changes > 0), "Navigation did not update on release");
     }
 
-    internal IEnumerator CheckAndAllocate()
+    internal IEnumerator CheckFree()
     {
         CheckNavigation(false);
         int next = Traverse.Create(manager).Method("GetNextWorldId").GetValue<int>();
@@ -141,11 +124,21 @@ internal sealed class DetachProbe
             !manager.GetWorldIDsSorted().Contains(Id) && ValidateOwnership(manager.WorldContainers.ToArray()) == 246 &&
             world.id == -1 && world.ParentWorldId == -1 && world.WorldSize == Vector2I.zero && !world.worldInventory.enabled,
             "World slot still in use");
+        Require(!diagnostics.diagnosticDisplaySettings.ContainsKey(Id) && !diagnostics.diagnosticCriteriaDisabled.ContainsKey(Id) &&
+            !WorldSelector.Instance.worldRows.ContainsKey(Id) && Trackers.Length == 0 && !zones.Contains(region),
+            "Incomplete removal");
         Require(!Cameras.Contains(Id) && Selections[Id] == null && row == null && !ById.ContainsKey(Id) &&
             catalog.SaveError() != null && !PlanetCatalog.IsLocked(Id) && PlanetCatalog.IsLocked(record.location) &&
             catalog.Find(record.location) == world && ClusterGrid.Instance.GetAsteroidAtCell(record.location) == asteroid &&
             ObjectProbe.MuteLabel(world) == mute, "Stale binding, setting, or lost map entity");
         Require(Find(manager.WorldContainers, manager.PendingRocketInteriorDestructions) == origin, "Old area unavailable");
+        var invalid = System.Activator.CreateInstance(hotkey.GetType());
+        Require(invalid.Equals(Hotkeys[0]) && invalid.Equals(Hotkeys[1]), "Hotkeys still refer to old area");
+        var active = manager.activeWorld;
+        Vector2I center = active.WorldOffset + new Vector2I(active.Width / 2, active.Height / 2);
+        Traverse.Create(navigation).Method("SetHotkeyNavPoint", Action.SetUserNav2, new Vector3(center.x, center.y), 17f).GetValue();
+        reassigned = Hotkeys[1];
+        Require(!invalid.Equals(reassigned) && !hotkey.Equals(reassigned), "Hotkey not reassigned");
         Log($"Detach free id={next} offset={origin} trackers={Trackers.Length} mute={mute}");
         var select = AccessProbe.Select(world);
         while (select.MoveNext()) yield return null;
@@ -156,37 +149,6 @@ internal sealed class DetachProbe
         var wait = ReclaimProbe.WaitForReadback();
         while (wait.MoveNext()) yield return null;
         WriteProbe.CheckSaving(1);
-        Require(Grid.GetFreeGridSpace(Size, out var actual) && actual == origin, "Native allocator chose another area");
-    }
-
-    internal void Bind(PlanetSnapshot snapshot)
-    {
-        world.SetID(Id);
-        Traverse.Create(world).Field<Vector2I>("worldOffset").Value = origin;
-        Traverse.Create(world).Field<Vector2I>("worldSize").Value = Size;
-        manager.RegisterWorldContainer(world);
-        ById.Add(Id, record);
-        zones.Add(region);
-        for (int i = 0; i < snapshot.Cells.Length; i++)
-        {
-            int cell = GameCell(origin, i);
-            var saved = snapshot.Cells[i];
-            Grid.WorldIdx[cell] = Id;
-            Grid.Visible[cell] = saved.Visible;
-            Grid.Spawnable[cell] = saved.Spawnable;
-            Grid.Damage[cell] = saved.Damage;
-            Grid.Revealed[cell] = (visibility[cell] & Grid.VisFlags.Revealed) != 0;
-            World.Instance.zoneRenderData.worldZoneTypes[cell] = saved.Zone;
-            Pathfinding.Instance.AddDirtyNavGridCell(cell);
-        }
-        world.worldInventory.enabled = true;
-        Cameras.Add(Id, camera);
-        Selections[Id] = selection;
-        diagnostics.diagnosticDisplaySettings.Add(Id, display);
-        diagnostics.diagnosticCriteriaDisabled.Add(Id, disabled);
-        manager.BoxingTrigger((int)GameHashes.WorldAdded, Id);
-        RefreshAlert();
-        Game.Instance.roomProber.Refresh();
     }
 
     internal void CheckBindings()
@@ -202,6 +164,7 @@ internal sealed class DetachProbe
             world.worldInventory.enabled && world.worldInventory.WorldContainer == world &&
             catalog.Find(world) == record && catalog.Find(record.location) == world && ObjectProbe.MuteLabel(world) == mute,
             "Wrong world or trackers after registration");
+        Require(zones.Last() == region && hotkey.Equals(Hotkeys[0]) && reassigned.Equals(Hotkeys[1]), "Zone or hotkey lost");
         Require(diagnostics.diagnosticDisplaySettings[Id]["StressDiagnostic"] == ColonyDiagnosticUtility.DisplaySetting.Never &&
             diagnostics.diagnosticCriteriaDisabled[Id] == disabled && camera.Equals(Cameras[Id]) &&
             materials.GetPreviousElement(Id, 0, StorageLockerConfig.ID) == SimHashes.Granite.CreateTag(), "World settings lost");

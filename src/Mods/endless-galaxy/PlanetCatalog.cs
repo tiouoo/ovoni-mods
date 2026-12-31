@@ -65,7 +65,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         internal void RebuildBindings()
         {
-            if (restoring != null || Pending != null) throw new InvalidOperationException("Busy planet catalog.");
+            if (restoring != null || Pending != null || Moving != null) throw new InvalidOperationException("Busy planet catalog.");
             byLocation.Clear();
             byId.Clear();
             refreshRows = frozen.Count > 0;

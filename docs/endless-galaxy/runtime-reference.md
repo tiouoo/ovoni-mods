@@ -319,8 +319,10 @@ release 766861，[Reclaim](../../tests/EndlessGalaxy/README.md#t07-格子回收)
 release 766861，[Detach](../../tests/EndlessGalaxy/README.md#t07-末项解绑) 批 %TEMP%/ovoni-endless-galaxy-43884fae-937c-44be-aec7-d6904b168ed3/。测试期间保留原生星体根、位置与永久标记。先用 UnregisterWorldContainer 注销，再清运行索引、禁用 WorldInventory、SetID(-1) 并将 worldOffset、worldSize 置零。删除原分区多边形，清空归属和可见性，太空分区托管值为 Space、模拟值为 255。星图可选中并保留静音，查看受锁，AlertVignette.worldID 需随重新绑定更新。确认未占用的原编号和 8192 格后，由 GetNextWorldId、AsteroidPlacement.Find 与 Grid.GetFreeGridSpace 实测得到 9 和 (602,0)。
 
 - ChoreProvider 和 GlobalChoreProvider 在 WorldRemoved 通知里按原 ID 反查父世界。TrackerTool 移除对应 890 个追踪对象。ColonyDiagnosticUtility 移除 17 项显示和诊断对象，但保留 diagnosticCriteriaDisabled。UserNavigation.worldCameraPositions 和 MaterialSelectorSerializer 的选择缓存独立存在。绑定时先接回原设置，再通知 WorldAdded。原地回挂后验证追踪对象与旧集合无交集、诊断选择、世界行、材料和镜头一致。
-- 释放、重配时仿照 Grid.InitializeCells 和 World.UpdateCellInfo 纠正 RenderedByWorld、标脏地表和寻路格。Pathfinding.UpdateNavGrids 后 19 个 NavTable 的 ValidCells 共变更 18047 项，其他已注册世界未变。回填后全图 19 张表、VisMasks、原世界和 T07 格子检查完全一致。只在暂停中解绑，未对解绑状态保存。全局定位快捷键、同编号跨星、活跃库存物品和换址另验。
+- 释放、重配时仿照 Grid.InitializeCells 和 World.UpdateCellInfo 纠正 RenderedByWorld、标脏地表和寻路格。Pathfinding.UpdateNavGrids 后 19 个 NavTable 的 ValidCells 共变更 18047 项，其他已注册世界未变。回填后全图 19 张表、VisMasks、原世界和 T07 格子检查完全一致。只在暂停中解绑，未对解绑状态保存。同编号跨星、活跃库存物品和换址另验。
 - WorldContainer.OnCleanUp 会用 id 索引 MaterialSelectorSerializer 的 255 槽数组，失效 id 须处理。SaveLoader 读档的 saveManager.Load 完成后，调用 InitializeWorldGrid，再据 WorldContainers 传 DefineWorldOffsets。脱离模拟的星体须在写入网格前排除。
+
+[正式释放与原位回填](../../src/Mods/endless-galaxy/SurfaceTransfer.cs)批 %TEMP%/ovoni-endless-galaxy-972b88d1-aac7-42be-b6e9-a0dc7177c3a8/。目录 2 冻结档加载后，13 项拒绝、直接保存保护及全部原位核对通过。UserNavigation 的两个私有集合均保存 NavPoint 值类型，pos 为 Vector3，orthoSize 为 0 表示无效。[设置转移](../../src/Mods/endless-galaxy/SurfaceSettings.cs)将镜头与有效定位键的位置相对化，移除原键，恢复时只填空位。绑定到 (634,42) 的两个键在释放后均无效，重新设置到母星的第二键保留新值，第一键与原镜头恢复。UI 操作后物理时钟未推进，全图、5135 个对象和 397 个星图格核对通过。
 
 ### T07 双星目录
 

@@ -128,16 +128,21 @@ namespace Ovoni.Mods.EndlessGalaxy
             return world;
         }
 
-        private WorldDetailSave.OverworldCell PrepareZone(Vector2I offset, int zoneHeight)
+        internal static WorldDetailSave.OverworldCell PrepareZone(Vector2I offset, int zoneHeight)
         {
             // Unzoned vacuum is space and vents gas and liquid even inside sealed rock.
             var zones = World.Instance?.zoneRenderData?.worldZoneTypes;
-            if (zones == null || zones.Length != Grid.CellCount || save.clusterDetailSave?.overworldCells == null)
+            if (zones == null || zones.Length != Grid.CellCount || SaveLoader.Instance.clusterDetailSave?.overworldCells == null)
                 throw new InvalidOperationException("Missing world zone data.");
             for (int i = 0; i < Size.x * Size.y; i++)
                 if (zones[GameCell(offset, i)] != ZoneType.Space)
                     throw new InvalidDataException($"Occupied zone at local index {i}.");
 
+            return CreateZone(offset, zoneHeight);
+        }
+
+        internal static WorldDetailSave.OverworldCell CreateZone(Vector2I offset, int zoneHeight)
+        {
             // GenerateTexture samples polygons at integer grid coordinates on reload.
             var bounds = new Rect(offset.x - 0.5f, offset.y - 0.5f, Size.x, zoneHeight);
             return new WorldDetailSave.OverworldCell
