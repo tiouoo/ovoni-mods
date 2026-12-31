@@ -31,6 +31,17 @@
 | 写入副作用 | CreateRocketInteriorWorld 先取空间，再取共用编号。`Grid.GetFreeGridSpace` 成功调用 SimMessages.SimDataResizeGridAndInitializeVacuumCells 并刷新 roomProber。`Grid.FreeGridSpace` 调用 SimDataFreeCells，还改写左右及上方相邻元素。两者都不用于只读测量。 |
 | 开局与读档 | BestFitWorlds 在启用星团时给结果宽度加 136，高度至少 136。CreateAsteroidWorldContainer 绑定 Asteroid 预制体和星图实体。SaveLoader 读档会调用 SimMessages.DefineWorldOffsets。运行中新增世界是否需要同步原生偏移仍待 T02。 |
 
+## T02 局部写入接口
+
+以下为 release 766861 的托管调用路径，原生模拟的实效待按[隔离流程](persistence.md#t02-隔离验证)验证。2026-12-31 用 Get-FileHash 复核上表两个程序集，另用 ilspycmd 在 Assembly-CSharp.dll 核对 ProcGenGame.Cluster、ProcGenGame.WorldGen、ProcGenGame.WorldGenSimUtil 和 SimMessages，缓存与上节同目录，文件名采用完整类型名。
+
+- **开局重置**。Cluster.Generate 先按原列表下标给四种种子加偏移并 Initialise，再启动 ThreadMain → BeginGeneration → GenerateClusterWorlds。子世界混合后按与起始星的距离排序。每颗参与生成的星球在 GenerateOffline 前调用 GridSettings.Reset 和 BackwallManager.Clear。RenderOffline 内 doSettle 为真时进入 WorldGenSimUtil.DoSettleSim，调用 Sim.SIM_Initialize、创建元素与病菌表、SimDataInitializeFromCells、Sim.Start，正常结束时 Sim.Shutdown。初始化消息携带整幅格子、病菌和背景墙数据，没有局部偏移参数。关闭沉降或只选一颗星仍会经过前两处重置。
+- **预留与注册**。Grid.GetFreeGridSpace 成功时发送当前网格宽高、目标宽高和偏移，随后刷新房间。WorldContainer.OnPrefabInit 会把自身追加到 WorldContainers。SetWorldDetails(null) 会取整图尺寸并标为已访问母星。传入有效 WorldGen 时依赖 Settings、生成子世界和 data.biomes 等，初始发现状态取 isStartingWorld。SetDiscovered(false) 会发事件。ClusterManager.CanSave 取决于已生成状态和阻止计数，AddSaveBlocker 返回的非零 ID 需恰好释放一次。
+- **元素**。本次用 ilspycmd -t SimHashes 确认 Vacuum、Unobtanium、Granite、IronOre、Oxygen、Water、Copper 枚举。元素索引与物性在加载后取运行时表。
+- **单格消息**。SimMessages.ReplaceElement(gameCell, new_element, ev, mass, temperature, diseaseIdx, diseaseCount, callbackIdx) 查表后调用 ModifyCell(gameCell, elementIdx, temperature, mass, disease_idx, disease_count, ReplaceType.Replace, false, callbackIdx)。注意温度和质量顺序互换。查表返回 ushort.MaxValue 时跳过，Grid.IsValidCell 只看一维编号范围。ModifyCell 对零容量元素的正质量及部分异常温度会修正，调用方先核对坐标、归属、元素和有限值。背景墙 SetBackwallData 与分区 ModifyCellWorldZone 各有独立消息。
+- **模拟回读**。Game.SimEveryTick 可调用 UnsafeSim200ms(0.2f) 或 UnsafeSim200ms(0f)。后者同样会发帧。UnsafeSim200ms 仅把 IsDiscovered 的容器加入活动区域，携带矩形、日照与宇宙辐射。调试揭雾也能令 IsDiscovered 返回真。SimMessages.NewGameFrame 会裁剪坐标，右界最大为网格宽，上界最大为网格高减一。Game.StepTheSim 通过 PrepareGameData 更新 Grid 指针，numFramesProcessed 大于零时 UnsafeSim200ms 才调用 world.UpdateCellInfo 和 UpdateNavGrids。取样复制数值，禁止跨帧持有原生指针。
+- **顶部与编号**。StepTheSim 收到变为固体的有效世界格时，在编号小于列表长度的条件下用 WorldContainers[编号] 取容器。非舱格若 y > offset.y + size.y − Grid.TopBorderHeight 则发送 Dig。TopBorderHeight 初值 2。读档 SaveLoader 在 InitializeWorldGrid 后按容器顺序发送 DefineWorldOffsets，内容为数量及逐项偏移和尺寸，没有 id 字段。CreateRocketInteriorWorld 内未直接发这条消息。运行中新增行星是否需要重发全表待测。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
