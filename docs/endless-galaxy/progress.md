@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M1.4d4 T05 通过 |
-| 最近通过 | T05 五阶段故障隔离、完整档重试与再读回。 |
-| 工作现场 | M1.4d4 T05 通过 |
+| 当前步骤 | M1.4e1 T02 回归通过 |
+| 最近通过 | T05 和 T02 完整回归。 |
+| 工作现场 | M1.4e1 T02 回归通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M1.4e1 用当前提交两次 Control、一次 Physics 按 compare.py 对照，再用 Manual、Auto 和对应 Reload 回归 T03、T04。 |
+| 下一步 | M1.4e2 从专用输入运行 Manual 和 Auto，再分别 Reload，复核 T03 完整流程与 T04。 |
 | 通过条件 | [T04、T05](verification.md#世界生命周期) 手动和自动保存退出重读、验证操作能力与分阶段失败恢复。 |
 | 已知风险 | 专用输入、一组模组、预建平台。建舱端口警告、封存、首次无平台开拓和容量待复核。故障时从完整存档恢复，未保存进度随隔离会话丢弃。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -21,7 +21,7 @@
 
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
-| M1 单星登陆 | M1.1、M1.4d1～d4 通过，M1.4e 回归 | T01、T05 PASS，T02～T04 需回归 |
+| M1 单星登陆 | M1.1、M1.4d1～d4 通过，M1.4e 回归 | T01、T05 PASS，T02 回归 PASS，T03、T04 需回归 |
 | M2 封存恢复 | M2.1～M2.3 待开始 | T06～T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
@@ -1193,6 +1193,86 @@ Sim.Save 经 SIM_BeginSave 和 SIM_EndSave 从原生层写入。保留运行中�
 ### 2026-12-31 23:38 · M1.4d4 T05 通过
 
 23:37:12 Steam 正常启动，Save 读回通过。五个阶段的故障、重试、读回证据均列于 runtime-reference.md。原生阻止归零，失败局禁止保存和继续生成，完整副本可重试、可保存。恢复都只含唯一世界 9 和两件指定物品。
+
+### 2026-12-31 23:39 · M1.4e1 T02 回归
+
+起点 a2bfbec，前步 15 项列表、158 链接、85 锚点和差异检查通过。用同一构建和固定专用输入，按 50+150 步验证保护改动后的物理推进与外围、原世界。
+
+### 2026-12-31 23:39 · M1.4e1 Control 待实测
+
+a2bfbec T02 regControlA，对齐正步回归。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Control -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 23:39 · M1.4e1 Control regControlA 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-944c53de-fe69-4f02-99e3-3d87cc28c9eb/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:39 · M1.4e1 Control 通过
+
+%TEMP%/ovoni-endless-galaxy-944c53de-fe69-4f02-99e3-3d87cc28c9eb/ Control PASS。T02 Control verified frames=246 positive=200 zero=46。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:40 · M1.4e1 Control 待实测
+
+a2bfbec T02 regControlB，对齐正步回归。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Control -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 23:40 · M1.4e1 Control regControlB 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-e2d9ffad-dc6a-4c44-ae48-f22f1ac7f078/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:41 · M1.4e1 Control 通过
+
+%TEMP%/ovoni-endless-galaxy-e2d9ffad-dc6a-4c44-ae48-f22f1ac7f078/ Control PASS。T02 Control verified frames=246 positive=200 zero=46。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:41 · M1.4e1 Physics 待实测
+
+a2bfbec T02 regPhysics，对齐正步回归。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Physics -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 23:41 · M1.4e1 Physics regPhysics 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-af09f163-12a4-4435-ac3d-5bdcecd82280/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:43 · M1.4e1 Physics Steam 清单检查停滞
+
+批次 ovoni-endless-galaxy-af09f163-12a4-4435-ac3d-5bdcecd82280，核对 Running=0、无游戏、上批云同步已完成、标记完好。恢复 Steam 客户端和原脚本的启动请求。
+
+### 2026-12-31 23:43 · M1.4e1 Physics 通过
+
+%TEMP%/ovoni-endless-galaxy-af09f163-12a4-4435-ac3d-5bdcecd82280/ Physics PASS。T02 Physics verified frames=246 positive=200 zero=46。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:45 · M1.4e1 T02 对照起点未匹配
+
+Physics 由 Steam 重启恢复后 150 步覆盖通过，氧 1.5 kg、水 500 kg、铜 299.6875/300.3125 K。python -X utf8 tests/EndlessGalaxy/compare.py <A> <B> <Physics> 在第 0 步拒绝。提交前对象数 5134、5135、5136，差别限世界 2 BasicPlantFood 和 BasicSingleHarvestPlantSeed 数量及编号。三批之后均消失 Pacu 6976082、SlimeMold 7037651，新增 FishMeat。保留初始对象完全匹配条件，加跑 Control。
+
+### 2026-12-31 23:45 · M1.4e1 Control 待实测
+
+a2bfbec T02 regControlC，对齐正步回归。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Control -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 23:45 · M1.4e1 Control regControlC 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-68428d3b-504d-469e-b4f3-9a732c8992a2/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:45 · M1.4e1 Control 通过
+
+%TEMP%/ovoni-endless-galaxy-68428d3b-504d-469e-b4f3-9a732c8992a2/ Control PASS。T02 Control verified frames=246 positive=200 zero=46。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:46 · M1.4e1 增补写入对照
+
+Control C 起点 5134，首批 Physics 仍缺 5136 起点相同的对照。补一批相同 Physics，用先前三组没有写入的对照逐一核对。
+
+### 2026-12-31 23:46 · M1.4e1 Physics 待实测
+
+a2bfbec T02 regPhysicsB，对齐正步回归。 构建零警告零错误。./tests/EndlessGalaxy/run.ps1 -Case Physics -Save <上方专用输入>，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/，恢复见 tests/EndlessGalaxy/README.md。
+
+### 2026-12-31 23:46 · M1.4e1 Physics regPhysicsB 进行中
+
+本批 %TEMP%/ovoni-endless-galaxy-1690d3b6-5ae1-4686-b241-74df7715e1ea/，沿用上方专用输入和配置，独立副本，脚本自动退出与清理。超时按 tests/EndlessGalaxy/README.md 恢复。
+
+### 2026-12-31 23:46 · M1.4e1 Physics 通过
+
+%TEMP%/ovoni-endless-galaxy-1690d3b6-5ae1-4686-b241-74df7715e1ea/ Physics PASS。T02 Physics verified frames=246 positive=200 zero=46。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2026-12-31 23:47 · M1.4e1 T02 回归通过
+
+python -X utf8 tests/EndlessGalaxy/compare.py 分别以 A/C/Physics B、A/B/Physics B 通过。结构、原对象、外围和 4 次原世界采样通过，动态差异和原盐泥泉位置对照见速查。Physics B 30 秒氧气 1.5 kg，水底部 500 kg，铜 299.6875/300.3125 K。Steam 清单停滞在 -tcp 下亦复现，复核现场后正常重启客户端恢复。
 
 ## 追加记录模板
 

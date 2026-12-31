@@ -106,6 +106,8 @@ release 766861、提交 1910f01，输入与 T01 相同。Control A、B、C 和 P
 
 同模拟时刻的动态值有差异。A/B 在 0、1、10、30 秒分别有 1281、1290、1407、1611 个原世界格不同，A/Physics 分别为 1260、1291、1424、1627。30 秒时母星格子总质量 B−A 为 −0.001733 kg，C−A 为 +0.004612 kg，Physics−A 为 +0.001712 kg。原有世界 1、2、4 中可见真空与少量物质的差异，两组纯对照也复现。10 秒时世界 1 的 Physics−A 为 −1.783334 kg，其中格 37868 约 −1.087 kg，写入前 Physics 的 Puft 6976520 已位于该格且停留至 10 秒，三组对照该格都没有这只生物。PuftConfig 以污染氧为食。该处与生物位置差异相符，未逐条追踪消费消息。动态计数用于本次对照，不能作为其他输入的固定容差。
 
+**保存保护后回归**　a2bfbec，Control A、B、C 与 Physics A、B 见[台账](progress.md)。Physics A 起点世界 2 已多掉落种子，保留单批物理证据。Physics B 和纯对照 A、C 的 5134 个起点对象一致，compare.py 分别运行 A/C/Physics B 和 A/B/Physics B，四次采样全部通过。原世界 A 与 Physics B 有 1271、1304、1443、1616 格动态值不同，两个纯对照 A、C 有 1289、1310、1439、1641 格不同。30 秒母星相对 A 的格子总质量，Physics B +0.002209 kg，Control B +0.002667 kg，C +4.738347 kg。差异最大的格 48659 正好位于原盐泥泉 6975557 上一格，仅 C 有 4.737 kg，其余批均为真空。此前的鱼、鱼肉和黏菌变化各批相同。
+
 ## T03 航行与登陆接口
 
 2026-12-31，release 766861。沿用上述缓存的 ClusterManager、WorldContainer、ClusterGrid，ilspycmd -t 核对下列类型。运行时配置以启用 CustomRocketInterior、BetterRocketryMerged 的实测为准。
