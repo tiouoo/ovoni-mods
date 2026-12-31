@@ -331,6 +331,14 @@ $offload = Read-Host '通过 Offload 的 manual.sav 绝对路径'
 
 包含释放态的档按星图位置验证永久根身份、完整快照、设置和通知，按实际物理列表核对原生偏移、库存订阅、人员建筑和时钟。读取时只有 B 占用物理空间应补 128 格辐射，两颗都已释放应补 0 格。模拟附加状态丢失、字节损坏和跨星对调，验证拒绝保存及恢复，修复后复核。读入同时另存一份的批次使用 source-expected.json 与 actual.json 比较输入，expected.json 对应本批次的新输出。
 
+### T07 散料原生往返
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Stacks -Save (Read-Host '通过 Retry 的 manual.sav 绝对路径')
+~~~
+
+[StackProbe](T07/StackProbe.cs) 在暂停和保存保护下建立 10 号 B，将 9 号 A 上的两件散料按局部位置移到 B，再原路返回。每次只销毁已核对的两件物品，等 5 个零步确认移除后再加载，另等 5 个零步复核新实例。比对永久编号、原生组件字节、物质、变换、拾取物链表、热交换句柄、保存根和两类状态机。无人星的散料不可达时显式触发一对库存增减事件，检查只有所属星登记。每阶段全量比对其余对象、星图、分区与格值。测试要求同一读档上下文并禁止写档。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

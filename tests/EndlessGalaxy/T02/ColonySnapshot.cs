@@ -19,7 +19,7 @@ internal sealed class ColonySnapshot
     private readonly Dictionary<SaveLoadRoot, (Tag tag, int id, Vector3 position)> objects;
     private readonly Dictionary<AxialI, (ClusterGridEntity[] entities, float fraction)> map;
 
-    internal ColonySnapshot()
+    internal ColonySnapshot(IEnumerable<SaveLoadRoot> inspected = null)
     {
         worlds = manager.WorldContainers.ToArray();
         layout = worlds.Select(Describe).ToArray();
@@ -28,7 +28,7 @@ internal sealed class ColonySnapshot
         regions = SaveLoader.Instance.clusterDetailSave.overworldCells.ToArray();
         zones = World.Instance.zoneRenderData.worldZoneTypes.ToArray();
         cells = Enumerable.Range(0, Grid.CellCount).Select(ReadCell).ToArray();
-        objects = ReadObjects();
+        objects = ReadObjects(inspected);
         ClusterGrid grid = ClusterGrid.Instance;
         map = grid.cellContents.ToDictionary(pair => pair.Key, pair =>
             (pair.Value.ToArray(), grid.GetRevealCompleteFraction(pair.Key)));
@@ -44,16 +44,20 @@ internal sealed class ColonySnapshot
         }
     }
 
-    private static Dictionary<SaveLoadRoot, (Tag, int, Vector3)> ReadObjects()
+    private static Dictionary<SaveLoadRoot, (Tag, int, Vector3)> ReadObjects(IEnumerable<SaveLoadRoot> inspected)
     {
         var result = new Dictionary<SaveLoadRoot, (Tag, int, Vector3)>();
         foreach (var group in SaveLoader.Instance.saveManager.GetLists())
         foreach (SaveLoadRoot root in group.Value)
             result.Add(root, (group.Key, root.GetComponent<KPrefabID>()?.InstanceID ?? -1, root.transform.position));
+        // A relocation trial verifies each rebuilt object separately, including its persistent ID.
+        if (inspected != null)
+            foreach (var root in inspected)
+                Require(root != null && result.Remove(root), "Expected one registered object for separate inspection");
         return result;
     }
 
-    internal void Verify(WorldContainer added = null, bool reattached = false)
+    internal void Verify(WorldContainer added = null, bool reattached = false, IEnumerable<SaveLoadRoot> inspected = null)
     {
         int expected = worlds.Length + (added == null ? 0 : 1);
         Require(manager == ClusterManager.Instance && manager.activeWorldId == active &&
@@ -90,7 +94,7 @@ internal sealed class ColonySnapshot
                 throw new InvalidOperationException($"Cell {i} was {cells[i]}, now {ReadCell(i)}");
             compared++;
         }
-        var current = ReadObjects();
+        var current = ReadObjects(inspected);
         foreach (var pair in objects)
             if (pair.Key == null || !current.TryGetValue(pair.Key, out var value) || !value.Equals(pair.Value))
                 throw new InvalidOperationException($"Lost or changed object {pair.Value}");

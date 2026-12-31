@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2b2d 提交前验证通过 |
-| 最近通过 | M2.2b2d 一颗及两颗空星释放状态持久化、冷启按坐标回挂与旧档兼容。 |
-| 工作现场 | M2.2b2d 验证通过 |
+| 当前步骤 | M2.2c1a 提交前验证通过 |
+| 最近通过 | M2.2c1a 两件散料原生卸载、跨址恢复、库存与热交换验证。 |
+| 工作现场 | M2.2c1a 验证通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | 以 tests/EndlessGalaxy/T07 和 T05 的两件散料档开始，先测散料序列化、从世界卸载与换址恢复、库存事件唯一性，再逐类加入建筑与管网。 |
+| 下一步 | M2.2c1b 在 T07 Stacks 实测独立恢复方案，验证清空读档类型映射后可恢复，针对不支持的组件和数据预先拒绝。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
-| 已知风险 | 专用输入、一组模组、预建平台。当前仅内部调用通过连续编号末位的贴底空星释放。非末项、地表物件、星图释放入口、首次无平台开拓和容量待验证。 |
+| 已知风险 | 单档、单组模组、预建平台。散料仅完成同读档上下文试验，正式仍只支持空星，待验证独立解码、建筑管网、非末项释放、玩家入口及容量。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2b2d 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2c1a 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -3657,6 +3657,54 @@ Vacate 保存 SHA-256 77EDAABE43322336ED217A65DBCDE1A0B3C1473200E0FF97275B096017
 ### 2027-01-01 06:37 · M2.2b2d 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 241、锚点 124、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
+
+### 2027-01-01 06:37 · M2.2c1a 地表实体卸载与重建试验
+
+起点 19885a6，T07。使用 T05 Retry 的已知两种散料和持久编号为首批对象，先通过独立探针验证对象回收、重建、事件、位置和原始身份。不开放尚未核对的对象。
+
+### 2027-01-01 06:40 · M2.2c1a 核对散料原生保存和登记路径
+
+T05 Retry 8307AC60…83EDE 的 Granite 7112977 / Copper 7112978，17 / 23 kg。两件均有 ReachabilityMonitor、FetchableMonitor，交叉登记 SaveManager、拾取层和 Components.Pickupables。SaveLoadRoot.SaveWithoutTransform 与 Load 可分开传变换，销毁时 SaveLoadRoot 和 KPrefabID 分别解绑根与 ID，反序列化会重新注册。LoadInternal 可能捕获异常，需独立核对新实例和字段。
+
+### 2027-01-01 06:42 · M2.2c1a 确定散料隔离验收
+
+SaveLoader 保存前清空 KSerialization.Manager 的类型和读档映射，裸组件字节只能先试同一读档上下文。Pickupable 清理摘除格子链表、分区与拾取列表，SimTemperatureTransfer 同时释放原生热交换句柄，FetchableMonitor 依可达性发出增减事件。试验在一个 AsteroidWrite 保护期内新建 B，等零步读回，A→B→A 重建同两件物品。
+
+### 2027-01-01 06:43 · M2.2c1a 接入 Stacks
+
+显式 Retry 输入分支 Stacks，AsteroidWrite 在新建 B 及 A→B→A 往返期间持有存档保护。每次卸载核对 ID、热交换句柄、格子和库存清空，重建后核对变换、组件、状态机、字节与物质，独立比对其他根、格值、分区与星图。
+
+### 2027-01-01 06:43 · M2.2c1a Stacks 待实测
+
+T02 探针构建零警告零错误、git diff --check 通过。原生组件双向迁移，持保护、零步，不写档。 ./tests/EndlessGalaxy/run.ps1 -Case Stacks -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 06:43 · M2.2c1a Stacks 进行中
+
+%TEMP%/ovoni-endless-galaxy-0ce3d659-2e11-48c3-95ad-9b6db951e1fd/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 06:45 · M2.2c1a Stacks 通过
+
+%TEMP%/ovoni-endless-galaxy-0ce3d659-2e11-48c3-95ad-9b6db951e1fd/ PASS。T05 两件 384 字节原生组件，17/23 kg、295 K，无菌，局部 (30.5,110.5)/(32.5,110.5)，9→10→9 世界往返均 ID、标签、变换和原生组件字节一致。热交换句柄 1645/1646→16778862/16778861→33556077/33556078，旧句柄清空。两星均不可取，显式增减事件及各 3 订阅唯一。每次 223744 格、5129 个其余根、397 星图格一致。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 06:45 · M2.2c1a Reopen 待实测
+
+回归同一专档 T05、T06 对象拒绝与默认全量比对。 ./tests/EndlessGalaxy/run.ps1 -Case Reopen -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 06:46 · M2.2c1a Reopen 进行中
+
+%TEMP%/ovoni-endless-galaxy-42e7c49d-491a-481c-93f9-1942312506bc/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 06:46 · M2.2c1a Reopen 通过
+
+%TEMP%/ovoni-endless-galaxy-42e7c49d-491a-481c-93f9-1942312506bc/ PASS。T05 Reopen 原拒绝和全对象比对回归。10 世界、4046 建筑、两件散料身份与原档一致，223744 格、5130 个根、397 星图格比对通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 06:47 · M2.2c1a 验证通过
+
+T07 Stacks 原生同会话迁移和 Reopen 回归通过，补充接口和使用方法。
+
+### 2027-01-01 06:48 · M2.2c1a 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 243、锚点 125、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
 
 ## 追加记录模板
 

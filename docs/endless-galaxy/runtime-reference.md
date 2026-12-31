@@ -348,6 +348,14 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - A 释放、B 占用 9 号，%TEMP%/ovoni-endless-galaxy-c24b7a97-9324-46fc-913e-77d79e38a0e0/manual.sav SHA-256 为 5D94A7E006F58F1B1839D34A3C0F2F5C080335B49A9951DD3B1F4943A2B02768。10 个物理世界，补 B 的 128 格辐射，A 的库存订阅为零。重读后 A 换至 10 号，二次手动档 %TEMP%/ovoni-endless-galaxy-f07dc159-988c-402c-b076-91f4aab5dec3/manual.sav，独立重读 %TEMP%/ovoni-endless-galaxy-7a1f068e-24db-47fa-b526-2492b648b581/ 完成反向交换，最初与二次对照分别为 1CF9B796…63828 与 683D25ED…728EE。
 - 继续释放 B，%TEMP%/ovoni-endless-galaxy-53234e3b-df30-45a0-9c82-c7bb4d8e9a03/manual.sav SHA-256 为 77EDAABE43322336ED217A65DBCDE1A0B3C1473200E0FF97275B096017D374FE。原 9 个世界，两个 −1 号根分别保留 319814、319810 字节地表快照和 9190、9172 字节附加数据。%TEMP%/ovoni-endless-galaxy-80d5ae66-2bad-4311-939c-d011c66cf893/ 读回对照 BCCCF356666A59EAC788B9E001E332B51078007BEFEBC7832AF82F23502AD102，零辐射补写。保持母星推进 50 步，A 先恢复到 9 号，B 再到 10 号。每次回填独立核对其他 215230 格和 5138 个对象。解冻 B 后 50 步 225 铁矿、两种流体与铜温通过，A 仍与原快照相同。
 
+### T07 散料原生往返
+
+[Stacks](../../tests/EndlessGalaxy/README.md#t07-散料原生往返) 批 ovoni-endless-galaxy-0ce3d659-2e11-48c3-95ad-9b6db951e1fd，输入 Retry 8307AC60…83EDE。两件均为 295 K、无病菌，局部坐标为 (30.5,110.5,−23.5) 和 (32.5,110.5,−23.5)，对应 Granite#7112977 17 kg、Copper#7112978 23 kg。由 9 号的 81592、81594 移到 10 号的 81658、81660 后移回。每次 223744 格、其余 5129 根、397 星图格一致。
+
+- `SaveLoadRoot.SaveWithoutTransform` 每件 384 字节。取 `KPrefabID.GetSaveLoadTag()` 对应的 SaveManager 预制体，传目标位置、原旋转、缩放、FastReader 调用 `SaveLoadRoot.Load`。两次加载都消费全部字节，重新序列化逐字节相同。SaveLoader 保存前清空 KSerialization.Manager 的类型和读档映射，跨存档恢复还需独立验证。
+- `Util.KDestroyGameObject` 之后要等待清理。验证 KPrefabIDTracker、SaveManager、Components.Pickupables、拾取层链表、WorldInventory 和 SimTemperatureTransfer.handleInstanceMap。两件原生热交换句柄 1645 / 1646 → 16778862 / 16778861 → 33556077 / 33556078，注销后旧句柄都已移除。
+- FetchableMonitor 根据可达性注册。两星均无人，实测 GetPickupables 未收录两件物品。探针显式触发 GameHashes.AddedFetchable 和 RemovedFetchable 验证库存归属和移除，另核对 NewDay 及这两个事件的每个库存回调各一个。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
