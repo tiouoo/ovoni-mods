@@ -5,24 +5,26 @@ using static LayoutProbe;
 
 internal static class PhysicsProbe
 {
-    private static int Cell(int x, int y) => Grid.XYToCell(602 + x, y);
-
-    private static float Mass(int x, int y, SimHashes element)
+    private static float ReadMass(int cell, SimHashes element)
     {
-        int cell = Cell(x, y);
         return Grid.Element[cell].id == element ? Grid.Mass[cell] : 0f;
     }
 
     internal static void Trace(int step)
     {
+        int Cell(int x, int y) => Grid.XYToCell(602 + x, y);
         int bottom = Cell(0, 0);
         Log($"Readback step={step} corner={Grid.Element[bottom].id}/{Grid.Mass[bottom]} " +
-            $"oxygen={Mass(10, 24, SimHashes.Oxygen)} water={Mass(30, 25, SimHashes.Water)} " +
+            $"oxygen={ReadMass(Cell(10, 24), SimHashes.Oxygen)} water={ReadMass(Cell(30, 25), SimHashes.Water)} " +
             $"copper={Grid.Temperature[Cell(48, 23)]},{Grid.Temperature[Cell(49, 23)]}");
     }
 
-    internal static void Check(TerrainCell[] terrain, int step)
+    internal static void Check(TerrainCell[] terrain, int step, WorldContainer target = null, int expectedOre = 214)
     {
+        Vector2I offset = target == null ? new Vector2I(602, 0) : target.WorldOffset;
+        int id = target == null ? 9 : target.id;
+        int Cell(int x, int y) => Grid.XYToCell(offset.x + x, offset.y + y);
+        float Mass(int x, int y, SimHashes element) => ReadMass(Cell(x, y), element);
         float oxygen = 0f;
         float water = 0f;
         float falling = 0f;
@@ -61,7 +63,7 @@ internal static class PhysicsProbe
                 throw new InvalidOperationException($"Wrong space zone ({x},{y})");
             if (gasCell) matches = actual == SimHashes.Oxygen || actual == SimHashes.Vacuum;
             if (waterCell) matches = actual == SimHashes.Water || actual == SimHashes.Vacuum;
-            if (!matches || Grid.WorldIdx[cell] != 9 || Grid.Element[cell].id != actual ||
+            if (!matches || Grid.WorldIdx[cell] != id || Grid.Element[cell].id != actual ||
                 !(temperature >= 0 && temperature <= 10000) || !(mass >= 0 && mass < float.PositiveInfinity) ||
                 (actual == SimHashes.Vacuum ? mass != 0 : temperature <= 0))
                 throw new InvalidOperationException($"step={step} ({x},{y}) owner={Grid.WorldIdx[cell]} " +
@@ -72,7 +74,7 @@ internal static class PhysicsProbe
             if (actual == SimHashes.Vacuum) vacuum++;
         }
         Log($"Verified cells={terrain.Length} boundary={boundary} ore={ore} vacuum={vacuum}");
-        Require(boundary == 376 && ore == 214, "Missing boundary or ore");
+        Require(boundary == 376 && ore == expectedOre, "Missing boundary or ore");
         Require(Math.Abs(oxygen - 1.5f) <= 0.001f, "Oxygen mass changed");
         // Returning particles may still be queued between AddRemoveSubstance and the next grid refresh.
         Require(water + falling <= 500.05f, "Excess water");

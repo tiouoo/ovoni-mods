@@ -119,6 +119,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             writer.Write(record.location.r);
             writer.Write(record.location.q);
             writer.Write(record.seed);
+            if (record.generationRules != 0) writer.Write(record.generationRules);
             writer.Write(record.width);
             writer.Write(record.height);
             writer.Write(record.name);

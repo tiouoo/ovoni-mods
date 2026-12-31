@@ -322,6 +322,12 @@ release 766861，[Detach](../../tests/EndlessGalaxy/README.md#t07-末项解绑) 
 - 释放、重配时仿照 Grid.InitializeCells 和 World.UpdateCellInfo 纠正 RenderedByWorld、标脏地表和寻路格。Pathfinding.UpdateNavGrids 后 19 个 NavTable 的 ValidCells 共变更 18047 项，其他已注册世界未变。回填后全图 19 张表、VisMasks、原世界和 T07 格子检查完全一致。只在暂停中解绑，未对解绑状态保存。全局定位快捷键、同编号跨星、活跃库存物品和换址另验。
 - WorldContainer.OnCleanUp 会用 id 索引 MaterialSelectorSerializer 的 255 槽数组，失效 id 须处理。SaveLoader 读档的 saveManager.Load 完成后，调用 InitializeWorldGrid，再据 WorldContainers 传 DefineWorldOffsets。脱离模拟的星体须在写入网格前排除。
 
+### T07 双星目录
+
+目录版本 3 继续读取版本 1、2。[PlanetSeed](../../src/Mods/endless-galaxy/PlanetSeed.cs) 的规则 0 直接使用殖民地种子并保留原快照身份字节。规则 1 由 BinaryWriter 写入四个小端有符号 Int32，顺序为全局种子、q、r、规则号，再写入带长度前缀的 UTF-8 字符串 terrain。SHA-256 的前四字节按小端 Int32 读取。输入 703825761、−2、0、1 得 −1619280120。新星在创建和读回时按相同规则核对。未识别的规则会阻止写入。
+
+release 766861，[Dual 和 Rebind](../../tests/EndlessGalaxy/README.md#t07-双星与独立恢复) 批 %TEMP%/ovoni-endless-galaxy-35fb1181-1e41-436b-bd3f-2280bd6d216a/ 与 %TEMP%/ovoni-endless-galaxy-28fcc523-d3ef-4b4f-96fc-6c929db0b88f/。A 保留原地冻结，B 由 AsteroidWrite.Generate 动态创建。B 的编号 10，偏移 (668,0)，8064 分区，5394 写格，铁矿 225 格。A 和 B 在不同时刻各封存一次，快照为 319814 和 319810 字节。两星均冻结时母星继续 50 正步。双星档 SHA-256 为 20CFC4D7486073F240DAEEA8EAAB643F73DE607955AC92B74174FFBA224ABBAD，另启进程自动恢复辐射 256 格，读写对照均为 3D0356349B41804A4DADBB180C7A472BB00ED6529005FEA2170759EE31E4FB80。互换快照的拒绝、单独恢复并保持另一星冻结均通过。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

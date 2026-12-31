@@ -39,7 +39,13 @@ namespace Ovoni.Mods.EndlessGalaxy
             this.location = location;
         }
 
-        internal WorldContainer Commit(TerrainCell[] terrain, bool openSky = false)
+        internal WorldContainer Commit(TerrainCell[] terrain, bool openSky = false) =>
+            Write(terrain, openSky, Name, 0);
+
+        internal WorldContainer Generate(string name, bool openSky = false) =>
+            Write(null, openSky, name, PlanetSeed.CurrentRules);
+
+        private WorldContainer Write(TerrainCell[] terrain, bool openSky, string name, int generationRules)
         {
             if (!Game.IsOnMainThread()) throw new InvalidOperationException("Main thread required.");
             if (closed || blocker != 0) throw new InvalidOperationException("Request already consumed.");
@@ -49,17 +55,14 @@ namespace Ovoni.Mods.EndlessGalaxy
                 active == null || manager.activeWorld != active || Game.IsQuitting() || Game.Instance.IsLoading() ||
                 !manager.CanSave || !DlcManager.IsExpansion1Active() || !Game.IsDlcActiveForCurrentSave(DlcManager.EXPANSION1_ID))
                 throw new InvalidOperationException("Colony unavailable or busy.");
+            if (string.IsNullOrWhiteSpace(name)) throw new InvalidDataException("Missing planet name.");
+            var catalog = PlanetCatalog.Current;
+            catalog.CheckNewLocation(location);
             if (DebugHandler.RevealFogOfWar || !ClusterGrid.Instance.IsValidCell(location) ||
                 ClusterGrid.Instance.cellContents[location].Count != 0 || ClusterGrid.Instance.IsCellVisible(location))
                 throw new InvalidDataException("Expected an empty, unrevealed cluster cell.");
-            var catalog = PlanetCatalog.Current;
-            catalog.CheckReady();
-            if (catalog.Count != 0) throw new InvalidOperationException("Prototype already registered.");
-            foreach (WorldContainer registered in manager.WorldContainers)
-                if (registered.HasTag(GeneratedAsteroid.Marker))
-                    throw new InvalidOperationException("Prototype already registered.");
-
-            var cells = (TerrainCell[])terrain?.Clone();
+            var cells = generationRules == 0 ? (TerrainCell[])terrain?.Clone() :
+                LocalTerrain.Generate(PlanetSeed.Terrain(save.clusterDetailSave.globalWorldSeed, location, generationRules), openSky);
             LocalTerrain.Validate(cells, ElementLoader.elementTable, ElementLoader.elements, openSky);
             Vector2I offset = Find(manager.WorldContainers, manager.PendingRocketInteriorDestructions);
             int zoneHeight = LocalTerrain.ZoneHeight(openSky);
@@ -84,7 +87,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             world.SetID(id);
             world.SetWorldDetails(details);
             AsteroidGridEntity entity = asteroid.GetComponent<AsteroidGridEntity>();
-            entity.Init(Name, location, details.Settings.world.asteroidIcon);
+            entity.Init(name, location, details.Settings.world.asteroidIcon);
             asteroid.GetComponent<KPrefabID>().AddTag(GeneratedAsteroid.Marker, true);
             asteroid.SetActive(true);
             // Start may run next frame. Register before discovery listeners inspect the map.
@@ -118,7 +121,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 throw new InvalidOperationException("Unexpected discovery or save state.");
             WriteLayer(cells, offset, id, samples: false);
             WriteLayer(cells, offset, id, samples: true);
-            catalog.Register(world);
+            catalog.Register(world, generationRules);
             Game.Instance.roomProber.Refresh();
             manager.BoxingTrigger((int)GameHashes.WorldAdded, id);
             created = world;

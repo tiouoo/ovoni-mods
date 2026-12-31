@@ -24,10 +24,8 @@ internal static class WriteProbe
                 Commit(write, out _);
                 write.Complete();
             }
-            var grid = ClusterGrid.Instance;
-            AxialI other = grid.cellContents.First(pair => pair.Value.Count == 0 && !grid.IsCellVisible(pair.Key)).Key;
-            using (var second = new AsteroidWrite(other))
-                Reject<InvalidOperationException>(() => second.Commit(null), "Prototype already registered");
+            using (var second = new AsteroidWrite(Target))
+                Reject<InvalidOperationException>(() => second.Commit(null), "Planet already registered");
         }
         finally
         {
@@ -109,7 +107,7 @@ internal static class WriteProbe
         Require(catalog.Count == 1 && catalog.Colony == SaveLoader.Instance.GameInfo.colonyGuid.ToString("N") &&
             record != null && record.location == location && catalog.Find(location) == generated &&
             catalog.Find(new AxialI(location.q, location.r)) == null && record.name == entity.Name &&
-            record.width == 64 && record.height == 128 && record.seed == 703825761 &&
+            record.width == 64 && record.height == 128 && record.seed == 703825761 && record.generationRules == 0 &&
             record.template == AsteroidWrite.Template && record.traits.SequenceEqual(generated.WorldTraitIds) &&
             record.openSky == (location != Target) && record.discovered && record.visited == generated.IsDupeVisited &&
             record.visitTime == generated.DupeVisitedTimestamp, "Planet catalog mismatch");
@@ -172,7 +170,7 @@ internal static class WriteProbe
         Require(AsteroidPlacement.Find(worlds, pending) == Offset, "Retry did not recover the original space");
     }
 
-    private static void Reject<T>(System.Action action, string reason) where T : Exception
+    internal static void Reject<T>(System.Action action, string reason) where T : Exception
     {
         try
         {

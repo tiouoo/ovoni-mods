@@ -15,8 +15,15 @@ internal static class WriteTrace
     private static int zones;
     private static bool samples;
 
-    internal static void Begin(TerrainCell[] terrain)
+    private static int id;
+    private static Vector2I offset;
+
+    internal static void Begin(TerrainCell[] terrain, int worldId = 9, int x = 602, int y = 0)
     {
+        allocations = registrations = messages = zones = 0;
+        samples = false;
+        id = worldId;
+        offset = new Vector2I(x, y);
         expected = terrain;
         seen = new bool[terrain.Length];
     }
@@ -43,7 +50,7 @@ internal static class WriteTrace
         allocations++;
         Log($"Allocate grid={grid_size} size={width}x{height} offset={x_offset},{y_offset}");
         Require(allocations == 1 && registrations == 0 && !ClusterManager.Instance.CanSave &&
-            grid_size == new Vector2I(736, 304) && width == 64 && height == 128 && x_offset == 602 && y_offset == 0,
+            grid_size == new Vector2I(736, 304) && width == 64 && height == 128 && x_offset == offset.x && y_offset == offset.y,
             "Unexpected allocation");
     }
 
@@ -59,8 +66,8 @@ internal static class WriteTrace
     private static void Zone(int cell, byte zone_id)
     {
         if (expected == null) return;
-        if (zones >= 8064 || cell != Grid.XYToCell(602 + zones % 64, zones / 64) ||
-            Grid.WorldIdx[cell] != 9 || zone_id != (byte)ProcGen.SubWorld.ZoneType.Sandstone ||
+        if (zones >= 8064 || cell != Grid.XYToCell(offset.x + zones % 64, offset.y + zones / 64) ||
+            Grid.WorldIdx[cell] != id || zone_id != (byte)ProcGen.SubWorld.ZoneType.Sandstone ||
             ClusterManager.Instance.CanSave || messages > 0)
             throw new InvalidOperationException($"Invalid zone {zone_id} at cell {cell}");
         zones++;
@@ -72,10 +79,10 @@ internal static class WriteTrace
     {
         if (expected == null) return;
         messages++;
-        int x = gameCell % 736 - 602;
-        int y = gameCell / 736;
+        int x = gameCell % 736 - offset.x;
+        int y = gameCell / 736 - offset.y;
         if (x < 0 || x >= 64 || y < 0 || y >= 128 || registrations != 1 ||
-            Grid.WorldIdx[gameCell] != 9 || ClusterManager.Instance.CanSave)
+            Grid.WorldIdx[gameCell] != id || ClusterManager.Instance.CanSave)
             throw new InvalidOperationException($"Unexpected write at {gameCell} ({x},{y})");
         int i = y * 64 + x;
         TerrainCell cell = expected[i];

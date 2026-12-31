@@ -171,7 +171,7 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 ./tests/EndlessGalaxy/run.ps1 -Case Catalog -Save (Read-Host '带目录的 Retry 批 manual.sav 绝对路径')
 ~~~
 
-[CatalogProbe](T06/CatalogProbe.cs) 在暂停时逐项替换内存中的版本、身份、种子、列表、记录、坐标、名称、分区、访问数据或封存标记与快照。重建前后都要拒绝封存与两类直接保存，重建发现错误后还要拒绝写星。另查缺失目标、失效和缺失的运行时索引。每次恢复原字段并重新绑定，核对全图格值、持久对象、星图与原存档。Player.log 会记录各类目录错误，result.log 应有十三组目录拒绝。
+[CatalogProbe](T06/CatalogProbe.cs) 在暂停时逐项替换内存中的版本、身份、殖民地与地形种子、生成规则、列表、记录、坐标、名称、分区、访问数据或封存标记与快照。重建前后都要拒绝封存与两类直接保存，重建发现错误后还要拒绝写星。另查缺失目标、失效和缺失的运行时索引。每次恢复原字段并重新绑定，核对全图格值、持久对象、星图与原存档。Player.log 会记录各类目录错误，result.log 应有十五组目录拒绝。
 
 ### T06 世界与火箭引用
 
@@ -279,6 +279,17 @@ Thaw 另启进程。要求恢复辐射的 128 次调用仅作用于目标的两�
 ~~~
 
 [DetachProbe](T07/DetachProbe.cs) 在 Reclaim 基础上校验待移除多边形覆盖范围，写入可区分的镜头、材料和诊断选择。末项注销后要求 9 号和物理区域均可重新分配，库存停用、诊断和追踪解绑，旧世界行已销毁，原生星图仍能选择原实体，静音设置保留。以同一根重新挂接，检查全部寻路表、可见性、显示与世界编号、库存、恢复的选择设置及无重复追踪，复用 Reclaim 全量核对及冻融检查。临时解绑期间必须阻止保存，探针退出后丢弃本批副本中的变更。
+
+### T07 双星与独立恢复
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Dual -Save (Read-Host '通过 Menu 或 Freeze 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Rebind -Save (Read-Host '通过 Dual 的 manual.sav 绝对路径')
+~~~
+
+[DualProbe](T07/DualProbe.cs) 从旧规则封存星 A 开始。验证重复坐标、空名称、缺失 A 的快照拒绝和恢复。B 位于 (r=0,q=−2)，封闭地形种子 −1619280120，核对同帧全图、写格追踪、殖民地身份和 A 的快照。只推进 B 与母星 50 正步，再冻结 B，仅母星推进 50 正步，保存及复核星体、人员、建筑与两份完整快照。
+
+Rebind 重读后核对两颗星顶部的 256 格辐射恢复，比较 actual.json 与 expected.json。把 A 的快照引用改成 B 的，直接保存和解冻均应拒绝。复原后解冻 A，保持 B 完全冻结 50 正步。再冻 A、解冻 B，推进 50 正步，逐格检查 A 冻结和 B 的传播、铁矿与边界。两次都检查氧气、水量与铜温。
 
 ## 测试写入隔离
 

@@ -24,11 +24,23 @@ internal static class FreezeProbe
         {
             if (PlanetCatalog.Current?.Restoring != true) return;
             Grid.CellToXY(gameCell, out int x, out int y);
-            if (x < 602 || x >= 666 || y < 126 || y >= 128 || Grid.WorldIdx[gameCell] != 9 || radiationDelta != 250f ||
+            var world = ClusterManager.Instance.GetWorld(Grid.WorldIdx[gameCell]);
+            if (world == null || !PlanetCatalog.Current.IsFrozen(world) || x < world.WorldOffset.x || x >= world.WorldOffset.x + 64 ||
+                y < world.WorldOffset.y + 126 || y >= world.WorldOffset.y + 128 || radiationDelta != 250f ||
                 Grid.Radiation[gameCell] != 0 || !RadiationCells.Add(gameCell) || ClusterManager.Instance.CanSave ||
                 !SpeedControlScreen.Instance.IsPaused)
                 radiationError = $"Unexpected radiation correction at {gameCell} value={radiationDelta:R}";
         }
+    }
+
+    internal static void CheckRadiation(params WorldContainer[] worlds)
+    {
+        Log($"Radiation readback cells={RadiationCells.Count}");
+        Require(radiationError == null && RadiationCells.Count == 128 * worlds.Length, radiationError ?? "Missing radiation corrections");
+        foreach (var world in worlds)
+        for (int i = 0; i < 128; i++)
+            Require(RadiationCells.Contains(Grid.XYToCell(world.WorldOffset.x + i % 64, world.WorldOffset.y + 126 + i / 64)),
+                "Unexpected radiation coverage");
     }
 
     internal static WorldContainer LoadFrozen(string folder)
@@ -40,8 +52,7 @@ internal static class FreezeProbe
         WriteProbe.CheckMigration(folder);
         if (PlanetCatalog.Current.LoadError != null) InspectLoadFailure(world);
         string actual = DescribeFrozen(world);
-        Log($"Radiation readback cells={RadiationCells.Count}");
-        Require(radiationError == null && RadiationCells.Count == 128, radiationError ?? "Missing radiation corrections");
+        CheckRadiation(world);
         File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
         Require(File.ReadAllText(Path.Combine(folder, "expected.json")) == actual, "Loaded world or snapshot differs");
         return world;

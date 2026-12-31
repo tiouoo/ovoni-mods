@@ -77,6 +77,8 @@ internal static class CatalogProbe
         Reject(entries, new List<PlanetRecord>(), "Planet binding count mismatch");
         Reject(fields.Field<AxialI>("location"), spare, "Mismatched planet record");
         Reject(fields.Field<string>("name"), "T06", "Mismatched planet record");
+        Reject(fields.Field<int>("seed"), -1, "Mismatched planet record");
+        Reject(fields.Field<int>("generationRules"), 99, "Unsupported planet generation rules");
         Reject(fields.Field<bool>("openSky"), true, "Mismatched planet record");
         Reject(fields.Field<bool>("visited"), true, "Mismatched planet record");
         Reject(fields.Field<bool>("archived"), true, "Invalid archive state");

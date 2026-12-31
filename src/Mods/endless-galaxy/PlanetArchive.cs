@@ -133,7 +133,8 @@ namespace Ovoni.Mods.EndlessGalaxy
         {
             if (LoadError != null) return LoadError;
             if (Pending != null || restoring != null) return "Planet archive in progress.";
-            if (version == 0 && colony == null && planets?.Count == 0 && byId.Count == 0 && frozen.Count == 0) return null;
+            if (version == 0 && colony == null && planets?.Count == 0 && byId.Count == 0 && byLocation.Count == 0 && frozen.Count == 0)
+                return null;
             try
             {
                 ValidateBindings();

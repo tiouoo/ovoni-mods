@@ -19,6 +19,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         [Serialize] internal int width;
         [Serialize] internal int height;
         [Serialize] internal int seed;
+        [Serialize] internal int generationRules;
         [Serialize] internal bool openSky;
         [Serialize] internal bool discovered;
         [Serialize] internal bool visited;
@@ -30,7 +31,7 @@ namespace Ovoni.Mods.EndlessGalaxy
     [SerializationConfig(MemberSerialization.OptIn)]
     internal sealed partial class PlanetCatalog : KMonoBehaviour, ISaveLoadable
     {
-        private const int CurrentVersion = 2;
+        private const int CurrentVersion = 3;
         [Serialize] private int version;
         [Serialize] private string colony;
         [Serialize] private int clusterSeed;
@@ -110,7 +111,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 if (worlds.Length == 0) return;
                 if (worlds.Length != 1) throw new InvalidDataException("Ambiguous legacy asteroids.");
-                Register(worlds[0]);
+                Register(worlds[0], 0);
                 Migrated = true;
                 return;
             }
@@ -139,7 +140,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private IEnumerable<(PlanetRecord record, WorldContainer world)> ReadBindings(WorldContainer[] worlds)
         {
             var save = SaveLoader.Instance;
-            if (version != 1 && version != CurrentVersion)
+            if (version < 1 || version > CurrentVersion)
                 throw new InvalidDataException($"Unsupported planet catalog version {version}.");
             if (!Guid.TryParseExact(colony, "N", out Guid identity) || identity == Guid.Empty ||
                 (save.GameInfo.colonyGuid != Guid.Empty && identity != save.GameInfo.colonyGuid))
@@ -153,6 +154,8 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (record == null) throw new InvalidDataException("Missing planet record.");
                 if (record.archived != (record.snapshot != null) || (record.archived && version == 1))
                     throw new InvalidDataException($"Invalid archive state at ({record.location.r},{record.location.q}).");
+                if (version < 3 && record.generationRules != 0)
+                    throw new InvalidDataException("Unexpected rules for a legacy planet.");
                 if (records.ContainsKey(record.location))
                     throw new InvalidDataException($"Duplicate planet at ({record.location.r},{record.location.q}).");
                 records.Add(record.location, record);
@@ -160,8 +163,11 @@ namespace Ovoni.Mods.EndlessGalaxy
             if (records.Count != worlds.Length) throw new InvalidDataException("Planet binding count mismatch.");
             foreach (var world in worlds)
             {
-                var actual = Inspect(world);
-                if (!records.TryGetValue(actual.location, out var saved) || saved.name != actual.name || saved.template != actual.template ||
+                var entity = world.GetComponent<AsteroidGridEntity>();
+                if (entity == null || !records.TryGetValue(entity.Location, out var saved))
+                    throw new InvalidDataException($"Mismatched planet record for world {world.id}.");
+                var actual = Inspect(world, saved.generationRules);
+                if (saved.name != actual.name || saved.template != actual.template ||
                     saved.width != actual.width || saved.height != actual.height || saved.openSky != actual.openSky ||
                     saved.seed != actual.seed || saved.traits == null || !saved.traits.SequenceEqual(actual.traits) ||
                     saved.discovered != actual.discovered || saved.visited != actual.visited || saved.visitTime != actual.visitTime)
@@ -170,7 +176,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        private static PlanetRecord Inspect(WorldContainer world)
+        private static PlanetRecord Inspect(WorldContainer world, int generationRules)
         {
             var entity = world.GetComponent<AsteroidGridEntity>();
             var grid = ClusterGrid.Instance;
@@ -201,7 +207,8 @@ namespace Ovoni.Mods.EndlessGalaxy
                 traits = world.WorldTraitIds.ToArray(),
                 width = world.WorldSize.x,
                 height = world.WorldSize.y,
-                seed = SaveLoader.Instance.clusterDetailSave.globalWorldSeed,
+                seed = PlanetSeed.Terrain(SaveLoader.Instance.clusterDetailSave.globalWorldSeed, entity.Location, generationRules),
+                generationRules = generationRules,
                 openSky = openSky,
                 discovered = world.IsDiscovered,
                 visited = world.IsDupeVisited,
@@ -209,16 +216,31 @@ namespace Ovoni.Mods.EndlessGalaxy
             };
         }
 
-        internal void Register(WorldContainer world)
+        internal void CheckNewLocation(AxialI location)
         {
-            if (!initialized || LoadError != null || planets.Count != 0)
-                throw new InvalidOperationException("Cannot register another prototype.");
-            var record = Inspect(world);
-            var id = SaveLoader.Instance.GameInfo.colonyGuid;
+            CheckReady();
+            if (planets?.Count == 0 && GeneratedWorlds().Length != 0)
+                throw new InvalidDataException("Missing generated world bindings.");
+            string error = SaveError();
+            if (error != null) throw new InvalidDataException(error);
+            if (byLocation.ContainsKey(location)) throw new InvalidOperationException("Planet already registered.");
+        }
+
+        internal void Register(WorldContainer world, int generationRules)
+        {
+            if (!initialized || LoadError != null || planets == null)
+                throw new InvalidOperationException("Planet catalog unavailable.");
+            var record = Inspect(world, generationRules);
+            if (byId.ContainsKey(world.id) || byLocation.ContainsKey(record.location))
+                throw new InvalidOperationException("Duplicate planet binding.");
+            if (version == 0)
+            {
+                var id = SaveLoader.Instance.GameInfo.colonyGuid;
+                colony = (id == Guid.Empty ? Guid.NewGuid() : id).ToString("N");
+                clusterSeed = SaveLoader.Instance.clusterDetailSave.globalWorldSeed;
+                version = CurrentVersion;
+            }
             Bind(record, world);
-            colony = (id == Guid.Empty ? Guid.NewGuid() : id).ToString("N");
-            clusterSeed = record.seed;
-            version = CurrentVersion;
             planets.Add(record);
         }
 

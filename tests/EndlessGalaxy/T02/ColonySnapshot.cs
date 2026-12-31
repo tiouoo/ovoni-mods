@@ -72,7 +72,8 @@ internal sealed class ColonySnapshot
         {
             int x = i % 736;
             int y = i / 736;
-            bool interior = added != null && x >= 602 && x < 666 && y <= 125;
+            bool interior = added != null && x >= added.WorldOffset.x && x < added.WorldOffset.x + 64 &&
+                y >= added.WorldOffset.y && y < added.WorldOffset.y + 126;
             if ((region != null && region.poly.Contains(new Vector2(x, y)) != interior) ||
                 World.Instance.zoneRenderData.worldZoneTypes[i] != (interior ? region.zoneType : zones[i]))
                 throw new InvalidOperationException($"Wrong zone at ({x},{y})");
