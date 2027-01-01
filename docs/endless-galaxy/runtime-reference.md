@@ -15,6 +15,8 @@
 | Assembly-CSharp.dll | `CBA727D58FBF6DEB267BAE45FA79F00F1138C24B594902308DA1EE90794EF9E5` | KleiVersion、ClusterManager、BestFit、Grid、WorldContainer、PendingRocketInteriorDestruction、TUNING.ROCKETRY、SaveLoader、Game |
 | Assembly-CSharp-firstpass.dll | `1D90137AFE1B61BA2C195FF53B0FB622AD6DBBF5615D24BCC775A3D2A7772154` | DlcManager |
 
+2027-01-01 安装水生行星包后，构建为 U60-766861-SCRPA (release)，上表两份 DLL 指纹相同。DlcManager 将 Steam 4310080 对应为 DLC5_ID。游戏报告已载入资源。DlcManager.GetActiveDLCIds 根据本机订阅及设置返回可用内容。Game.IsDlcActiveForCurrentSave 读取本档启用项，纯内容包才按订阅判断。SaveLoader.IsDLCActiveForCurrentSave 在此版标为过时。混合模板和依赖见[星球池](gameplay.md#星球池)。
+
 同机临时缓存为 `%TEMP%/ovoni-eg-ref-46b10c0/<类型>.cs`，可直接读目标方法。缓存可能被清理。本次使用 ilspycmd 9.1，位于 `%TEMP%/ovoni-geyser-*/tools/ilspycmd.exe`。只在需要新类型或复核变动时使用 `ilspycmd -t <类型全名> <目标程序集>`。本机绝对路径、反编译代码、DLL、完整日志和存档留在本地。
 
 release 766861 的 `KMod.Mod` 读取 `mod_info.yaml` 时，在 `requiredDlcIds`、`forbiddenDlcIds` 均为空时解析旧字段 `supportedContent`。按仓库清单使用 `EXPANSION1_ID` 会要求《眼冒金星》。该路径有弃用提示。2026-12-31 用 `ilspycmd -t KMod.Mod` 在上述 Assembly-CSharp.dll 核对。
@@ -424,6 +426,8 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 | 8 | RegolithMoonlet | 360,155 | 160×96 |
 
 首个空编号 9，空闲 246 个。64×128 首选 (602,0)，所需网格 736×304。假设占用一块，剩 245 个编号。当前舱尺寸 **28×22**，按原版查找顺序重复估算，舱位从 95 降至 85。实际建舱由 T03 验证。
+
+水生行星包安装后用以上专用档新副本回归。Layout 批 ovoni-endless-galaxy-d402dd42-2428-4802-8dfd-88373aa52785 和 Commit 批 ovoni-endless-galaxy-9a6be993-74e8-4c87-ba6c-e1dececfd3b8 均报告本机启用 EXPANSION1、DLC2～5，本档为 EXPANSION1、DLC2～4，aquatic=False。56 和 57 个 DLL 名单分别与历史批相同。世界布局、舱位预算和 7 个元素的索引、物性相同。Commit 分配 9 号，写入 5999 格，检查 8064 项分区、215552 个目标外格子、5127 个原对象和 397 个星图格。
 
 ## Steam 启动停在清单检查
 

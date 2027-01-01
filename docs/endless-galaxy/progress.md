@@ -6,11 +6,11 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2c2c 提交前验证通过 |
+| 当前步骤 | M2.2c2d1 水生行星包基线 提交前验证通过 |
 | 最近通过 | M2.2c2c 原生挖掘与撤销、同格替换、母星对照、释放与换址通过。 |
-| 工作现场 | M2.2c2c 验证通过 |
-| 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.2c2d 使储存箱及箱内物在清空读档目录后仍能独立重建，校验模组组件、库存订阅、热交换与交互，接入地表快照并跨进程换址。 |
+| 工作现场 | M2.2c2d1 水生行星包环境基线通过 |
+| 环境与输入 | release 766861-SCRPA，水生行星包 DLC5 已安装，原专用档未启用。`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
+| 下一步 | 继续 M2.2c2d1。用 tests/EndlessGalaxy/T07/LockerProbe.cs 和 LockerImage.cs 定位第三次恢复后时钟与阻止项差异，显式解除 NewDay 订阅，自动档新副本须完整 PASS。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
 | 已知风险 | 单档、单组模组、预建平台。储存箱尚限测试同次读档原地重建。平台关联、正式建筑管网、玩家释放和容量待验。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2c2c 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2a～b 通过，M2.2c2d1 进行中，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -4845,6 +4845,82 @@ T07 挖掘撤销、真实采掘、任务与旧档回归通过。原生 Diggable.
 ### 2027-01-01 09:43 · M2.2c2c 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 272、锚点 140、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
+
+### 2027-01-01 09:43 · M2.2c2d1 开始
+
+起点 674f2d4。T07 储存箱独立重建。先用 T04 手动档与自动档确认脱离原生读档目录后能在原格重建满箱，校验原生组件数据、编号、物质、温度、登记及重新放出。后续另步接入地表、跨进程换址和故障回归。
+
+### 2027-01-01 09:46 · M2.2c2d1 核对储存箱原生接口
+
+SaveLoadRoot.Load 先用 KInstantiate 关闭自动分配编号，再 SetActive 和组件恢复。Storage.Deserialize 以内嵌物的绝对坐标 Load，禁用动画、撤销独立根后以 is_deserializing 存放并调用 Pickupable.OnStore。Manager.DeserializeDirectory 会清空全局读档目录。
+
+### 2027-01-01 09:46 · M2.2c2d1 Locker 待实测
+
+T02 编译零警告错误。核对自动档真实满箱的保存字段、坐标和模组组件。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 09:47 · M2.2c2d1 Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-b2d80292-09a3-4122-871c-c3e8c7b0d4db/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 09:49 · M2.2c2d1 Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-b2d80292-09a3-4122-871c-c3e8c7b0d4db/ PASS。自动档满箱 3720 字节，Storage 450 字节含花岗岩，StateMachineController 占 2255，Operational 有起始时间和 uptimeData，Storage.numberOfUses=1。两次重建与放料、登舱通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 09:54 · M2.2c2d1 核对计时与事件
+
+Operational.OnSerializing 会累计活动或空闲时长并更新两个起点，捕获时须纯读并计入尚未结算的间隔。原生在 OnPrefabInit 订阅 GameClock.NewDay，检查实际移除后有无遗留订阅。Storage 先将库存变为内嵌保存根，再按物品回调登记。
+
+### 2027-01-01 09:56 · M2.2c2d1 接通独立重建对照
+
+Locker 增加第三轮显式重建，按实际箱体参数与库存状态逐项恢复，记录订阅数、状态机、位置、动画和原生字节差异。首次探针构建缺少 Require 引用，已补 LayoutProbe。
+
+### 2027-01-01 09:56 · M2.2c2d1 Locker 待实测
+
+原生两轮和显式一轮，记录时钟事件、状态机、父子节点与首个组件差异。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 09:57 · M2.2c2d1 Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-cd8660f6-e199-4b60-b589-9e19c2383974/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 09:58 · M2.2c2d1 Locker 待复测
+
+%TEMP%/ovoni-endless-galaxy-cd8660f6-e199-4b60-b589-9e19c2383974/。水生行星包安装后首批 release 766861-SCRPA，原自动档 DLC5_ID=Disabled。原生两轮及清空目录后按值重建均与 3720 字节相同，原物件注销及散料重建后 Changed time or references。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。拆开时钟与阻止项差异，复核原生销毁后监听。先补水生行星包已安装、旧档禁用的 Layout 和 Commit 环境基线。
+
+### 2027-01-01 09:59 · M2.2c2d1 复核新增水生行星包
+
+用户告知已购买水生行星包。Steam App 4310080、库 4310081 于本地 09:55:51 挂载完成，游戏 BuildID 27244950。两份程序集仍为 CBA727D5…F9E5、1D90137A…2154。Player.log 已加载 DLC5_ID，当前旧档混合关闭。所有探针入口记录本机启用内容、存档实际内容和 Game.IsDlcActiveForCurrentSave，逐批复核。前一批三次原生销毁均仍有 1 处 Operational.OnNewDay。
+
+### 2027-01-01 10:00 · M2.2c2d1 Layout 待实测
+
+水生行星包安装后首批只读 T01，核对专用旧档 DLC、布局、七项格值、舱预算。 ./tests/EndlessGalaxy/run.ps1 -Case Layout -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 10:00 · M2.2c2d1 Layout 进行中
+
+%TEMP%/ovoni-endless-galaxy-d402dd42-2428-4802-8dfd-88373aa52785/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 10:01 · M2.2c2d1 Layout 通过
+
+%TEMP%/ovoni-endless-galaxy-d402dd42-2428-4802-8dfd-88373aa52785/ PASS。DLC runtime 含 DLC5_ID，专用旧档仅 EXPANSION1、DLC2、3、4，aquatic=False。9 星、223744 格和舱位 95→85 与 T01 一致，新增两行日志为隔离确认和 DLC 取证。 56 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 10:01 · M2.2c2d1 Commit 待实测
+
+水生行星包已装、旧档未启用，原专用输入同帧分配、写格、元素表和原世界完整性。 ./tests/EndlessGalaxy/run.ps1 -Case Commit -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 10:01 · M2.2c2d1 Commit 进行中
+
+%TEMP%/ovoni-endless-galaxy-9a6be993-74e8-4c87-ba6c-e1dececfd3b8/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 10:03 · M2.2c2d1 Commit 通过
+
+%TEMP%/ovoni-endless-galaxy-9a6be993-74e8-4c87-ba6c-e1dececfd3b8/ PASS。同档 DLC5 已装且本档关闭。766861 构建的七项元素索引和物性与 T02 初测一致，9 号、(602,0)、8192 格、5999 次写格和 8064 处分区，原有 5127 对象及 397 星图格通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 10:03 · M2.2c2d1 水生行星包环境基线通过
+
+在 gameplay、roadmap 和 verification 将水生混合模板纳入 M4.1/T12 的依赖与组合验证，两种现有模板与原创海洋星仍分别验收。只读探针及正式写入探针验证了已安装、旧档关闭场景。游戏内启用水生内容和实际生成留待 T12。
+
+### 2027-01-01 10:04 · M2.2c2d1 水生行星包基线 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 273、锚点 141、包内文档与清单核验通过。原专用档在历史批也报告模组指纹提示，本批急救室版本及可恢复的 mod.yaml 提示同前。根 README 的无尽星海暂缺工坊 ID。
 
 ## 追加记录模板
 

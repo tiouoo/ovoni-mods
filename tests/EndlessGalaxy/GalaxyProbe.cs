@@ -93,6 +93,11 @@ public sealed class GalaxyProbe : KMod.UserMod2
 
         private static IEnumerator Run()
         {
+            var content = DlcManager.GetActiveDLCIds();
+            var saved = SaveLoader.Instance.GameInfo.dlcIds;
+            bool aquatic = Game.IsDlcActiveForCurrentSave(DlcManager.DLC5_ID);
+            Log($"DLC runtime={string.Join(",", content)} save={string.Join(",", saved)} aquatic={aquatic}");
+            LayoutProbe.Require(aquatic == saved.Contains(DlcManager.DLC5_ID), "Aquatic DLC save mismatch");
 #if T02
             string request = File.ReadAllText(Path.Combine(folder, "case.txt")).Trim();
             if (request == "Reload" || request == "Locker")

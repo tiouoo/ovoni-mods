@@ -28,16 +28,17 @@
 
 ## 星球池
 
-先验证一种适合远征的《眼冒金星》小行星。扩展时将下列两项和至少两种原创星型作为首轮内容目标。
+先验证一种适合远征的《眼冒金星》小行星。扩展时验证下列混合模板和至少两种原创星型。
 
 | 类型 | 来源或生成要求 | 验收特征 |
 | --- | --- | --- |
 | 冰霜小行星 | `dlc/dlc2/worldgen/worlds/MixingCeresAsteroid.yaml` | 64 × 128，要求 `EXPANSION1_ID` 和 `DLC2_ID` |
 | 史前小行星 | `dlc/dlc4/worldgen/worlds/MixingPrehistoricAsteroid.yaml` | 64 × 128，要求 `EXPANSION1_ID` 和 `DLC4_ID` |
+| 水生小行星 | `dlc/dlc5/worldgen/worlds/MixingAquaticAsteroid.yaml` | 64 × 128，要求 `EXPANSION1_ID` 和 `DLC5_ID` |
 | 金属小行星 | 重配可用矿层和岩石带 | 对照同尺寸普通模板，可开采金属矿占比更高 |
 | 海洋小行星 | 配置盐水层、岩脊和地表 | 连通水域与可供登陆、建造的地表同时存在 |
 
-路径相对游戏 `StreamingAssets`。按 `SaveLoader.IsDLCActiveForCurrentSave` 和模板的必需、禁用内容筛选，再确认依赖的生物、元素、地形和建筑可用。使用游戏提供的资源。混合模板的启动条件、唯一剧情、传送器和固定设施需逐个验证。原版开局模板需适配为远征用途。
+路径相对游戏 `StreamingAssets`。用 `DlcManager.IsContentSubscribed` 核对本机启用的内容，按 `Game.IsDlcActiveForCurrentSave` 和模板的必需、禁用内容筛选，再确认依赖的生物、元素、地形和建筑可用。安装水生行星包后，原存档仍须按本档启用项决定候选池。使用游戏提供的资源。混合模板的启动条件、唯一剧情、传送器和固定设施需逐个验证。原版开局模板需适配为远征用途。
 
 按模板维护允许的尺寸，先测 64 × 128，再测 128 × 160 等尺寸。验证边界、地表、太空通道、遗迹和喷泉能否放下，按尺寸调整特质预算。
 
