@@ -451,6 +451,18 @@ Rebuild 重读并对照世界、人员、建筑、星体和整份快照。改动
 - BinClock 让 A10 保持冻结，B9 连续运行三段各 300 正步。对比 A 的全部格子和快照，按操作组件实例统计 B 的 NewDay。B 每箱只应有一次回调和一项值为零的使用率，空闲时间从第 7 周期开始重新累计。复核建造时刻、库存、人员、建筑和 B 的实际温度变化。
 - BinWake 重读双冻结档，破坏快照时刻、箱龄、活动或空闲时间并重算摘要，分别验证手动与自动保存和恢复均拒绝。按[跨周期精度](../../docs/endless-galaxy/runtime-reference.md#t07-满箱跨周期)严格预测重建的建造时刻，其余物件字节须相同。两星恢复后重新封存，再次恢复 A 并单独运行 25 正步，核验 B 保持冻结。
 
+### T07 基础管道原生往返
+
+```powershell
+./tests/EndlessGalaxy/run.ps1 -Case Pipes -Save (Read-Host '通过 Menu 或 Freeze 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case PipeLoad -Save (Read-Host '通过 Pipes 的 manual.sav 绝对路径')
+```
+
+[PipeProbe](T07/PipeProbe.cs) 用无源汇、无阀门的独立管道建立[原生存读对照](../../docs/endless-galaxy/runtime-reference.md#t07-基础管道原生往返)。
+
+- Pipes 解冻 A9，在同样的四格上放置基础液管和气管。核验四向流表、两层连接、建材、优先级、保存身份和结构热交换。分别装入水和氧，含空段、部分装载和带菌满段。暂停安装前后比对其他世界的管段。推进 25 正步后核对管内外温差缩小，再检查封存准入、手动保存和本批指纹。
+- PipeLoad 从上批输出重新启动。对比全部管段、时间、建筑和人员，标记首段液管排空，核对任务后取消，重新逐字节比较。持有保存阻止标记，先取出每段的全部内容再移除实物。检查格写入、结构热交换、流表、端点、回调、保存根、其他世界和空星封存。此批只读入副本。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

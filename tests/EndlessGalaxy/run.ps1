@@ -5,7 +5,7 @@ param(
         'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region',
         'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Rebind','Exchange','Reswap','Offload','Reattach','Vacate','Refill','Stacks','Materials',
         'Cargo','History','Unpack','Quarantine','Freight','Relocate','Reverse','Locker','Dig','Bins','Rebuild',
-        'BinReuse','BinMove','BinSwap','BinLoad','BinClock','BinWake')]
+        'BinReuse','BinMove','BinSwap','BinLoad','BinClock','BinWake','Pipes','PipeLoad')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -58,17 +58,18 @@ Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
 $retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks','Passengers','Stacks','Materials','Cargo','History','Dig'
-$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Exchange','Offload','Bins'
-$binSource = @{
+$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Exchange','Offload','Bins','Pipes'
+$checkpointSource = @{
     BinReuse = 'Bins'
     BinMove = 'BinReuse'
     BinSwap = 'BinMove'
     BinLoad = 'BinSwap'
     BinClock = 'BinMove'
     BinWake = 'BinClock'
+    PipeLoad = 'Pipes'
 }
-$savePair = $Case -in 'BinReuse','BinMove','BinSwap','BinClock'
-if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','Unpack','Quarantine','Freight','Relocate','Reverse','Rebuild' -or $frozenInput -or $retryInput -or $binSource.ContainsKey($Case)) {
+$saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes'
+if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','Unpack','Quarantine','Freight','Relocate','Reverse','Rebuild' -or $frozenInput -or $retryInput -or $checkpointSource.ContainsKey($Case)) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
     $source = if ($automatic) { $checkpoint.Directory.Parent.FullName } else { $checkpoint.DirectoryName }
@@ -77,7 +78,7 @@ if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','
             elseif ($Case -in 'Unpack','Quarantine','Freight') { 'Cargo','History' }
             elseif ($Case -eq 'Relocate') { 'Freight' }
             elseif ($Case -eq 'Rebuild') { 'Bins' }
-            elseif ($binSource.ContainsKey($Case)) { $binSource[$Case] }
+            elseif ($checkpointSource.ContainsKey($Case)) { $checkpointSource[$Case] }
             elseif ($Case -eq 'Reverse') { 'Relocate' }
             elseif ($Case -eq 'Rebind') { 'Dual' }
             elseif ($Case -eq 'Reswap') { 'Exchange','Reattach' }
@@ -94,7 +95,7 @@ if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','
     $hasCatalog = $sourceCase -notin 'Manual','Auto','Retry' -or
         (Select-String -LiteralPath "$source/result.log" -SimpleMatch 'Catalog migrated=' -Quiet)
     Set-Content -LiteralPath "$run/expect-migration.txt" -Value (!$hasCatalog)
-    $comparison = if ($Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins' -or $savePair) { 'source-expected.json' } else { 'expected.json' }
+    $comparison = if ($saveNext) { 'source-expected.json' } else { 'expected.json' }
     Copy-Item -LiteralPath "$source/expected.json" -Destination "$run/$comparison"
     if ((Get-FileHash "$run/$comparison").Hash -ne ($manifest | Where-Object File -eq 'expected.json').Hash) {
         throw 'Checkpoint fingerprint mismatch.'
@@ -144,10 +145,10 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
-    if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange','Offload','Reattach','Vacate','Cargo','History','Freight','Relocate','Bins' -or $savePair) {
+    if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange','Offload' -or $saveNext) {
         $saved = if ($Case -ne 'Auto') { Get-Item -LiteralPath "$run/manual.sav" }
                  else { Get-ChildItem -LiteralPath "$run/auto_save" -Filter '*.sav' -File }
         $output = @($saved) + @(Get-Item -LiteralPath "$run/expected.json")

@@ -449,6 +449,16 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - GetTimeAsDouble 保存双精度总时刻，GetTime 和 BuildingComplete.creationTime 为单精度。4096～8192 秒之间相邻可表示值间隔 1/2048 秒。冻结的 A 箱龄 9.897705078125 和 5.0322265625 秒，解冻后按当前单精度时刻减箱龄再舍入，实测 9.89794921875 和 5.0322265625 秒，最大误差半个间隔。再次封存恢复相同，空闲累计和历史逐字节一致。
 - ovoni-endless-galaxy-963ccc0f-a66c-456e-b8aa-d2c61da847a0 在 B 再封存的暂停窗口观察到全局 NextUniqueID 变化，计数断言在保存前中止。该批缺少对象名称，来源未确定。ovoni-endless-galaxy-e7e41c4a-856e-451d-98ad-cf32a154acba 使用临时取证钩子复测同一时刻，ovoni-endless-galaxy-99ba65c8-e7e5-4d62-a2a2-677d0395906d 分 90 处另取 900 个暂停帧。两次移除的编号计数均为 7114723 → 7114723，暂停期只登记了测试用的 0 号对照。已移除临时钩子，继续要求转移全程编号计数不变，遇到差异报告首个新增实例。
 
+### T07 基础管道原生往返
+
+[Pipes 与 PipeLoad](../../tests/EndlessGalaxy/README.md#t07-基础管道原生往返) 使用 release 766861 的 A9。在局部 (30,108)、(31,108)、(31,109)、(32,109) 放置两层折线。每层的连接依次为右、左上、右下、左，优先级 3～6。每段花岗岩初温 296 K，液管 100 kg、气管 25 kg。水 317 K，依次装 4.75、0、1.5、10 kg。氧 282 K，依次装 0.625、0.75、0、1 kg。两个末段各带索引 0 的病菌 20000 个。
+
+- `BuildingDef.Build` 后，`KAnimGraphTileVisualizer` 的连接掩码随存档保存。`Conduit` 收到结构温度登记事件才加入网络。两种实物层另有各自的 TileLayer。`GetConnections(cell, true)` 返回物理连接，传 false 返回可见与物理的并集。两网的 conduitCount 均为 4，sources、sinks 为空，允许流向为 None。`ConduitFlow.soaInfo` 的邻居必须指向同一网络对应方向的管段，空方向为 −1。
+- `Game.Update` 暂停时仍会处理网络改动。`ConduitFlow.RebuildConnections` 会跨世界清表、重建流表索引和温度、病菌句柄。比对其他星球需按种类和格号核对实物编号、两种连接和内容。正步还会更新管内温度和病菌，只暂停地表区域不足以冻结管道。
+- `GetContents` 按当前温度和病菌表读取。原生档按格号记录元素、质量、温度、病菌哈希和数量，重读按单段上限截断过量质量。病菌模拟的累计小数不在原生档内。`EmptyConduitWorkable.MarkForEmptying` 会创建 EmptyStorage 任务。`Conduit.OnCleanUp` 会经 EmptyConduit、AddRemoveSubstance 向所在格排放。先用 RemoveElement 取出整包，再销毁并等待异步回读。
+
+首组通过批次位于 %TEMP%/ovoni-endless-galaxy-0caa0e0c-e505-4033-94f5-0f6c5fc018f5 和 ovoni-endless-galaxy-d55c113c-8b74-416c-bf1e-495e11fdb302。25 正步过 4.9654541015625 秒，满液管 316.75372 K、19913 个病菌，满气管 286.66113 K、19771 个病菌。原生重读后 4054 座建筑、2 人、星体和管段指纹 FAC0EBEE…0B78 完全一致。移除 8 段期间目标星 ModifyCell 为 0，外部 11 段比对一致。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
