@@ -93,7 +93,7 @@ internal static class PipeProbe
     }
 
     // Network rebuilds replace flow handles across every world. Compare the actual contents and owners by cell.
-    internal static string Outside(WorldContainer world)
+    internal static string Outside(WorldContainer world, bool growth = false)
     {
         var other = new List<string>();
         foreach (var type in Types)
@@ -106,8 +106,10 @@ internal static class PipeProbe
                 if (Grid.WorldIdx[cell] == world.id) continue;
                 var obj = flow.soaInfo.GetConduitGO(i);
                 var value = flow.GetContents(cell);
+                var data = flow.soaInfo.GetDiseaseData(i);
+                string counters = growth ? $"/{data.elemIdx}/{data.mass:R}/{data.accumulatedError:R}" : string.Empty;
                 other.Add($"{type}/{cell}/{obj.GetComponent<KPrefabID>().InstanceID}/{manager.GetConnections(cell, true)}/" +
-                    $"{manager.GetConnections(cell, false)}/{value.element}/{value.mass:R}/{value.temperature:R}/{value.diseaseIdx}/{value.diseaseCount}");
+                    $"{manager.GetConnections(cell, false)}/{value.element}/{value.mass:R}/{value.temperature:R}/{value.diseaseIdx}/{value.diseaseCount}{counters}");
             }
         }
         Log($"Pipes outside={other.Count}");

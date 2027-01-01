@@ -497,6 +497,22 @@ if ((Get-FileHash -LiteralPath "$restored/pipe-physics.json").Hash -ne (Get-File
 - PipeReload 验证活动档的管道和管内物，装上两箱矿物、一堆散料，另在第一个箱子底格叠加气管和液管。检查四层实物的独立位置和编号，封存 160 步再保存。
 - [PipeMixed](T07/PipeMixedProbe.cs) 重读 10 段混合快照，继续注入箱体、箱内物和散料的编号冲突。恢复并运行 25 正步，核验同格箱体、矿堆、温度和病菌。在再次封存前先做 45 个暂停零步的[独立对照](../../docs/endless-galaxy/runtime-reference.md#t07-基础管道封存与重读)，核对母星产卵、时钟和当前地表。再次封存期间要求全局编号、其他世界及星图完整，核对所有载荷记录。
 
+### T07 双星管网换址
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case PipeReuse -Save (Read-Host '通过 PipeReload 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case PipeMove -Save (Read-Host '通过 PipeReuse 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case PipeSwap -Save (Read-Host '通过 PipeMove 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case PipePairLoad -Save (Read-Host '通过 PipeSwap 的 manual.sav 绝对路径')
+~~~
+
+[双星实物交换](T07/BinExchangeProbe.cs)同时检查四层同格物体和[独立管网](T07/PipeExchangeProbe.cs)。任一星的管网发生变更时，按实物编号及单元格逐段核对其他世界的连接、管内物、病菌分配元素、分配质量和累计小数。
+
+- PipeReuse 释放有 10 段管道的 A，在旧编号与旧区域生成 B。B 有一段独立气管、紧邻的气管环和十字液管，另在箱底同格叠加两种独立管。检查 12 段、两箱、一堆散料和已释放 A 的快照，手动保存。
+- PipeMove 重读 A 释放和 B 冻结的手动档。交换快照，分别将箱体、箱内物、地面矿堆和管段改成另一星的四种编号并重算摘要。检查恢复与保存均拒绝。修复后把 A 恢复到 10 号世界，打开两星后核对所有物品归属与实际流表，再封存并保存。
+- PipeSwap 读取换址后的冻结档，依次释放 A、B，再按原始位置恢复。分别保持另一星冻结并推进 25 正步，核对热交换、病菌、管龄和存量。再次同时恢复，手动保存活动档。
+- PipePairLoad 从活动档重读。原生流表重新分配时，以实际管内物作为分配元素和质量，病菌小数归零。按此规则独立预测并核对两星的 22 份管段记录。先封存 B，再查 A 的管网和实物，最后封存 A。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

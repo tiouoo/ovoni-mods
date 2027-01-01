@@ -6,7 +6,7 @@ param(
         'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Rebind','Exchange','Reswap','Offload','Reattach','Vacate','Refill','Stacks','Materials',
         'Cargo','History','Unpack','Quarantine','Freight','Relocate','Reverse','Locker','Dig','Bins','Rebuild',
         'BinReuse','BinMove','BinSwap','BinLoad','BinClock','BinWake','Pipes','PipeLoad','PipeCopy','PipePhysics',
-        'PipeArchive','PipeWake','PipeReload','PipeMixed')]
+        'PipeArchive','PipeWake','PipeReload','PipeMixed','PipeReuse','PipeMove','PipeSwap','PipePairLoad')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -74,8 +74,12 @@ $checkpointSource = @{
     PipeWake = 'PipeArchive'
     PipeReload = 'PipeWake'
     PipeMixed = 'PipeReload'
+    PipeReuse = 'PipeReload'
+    PipeMove = 'PipeReuse'
+    PipeSwap = 'PipeMove'
+    PipePairLoad = 'PipeSwap'
 }
-$saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes','PipeArchive','PipeWake','PipeReload'
+$saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes','PipeArchive','PipeWake','PipeReload','PipeReuse','PipeMove','PipeSwap'
 if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','Unpack','Quarantine','Freight','Relocate','Reverse','Rebuild' -or $frozenInput -or $retryInput -or $checkpointSource.ContainsKey($Case)) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
@@ -152,7 +156,7 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad','PipeCopy','PipePhysics','PipeMixed' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad','PipeCopy','PipePhysics','PipeMixed','PipePairLoad' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
     if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange','Offload' -or $saveNext) {

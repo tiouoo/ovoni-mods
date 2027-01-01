@@ -17,7 +17,7 @@ internal static class PipeArchiveProbe
 
     internal static IEnumerator Change(WorldContainer world, bool freeze, string folder, bool menu = false)
     {
-        string outside = PipeProbe.Outside(world);
+        string outside = PipeProbe.Outside(world, growth: true);
         IEnumerator change;
         if (menu)
         {
@@ -30,7 +30,7 @@ internal static class PipeArchiveProbe
         else change = CargoProbe.Change(world, freeze, folder);
         var check = PipeProbe.CheckSpills(world, change);
         while (check.MoveNext()) yield return null;
-        Require(PipeProbe.Outside(world) == outside, "Archive changed other pipe networks");
+        Require(PipeProbe.Outside(world, growth: true) == outside, "Archive changed other pipe networks");
     }
 
     internal static PlanetSnapshot Frozen(WorldContainer world, bool mixed)

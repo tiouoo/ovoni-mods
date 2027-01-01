@@ -129,12 +129,12 @@ internal static class BinArchiveProbe
         Log($"Bins live world={world.id} count={count} items={items.Count} bytes={string.Join(",", saved.Lockers.Select(l => Encode(l).Length))}");
     }
 
-    internal static PlanetSnapshot Frozen(WorldContainer world, int count)
+    internal static PlanetSnapshot Frozen(WorldContainer world, int count, int pipeCount = 0)
     {
         var record = Catalog.Find(world);
         var snapshot = DualProbe.Read(world);
-        Require(Catalog.IsFrozen(world) && BitConverter.ToInt32(record.snapshot, 0) == 4 &&
-            snapshot.Lockers.Length == count && snapshot.Stacks.Length == count - 1 &&
+        Require(Catalog.IsFrozen(world) && BitConverter.ToInt32(record.snapshot, 0) == (pipeCount == 0 ? 4 : 5) &&
+            snapshot.Lockers.Length == count && snapshot.Stacks.Length == count - 1 && snapshot.Pipes.Length == pipeCount &&
             Components.BuildingCompletes.GetWorldItems(world.id).Count == 0 && Components.Pickupables.GetWorldItems(world.id).Count == 0 &&
             ArchiveEligibility.Check(world).Count == 0 && Catalog.SaveError() == null, "Incomplete building archive");
         foreach (var image in snapshot.Lockers)
@@ -143,6 +143,7 @@ internal static class BinArchiveProbe
                 ReferenceEquals(KPrefabIDTracker.Get().GetInstance(image.Id), null) &&
                 ReferenceEquals(KPrefabIDTracker.Get().GetInstance(image.Contents.Id), null), "Retained bin or contents");
         }
+        foreach (var pipe in snapshot.Pipes) pipe.CheckVacancy(world);
         Log($"Bins frozen world={world.id} bytes={record.snapshot.Length} " +
             $"ids={string.Join(",", snapshot.Lockers.Select(l => l.Id + "/" + l.Contents.Id))} loose={snapshot.Stacks.Length}");
         return snapshot;

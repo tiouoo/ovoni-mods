@@ -478,6 +478,14 @@ release 766861。[PipeArchive、PipeWake、PipeReload 和 PipeMixed](../../tests
 
 混合档的独立暂停对照。%TEMP%/ovoni-endless-galaxy-8241af10-7f6a-44b6-8f70-f2cdc27e7270/ 在恢复并运行 25 正步后立即再次封存，暂停窗口内母星新增 CrabEgg#7114993，命中编号断言。ovoni-endless-galaxy-de3e3d34-ab13-414d-a9a7-accd4e24ac00/ 使用同一输入，在请求前先等 45 个零步。第 234 帧时钟 4055.294708251953，母星 (87.50,4.01) 登记 CrabEgg#7114994。Harmony 调用栈为 Game.LateUpdate → BrainScheduler.RenderEveryTick → Brain.UpdateChores → LayEggStates.LayEgg → FertilityMonitor.Instance.LayEgg → Util.KInstantiate → KPrefabIDTracker.Register。该帧没有正在处理的请求，暂停时原生任务仍会完成。另一混合档在母星第 3014 格产卵，实例 7114992。位置随母体而变。探针核对原生 LayEgg 的实际母体、同格新卵和登记对象，单独比较此窗口的时钟、格值及载荷，进入转移后仍严格检查全局编号、原世界对象和七项格值。
 
+### T07 双星管网换址
+
+release 766861。[PipeReuse、PipeMove、PipeSwap 和 PipePairLoad](../../tests/EndlessGalaxy/README.md#t07-双星管网换址) 共用双星满箱的释放、恢复、身份、原世界和库存检查。另按气液分层、局部格、永久编号检查连接、温度、管内物和病菌。两星共 22 段、4 箱、6 件物品。实物编号 32 个、建筑热交换句柄 26 个，物品热交换句柄 6 个，各自唯一。箱内和地面矿物 351 kg，管内质量另计。
+
+- %TEMP%/ovoni-endless-galaxy-4234c159-4398-4fb3-9051-a79ba617651e/ 和 ovoni-endless-galaxy-667418ec-3dbb-45e0-8a61-53e1db8ab4b0/。A 从 9 号 (602,0) 释放，地表 320738 字节，附加设置 9190 字节。B 复用旧位，地表 320966 字节。A 的四组网络规模为 1、1、4、4，管内液体 18.25 kg、气体 2.625 kg。B 五组网络为 1、1、1、4、5，管内液体 9 kg、气体 2.375 kg。互换地表和 4 × 4 个跨星物件编号冲突均在写入前拒绝。A 回填到 10 号 (668,0)，箱、散料、气管与液管从 16841 映射到 16907。星体与编号设置、可见性和订阅按原流程验证。
+- %TEMP%/ovoni-endless-galaxy-dbde81e6-f539-400e-abf7-dee83e281b77/。重读 A10/B9 双冻结档后逆换，B 的四层移至 16907，A 回到 16841。先后各运行 25 正步，其间另一星保持冻结。B 气管二氧化碳 285 → 291.19376 K，病菌 5500 → 5437，余数 −0.17882276。A 气管 305 → 297.38098 K，病菌 4500 → 4449，余数 −0.69222593。转移时检查外部 11、21 或 23 段。恢复 B 后 A 仍与恢复前一致。
+- %TEMP%/ovoni-endless-galaxy-edd0a689-aced-487e-a332-1245f8da3238/。原生重读活动档，实际与预期指纹均为 900C64CB…E940。先封存 B，再检查 A 的管网并封存。离线另从三个检查点取样，两星原始物件段含计数分别为 924 和 1156 字节，换址前后逐字节一致。按单精度时钟独立预测管龄，22 段与读档后的实际值一致，编号、局部位置、层、连接、建材、优先级、流体种类及质量相同。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

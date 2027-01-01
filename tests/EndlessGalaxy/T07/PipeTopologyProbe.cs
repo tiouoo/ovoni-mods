@@ -56,27 +56,33 @@ internal static class PipeTopologyProbe
         return JsonConvert.SerializeObject(result);
     }
 
+    internal static IEnumerator Build(WorldContainer world)
+    {
+        for (int i = 0; i < Sites.Length; i++)
+        {
+            var site = Sites[i];
+            var def = Assets.GetBuildingDef(PipeSupport.TagFor(site.type));
+            int cell = Cell(world, i);
+            Require(def.IsValidPlaceLocation(null, cell, Orientation.Neutral, out string reason), $"Invalid site {cell}: {reason}");
+            var pipe = def.Build(cell, Orientation.Neutral, null, new[] { SimHashes.SandStone.CreateTag() }, 295f, false, GameClock.Instance.GetTime());
+            pipe.GetComponent<KAnimGraphTileVisualizer>().UpdateConnections(site.links);
+        }
+        var wait = ReclaimProbe.WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        for (int i = 0; i < Sites.Length; i++)
+        {
+            var flow = Conduit.GetFlowManager(Sites[i].type);
+            Require(flow.AddElement(Cell(world, i), Element(i), Mass(i), 308f, 0, 1000 + i) == Mass(i), "Short topology fill");
+        }
+    }
+
     internal static IEnumerator Run(WorldContainer world)
     {
         int guard = ClusterManager.Instance.AddSaveBlocker("T07 pipe topology");
         try
         {
-            for (int i = 0; i < Sites.Length; i++)
-            {
-                var site = Sites[i];
-                var def = Assets.GetBuildingDef(PipeSupport.TagFor(site.type));
-                int cell = Cell(world, i);
-                Require(def.IsValidPlaceLocation(null, cell, Orientation.Neutral, out string reason), $"Invalid site {cell}: {reason}");
-                var pipe = def.Build(cell, Orientation.Neutral, null, new[] { SimHashes.SandStone.CreateTag() }, 295f, false, GameClock.Instance.GetTime());
-                pipe.GetComponent<KAnimGraphTileVisualizer>().UpdateConnections(site.links);
-            }
-            var wait = ReclaimProbe.WaitForReadback();
-            while (wait.MoveNext()) yield return null;
-            for (int i = 0; i < Sites.Length; i++)
-            {
-                var flow = Conduit.GetFlowManager(Sites[i].type);
-                Require(flow.AddElement(Cell(world, i), Element(i), Mass(i), 308f, 0, 1000 + i) == Mass(i), "Short topology fill");
-            }
+            var build = Build(world);
+            while (build.MoveNext()) yield return null;
             var trial = PipeCopyProbe.RoundTrip(world, false, Describe);
             while (trial.MoveNext()) yield return null;
         }
