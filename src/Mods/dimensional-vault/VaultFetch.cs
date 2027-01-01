@@ -22,11 +22,26 @@ namespace Ovoni.Mods.DimensionalVault
             for (int i = 0; i < conditions.Count; i++)
             {
                 var entry = conditions[i];
-                if (entry.condition.fn != FetchChore.IsFetchTargetAvailable.fn) continue;
-                entry.condition.fn = Available;
+                if (entry.condition.fn == FetchChore.IsFetchTargetAvailable.fn)
+                    entry.condition.fn = Available;
+                else if (entry.condition.fn == FetchChore.CanFetchDroneComplete.fn)
+                    entry.condition.fn = DroneCanComplete;
+                else continue;
                 conditions[i] = entry;
-                break;
             }
+        }
+
+        private static bool DroneCanComplete(ref Context context, object data)
+        {
+            var state = context.consumerState;
+            if (context.data is not Pickupable item || item.storage is not VaultStorage ||
+                VaultInventory.Live == null || item.storage != VaultInventory.Live.Stock || !state.worker.IsFetchDrone())
+                return FetchChore.CanFetchDroneComplete.fn(ref context, data);
+
+            // FindStock checked the actual outlet. The reserve's cached cell belongs to SaveGame.
+            return VaultFetch.Active == state.consumer && (GameObject)data != state.gameObject &&
+                (item.targetWorkable == null || item.targetWorkable is Pickupable) &&
+                FetchManager.IsFetchablePickup(item, (FetchChore)context.chore, state.storage);
         }
 
         private static bool Available(ref Context context, object data)
@@ -57,11 +72,11 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (!__result || VaultInventory.Live == null) return;
             var inventory = VaultInventory.Live;
-            if (out_context.chore is EatChore or ReloadElectrobankChore)
+            if (out_context.chore is EatChore or ReloadElectrobankChore or UseSolidLubricantChore)
             {
-                __result = out_context.chore is ReloadElectrobankChore
-                    ? inventory.SupplyElectrobank(out_context.consumerState)
-                    : inventory.ServeMeal(out_context.consumerState);
+                __result = out_context.chore is EatChore
+                    ? inventory.ServeMeal(out_context.consumerState)
+                    : inventory.SupplyBionic(out_context.consumerState, out_context.chore is UseSolidLubricantChore);
                 if (!__result) out_context = default;
                 return;
             }
@@ -95,7 +110,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (searched == state.consumer) return;
             searched = state.consumer;
             reachable.Clear();
-            if (!state.hasSolidTransferArm && (state.navigator == null || state.worker == null || state.worker.IsFetchDrone())) return;
+            if (!state.hasSolidTransferArm && (state.navigator == null || state.worker == null)) return;
             foreach (var port in AllStations)
             {
                 if (!port.Output || port.Kind != VaultKind.Solid || !port.Ready ||

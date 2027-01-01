@@ -16,9 +16,14 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 if (!selected || !rails.IsConduitEmpty(Cell))
                     return;
-                var item = Inventory.Reserve.FindAvailable(Selected, Disease, Inventory);
-                if (item == null && Inventory.ReclaimStock(Kind, Selected, Disease))
-                    item = Inventory.Reserve.FindAvailable(Selected, Disease, Inventory);
+                Pickupable item = null;
+                for (int i = 0; i < StrainCount && item == null; i++)
+                {
+                    string strain = NextStrain();
+                    item = Inventory.Reserve.FindAvailable(Selected, strain, Inventory);
+                    if (item == null && Inventory.ReclaimStock(Kind, Selected, strain))
+                        item = Inventory.Reserve.FindAvailable(Selected, strain, Inventory);
+                }
                 if (item == null)
                     return;
                 // Match the native loader: never split a single heavy unit.

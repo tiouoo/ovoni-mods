@@ -67,11 +67,15 @@ namespace Ovoni.Mods.DimensionalVault
             // Let the game release reservations and reissue unfinished orders.
             // Never reclaim staged stock or stop a sweeper when changing permissions.
             foreach (var dupe in Components.LiveMinionIdentities.Items)
-            {
-                var driver = dupe.GetComponent<ChoreDriver>();
-                if (driver != null && driver.GetCurrentChore() is FetchAreaChore job && Uses(job.smi, port.Store))
-                    driver.StopChore();
-            }
+                StopFetch(dupe.GetComponent<ChoreDriver>(), port.Store);
+            foreach (var robot in Components.LiveRobotsIdentities.Items)
+                StopFetch(robot.GetComponent<ChoreDriver>(), port.Store);
+        }
+
+        private static void StopFetch(ChoreDriver driver, VaultStorage store)
+        {
+            if (driver != null && driver.GetCurrentChore() is FetchAreaChore job && Uses(job.smi, store))
+                driver.StopChore();
         }
 
         private static bool Uses(FetchJob job, VaultStorage store)

@@ -46,6 +46,7 @@ try {
         if ($previous -contains 'Temperature sensor checks complete') { New-Item -ItemType File "$run/temperature-sensors" | Out-Null }
         if ($previous -contains 'Network checks complete') { New-Item -ItemType File "$run/networks" | Out-Null }
         if ($previous -contains 'Variant checks complete') { New-Item -ItemType File "$run/variants" | Out-Null }
+        if ($previous -contains 'Copy both outlet filters') { New-Item -ItemType File "$run/multiselect" | Out-Null }
         $cells = foreach ($port in 'SolidIn','SolidOut') {
             $built = $previous | Select-String "^Built OvoniDimensionalVault$port at (\d+)$" | Select-Object -First 1
             if (!$built) { throw "Cannot locate the original test $port in result.log." }

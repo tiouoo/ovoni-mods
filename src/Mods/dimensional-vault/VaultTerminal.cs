@@ -158,8 +158,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (pipe != null)
                 ui.Button(panel, "Reset", pipe.Output ? Text.VAULT_CLEAR : Text.VAULT_ALL, width - 248, TabTop, 134, TabHeight, () =>
                 {
-                    pipe.Disease = VaultGerms.Legacy;
-                    pipe.Selected = GameTags.Void;
+                    pipe.SetMaterial(GameTags.Void, VaultGerms.Legacy);
                     Deactivate();
                 });
 
@@ -269,6 +268,9 @@ namespace Ovoni.Mods.DimensionalVault
                 AddDiscovered();
             if (pipe != null && !pipe.Output && pipe.IncomingVariant() is Tag incoming)
                 AddVariant(incoming, pipe.Kind);
+            if (pipe != null && pipe.Output && pipe.Selected.IsValid && pipe.Selected != GameTags.Void)
+                for (int i = 0; i < pipe.StrainCount; i++)
+                    AddVariant(VaultGerms.Key(pipe.Selected, pipe.StrainAt(i)), pipe.Kind);
             if (solid != null)
                 foreach (var key in solid.ConfiguredKeys)
                     AddVariant(key, solid.Kind);
@@ -386,7 +388,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         private bool IsMarked(VaultEntry entry) => Overview ? pinned.Contains(entry.Key) :
             sensor != null ? entry.Tag == sensorItem && entry.Kind == sensorKind && VaultGerms.Matches(sensorDisease, entry.Disease) :
-            pipe != null ? pipe.Selected == entry.Tag && VaultGerms.Matches(pipe.Disease, entry.Disease) : solid.Allows(entry.Variant);
+            pipe != null ? pipe.IsSelected(entry.Tag, entry.Disease) : solid.Allows(entry.Variant);
 
         private bool Include(VaultEntry entry)
         {
@@ -465,9 +467,16 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (pipe != null)
             {
-                pipe.Disease = entry.Disease;
-                pipe.Selected = entry.Tag;
-                Deactivate();
+                if (pipe.Output)
+                {
+                    pipe.ToggleOutput(entry.Tag, entry.Disease);
+                    Refresh(false);
+                }
+                else
+                {
+                    pipe.SetMaterial(entry.Tag, entry.Disease);
+                    Deactivate();
+                }
                 return;
             }
             if (sensor != null)
@@ -622,6 +631,8 @@ namespace Ovoni.Mods.DimensionalVault
                     current.Name + "\n" + string.Format(Text.LOCAL, current.DetailedAmount(current.Quantity));
                 if (screen.Overview)
                     return text + "\n" + (screen.IsMarked(current) ? Text.IS_PINNED : Text.NOT_PINNED);
+                if (screen.pipe != null && screen.pipe.Output)
+                    return text + "\n" + Text.OUTPUT_VARIANTS;
                 if (screen.solid == null || !screen.IsMarked(current))
                     return text;
                 var rule = screen.solid.Rule(current.Variant);

@@ -25,6 +25,10 @@ namespace Ovoni.Mods.DimensionalVault
         // Keep the original inlet save field. Rail outlets also use it for non-element tags.
         [Serialize] private Tag receiveOnly = Tag.Invalid;
         [Serialize] internal string Disease = VaultGerms.Legacy;
+        // Keep the first choice in Disease so existing saves retain their exact or wildcard filter.
+        [Serialize] private List<string> extraStrains = new();
+        private int nextStrain;
+        internal int StrainCount => 1 + extraStrains.Count;
         internal bool Output { get; private set; }
         internal VaultKind Kind => type == ConduitType.Solid ? VaultKind.Solid :
             type == ConduitType.Gas ? VaultKind.Gas : VaultKind.Liquid;
@@ -40,9 +44,62 @@ namespace Ovoni.Mods.DimensionalVault
             }
         }
 
+        internal bool IsSelected(Tag tag, string strain) => Selected == tag &&
+            (VaultGerms.Matches(Disease, strain) || extraStrains.Contains(strain));
+
+        internal string StrainAt(int index) => index == 0 ? Disease : extraStrains[index - 1];
+
+        internal void SetMaterial(Tag tag, string strain)
+        {
+            extraStrains.Clear();
+            nextStrain = 0;
+            Disease = strain;
+            Selected = tag;
+        }
+
+        internal void ToggleOutput(Tag tag, string strain)
+        {
+            if (tag != Selected || Disease == VaultGerms.Legacy)
+                SetMaterial(tag, strain);
+            else if (strain != Disease)
+            {
+                if (!extraStrains.Remove(strain)) extraStrains.Add(strain);
+            }
+            else if (extraStrains.Count > 0)
+            {
+                Disease = extraStrains[0];
+                extraStrains.RemoveAt(0);
+            }
+            else SetMaterial(GameTags.Void, VaultGerms.Legacy);
+            nextStrain = 0;
+        }
+
+        // Advance independently per outlet, even when several share a stock or some strains run out.
+        private string NextStrain()
+        {
+            string strain = StrainAt(nextStrain);
+            nextStrain = (nextStrain + 1) % StrainCount;
+            return strain;
+        }
+
+        internal FluidBatch FindBatch(FluidStock stock, SimHashes element, out byte disease)
+        {
+            for (int i = 0; i < StrainCount; i++)
+            {
+                string strain = NextStrain();
+                var batch = stock.NextBatch(strain, out disease);
+                if (batch == null && Inventory.ReclaimStock(Kind, element.CreateTag(), strain))
+                    batch = stock.NextBatch(strain, out disease);
+                if (batch != null) return batch;
+            }
+            disease = byte.MaxValue;
+            return null;
+        }
+
         internal VaultNetwork Inventory { get; private set; }
         private ConduitFlow flow;
         private Filterable filter;
+        private Tag boundElement;
         private ConduitType type;
         private InletGroup inlets;
         private OutletGroup outlets;
@@ -74,7 +131,10 @@ namespace Ovoni.Mods.DimensionalVault
                 var other = ((UnityEngine.GameObject)data).GetComponent<VaultPort>();
                 if (other == null || Output != other.Output || Kind != other.Kind)
                     return;
+                if (filter != null) boundElement = other.Selected;
                 Disease = other.Disease;
+                extraStrains = new List<string>(other.extraStrains);
+                nextStrain = 0;
                 if (filter == null)
                     receiveOnly = other.receiveOnly;
             });
@@ -88,6 +148,7 @@ namespace Ovoni.Mods.DimensionalVault
             flow = Conduit.GetFlowManager(type);
             if (Output)
             {
+                boundElement = filter.SelectedTag;
                 filter.onFilterChanged += SelectElement;
                 SelectElement(filter.SelectedTag);
             }
@@ -125,6 +186,13 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void SelectElement(Tag tag)
         {
+            // The native Filterable can also change outside the vault terminal.
+            if (tag != boundElement)
+            {
+                boundElement = tag;
+                extraStrains.Clear();
+                nextStrain = 0;
+            }
             outlets?.Remove(this);
             outlets = null;
             Element element = ElementLoader.GetElement(tag);
@@ -262,9 +330,7 @@ namespace Ovoni.Mods.DimensionalVault
                 index = (index + 1) % ports.Count;
                 if (!port.Ready || !flow.HasConduit(port.Cell) || flow.GetContents(port.Cell).mass > 0f)
                     continue;
-                FluidBatch batch = stock.NextBatch(port.Disease, out byte disease);
-                if (batch == null && port.Inventory.ReclaimStock(port.Kind, element.CreateTag(), port.Disease))
-                    batch = stock.NextBatch(port.Disease, out disease);
+                FluidBatch batch = port.FindBatch(stock, element, out byte disease);
                 if (batch == null)
                     continue;
                 // AddElement applies the capacity of this cell, including high-pressure pipe patches.
