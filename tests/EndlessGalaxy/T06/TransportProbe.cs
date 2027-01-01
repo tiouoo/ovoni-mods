@@ -14,7 +14,7 @@ internal static class TransportProbe
         var planet = manager.GetWorld(9);
         var origin = manager.GetStartWorld().GetComponent<AsteroidGridEntity>().Location;
         var target = planet.GetComponent<AsteroidGridEntity>().Location;
-        var expected = File.ReadAllText(Path.Combine(folder, "expected.json"));
+        var expected = SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json"));
         Require(RecoveryProbe.CheckRecoveredWorld() == expected, "Invalid transport baseline");
         Check(planet, "initial");
         int home = Grid.XYToCell(12, 240);

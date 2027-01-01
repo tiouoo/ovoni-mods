@@ -140,7 +140,7 @@ internal static class DigProbe
         var manager = ClusterManager.Instance;
         var world = manager.GetWorld(9);
         int cell = Grid.XYToCell(613, 23);
-        string expected = File.ReadAllText(Path.Combine(folder, "expected.json"));
+        string expected = SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json"));
         Require(RecoveryProbe.CheckRecoveredWorld() == expected && !Layer.ContainsKey(cell) && Grid.Solid[cell] &&
             Grid.WorldIdx[cell] == world.id && !Grid.Foundation[cell], "Invalid dig baseline");
         var other = Layer.Where(pair => Grid.WorldIdx[pair.Key] != world.id).ToArray();

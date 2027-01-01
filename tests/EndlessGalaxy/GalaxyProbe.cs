@@ -16,6 +16,8 @@ public sealed class GalaxyProbe : KMod.UserMod2
         folder = File.ReadAllText(marker).Trim();
         File.Delete(marker);
         if (!File.Exists(Path.Combine(folder, "input.sav"))) return;
+        using (var game = System.Diagnostics.Process.GetCurrentProcess())
+            File.WriteAllText(Path.Combine(folder, "process.txt"), game.Id.ToString());
         TestPaths.Initialize(folder);
         Log("T01 loaded");
         base.OnLoad(harmony);

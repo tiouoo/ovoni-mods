@@ -14,7 +14,7 @@ internal static class PassengerProbe
         var world = manager.GetWorld(9);
         var origin = manager.GetStartWorld().GetComponent<AsteroidGridEntity>().Location;
         var target = world.GetComponent<AsteroidGridEntity>().Location;
-        Require(RecoveryProbe.CheckRecoveredWorld() == File.ReadAllText(Path.Combine(folder, "expected.json")),
+        Require(RecoveryProbe.CheckRecoveredWorld() == SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json")),
             "Passenger trial requires a complete Retry save");
         var people = SaveSnapshot.PersonIdentities();
         int home = Grid.XYToCell(12, 240);

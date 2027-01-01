@@ -16,7 +16,7 @@ internal static class FreightProbe
     {
         File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
         string name = writing ? "source-expected.json" : "expected.json";
-        Require(File.ReadAllText(Path.Combine(folder, name)) == actual, "Changed freight save");
+        Require(SaveTrial.ReadCheckpoint(Path.Combine(folder, name)) == actual, "Changed freight save");
     }
 
     private static byte[][] InspectSecond(WorldContainer world)

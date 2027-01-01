@@ -18,9 +18,9 @@ internal static class BinExchangeProbe
 
     internal static bool Handles(string mode) => mode == "BinReuse" || mode == "BinMove" || mode == "BinSwap" ||
         mode == "BinLoad" || mode == "BinClock" || mode == "BinWake" || mode == "PipeReuse" || mode == "PipeMove" ||
-        mode == "PipeSwap" || mode == "PipePairLoad";
+        mode == "PipeSwap" || mode == "PipePairLoad" || mode == "PipeClock" || mode == "PipeDay";
 
-    private static void CheckActive(WorldContainer world, PlanetSnapshot expected)
+    internal static void CheckActive(WorldContainer world, PlanetSnapshot expected)
     {
         if (expected.Pipes.Length == 0) CheckLive(world, expected);
         else PipeExchangeProbe.CheckWorld(world, expected);
@@ -238,7 +238,7 @@ internal static class BinExchangeProbe
     internal static PlanetSnapshot Capture(WorldContainer world) =>
         PlanetSnapshot.Read(PlanetSnapshot.Capture(world), Catalog.Colony, Catalog.Find(world));
 
-    private static BuildingComplete[] Boxes(WorldContainer world) => Components.BuildingCompletes.GetWorldItems(world.id)
+    internal static BuildingComplete[] Boxes(WorldContainer world) => Components.BuildingCompletes.GetWorldItems(world.id)
         .Where(b => b.GetComponent<StorageLocker>() != null).ToArray();
 
     private static IEnumerator AdvanceOne(WorldContainer world, PlanetSnapshot before)
@@ -322,11 +322,12 @@ internal static class BinExchangeProbe
             else FreezeProbe.CheckRadiation(A, B);
             string actual = active ? DescribeActive(pipes, loaded: true) : DualProbe.DescribePair(true);
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-            string source = active || mode == "BinWake" ? "expected.json" : "source-expected.json";
-            Require(actual == File.ReadAllText(Path.Combine(folder, source)), "Changed bin pair after reload");
-            if (mode == "BinClock" || mode == "BinWake")
+            bool wake = mode == "BinWake" || mode == "PipeDay";
+            string source = active || wake ? "expected.json" : "source-expected.json";
+            Require(SaveTrial.MatchesSurface(Path.Combine(folder, source), actual), "Changed bin pair after reload");
+            if (mode == "BinClock" || mode == "PipeClock" || wake)
             {
-                var clocks = BinClockProbe.Run(A, B, folder, mode == "BinWake");
+                var clocks = BinClockProbe.Run(A, B, folder, wake, pipes);
                 while (clocks.MoveNext()) yield return null;
             }
             else if (active)

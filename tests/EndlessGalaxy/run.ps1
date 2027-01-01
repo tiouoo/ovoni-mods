@@ -6,7 +6,7 @@ param(
         'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Rebind','Exchange','Reswap','Offload','Reattach','Vacate','Refill','Stacks','Materials',
         'Cargo','History','Unpack','Quarantine','Freight','Relocate','Reverse','Locker','Dig','Bins','Rebuild',
         'BinReuse','BinMove','BinSwap','BinLoad','BinClock','BinWake','Pipes','PipeLoad','PipeCopy','PipePhysics',
-        'PipeArchive','PipeWake','PipeReload','PipeMixed','PipeReuse','PipeMove','PipeSwap','PipePairLoad')]
+        'PipeArchive','PipeWake','PipeReload','PipeMixed','PipeReuse','PipeMove','PipeSwap','PipePairLoad','PipeClock','PipeDay')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -17,6 +17,34 @@ $Case = $caseSet.ValidValues | Where-Object { $_ -eq $Case }
 if (($Case -eq 'Fault') -ne [bool]$Stage) { throw 'Specify -Stage only and always for Fault.' }
 function Test-GameRunning {
     return [bool](Get-Process OniMoono,OxygenNotIncluded -ErrorAction Ignore)
+}
+
+function Wait-TestGame([string]$Directory) {
+    $deadline = (Get-Date).AddMinutes(5)
+    $game = $null
+    $resultFile = Join-Path $Directory 'result.log'
+    try {
+        do {
+            Start-Sleep -Seconds 1
+            # The probe closes process.txt before creating its first log entry.
+            if (!$game -and (Test-Path -LiteralPath $resultFile)) {
+                $gameId = [int](Get-Content -LiteralPath "$Directory/process.txt" -First 1)
+                $game = Get-Process -Id $gameId
+                if ($game.ProcessName -notin 'OniMoono','OxygenNotIncluded') { throw 'Unexpected game process.' }
+                # Keep the actual player handle until shutdown, including failures after the last assertion.
+                $null = $game.Handle
+            }
+            if ((Get-Date) -gt $deadline) { throw "Test timed out. Check Player.log and $Directory." }
+        } while (!$game -or (Test-GameRunning))
+        if (!$game.HasExited -or $null -eq $game.ExitCode) { throw 'Missing game exit status.' }
+        $status = "Game PID $gameId exit code $($game.ExitCode)"
+        Set-Content -LiteralPath "$Directory/exit.txt" -Value $status
+        Write-Host $status
+        if ($game.ExitCode -ne 0) { throw $status }
+    }
+    finally {
+        if ($game) { $game.Dispose() }
+    }
 }
 
 if (Test-GameRunning) { throw 'Exit the game first.' }
@@ -78,8 +106,10 @@ $checkpointSource = @{
     PipeMove = 'PipeReuse'
     PipeSwap = 'PipeMove'
     PipePairLoad = 'PipeSwap'
+    PipeClock = 'PipeMove'
+    PipeDay = 'PipeClock'
 }
-$saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes','PipeArchive','PipeWake','PipeReload','PipeReuse','PipeMove','PipeSwap'
+$saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes','PipeArchive','PipeWake','PipeReload','PipeReuse','PipeMove','PipeSwap','PipeClock'
 if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','Unpack','Quarantine','Freight','Relocate','Reverse','Rebuild' -or $frozenInput -or $retryInput -or $checkpointSource.ContainsKey($Case)) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
@@ -132,11 +162,7 @@ try {
     if ($Stage) { Set-Content -LiteralPath "$run/stage.txt" -Value ((Get-Culture).TextInfo.ToTitleCase($Stage.ToLowerInvariant())) }
     [IO.File]::WriteAllText($marker, $run)
     Start-Process -FilePath $steam -ArgumentList '-applaunch 457140' -WindowStyle Hidden
-    $deadline = (Get-Date).AddMinutes(5)
-    do {
-        Start-Sleep -Seconds 2
-        if ((Get-Date) -gt $deadline) { throw "Test timed out. Check Player.log and $run." }
-    } while ((Test-GameRunning) -or !(Test-Path "$run/result.log"))
+    Wait-TestGame $run
     Get-Content "$run/result.log"
     if ((Get-Content "$run/result.log" -Tail 1) -cne 'PASS') { throw 'Game test failed.' }
     if (Select-String -LiteralPath "$run/result.log" -SimpleMatch 'Unexpected save blocked' -Quiet) {
@@ -156,7 +182,7 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad','PipeCopy','PipePhysics','PipeMixed','PipePairLoad' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad','PipeCopy','PipePhysics','PipeMixed','PipePairLoad','PipeDay' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
     if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange','Offload' -or $saveNext) {

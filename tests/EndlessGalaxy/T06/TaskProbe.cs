@@ -10,7 +10,7 @@ internal static class TaskProbe
     internal static void Run(string folder)
     {
         var world = ClusterManager.Instance.GetWorld(9);
-        var expected = File.ReadAllText(Path.Combine(folder, "expected.json"));
+        var expected = SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json"));
         Require(RecoveryProbe.CheckRecoveredWorld() == expected, "Invalid task baseline");
         var original = new ColonySnapshot();
         var worker = Components.LiveMinionIdentities.GetWorldItems(0).First();

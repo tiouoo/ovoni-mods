@@ -334,7 +334,7 @@ internal static class PipeProbe
         var world = ClusterManager.Instance.GetWorld(9);
         actual = DescribePipes(world);
         File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-        Require(File.ReadAllText(Path.Combine(folder, expectedFile)) == actual, "Changed network after load");
+        Require(SaveTrial.MatchesSurface(Path.Combine(folder, expectedFile), actual), "Changed network after load");
         CheckEligibility(world);
         return world;
     }

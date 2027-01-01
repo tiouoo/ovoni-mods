@@ -196,7 +196,7 @@ internal sealed class StackProbe
         var manager = ClusterManager.Instance;
         var a = manager.GetWorld(9);
         Require(SaveLoader.GetActiveSaveFilePath() == Path.Combine(folder, "input.sav") &&
-            RecoveryProbe.CheckRecoveredWorld() == File.ReadAllText(Path.Combine(folder, "expected.json")), "Invalid Retry input");
+            RecoveryProbe.CheckRecoveredWorld() == SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json")), "Invalid Retry input");
         WriteProbe.CheckMigration(folder);
         var before = new ColonySnapshot();
         double time = GameClock.Instance.GetTimeAsDouble();

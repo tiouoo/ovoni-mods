@@ -50,7 +50,7 @@ internal static class DualProbe
             FreezeProbe.CheckRadiation(a, b);
             string actual = DescribePair();
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-            Require(actual == File.ReadAllText(expected), "Dual planet save changed across reload");
+            Require(actual == SaveTrial.ReadCheckpoint(expected), "Dual planet save changed across reload");
             var first = catalog.Find(a);
             var second = catalog.Find(b);
             byte[] saved = first.snapshot;

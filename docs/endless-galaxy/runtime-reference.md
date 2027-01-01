@@ -6,7 +6,7 @@
 
 ## 版本与查找入口
 
-- 实测 OniMoono U60-766861-SCRPA，release。`Player.log` 确认实际构建和加载。`./scripts/game-dir.ps1` 返回游戏根目录。程序集在 `OxygenNotIncluded_Data/Managed`，资源在同级 `StreamingAssets`。
+- 实测 U60-766861-SCRPA，release，含 Unity Mono 和 OniMoono。`Player.log` 确认实际构建和加载。`./scripts/game-dir.ps1` 返回游戏根目录。程序集在 `OxygenNotIncluded_Data/Managed`，资源在同级 `StreamingAssets`。
 - [运行脚本](../../tests/EndlessGalaxy/run.ps1)校验 `Assembly-CSharp.dll` 和 `Assembly-CSharp-firstpass.dll` 的完整 SHA-256。安装水生行星包前后的 766861 指纹相同。本机已查类型缓存在 `%TEMP%/ovoni-eg-ref-46b10c0/`，缺项用 ilspycmd 按类型查。
 - Steam 4310080 对应 `DLC5_ID`。`DlcManager.GetActiveDLCIds` 读本机内容，`Game.IsDlcActiveForCurrentSave` 判断本档开关，另查 `SaveLoader.Instance.GameInfo.dlcIds`。[模板依赖](gameplay.md#星球池)按存档判定。
 
@@ -30,7 +30,7 @@ ForestStartCluster，第 6 周期，2 名复制人，四种种子均为 70382576
 | 7 | NiobiumMoonlet | 294,155 | 64×96 |
 | 8 | RegolithMoonlet | 360,155 | 160×96 |
 
-首个可用编号 9，余 246 个。64×128 星球依次可放 (602,0)、(668,0)。舱室实测 28×22，按原生顺序估计舱位从 95 降至 85（放一颗星后）。
+首个可用编号 9，余 246 个。64×128 星球依次可放 (602,0)、(668,0)。按原生顺序估算加一颗星前后的舱位，CustomRocketInterior 当前 40×40 为 36 → 29，原 28×22 为 95 → 85。
 
 ## 写入、模拟与航行
 
@@ -59,7 +59,7 @@ ForestStartCluster，第 6 周期，2 名复制人，四种种子均为 70382576
 | 散料 | 关闭自动分号后按原持久编号注册并激活。Fallers 含静置物，Gravities 表示下落。Pickupable.OnSpawn 后恢复运动，另存拾取次数和原尺寸。 |
 | 储存箱 | 容量条默认编号 0 且未登记，销毁前只处理该显示节点。Operational.OnNewDay 结算使用率，封存时退订。建造时刻为 float，4096～8192 秒间距为 1/2048 秒。 |
 | 管网 | 暂停时也会 RebuildConnections，跨世界重建流表与句柄。按格、层和对象复核，沿用新温度句柄回填病菌分配值和小数。活动档按当前质量重分配并清零小数。 |
-| 双星 | 两星共 22 段 9 组网络、4 箱 6 件 351 kg。第 6 → 7 周期 A 快照 320738 字节不变，B 两箱各结算一次。恢复后 A 管龄误差 −1/4096 秒，再封存无累积偏差。 |
+| 双星 | 两星共 22 段 9 组网络、4 箱 6 件 351 kg。第 6 → 7 周期 A 快照 320738 字节不变，B 两箱各结算一次。恢复管龄误差 ≤ 1/4096 秒，再封存无累积偏差。 |
 
 ## 测试断点
 

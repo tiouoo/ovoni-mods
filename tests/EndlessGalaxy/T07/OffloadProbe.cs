@@ -108,7 +108,7 @@ internal static class OffloadProbe
         string actual = DescribeReleased(a, b);
         File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
         string file = empty ? "expected.json" : "source-expected.json";
-        Require(actual == File.ReadAllText(Path.Combine(folder, file)), "Offloaded archive changed");
+        Require(actual == SaveTrial.ReadCheckpoint(Path.Combine(folder, file)), "Offloaded archive changed");
         RejectDamage(a, folder);
     }
 

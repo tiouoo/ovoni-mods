@@ -14,7 +14,7 @@ internal static class CatalogProbe
         var catalog = PlanetCatalog.Current;
         var world = ClusterManager.Instance.GetWorld(9);
         WriteProbe.CheckMigration(folder);
-        Require(!catalog.Migrated && RecoveryProbe.CheckRecoveredWorld() == File.ReadAllText(Path.Combine(folder, "expected.json")),
+        Require(!catalog.Migrated && RecoveryProbe.CheckRecoveredWorld() == SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json")),
             "Catalog trial needs an intact versioned Retry save");
         var original = new ColonySnapshot();
         var grid = ClusterGrid.Instance;

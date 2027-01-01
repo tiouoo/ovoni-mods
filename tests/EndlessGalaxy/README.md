@@ -68,6 +68,6 @@ python -X utf8 tests/EndlessGalaxy/compare.py (Read-Host 'Control A 目录') (Re
 
 ## 结果与恢复
 
-- [验收](../../docs/endless-galaxy/verification.md)要求 `result.log` 末行 PASS、写入批有对应 verified、`Player.log` 实际加载正确、异常已核实、正常退出，输入和配置哈希一致。核对实际 DLC 开关、保存清单及上游输入。
+- [验收](../../docs/endless-galaxy/verification.md)要求 `result.log` 末行 PASS、写入批有对应 verified、`Player.log` 加载与 DLC 正确、异常已核实，`process.txt` 对应 `exit.txt` 退出码 0。复核输入、配置和输出哈希。跨运行时按双精度时钟和已知单精度字段的位值核对。
 - [TestPaths](TestPaths.cs) 将存档、摘要及周期截图限制在本批目录。核对 `Isolated summary and timelapse paths`，拦截意外保存与成就写入。出现 SetAchievement 或 StoreStats 判失败。
 - 脚本限时 5 分钟。中断时按[超时与恢复](../../docs/agents/game-testing.md#超时与恢复)核对进程与标记。退出后清理本批在 `Local/camera-zoom` 临时安装的 `GalaxyProbe.run`、`GalaxyProbe.dll` 和写入批 `EndlessGalaxy.dll`，从本批恢复 `mods.json`、`kplayerprefs.yaml` 并校验哈希。

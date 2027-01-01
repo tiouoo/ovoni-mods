@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using HarmonyLib;
@@ -132,6 +133,54 @@ internal static class SaveTrial
         for (int i = 0; i < 15; i++) yield return null;
         Require(GameClock.Instance.GetTimeAsDouble() == snapshot.Time, "Simulation advanced during manual save");
         Log("T04 Manual verified");
+    }
+
+    // Mono and Moono print different round-trip decimals for the same double.
+    // Compare the saved clock bit for bit, then retain the rest of the checkpoint verbatim.
+    internal static string ReadCheckpoint(string path)
+    {
+        const string prefix = "{\"Time\":";
+        string json = File.ReadAllText(path);
+        int end = json.IndexOf(',');
+        Require(json.StartsWith(prefix, StringComparison.Ordinal) && end > prefix.Length, "Missing checkpoint clock");
+        var token = json.Substring(prefix.Length, end - prefix.Length);
+        double time = double.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
+        double clock = GameClock.Instance.GetTimeAsDouble();
+        Require(BitConverter.DoubleToInt64Bits(time) == BitConverter.DoubleToInt64Bits(clock),
+            $"Checkpoint clock changed from {token} to {clock:R}");
+        string local = JsonConvert.ToString(time);
+        if (local == token) return json;
+        Log($"Checkpoint clock {token} = {local} bits={BitConverter.DoubleToInt64Bits(time)}");
+        return prefix + local + json.Substring(end);
+    }
+
+    // The native pipe and live terrain checkpoints also contain Single values.
+    // Keep identifiers, clock, labels and the encoded object payloads exact.
+    internal static bool MatchesSurface(string path, string actual)
+    {
+        string expected = ReadCheckpoint(path);
+        if (expected == actual) return true;
+        using var saved = new JsonTextReader(new StringReader(expected)) { DateParseHandling = DateParseHandling.None };
+        using var loaded = new JsonTextReader(new StringReader(actual)) { DateParseHandling = DateParseHandling.None };
+        string field = null;
+        int reformatted = 0;
+        while (saved.Read())
+        {
+            if (!loaded.Read() || saved.TokenType != loaded.TokenType) return false;
+            if (saved.TokenType == JsonToken.PropertyName) field = (string)saved.Value;
+            if (Equals(saved.Value, loaded.Value)) continue;
+            if (saved.TokenType != JsonToken.Float ||
+                !(field is "creationTime" or "Mass" or "mass" or "Temperature" or "temperature" or "Item2" or "Item3"))
+                return false;
+            float before = (float)(double)saved.Value;
+            float after = (float)(double)loaded.Value;
+            if (float.IsInfinity(before) || BitConverter.DoubleToInt64Bits(before) != BitConverter.DoubleToInt64Bits(after))
+                return false;
+            reformatted++;
+        }
+        if (loaded.Read() || reformatted == 0) return false;
+        Log($"Checkpoint matched {reformatted} single-precision values with different decimal text");
+        return true;
     }
 
     internal static IEnumerator Reload(string folder, string request)

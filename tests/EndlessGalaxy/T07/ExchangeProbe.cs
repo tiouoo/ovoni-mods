@@ -242,7 +242,7 @@ internal static class ExchangeProbe
             FreezeProbe.CheckRadiation(a, b);
             string actual = DualProbe.DescribePair(true);
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-            Require(actual == File.ReadAllText(Path.Combine(folder, "expected.json")), "Changed exchange save");
+            Require(actual == SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json")), "Changed exchange save");
             CheckPlanet(a, true);
             CheckPlanet(b, false);
             bool stress = ColonyDiagnosticUtility.Instance.IsCriteriaEnabled(a.id, "StressDiagnostic", "CheckStressed");

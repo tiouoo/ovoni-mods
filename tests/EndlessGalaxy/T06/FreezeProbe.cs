@@ -60,7 +60,7 @@ internal static class FreezeProbe
         }
         else CheckRadiation(world);
         File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-        Require(File.ReadAllText(Path.Combine(folder, expected)) == actual, "Loaded world or snapshot differs");
+        Require(SaveTrial.ReadCheckpoint(Path.Combine(folder, expected)) == actual, "Loaded world or snapshot differs");
         return world;
     }
 

@@ -201,7 +201,7 @@ internal static class CargoProbe
 
     private static IEnumerator Prepare(WorldContainer world, string folder, bool history)
     {
-        Require(RecoveryProbe.CheckRecoveredWorld() == File.ReadAllText(Path.Combine(folder, "source-expected.json")),
+        Require(RecoveryProbe.CheckRecoveredWorld() == SaveTrial.ReadCheckpoint(Path.Combine(folder, "source-expected.json")),
             "Cargo needs two source stacks");
         int blocker = ClusterManager.Instance.AddSaveBlocker("T07 Cargo");
         try
@@ -331,7 +331,7 @@ internal static class CargoProbe
         {
             string actual = DescribeArchive(world);
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-            Require(File.ReadAllText(expected) == actual, "Changed frozen cargo after load");
+            Require(SaveTrial.ReadCheckpoint(expected) == actual, "Changed frozen cargo after load");
             var saved = Frozen(world);
             bool history = File.ReadAllText(Path.Combine(folder, "source.txt")).Trim() == "History";
             Require(BitConverter.ToInt32(Catalog.Find(world).snapshot, 0) == (history ? 3 : 2), "Changed saved version");
