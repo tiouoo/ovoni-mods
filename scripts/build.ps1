@@ -20,10 +20,16 @@ $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $modsRoot = Join-Path $repositoryRoot 'src\Mods'
 $defaultOutputRoot = Join-Path $repositoryRoot 'dist\mods'
 
-$projects = @(
-    Get-ChildItem -LiteralPath $modsRoot -Directory -ErrorAction Stop |
-        ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.csproj' -File }
-)
+# Explicit development builds and cleanup also need access to excluded projects.
+if ($Mod -or $Clean) {
+    $projects = @(
+        Get-ChildItem -LiteralPath $modsRoot -Directory -ErrorAction Stop |
+            ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.csproj' -File }
+    )
+}
+else {
+    $projects = @(& "$PSScriptRoot/release-projects.ps1" -Build)
+}
 
 if ($List) {
     $projects | ForEach-Object { $_.Directory.Name }

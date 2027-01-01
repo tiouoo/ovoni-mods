@@ -45,6 +45,8 @@ try {
     Set-Content "$docs/publish-exclusions.json" '["unfinished"]'
     $unfinished = New-Item -ItemType Directory "$testRoot/src/Mods/unfinished"
     Set-Content "$unfinished/Unfinished.csproj" '<Project />'
+    $batch = @(& "$scripts/build.ps1" -List)
+    if ($batch.Count -ne 1 -or $batch[0] -ne 'better-wires') { throw 'Unexpected default build selection' }
     $state = "$docs/steam-hashes.json"
     Set-Content -LiteralPath $state -Value '{}'
     @'

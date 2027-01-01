@@ -7,7 +7,7 @@
 需要 PowerShell、.NET SDK 和本机安装的《缺氧》. 项目目标框架为 `net48`. 游戏目录指 `OxygenNotIncluded.exe` 所在目录, 编译引用取自其 `OxygenNotIncluded_Data/Managed/` 子目录
 
 ```powershell
-# 列出可构建的模组, 此命令无需设置游戏目录
+# 列出默认批量构建的模组, 此命令无需设置游戏目录
 ./scripts/build.ps1 -List
 
 # 首次配置时复制模板，已有 .env 时跳过
@@ -34,11 +34,13 @@ ONI_GAME_DIR="D:\SteamLibrary\steamapps\common\OxygenNotIncluded"
 # 构建一个模组, 目录名可替换为 -List 输出的任意一项
 ./scripts/build.ps1 -Mod better-wires
 
-# 构建全部模组
+# 批量构建
 ./scripts/build.ps1
 ```
 
 [构建脚本](../../scripts/build.ps1) 使用 Release 配置, 默认按模组显示结果并保留警告和错误
+
+批量构建、批量安装和 `-List` 自动跳过[排除清单](../publish-exclusions.json)中的目录。开发时可用 `./scripts/build.ps1 -Mod endless-galaxy` 单独构建，追加 `-InsToGame` 可单独安装。将已安装的模组加入清单后，如需停用，请将旧版目录移出 `mods/Local/`。
 
 | 参数 | 用途 |
 | --- | --- |
@@ -73,7 +75,7 @@ PowerShell 7 构建多个模组时默认并行. 单个模组、`-MaxParallel 1` 
 # 安装一个模组
 ./scripts/build.ps1 -Mod better-wires -InsToGame
 
-# 并行安装全部模组
+# 并行安装默认批次
 ./scripts/build.ps1 -MaxParallel 8 -InsToGame
 ```
 
