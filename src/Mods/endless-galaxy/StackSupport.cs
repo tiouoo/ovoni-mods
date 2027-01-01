@@ -30,12 +30,13 @@ namespace Ovoni.Mods.EndlessGalaxy
         private static readonly Dictionary<int, SimTemperatureTransfer> HeatTransfers =
             AccessTools.StaticFieldRefAccess<SimTemperatureTransfer, Dictionary<int, SimTemperatureTransfer>>("handleInstanceMap");
 
-        internal static int RegisteredHandle(Pickupable item)
+        internal static int RegisteredHandle(KMonoBehaviour item)
         {
             var transfer = item.GetComponent<SimTemperatureTransfer>();
+            if (transfer == null) throw new InvalidDataException("Missing heat transfer.");
             int handle = HeatHandle(transfer);
             if (handle < 0 || !HeatTransfers.TryGetValue(handle, out var owner) || owner != transfer)
-                throw new InvalidDataException("Unregistered stack heat transfer.");
+                throw new InvalidDataException("Unregistered heat transfer.");
             return handle;
         }
 

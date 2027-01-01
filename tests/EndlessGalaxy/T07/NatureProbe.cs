@@ -22,6 +22,8 @@ internal static class NatureProbe
     private const int BaseY = 105;
     private static double Time => GameClock.Instance.GetTimeAsDouble();
 
+    internal static bool Handles(string mode) => mode == "Nature" || mode == "NatureLoad" || mode == "NatureCopy";
+
     private static int Cell(WorldContainer world, int x, int y = BaseY) =>
         Grid.XYToCell(world.WorldOffset.x + x, world.WorldOffset.y + y);
 
@@ -89,10 +91,10 @@ internal static class NatureProbe
             material.DiseaseIdx, material.DiseaseCount, Priority = entity.GetComponent<Prioritizable>().GetMasterPriority().priority_value };
     }
 
-    private static Growing Crop(WorldContainer world) => SaveLoader.Instance.saveManager.GetLists()[Plant]
+    internal static Growing Crop(WorldContainer world) => SaveLoader.Instance.saveManager.GetLists()[Plant]
         .Single(root => world.ContainsPoint(root.transform.position)).GetComponent<Growing>();
 
-    private static Geyser Spring(WorldContainer world) => Components.Geysers.GetItems(world.id).Single();
+    internal static Geyser Spring(WorldContainer world) => Components.Geysers.GetItems(world.id).Single();
 
     private static float Water(WorldContainer world)
     {
@@ -107,7 +109,7 @@ internal static class NatureProbe
         return water;
     }
 
-    internal static string DescribeNature(WorldContainer world)
+    internal static string DescribeNature(WorldContainer world, bool harvestWhenReady = true, bool studied = false)
     {
         var manager = ClusterManager.Instance;
         var people = PersonIdentities();
@@ -132,9 +134,9 @@ internal static class NatureProbe
             $"emitting={vent.GetComponent<ElementEmitter>().IsSimActive} rate={rate:R} water={Water(world):R} studied={study.Studied}");
         Require(plant.IsWildPlanted() && plant.IsGrowing() && mutant.IsOriginal && !harvest.CanBeHarvested && !harvest.HasChore() &&
             !plant.GetComponent<WiltCondition>().IsWilting() && maturity.value > 0 && maturity.value < maturity.GetMax(), "Unexpected plant");
-        Require(settings.HarvestWhenReady && !settings.InPlanterBox && !settings.MarkedForHarvest &&
+        Require(settings.HarvestWhenReady == harvestWhenReady && !settings.InPlanterBox && !settings.MarkedForHarvest &&
             vent.GetComponent<Uncoverable>().IsUncovered, "Lost plant settings or geyser exposure");
-        Require(name == "远征泉 A" && config.geyserType.id == GeyserGenericConfig.HotWater && rate > 0 && !study.Studied &&
+        Require(name == "远征泉 A" && config.geyserType.id == GeyserGenericConfig.HotWater && rate > 0 && study.Studied == studied &&
             !study.Studying && vent.GetAmountOfGeotunersPointingThisGeyser() == 0 && vent.modifications.Count == 0 &&
             vent.timeShift == Traverse.Create(vent).Field<float>("serializedTimeShift").Value, "Unexpected geyser");
         return JsonConvert.SerializeObject(new
@@ -319,8 +321,14 @@ internal static class NatureProbe
             Require(SaveTrial.ReadCheckpoint(Path.Combine(folder, "expected.json")) == actual, "Nature changed on reload");
             Reject(world);
         }
+        if (mode == "NatureCopy")
+        {
+            var transfer = NatureCopyProbe.Run(world);
+            while (transfer.MoveNext()) yield return null;
+        }
         var advance = Advance(world);
         while (advance.MoveNext()) yield return null;
+        if (mode == "NatureCopy") NatureCopyProbe.RejectEruption(world);
         WriteProbe.CheckSaving(0);
         Log($"T07 {mode} verified");
     }
