@@ -398,6 +398,16 @@ Reverse 从第二份输出新副本启动，依次释放 A、B，改回 A 为 9 
 
 [Eligibility](T06/ArchiveProbe.cs) 在建舱、开采、建箱、搬运、返航的同一进程内留存 DigTool 返回的对象引用，在返回后比对原格子的 DigPlacer 层。随后暂停并在原位置重建已经落地的 370 kg 余料，核对尺寸与脚下监听。在保护期内移除正下方测试格，再运行两秒，检查落到下一格、质量完整。
 
+### T07 挖掘标记
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Dig -Save (Read-Host '通过 Retry 的 manual.sav 绝对路径')
+~~~
+
+[DigProbe](T07/DigProbe.cs) 在正式封存开始后、实际写入前投放挖掘指令。检查原生任务、格子和挖掘组件均在场，第一次请求和活动时的新请求都被拒绝。发送 Cancel，在动画中验证阻止，等标志销毁再等五个暂停回读。只允许移除确认为原对象的键。
+
+分别注入字典空值、已经销毁的旧对象及其他层的失效引用，另在原生清理与目录更新之间替换占用对象。每次都要阻止封存并保留现场。对照母星上新建和取消的挖掘标记，确认其原生行为后撤去探针注入。比较原格值、分区、星图、保存对象和两件散料。最后让 B 复用 9 号，A 以 10 号恢复。另在 [Eligibility](T06/ArchiveProbe.cs) 的实际开采和返航中确认原来的 (643,84) 格只保留散料。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

@@ -397,6 +397,12 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - History 批 ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad，手动档 09B0D8C3…8ECC1。A 版本 3 快照 319965 字节，三件为 46、63、38 字节，分别用过 0、7、3 次。铜保留下落状态，铁矿保留 0.25 和 idle3。Unpack 批 ovoni-endless-galaxy-726aed16-d660-45e0-8a8a-9a672da29d9e 拦截 13 处带正确摘要的损坏，重新封存、读回后岩石和铜下落，铁矿保持 y=24.26。
 - 另存两颗星的批次 ovoni-endless-galaxy-2aa857ef-7941-422e-81cd-e40cd67293cf 和 ovoni-endless-galaxy-76c8b044-6788-4813-b3f4-737a5a642b18。A10 B9 再 A9 B10，原来两颗星上共五件、94.5 kg、五个不同热交换句柄，各自的显式字段逐字节相同。批 ovoni-endless-galaxy-00e8130d-24a8-436a-b112-95c72fe4fc41 单独恢复 B 的十步物理，再解冻 A 核对使用次数、运动和原尺寸。
 
+### T07 已结束的挖掘
+
+- DigTool.PlaceDig 和 Diggable.OnSpawn 都会写 Grid.Objects[cell, (int)ObjectLayer.DigPlacer]。原生 OnCleanUp 在 KMonoBehaviour.OnDestroy 中释放监听、触发 digDestroyedLayer 并移除 Components.Diggables 登记，未删 Grid.ObjectLayers[7] 的键。格子索引器的 setter 会再发一次对象变化事件。[PlanetCatalog](../../src/Mods/endless-galaxy/PlanetArchive.cs) 对已登记的远征星记录原标志，在 Unity 已销毁、任务已结束或失效且字典仍指向同一对象时，直接移除这一个键。
+- [Dig](../../tests/EndlessGalaxy/README.md#t07-挖掘标记) 批 ovoni-endless-galaxy-e249f534-2c70-4cde-8922-33b95ddc8b19 在五次暂停回读时撤销仍未完成。CancellableDig 收到 GameHashes.Cancel 后，先等 0.1 秒再播放 ScaleDown，播放完才 DeleteObject。批 ovoni-endless-galaxy-d29e0943-3a67-4edd-b3e7-45ffd61acecc 在 17541 拦截 Dig#3442 和 DigPlacer#7113309，动画期间仍阻止。销毁后任务 isComplete=False、isNull=True。母星 6628 同样取消后保留原键。重复放入的失效引用、真正的 null、其他层和同格替换均拒绝。复核 223744 格、5130 个对象和 397 星图格后，B 复用 9 号，A 以 10 号、(668,0) 恢复两件散料。
+- 真实开采批 ovoni-endless-galaxy-3db958ac-19a0-4d93-af03-d3fff4e1887d 的 (643,84) 挖掘完成后确认标志已销毁且原键消失。返航后仍有平台、储存箱、箱内物和火箭关联。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

@@ -127,9 +127,45 @@ namespace Ovoni.Mods.EndlessGalaxy
             base.OnCleanUp();
         }
 
+        // Diggable removes its task and emits digDestroyedLayer, but leaves its key in the grid.
+        // Observe the actual owner during destruction, before Unity makes its components inaccessible.
+        private readonly List<(int cell, GameObject marker, Chore chore)> retiredDigs =
+            new List<(int, GameObject, Chore)>();
+
+        [HarmonyPatch(typeof(Diggable), "OnCleanUp")]
+        private static class RetireDig
+        {
+            private static void Postfix(Diggable __instance)
+            {
+                if (Game.IsQuitting() || __instance.GetType() != typeof(Diggable)) return;
+                int cell = __instance.GetCell();
+                if (!Grid.IsValidCell(cell)) return;
+                var catalog = Current;
+                if (catalog == null || !catalog.byId.ContainsKey(Grid.WorldIdx[cell])) return;
+                var marker = __instance.gameObject;
+                var identity = marker.GetComponent<KPrefabID>();
+                if (identity != null && identity.PrefabTag == (Tag)DigPlacerConfig.ID &&
+                    ReferenceEquals(Grid.Objects[cell, (int)ObjectLayer.DigPlacer], marker))
+                    catalog.retiredDigs.Add((cell, marker, __instance.chore));
+            }
+        }
+
+        private void ClearRetiredDigs()
+        {
+            var layer = Grid.ObjectLayers[(int)ObjectLayer.DigPlacer];
+            foreach (var (cell, marker, chore) in retiredDigs)
+            {
+                if (marker != null || (chore != null && !chore.isComplete && !chore.isNull)) continue;
+                // A new order can already own this cell. Do not send a second object-change event.
+                if (layer.TryGetValue(cell, out var current) && ReferenceEquals(current, marker)) layer.Remove(cell);
+            }
+            retiredDigs.Clear();
+        }
+
         // The catalog owns the transition even if the screen which requested it has closed.
         private void LateUpdate()
         {
+            if (retiredDigs.Count != 0) ClearRetiredDigs();
             Pending?.Update();
             transfer?.Update();
             if (!refreshRows) return;

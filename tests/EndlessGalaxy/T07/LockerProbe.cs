@@ -24,9 +24,9 @@ internal static class LockerProbe
     {
         var layer = Grid.ObjectLayers[(int)ObjectLayer.DigPlacer];
         bool found = layer.TryGetValue(Mine, out var value);
-        bool original = !ReferenceEquals(DigMarker, null) && ReferenceEquals(DigMarker, value);
-        Log($"Locker mine cell={Mine} layer=DigPlacer found={found} original={original} null={value == null}");
-        Require(found && original && value == null && Diggable.GetDiggable(Mine) == null, "Unexpected dig marker lifetime");
+        bool destroyed = !ReferenceEquals(DigMarker, null) && DigMarker == null;
+        Log($"Locker mine cell={Mine} layer=DigPlacer found={found} destroyed={destroyed} null={value == null}");
+        Require(!found && destroyed && Diggable.GetDiggable(Mine) == null, "Stale dig marker after mining");
         InspectOre(world);
         DigMarker = null;
     }
