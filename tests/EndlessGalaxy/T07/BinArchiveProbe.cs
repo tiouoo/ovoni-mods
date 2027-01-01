@@ -10,12 +10,12 @@ using static LayoutProbe;
 internal static class BinArchiveProbe
 {
     private static PlanetCatalog Catalog => PlanetCatalog.Current;
-    private const int First = 22 * LocalTerrain.Width + 47;
-    private const int Second = First + 3;
+    internal const int First = 22 * LocalTerrain.Width + 47;
+    internal const int Second = First + 3;
     private static int Cell(WorldContainer world, int index) => AsteroidPlacement.GameCell(world.WorldOffset, index);
     private static GameObject Box(WorldContainer world, int index) => Grid.Objects[Cell(world, index), (int)ObjectLayer.Building];
 
-    private static IEnumerator Build(WorldContainer world, int index, string name, int priority, SimHashes material,
+    internal static IEnumerator Build(WorldContainer world, int index, string name, int priority, SimHashes material,
         SimHashes contents, float amount, float temperature)
     {
         int cell = Cell(world, index);
@@ -64,7 +64,7 @@ internal static class BinArchiveProbe
             Log($"Bins {stage} type={machine?.GetType().FullName} run={machine?.IsRunning()} state={machine?.GetCurrentState()?.name}");
     }
 
-    private static byte[] Encode(ArchivedLocker image)
+    internal static byte[] Encode(ArchivedLocker image)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -96,7 +96,7 @@ internal static class BinArchiveProbe
                 $"Unexpected initial temperature in bin {name}");
     }
 
-    private static void CheckLive(WorldContainer world, PlanetSnapshot saved)
+    internal static void CheckLive(WorldContainer world, PlanetSnapshot saved)
     {
         var buildings = Components.BuildingCompletes.GetWorldItems(world.id);
         var items = Components.Pickupables.GetWorldItems(world.id);
@@ -111,19 +111,24 @@ internal static class BinArchiveProbe
             image.Verify(world, box.GetComponent<StorageLocker>());
             Require(Encode(image).SequenceEqual(LockerPayloadProbe.Capture(world, box)), "Changed bin payload");
         }
-        CheckBin(world, First, "勘测箱 A", 6, SimHashes.Granite, SimHashes.Granite, 150f);
+        bool first = Catalog.Find(world).location == WriteProbe.Target;
+        if (first) CheckBin(world, First, "勘测箱 A", 6, SimHashes.Granite, SimHashes.Granite, 150f);
+        else CheckBin(world, First, "远征箱 C", 3, SimHashes.SandStone, SimHashes.IronOre, 71f);
         if (buildings.Count == 2)
         {
-            CheckBin(world, Second, "返航箱 B", 8, SimHashes.SandStone, SimHashes.Copper, 55f);
+            if (first) CheckBin(world, Second, "返航箱 B", 8, SimHashes.SandStone, SimHashes.Copper, 55f);
+            else CheckBin(world, Second, "测温箱 D", 4, SimHashes.Granite, SimHashes.Granite, 39f);
             var loose = items.Single(item => item.storage == null);
-            Require(Grid.PosToCell(loose) == Cell(world, First) && loose.PrefabID() == SimHashes.IronOre.CreateTag() &&
-                loose.GetComponent<PrimaryElement>().Mass == 23f && saved.Stacks.Single().Matches(world, loose),
-                "Changed loose iron at bin base");
+            int cell = Cell(world, First);
+            Require(Grid.PosToCell(loose) == cell && Grid.Objects[cell, (int)ObjectLayer.Pickupables] == loose.gameObject &&
+                loose.PrefabID() == (first ? SimHashes.IronOre : SimHashes.Copper).CreateTag() &&
+                loose.GetComponent<PrimaryElement>().Mass == (first ? 23f : 13f) && saved.Stacks.Single().Matches(world, loose),
+                "Changed loose material at bin base");
         }
         Log($"Bins live world={world.id} count={buildings.Count} items={items.Count} bytes={string.Join(",", saved.Lockers.Select(l => Encode(l).Length))}");
     }
 
-    private static PlanetSnapshot Frozen(WorldContainer world, int count)
+    internal static PlanetSnapshot Frozen(WorldContainer world, int count)
     {
         var record = Catalog.Find(world);
         var snapshot = DualProbe.Read(world);

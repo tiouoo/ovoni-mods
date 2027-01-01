@@ -173,13 +173,27 @@ internal static class LockerProbe
 
     private static IEnumerator RemoveLocker(WorldContainer world, ArchivedLocker image, GameObject box)
     {
+        var meter = box.GetComponentsInChildren<KPrefabID>(true).Single(p => p.GetComponent<KBatchedAnimTracker>() != null);
+        Require(KPrefabIDTracker.Get().GetInstance(0) != meter && meter.InstanceID == 0 && image.Id != 0 && image.Contents.Id != 0,
+            "Unexpected meter or owner of ID 0");
+        var check = PreserveZero(Remove());
+        while (check.MoveNext()) yield return null;
+        Require(meter == null, "Retained locker meter");
+
+        IEnumerator Remove()
+        {
+            image.Remove(world, box.GetComponent<StorageLocker>());
+            var wait = ReclaimProbe.WaitForReadback();
+            while (wait.MoveNext()) yield return null;
+        }
+    }
+
+    internal static IEnumerator PreserveZero(IEnumerator removal)
+    {
         // Native meters are created by Unity.Instantiate with the default InstanceID 0.
         // Exercise cleanup with a different owner of that ID, even in a late-game save.
         var tracker = KPrefabIDTracker.Get();
         var zero = tracker.GetInstance(0);
-        var meter = box.GetComponentsInChildren<KPrefabID>(true).Single(p => p.GetComponent<KBatchedAnimTracker>() != null);
-        Require(zero != meter && meter.InstanceID == 0 && image.Id != 0 && image.Contents.Id != 0,
-            "Unexpected meter or owner of ID 0");
         GameObject standIn = null;
         if (ReferenceEquals(zero, null))
         {
@@ -191,11 +205,9 @@ internal static class LockerProbe
         }
         try
         {
-            Log($"Locker meter before id={meter.InstanceID} fixture={standIn != null} owner={ReferenceEquals(tracker.GetInstance(0), zero)}");
-            image.Remove(world, box.GetComponent<StorageLocker>());
-            var wait = ReclaimProbe.WaitForReadback();
-            while (wait.MoveNext()) yield return null;
-            Require(meter == null && zero != null && ReferenceEquals(tracker.GetInstance(0), zero),
+            Require(zero != null && ReferenceEquals(tracker.GetInstance(0), zero), "Missing test owner of ID 0");
+            while (removal.MoveNext()) yield return null;
+            Require(zero != null && ReferenceEquals(tracker.GetInstance(0), zero),
                 "Locker meter destroyed an unrelated owner of ID 0");
             Log($"Locker meter preserved ID 0 fixture={standIn != null}");
         }

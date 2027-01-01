@@ -423,6 +423,22 @@ Rebuild 重读并对照世界、人员、建筑、星体和整份快照。改动
 
 分别注入字典空值、已经销毁的旧对象及其他层的失效引用，另在原生清理与目录更新之间替换占用对象。每次都要阻止封存并保留现场。对照母星上新建和取消的挖掘标记，确认其原生行为后撤去探针注入。比较原格值、分区、星图、保存对象和两件散料。最后让 B 复用 9 号，A 以 10 号恢复。另在 [Eligibility](T06/ArchiveProbe.cs) 的实际开采和返航中确认原来的 (643,84) 格只保留散料。
 
+### T07 双星满箱换址
+
+```powershell
+./tests/EndlessGalaxy/run.ps1 -Case BinReuse -Save (Read-Host '通过 Bins 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case BinMove -Save (Read-Host '通过 BinReuse 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case BinSwap -Save (Read-Host '通过 BinMove 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case BinLoad -Save (Read-Host '通过 BinSwap 的 manual.sav 绝对路径')
+```
+
+[BinExchangeProbe](T07/BinExchangeProbe.cs) 从地表版本 4 的两箱一堆开始。前 3 批各自读取上批的副本，对比 source-expected.json，另存 manual.sav 和新的 expected.json。最后一批只从活动档副本验证。每批先校验上游用例、成功标记和摘要。
+
+- BinReuse 释放 A 的 9 号世界。B 在同一对局部格建箱，箱名、优先级、材质、储量和散料都与 A 有别。预热后再写 285/315 K 铜标记并冻结。A 使用原始快照中的实际温度。
+- BinMove 重读 A 已释放、B 占原位的状态。在 B 快照分别改箱体、内物、散料编号与 A 的三种对象冲突，重算摘要。错挂和九种冲突都须在保存及分配前拒绝。A 换到 10 号后同时重建两星库存，再封存保存。
+- BinSwap 重读后依次释放 10、9，恢复 A9、B10。核对四箱、六件、351 kg、10 个永久编号、两类热交换和 6 个独立保存根。各星单独推进 25 正步，核对另一星快照、计时与库存，再保存活动档。
+- BinLoad 核对星体、人员、建筑、16384 格、库存与设置。活动档按[原生交货和加载差异](../../docs/endless-galaxy/runtime-reference.md#t07-满箱显式读写)在保存前写入选择组件预期，分别要求交货时关闭、重读时启用，内物两次都不可选且动画隐藏。按地表快照恢复时逐字节比较。最后按 B、A 顺序封存，核验旧时钟回调清零及 0 号对照。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

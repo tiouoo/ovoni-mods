@@ -148,7 +148,7 @@ internal static class ExchangeProbe
 
     private static Vector3 Position(object point) => Traverse.Create(point).Field<Vector3>("pos").Value;
 
-    internal static void CheckPlanet(WorldContainer world, bool first)
+    internal static void CheckPlanet(WorldContainer world, bool first, PlanetSnapshot original = null)
     {
         int id = world.id;
         int x = world.WorldOffset.x;
@@ -168,7 +168,9 @@ internal static class ExchangeProbe
             display["StressDiagnostic"] == (first ? Display.Never : Display.Always) &&
             world.worldInventory.enabled && world.worldInventory.WorldContainer == world &&
             world.worldInventory.GetAccessibleAmounts().Values.All(amount => amount == 0), "Mixed transferred settings");
-        Require(Grid.Temperature[Grid.XYToCell(x + 48, 23)] == (first ? 280 : 285) &&
+        // A populated surface may already have exchanged heat before the first archive.
+        if (original != null) original.Verify(world);
+        else Require(Grid.Temperature[Grid.XYToCell(x + 48, 23)] == (first ? 280 : 285) &&
             Grid.Temperature[Grid.XYToCell(x + 49, 23)] == (first ? 320 : 315), "Mixed copper markers");
         AccessProbe.CheckRow(world, true);
     }
