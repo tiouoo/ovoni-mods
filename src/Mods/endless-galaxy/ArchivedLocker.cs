@@ -59,7 +59,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             active = Active(op);
             inactive = Inactive(op) + (now - op.inactiveStartTime);
             uptime = Uptime(op).ToArray();
-            Validate(prefab);
+            Validate(prefab, now);
         }
 
         internal void Write(BinaryWriter writer)
@@ -82,7 +82,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             writer.Write(hidden);
         }
 
-        internal ArchivedLocker(BinaryReader reader)
+        internal ArchivedLocker(BinaryReader reader, float capturedAt)
         {
             Id = reader.ReadInt32();
             Index = reader.ReadInt32();
@@ -100,7 +100,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             byte state = reader.ReadByte();
             if (state > 1) throw new InvalidDataException($"Invalid stored visibility {Id}.");
             hidden = state == 1;
-            Validate(Prefab());
+            Validate(Prefab(), capturedAt);
         }
 
         private GameObject Prefab()
@@ -112,7 +112,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             return prefab;
         }
 
-        private void Validate(GameObject prefab)
+        private void Validate(GameObject prefab, float capturedAt)
         {
             if (Id < 0 || Id >= KPrefabID.NextUniqueID || Id == Contents.Id || Index < LocalTerrain.Width ||
                 Index >= LocalTerrain.Width * (LocalTerrain.Height - 1))
@@ -132,8 +132,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             if (priority < 1 || priority > 9 || string.IsNullOrEmpty(name) || name.Length > 1024 || name.Contains("\0") ||
                 deliveries < 0 || deliveries == int.MaxValue || Contents.Mass > storage.capacityKg)
                 throw new InvalidDataException($"Invalid locker settings {Id}.");
-            if (!(age >= 0 && age <= GameClock.Instance.GetTime()) || !(active >= 0 && active <= 600f) ||
-                !(inactive >= 0 && inactive <= GameClock.Instance.GetTime()) || uptime.Length > 5 ||
+            if (!(age >= 0 && age <= capturedAt) || !(active >= 0 && active <= 600f) ||
+                !(inactive >= 0 && inactive <= capturedAt) || uptime.Length > 5 ||
                 uptime.Any(value => !(value >= 0 && value <= 1)))
                 throw new InvalidDataException($"Invalid locker time {Id}.");
         }
@@ -195,7 +195,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         {
             int cell = CheckDestination(world);
             var prefab = Prefab();
-            Validate(prefab);
+            Validate(prefab, GameClock.Instance.GetTime());
             var scene = prefab.GetComponent<BuildingComplete>().Def.SceneLayer;
             var box = Util.KInstantiate(prefab, Grid.CellToPosCBC(cell, scene), Quaternion.identity, initialize_id: false);
             var identity = box.GetComponent<KPrefabID>();

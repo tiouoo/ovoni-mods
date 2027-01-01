@@ -25,7 +25,7 @@ internal static class LockerPayloadProbe
     {
         using var buffer = new MemoryStream(data, false);
         using var reader = new BinaryReader(buffer);
-        var saved = new ArchivedLocker(reader);
+        var saved = new ArchivedLocker(reader, GameClock.Instance.GetTime());
         Require(buffer.Position == buffer.Length, "Incomplete locker read");
         return saved;
     }

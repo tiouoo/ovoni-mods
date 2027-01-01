@@ -96,7 +96,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             Time = reader.ReadDouble();
             Sunlight = reader.ReadSingle();
             CosmicRadiation = reader.ReadSingle();
-            if (!(Time >= 0 && Time < double.PositiveInfinity && Sunlight >= 0 && Sunlight < float.PositiveInfinity &&
+            if (!(Time >= 0 && Time <= GameClock.Instance.GetTimeAsDouble() && Sunlight >= 0 && Sunlight < float.PositiveInfinity &&
                 CosmicRadiation >= 0 && CosmicRadiation < float.PositiveInfinity))
                 throw new InvalidDataException("Invalid snapshot time or lighting.");
             int size = reader.ReadInt32();
@@ -141,7 +141,8 @@ namespace Ovoni.Mods.EndlessGalaxy
             var occupied = new HashSet<int>();
             for (int i = 0; i < count; i++)
             {
-                var locker = new ArchivedLocker(reader);
+                // A frozen building cannot be older than the colony was when this snapshot was taken.
+                var locker = new ArchivedLocker(reader, (float)Time);
                 if ((i > 0 && locker.Id <= lockers[i - 1].Id) || !ids.Add(locker.Id) || !ids.Add(locker.Contents.Id))
                     throw new InvalidDataException($"Duplicate or unordered locker {locker.Id}.");
                 int cell = locker.Index;

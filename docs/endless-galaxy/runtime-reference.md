@@ -439,6 +439,16 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - ovoni-endless-galaxy-af6863fd-7915-4383-897d-de0119e84f4f 再次重读，依次释放 A10、B9，再恢复 A9、B10。各星独立运行 25 正步，A 的花岗岩和铜分别从 307.85834、311.41403 K 降到 307.78854、310.85715 K，B 的铁矿和花岗岩分别从 283.15744、288.4058 K 升到 283.70734、288.79752 K。另一星的 8192 格、计时和库存保持一致。容量条销毁后 0 号对照仍存在。
 - ovoni-endless-galaxy-a4133991-3cd5-4f2d-9a8b-633141c26e5f 重读两星活动档。4050 座建筑、2 名复制人、16384 格及 4 箱、6 件库存合计 351 kg 与保存前预期一致。ovoni-endless-galaxy-ea30627b-0ef4-4ab2-92d6-ed12e99246e3 的原始差异仅为四份 93 字节箱体记录末尾的选择组件标记 1 → 0，详见[满箱显式读写](#t07-满箱显式读写)。新对照先要求四件交货的标记为 1，保存前按原生读取规则写入 0，直接比较读取后的实际标记。再次封存 B 和 A 后回调归零。
 
+### T07 满箱跨周期
+
+[BinClock 和 BinWake](../../tests/EndlessGalaxy/README.md#t07-满箱跨周期) 从 BinMove 的 4028.567901611328 秒双冻结档开始。以下批次目录位于 %TEMP%。
+
+- ovoni-endless-galaxy-a8cea853-6d96-467a-8582-ff39661444bb 运行第 3 段时母星两人因 Suffocation 死亡，人员检查拒绝保存。ovoni-endless-galaxy-946b778b-1ee6-44a0-baef-0183f648ca8c 的起始记录确认两人均处于真空 (99,180)、(100,180)，呼吸为 0。在副本中沿用 T03 满氧服后，两人 900 正步后呼吸各 100，氧气各 57.008347 kg。母星保留原有布局。
+- GameClock.AddTime 在 timeSinceStartOfCycle 满 600 秒时先递增周期，发给全局再发给各已登记世界 NewDay。Operational.OnNewDay 会结算本段、追加使用率历史并清空当前累计。ovoni-endless-galaxy-946b778b-1ee6-44a0-baef-0183f648ca8c 在 4200.026062 秒对 B 的 7113991 和 7113993 各调用 1 次，4208.492729 秒各有 8.466797 秒空闲，历史各 1 项。B 由 320038 增至 320046 字节，A 的 320042 字节完整保持。
+- ovoni-endless-galaxy-139f0865-f2c5-4d45-9018-e27d9e5f4676 复现摘要正确但时钟超前，或箱龄、空闲值早于殖民地起点仍通过预检。ovoni-endless-galaxy-012f8a51-8dc7-4a84-9473-8ee9be7cfd1c 同档重读，超前时刻、NaN、两项超过捕获时钟的值和 601 秒活动时长共 5 项均阻止保存和恢复。
+- GetTimeAsDouble 保存双精度总时刻，GetTime 和 BuildingComplete.creationTime 为单精度。4096～8192 秒之间相邻可表示值间隔 1/2048 秒。冻结的 A 箱龄 9.897705078125 和 5.0322265625 秒，解冻后按当前单精度时刻减箱龄再舍入，实测 9.89794921875 和 5.0322265625 秒，最大误差半个间隔。再次封存恢复相同，空闲累计和历史逐字节一致。
+- ovoni-endless-galaxy-963ccc0f-a66c-456e-b8aa-d2c61da847a0 在 B 再封存的暂停窗口观察到全局 NextUniqueID 变化，计数断言在保存前中止。该批缺少对象名称，来源未确定。ovoni-endless-galaxy-e7e41c4a-856e-451d-98ad-cf32a154acba 使用临时取证钩子复测同一时刻，ovoni-endless-galaxy-99ba65c8-e7e5-4d62-a2a2-677d0395906d 分 90 处另取 900 个暂停帧。两次移除的编号计数均为 7114723 → 7114723，暂停期只登记了测试用的 0 号对照。已移除临时钩子，继续要求转移全程编号计数不变，遇到差异报告首个新增实例。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

@@ -439,6 +439,18 @@ Rebuild 重读并对照世界、人员、建筑、星体和整份快照。改动
 - BinSwap 重读后依次释放 10、9，恢复 A9、B10。核对四箱、六件、351 kg、10 个永久编号、两类热交换和 6 个独立保存根。各星单独推进 25 正步，核对另一星快照、计时与库存，再保存活动档。
 - BinLoad 核对星体、人员、建筑、16384 格、库存与设置。活动档按[原生交货和加载差异](../../docs/endless-galaxy/runtime-reference.md#t07-满箱显式读写)在保存前写入选择组件预期，分别要求交货时关闭、重读时启用，内物两次都不可选且动画隐藏。按地表快照恢复时逐字节比较。最后按 B、A 顺序封存，核验旧时钟回调清零及 0 号对照。
 
+### T07 满箱跨周期
+
+```powershell
+./tests/EndlessGalaxy/run.ps1 -Case BinClock -Save (Read-Host '通过 BinMove 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case BinWake -Save (Read-Host '通过 BinClock 的 manual.sav 绝对路径')
+```
+
+[BinClockProbe](T07/BinClockProbe.cs) 从双星换址后的第 6 周期读回，起点为 4020～4035 秒。母星两名复制人处在真空中，沿用 T03 的 Provision，两人各穿一套满氧服，每段检查呼吸、穿戴、余量、存活及母星归属。在副本内暂时将 SaveGame.AutoSaveCycleInterval 设为 0，三段模拟后复原，再写本批专用手动档。
+
+- BinClock 让 A10 保持冻结，B9 连续运行三段各 300 正步。对比 A 的全部格子和快照，按操作组件实例统计 B 的 NewDay。B 每箱只应有一次回调和一项值为零的使用率，空闲时间从第 7 周期开始重新累计。复核建造时刻、库存、人员、建筑和 B 的实际温度变化。
+- BinWake 重读双冻结档，破坏快照时刻、箱龄、活动或空闲时间并重算摘要，分别验证手动与自动保存和恢复均拒绝。按[跨周期精度](../../docs/endless-galaxy/runtime-reference.md#t07-满箱跨周期)严格预测重建的建造时刻，其余物件字节须相同。两星恢复后重新封存，再次恢复 A 并单独运行 25 正步，核验 B 保持冻结。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

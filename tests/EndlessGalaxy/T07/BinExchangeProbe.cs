@@ -16,7 +16,8 @@ internal static class BinExchangeProbe
     private static WorldContainer A => Catalog.Find(WriteProbe.Target);
     private static WorldContainer B => Catalog.Find(DualProbe.Second);
 
-    internal static bool Handles(string mode) => mode == "BinReuse" || mode == "BinMove" || mode == "BinSwap" || mode == "BinLoad";
+    internal static bool Handles(string mode) => mode == "BinReuse" || mode == "BinMove" || mode == "BinSwap" ||
+        mode == "BinLoad" || mode == "BinClock" || mode == "BinWake";
 
     private static void CompareObjects(PlanetSnapshot expected, PlanetSnapshot actual)
     {
@@ -24,7 +25,7 @@ internal static class BinExchangeProbe
         CargoProbe.Compare(expected.Stacks.Select(CargoProbe.Encode).ToArray(), actual.Stacks.Select(CargoProbe.Encode).ToArray());
     }
 
-    private static IEnumerator Close(WorldContainer world, PlanetSnapshot expected, string folder)
+    internal static IEnumerator Close(WorldContainer world, PlanetSnapshot expected, string folder)
     {
         var retired = Components.BuildingCompletes.GetWorldItems(world.id).Select(b => b.GetComponent<Operational>()).ToArray();
         var freeze = LockerProbe.PreserveZero(CargoProbe.Change(world, true, folder));
@@ -122,7 +123,7 @@ internal static class BinExchangeProbe
         Log("Bin pair rejected wrong surface and all nine cross-planet ID collisions");
     }
 
-    private static void CheckBoth(PlanetSnapshot first, PlanetSnapshot second)
+    internal static void CheckBoth(PlanetSnapshot first, PlanetSnapshot second)
     {
         CheckLive(A, first);
         CheckLive(B, second);
@@ -215,7 +216,7 @@ internal static class BinExchangeProbe
         SaveTrial.CheckHeader(path, false);
     }
 
-    private static PlanetSnapshot Capture(WorldContainer world) =>
+    internal static PlanetSnapshot Capture(WorldContainer world) =>
         PlanetSnapshot.Read(PlanetSnapshot.Capture(world), Catalog.Colony, Catalog.Find(world));
 
     private static IEnumerator AdvanceOne(WorldContainer world, PlanetSnapshot before)
@@ -294,9 +295,14 @@ internal static class BinExchangeProbe
             else FreezeProbe.CheckRadiation(A, B);
             string actual = active ? DescribeActive(loaded: true) : DualProbe.DescribePair(true);
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-            string source = active ? "expected.json" : "source-expected.json";
+            string source = active || mode == "BinWake" ? "expected.json" : "source-expected.json";
             Require(actual == File.ReadAllText(Path.Combine(folder, source)), "Changed bin pair after reload");
-            if (active)
+            if (mode == "BinClock" || mode == "BinWake")
+            {
+                var clocks = BinClockProbe.Run(A, B, folder, mode == "BinWake");
+                while (clocks.MoveNext()) yield return null;
+            }
+            else if (active)
             {
                 var first = Capture(A);
                 var second = Capture(B);

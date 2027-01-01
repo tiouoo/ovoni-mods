@@ -136,7 +136,12 @@ internal static class CargoProbe
         if (fault) record.snapshot = new byte[1];
         wait = RollbackProbe.Wait(() => !request.IsPending, "object completion");
         while (wait.MoveNext()) yield return null;
-        Require(KPrefabID.NextUniqueID == nextId, "Object transfer used new IDs");
+        if (KPrefabID.NextUniqueID != nextId)
+        {
+            var added = KPrefabIDTracker.Get().GetInstance(nextId);
+            string owner = added == null ? "unregistered" : $"{added.PrefabTag} {added.name} {added.transform.position}";
+            throw new InvalidOperationException($"Object transfer ID counter {nextId} -> {KPrefabID.NextUniqueID}, first={owner}");
+        }
         CheckSaving(0);
         Log($"Cargo change={archive} ok={request.Succeeded} interrupted={fault} blockers={string.Join(", ", request.Blockers)}");
         if (fault)
