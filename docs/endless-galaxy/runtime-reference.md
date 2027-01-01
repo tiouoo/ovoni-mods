@@ -388,6 +388,15 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - 此组合的箱子包含通知管理 AlertRules、ImprovedFilteredStorage 的 ImprovedTreeFilterable 和 ImprovedTreeFilterableActivateToggleButton、NoManualDelivery.Automatable2。状态机为 StorageController、BuildingHP、Repairable。RocketClusterDestinationSelector.SetDestinationPad(null) 发出更改事件后仍有原平台、上一次目的地和 LinkedPad 阻止项。
 - [Eligibility](../../tests/EndlessGalaxy/T06/ArchiveProbe.cs) 批 ovoni-endless-galaxy-430111ea-2797-4b25-97d5-89c452ef723b。挖掘完成后 (643,84) 的第 7 层 DigPlacer 仍是 DigTool.PlaceDig 返回的对象，ReferenceEquals 为真，Unity 的相等判断视为 null。重读后该键自然消失。原地 370 kg 花岗岩和箱内物是两个独立编号。地面余料 Pickupable 工时 1.5/1.5、无占用和工人，Workable.numberOfUses 保存了 3 次实际搬运使用记录。
 
+### T07 拾取次数与落地状态
+
+[Locker](../../tests/EndlessGalaxy/README.md#t07-拾取次数) 批 ovoni-endless-galaxy-bf37ac50-d32f-49e1-ab4c-83e56a3fbf3f 从原生自动存档重读后，同一堆 370 kg 花岗岩初始仍有重力，3 次拾取，原生组件 384 字节、显式字段 50 字节。清除原生读档目录后重建通过。Workable 开工时累加 numberOfUses，工人离开后可以恢复满工时而留存使用次数。仅允许 Pickupable 保留非零次数，仍检查活动工人、保留量和剩余工时。
+
+- 在首次返航局直接重建已落地堆叠时，批 ovoni-endless-galaxy-21cf0f21-7fea-4615-b85d-b5cfae75e662 首次发现 Changed stack support。批 ovoni-endless-galaxy-2626b6d1-fc3e-45b9-ac18-099e7ff082de 记录实际 920→520→370 kg 均为 y=84.26、idle3、半径与 Faller 偏移 0.25。重建按 370 kg 选 idle2、0.2，重力开启且失去地面监听。Grid.PosToCell 的纵向坐标先加 0.05 再取整，FallerComponents 会向下探测 groundOffset + 0.07，此时仍在 84 行。
+- [OreSize](../../src/Mods/endless-galaxy/OreSize.cs) 核对原生 Ores 三个尺寸，50 kg 以内 0.15，600 kg 以内 0.2，以上 0.25。复原动画、半径、下落偏移，再按原始状态调用 Faller 的落地回调或 AddGravity。批 ovoni-endless-galaxy-2f0c1ae5-2d41-4397-86e4-10e0eff4e9aa 恢复 idle3、0.25 及支撑监听，原生 384 字节相同。移除下方支撑后，2 秒后在 61731 停稳，y=83.26，余料 370 kg，满箱 150 kg。
+- History 批 ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad，手动档 09B0D8C3…8ECC1。A 版本 3 快照 319965 字节，三件为 46、63、38 字节，分别用过 0、7、3 次。铜保留下落状态，铁矿保留 0.25 和 idle3。Unpack 批 ovoni-endless-galaxy-726aed16-d660-45e0-8a8a-9a672da29d9e 拦截 13 处带正确摘要的损坏，重新封存、读回后岩石和铜下落，铁矿保持 y=24.26。
+- 另存两颗星的批次 ovoni-endless-galaxy-2aa857ef-7941-422e-81cd-e40cd67293cf 和 ovoni-endless-galaxy-76c8b044-6788-4813-b3f4-737a5a642b18。A10 B9 再 A9 B10，原来两颗星上共五件、94.5 kg、五个不同热交换句柄，各自的显式字段逐字节相同。批 ovoni-endless-galaxy-00e8130d-24a8-436a-b112-95c72fe4fc41 单独恢复 B 的十步物理，再解冻 A 核对使用次数、运动和原尺寸。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

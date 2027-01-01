@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using HarmonyLib;
@@ -44,17 +43,8 @@ internal static class LockerProbe
             $"unassigned={ore.worker == null} reserved={ore.ReservedAmount:R} pos={ore.transform.position}");
         Require(uses > 0 && ore.WorkTimeRemaining == ore.GetWorkTime() && ore.worker == null && ore.ReservedAmount == 0,
             "Expected completed pickup history without pending work");
-        try
-        {
-            var stack = new ArchivedStack(world, ore);
-            Log($"Locker ore accepted {stack.Id}");
-        }
-        catch (InvalidDataException e)
-        {
-            var saved = Traverse.Create(identity).Field<HashSet<Tag>>("serializedTags").Value;
-            Log($"Locker ore blocked {identity.InstanceID} {e.Message} tags={string.Join(",", identity.Tags)} " +
-                $"saved={string.Join(",", saved)}");
-        }
+        var stack = new ArchivedStack(world, ore);
+        Require(stack.HasPickupHistory && stack.Id == identity.InstanceID, "Unrecorded pickup history");
         return ore;
     }
 
@@ -135,6 +125,53 @@ internal static class LockerProbe
         Log($"Locker removed id={id} stored={contents} heat={heat}/{storedHeat}");
     }
 
+    internal static IEnumerator CheckSettledOre()
+    {
+        var world = ClusterManager.Instance.GetWorld(9);
+        var speed = SpeedControlScreen.Instance;
+        int blocker = ClusterManager.Instance.AddSaveBlocker("T07 mined stack");
+        speed.Pause(false);
+        try
+        {
+            var wait = ReclaimProbe.WaitForReadback();
+            while (wait.MoveNext()) yield return null;
+            var loose = InspectOre(world);
+            Require(!GameComps.Gravities.Has(loose.gameObject), "Expected settled mined granite");
+            var restore = StackProbe.CheckMined(world, loose);
+            while (restore.MoveNext()) yield return null;
+            wait = ReclaimProbe.WaitForReadback();
+            while (wait.MoveNext()) yield return null;
+            loose = InspectOre(world);
+            var faller = GameComps.Fallers.GetData(GameComps.Fallers.GetHandle(loose.gameObject));
+            Require(!GameComps.Gravities.GetHandle(loose.gameObject).IsValid() && faller.partitionerEntry.IsValid(),
+                "Restored item lacks a solid-change listener");
+            RocketTrial.CheckStock(world, Site - 6);
+            int floor = Grid.CellBelow(Mine);
+            Require(Grid.Solid[floor] && Grid.Solid[Grid.CellBelow(floor)] && Grid.WorldIdx[floor] == world.id,
+                "Invalid floor for drop check");
+            SimMessages.ReplaceElement(floor, SimHashes.Vacuum, CellEventLogger.Instance.SandBoxTool, 0f);
+            wait = ReclaimProbe.WaitForReadback();
+            while (wait.MoveNext()) yield return null;
+            Require(!Grid.Solid[floor] && GameComps.Gravities.Has(loose.gameObject), "Restored stack missed floor removal");
+            SurfaceProbe.Resume();
+            var advance = SurfaceProbe.Advance(2);
+            while (advance.MoveNext()) yield return null;
+            speed.Pause(false);
+            wait = ReclaimProbe.WaitForReadback();
+            while (wait.MoveNext()) yield return null;
+            Log($"Mined dropped cell={Grid.PosToCell(loose)} y={loose.transform.position.y:R}");
+            Require(Grid.PosToCell(loose) == floor && !GameComps.Gravities.Has(loose.gameObject) &&
+                loose.GetComponent<PrimaryElement>().Mass == 370f, "Restored stack did not land under removed floor");
+            RocketTrial.CheckStock(world, Site - 6);
+        }
+        finally
+        {
+            ClusterManager.Instance.RemoveSaveBlocker(blocker);
+            speed.Unpause(false);
+        }
+        WriteProbe.CheckSaving(0);
+    }
+
     internal static IEnumerator RoundTrip(WorldContainer world)
     {
         var pad = Components.LaunchPads.GetWorldItems(world.id).Single();
@@ -199,6 +236,9 @@ internal static class LockerProbe
                 colony.Verify(inspected: new[] { loaded });
                 WriteProbe.CheckSaving(1);
             }
+            var check = StackProbe.CheckMined(world, loose);
+            while (check.MoveNext()) yield return null;
+            InspectOre(world);
         }
         finally
         {

@@ -18,7 +18,9 @@ namespace Ovoni.Mods.EndlessGalaxy
             AccessTools.FieldRefAccess<Clearable, bool>("isMarkedForClear");
         private static readonly AccessTools.FieldRef<Movable, Ref<Storage>> Destination =
             AccessTools.FieldRefAccess<Movable, Ref<Storage>>("storageProxy");
-        private static readonly AccessTools.FieldRef<Workable, int> Uses =
+        internal static readonly Action<Transform, Vector2> AddGravity =
+            AccessTools.MethodDelegate<Action<Transform, Vector2>>(AccessTools.Method(typeof(FallerComponents), "AddGravity"));
+        internal static readonly AccessTools.FieldRef<Workable, int> Uses =
             AccessTools.FieldRefAccess<Workable, int>("numberOfUses");
         private static readonly AccessTools.FieldRef<SimTemperatureTransfer, int> HeatHandle =
             AccessTools.FieldRefAccess<SimTemperatureTransfer, int>("simHandle");
@@ -99,7 +101,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 // Clearable skips Workable.OnPrefabInit and retains its initial infinity.
                 float initial = action is Clearable ? float.PositiveInfinity : action.GetWorkTime();
-                if (action.worker != null || action.WorkTimeRemaining != initial || Uses(action) != 0)
+                if (action.worker != null || action.WorkTimeRemaining != initial || (action != item && Uses(action) != 0))
                     throw new InvalidDataException($"Stack has work progress on {action.GetType().Name}.");
             }
             var modifiers = item.GetComponent<Klei.AI.Modifiers>();

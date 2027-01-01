@@ -12,14 +12,23 @@ internal sealed partial class RocketTrial
     private static readonly Tag Granite = SimHashes.Granite.CreateTag();
     private const float Cargo = 150f;
 
+    private void TraceLooseGranite(string point)
+    {
+        if (!ArchiveProbe.Enabled) return;
+        var loose = Components.Pickupables.GetWorldItems(asteroid.id).Single(p => p.PrefabID() == Granite && p.storage == null);
+        StackProbe.TraceOre(point, loose);
+    }
+
     private IEnumerator WorkOnSurface(string request, int site)
     {
         if (request == "Return") yield break;
         var work = Mine(Grid.OffsetCell(site, 9, -1));
         while (work.MoveNext()) yield return null;
+        TraceLooseGranite("dug");
         if (request == "Mine") yield break;
         work = BuildLocker(site + 6);
         while (work.MoveNext()) yield return null;
+        TraceLooseGranite("built");
         if (request == "Build") yield break;
         work = Stock(site);
         while (work.MoveNext()) yield return null;

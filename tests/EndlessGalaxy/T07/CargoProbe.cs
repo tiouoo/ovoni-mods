@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HarmonyLib;
 using Newtonsoft.Json;
 using Ovoni.Mods.EndlessGalaxy;
 using static GalaxyProbe;
@@ -153,15 +155,52 @@ internal static class CargoProbe
         ExchangeProbe.CheckSubscriptions(world, true);
     }
 
-    internal static IEnumerator Prepare(WorldContainer world, string folder)
+    private static void SetHistory(WorldContainer world)
+    {
+        var ordered = Ordered(world);
+        var moving = ordered[1];
+        var uses = Traverse.Create(moving).Field<int>("numberOfUses");
+        foreach (int invalid in new[] { -1, int.MaxValue })
+        {
+            uses.Value = invalid;
+            Require(ArchiveProbe.Reject(world).Single().reason == ArchiveBlock.UnsupportedObject, "Invalid uses accepted");
+        }
+        uses.Value = 7;
+        Traverse.Create(ordered[2]).Field<int>("numberOfUses").Value = 3;
+        var other = Traverse.Create(moving.GetComponent<Movable>()).Field<int>("numberOfUses");
+        other.Value = 1;
+        Require(ArchiveProbe.Reject(world).Single().reason == ArchiveBlock.UnsupportedObject, "Move history ignored");
+        other.Value = 0;
+        moving.WorkTimeRemaining = 0.75f;
+        Require(ArchiveProbe.Reject(world).Single().reason == ArchiveBlock.UnsupportedObject, "Partial pickup accepted");
+        moving.WorkTimeRemaining = moving.GetWorkTime();
+        Require(ArchiveEligibility.Check(world).Count == 0, "Valid pickup history rejected");
+    }
+
+    private static void CheckHistory(WorldContainer world, bool history)
+    {
+        var ordered = Ordered(world);
+        var uses = ordered.Select(p => Traverse.Create(p).Field<int>("numberOfUses").Value).ToArray();
+        Require(uses.SequenceEqual(history ? new[] { 0, 7, 3 } : new[] { 0, 0, 0 }), "Lost pickup history");
+        var iron = ordered[2];
+        float radius = iron.GetComponent<KCircleCollider2D>().radius;
+        var faller = GameComps.Fallers.GetData(GameComps.Fallers.GetHandle(iron.gameObject));
+        Require(radius == (history ? 0.25f : 0.15f) && faller.offset == radius && faller.partitionerEntry.IsValid() &&
+            !GameComps.Gravities.Has(iron.gameObject), "Restored iron size or support changed");
+        Log($"Cargo restored uses={string.Join(",", uses)} radius={radius:R} y={iron.transform.position.y:R}");
+    }
+
+    private static IEnumerator Prepare(WorldContainer world, string folder, bool history)
     {
         Require(RecoveryProbe.CheckRecoveredWorld() == File.ReadAllText(Path.Combine(folder, "source-expected.json")),
             "Cargo needs two source stacks");
         int blocker = ClusterManager.Instance.AddSaveBlocker("T07 Cargo");
         try
         {
-            var prepare = MaterialProbe.Prepare(world);
+            var prepare = MaterialProbe.Prepare(world, split: history);
             while (prepare.MoveNext()) yield return null;
+            if (history) SetHistory(world);
+            CheckHistory(world, history);
         }
         finally
         {
@@ -174,6 +213,7 @@ internal static class CargoProbe
         var archive = Change(world, true, folder);
         while (archive.MoveNext()) yield return null;
         Compare(expected, Frozen(world));
+        Require(BitConverter.ToInt32(Catalog.Find(world).snapshot, 0) == (history ? 3 : 2), "Wrong stack version");
     }
 
     private static IEnumerator CheckDamaged(WorldContainer world, string folder, byte[][] materials)
@@ -184,16 +224,29 @@ internal static class CargoProbe
         int end = valid.Length - 32;
         int first = end - materials.Sum(bytes => bytes.Length);
         int second = first + materials[0].Length;
-        Require(BitConverter.ToInt32(valid, 0) == 2 && BitConverter.ToInt32(valid, first - 4) == 3 &&
+        int version = BitConverter.ToInt32(valid, 0);
+        Require((version == 2 || version == 3) && BitConverter.ToInt32(valid, first - 4) == 3 &&
             valid.Skip(first).Take(end - first).SequenceEqual(materials.SelectMany(bytes => bytes)), "Missing material section");
-        var cases = new[]
+        var cases = new List<(int, byte[], string)>
         {
             (first - 4, BitConverter.GetBytes(int.MaxValue), "Invalid planet stack count"),
             (second, materials[0].Take(4).ToArray(), "Duplicate or unordered stack"),
             (second + 4, materials[0].Skip(4).Take(8).ToArray(), "Duplicate or unordered stack"),
             (first, BitConverter.GetBytes(world.GetComponent<KPrefabID>().InstanceID), "Occupied stack ID"),
-            (first + 16, BitConverter.GetBytes(float.NaN), "Invalid stack material")
+            (first + 16, BitConverter.GetBytes(float.NaN), "Invalid stack material"),
+            (second + 4, materials[0].Skip(4).Take(4).Concat(BitConverter.GetBytes(109.98f)).ToArray(), "Duplicate or unordered stack"),
+            (first + 8, BitConverter.GetBytes(127.98f), "Invalid stack cell")
         };
+        if (version == 3)
+        {
+            cases.Add((0, BitConverter.GetBytes(2), "Invalid stack motion"));
+            cases.Add((end - 5, new byte[] { 6 }, "Invalid ore size override"));
+            cases.Add((end - 5, new byte[] { 2 }, "Missing stack floor"));
+            cases.Add((end - 4, BitConverter.GetBytes(0), "Empty stack history"));
+            cases.Add((end - 4, BitConverter.GetBytes(-1), "Invalid stack history"));
+            cases.Add((second + materials[1].Length - 4, BitConverter.GetBytes(int.MaxValue), "Invalid stack history"));
+        }
+        else cases.Add((end - 1, new byte[] { 2 }, "Invalid stack motion"));
         foreach (var (index, replacement, reason) in cases)
         {
             try
@@ -243,9 +296,9 @@ internal static class CargoProbe
         SaveTrial.CheckHeader(input, false);
         CheckMigration(folder);
         CheckSaving(0);
-        if (mode == "Cargo")
+        if (mode == "Cargo" || mode == "History")
         {
-            var archive = Prepare(world, folder);
+            var archive = Prepare(world, folder, mode == "History");
             while (archive.MoveNext()) yield return null;
             var advance = RegionProbe.Observe(world, true, 50);
             while (advance.MoveNext()) yield return null;
@@ -262,6 +315,8 @@ internal static class CargoProbe
             File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
             Require(File.ReadAllText(expected) == actual, "Changed frozen cargo after load");
             var saved = Frozen(world);
+            bool history = File.ReadAllText(Path.Combine(folder, "source.txt")).Trim() == "History";
+            Require(BitConverter.ToInt32(Catalog.Find(world).snapshot, 0) == (history ? 3 : 2), "Changed saved version");
             if (mode == "Unpack")
             {
                 var damage = CheckDamaged(world, folder, saved);
@@ -270,6 +325,7 @@ internal static class CargoProbe
             var restore = Change(world, false, folder, mode == "Quarantine");
             while (restore.MoveNext()) yield return null;
             Compare(saved, Inspect(world));
+            CheckHistory(world, history);
             if (mode == "Unpack")
             {
                 var archive = Change(world, true, folder);
@@ -282,6 +338,7 @@ internal static class CargoProbe
                 Compare(saved, Inspect(world));
                 var run = RegionProbe.Observe(world, false, 10);
                 while (run.MoveNext()) yield return null;
+                CheckHistory(world, history);
                 var items = Ordered(world);
                 Require(items.Length == 3 && items.Take(2).All(item => item.transform.position.y < 110) &&
                     items.Sum(p => p.GetComponent<PrimaryElement>().Mass) == 52.5f, "Gravity or total mass after restoring");

@@ -104,6 +104,16 @@ internal sealed class StackProbe
             Require(machines.Remove(machine.GetType()), $"Unexpected state machine {id}");
         Require(machines.Count == 0 && components.SequenceEqual(ReadComponents()) && data.SequenceEqual(Serialize()),
             $"Changed component state {id}");
+        var faller = GameComps.Fallers.GetData(GameComps.Fallers.GetHandle(item.gameObject));
+        bool moving = GameComps.Gravities.Has(item.gameObject);
+        Require(faller.partitionerEntry.IsValid() != moving, $"Wrong stack support listener {id}");
+        if (moving)
+        {
+            var motion = GameComps.Gravities.GetData(GameComps.Gravities.GetHandle(item.gameObject));
+            Require(motion.collider2D == item.GetComponent<KCircleCollider2D>() &&
+                motion.extents.Equals(GravityComponent.GetExtents(motion.collider2D)) && !motion.landOnFakeFloors &&
+                !motion.mayLeaveWorld, $"Unexpected stack collision bounds or motion {id}");
+        }
         saved?.Check(world, item);
         CheckInventory(world, counted);
         // With no resident, unreachable stacks can stay outside the fetchable index. Exercise both events explicitly.
@@ -140,6 +150,45 @@ internal sealed class StackProbe
         var loaded = SaveLoadRoot.Load(prefab, target, rotation, scale, reader);
         Require(loaded != null && reader.IsFinished, $"Unread bytes for {id} at {reader.Position}/{data.Length}");
         item = loaded.GetComponent<Pickupable>();
+    }
+
+    internal static void TraceOre(string point, Pickupable item)
+    {
+        var shape = item.GetComponent<KCircleCollider2D>();
+        var faller = GameComps.Fallers.GetData(GameComps.Fallers.GetHandle(item.gameObject));
+        var anim = item.GetComponent<KBatchedAnimController>().CurrentAnim;
+        var element = item.GetComponent<PrimaryElement>();
+        Log($"Mined {point} mass={element.Mass:R} y={item.transform.position.y:R} radius={shape.radius:R} " +
+            $"offset={faller.offset:R} ground={GravityComponent.GetGroundOffset(shape):R} gravity={GameComps.Gravities.Has(item.gameObject)} " +
+            $"listener={faller.partitionerEntry.IsValid()} falling={faller.isFalling} anim={anim?.name}");
+    }
+
+    internal static IEnumerator CheckMined(WorldContainer world, Pickupable loose)
+    {
+        TraceOre("source", loose);
+        var stack = new StackProbe(world, loose, true);
+        var before = new ColonySnapshot(new[] { stack.Root });
+        int count = Heat.Count;
+        int uses = Traverse.Create(loose).Field<int>("numberOfUses").Value;
+        stack.CheckLive(world);
+        Util.KDestroyGameObject(loose);
+        var wait = ReclaimProbe.WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        stack.CheckRemoved();
+        Require(Heat.Count == count - 1, "Mined heat leak");
+        before.Verify();
+        MaterialProbe.ClearDirectory();
+        stack.item = stack.saved.Load(world);
+        wait = ReclaimProbe.WaitForReadback();
+        while (wait.MoveNext()) yield return null;
+        TraceOre("spawned", stack.item);
+        stack.saved.RestoreMotion(stack.item);
+        TraceOre("restored", stack.item);
+        stack.CheckLive(world);
+        Require(Heat.Count == count && Traverse.Create(stack.item).Field<int>("numberOfUses").Value == uses,
+            "Lost mined pickup history");
+        before.Verify(inspected: new[] { stack.Root });
+        Log($"Mined rebuilt id={stack.id} uses={uses} bytes={stack.data.Length}");
     }
 
     internal static IEnumerator Run(string folder, string mode)
@@ -194,6 +243,20 @@ internal sealed class StackProbe
                 ExchangeProbe.CheckSubscriptions(b, true);
                 colony.Verify(inspected: stacks.Select(s => s.Root));
                 WriteProbe.CheckSaving(1);
+            }
+            if (independent)
+            {
+                // The saved motion must also win when a newly spawned item is already within floor tolerance.
+                var ore = Components.Pickupables.GetWorldItems(a.id).Single(p => p.PrefabID() == SimHashes.IronOre.CreateTag());
+                var velocity = new Vector2(0f, 0.5f);
+                Traverse.Create(typeof(FallerComponents)).Method("AddGravity", ore.transform, velocity).GetValue();
+                Require(GameComps.Gravities.Has(ore.gameObject), "Missing near-floor motion");
+                var moving = CheckMined(a, ore);
+                while (moving.MoveNext()) yield return null;
+                var restored = Components.Pickupables.GetWorldItems(a.id).Single(p => p.PrefabID() == SimHashes.IronOre.CreateTag());
+                var motion = GameComps.Gravities.GetData(GameComps.Gravities.GetHandle(restored.gameObject));
+                Require(motion.velocity.Equals(velocity) && motion.elapsedTime == 0f, "Lost near-floor velocity");
+                Log("Materials restored near-floor motion");
             }
             Require(time == GameClock.Instance.GetTimeAsDouble() && PlanetCatalog.Current.SaveError() == null, "Clock or catalog");
             write.Complete();

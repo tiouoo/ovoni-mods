@@ -116,7 +116,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 request == "Reclaim" || request == "Detach" || request == "Rollback" || request == "Isolate" ||
                 request == "Dual" || request == "Rebind" || request == "Exchange" || request == "Reswap" ||
                 request == "Offload" || request == "Reattach" || request == "Vacate" || request == "Refill" ||
-                request == "Stacks" || request == "Materials" || request == "Cargo" || request == "Unpack" || request == "Quarantine" ||
+                request == "Stacks" || request == "Materials" || request == "Cargo" || request == "History" || request == "Unpack" || request == "Quarantine" ||
                 request == "Freight" || request == "Relocate" || request == "Reverse",
                 "Missing trial request");
 #endif
@@ -132,7 +132,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 var trial = FreightProbe.Run(folder, request);
                 while (trial.MoveNext()) yield return null;
             }
-            else if (request == "Cargo" || request == "Unpack" || request == "Quarantine")
+            else if (request == "Cargo" || request == "History" || request == "Unpack" || request == "Quarantine")
             {
                 var trial = CargoProbe.Run(folder, request);
                 while (trial.MoveNext()) yield return null;
@@ -194,7 +194,12 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 ArchiveProbe.Enabled = request == "Eligibility";
                 IEnumerator trial = SurfaceProbe.Run(save || ArchiveProbe.Enabled ? "Store" : request);
                 while (trial.MoveNext()) yield return null;
-                if (ArchiveProbe.Enabled) ArchiveProbe.Finish();
+                if (ArchiveProbe.Enabled)
+                {
+                    var settled = LockerProbe.CheckSettledOre();
+                    while (settled.MoveNext()) yield return null;
+                    ArchiveProbe.Finish();
+                }
                 if (save)
                 {
                     trial = request == "Manual" ? SaveTrial.Manual(folder) : SaveTrial.Automatic(folder);

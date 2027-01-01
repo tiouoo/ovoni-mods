@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2c2a 提交前验证通过 |
-| 最近通过 | M2.2c2a 真实挖掘失效引用和使用历史已定位，满箱原地原生往返 12 次，库存放出、登舱和存档回归通过。 |
-| 工作现场 | M2.2c2a 验证通过 |
+| 当前步骤 | M2.2c2b 提交前验证通过 |
+| 最近通过 | M2.2c2b 搬运履历、尺寸、静止与运动、拒绝及跨档换址通过，同版 18 批复核。 |
+| 工作现场 | M2.2c2b 验证通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.2c2b 适配真实开采后多次拾取的普通散料，保留历史使用次数，兼容 1、2 版快照，实测原生字节、冷启动、跨址与损坏拒绝。 |
+| 下一步 | M2.2c2c 处理 62467 的失效挖掘标志，只接受原生已销毁且无任务的 DigPlacer，核对其他层和在途任务仍被拦截。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
-| 已知风险 | 单档、单组模组、预建平台。储存箱尚限测试同次读档原地重建。真实搬运履历、失效挖掘层、平台关联及正式建筑管网、玩家释放和容量待验。 |
+| 已知风险 | 单档、单组模组、预建平台。储存箱尚限测试同次读档原地重建。失效挖掘层、平台关联及正式建筑管网、玩家释放和容量待验。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2c2a 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2c2b 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -4337,6 +4337,390 @@ T02 零警告零错误、脚本语法和 git diff --check 通过。增加工时�
 ### 2027-01-01 08:13 · M2.2c2a 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 261、锚点 134、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
+
+### 2027-01-01 08:13 · M2.2c2b 开始
+
+起点 4cc4e3f，提交后工作区干净。M2.2c2b 适配真实开采后多次拾取的普通散料，保留历史使用次数，兼容 1、2 版快照，实测原生字节、冷启动、跨址与损坏拒绝。 T07 以 Locker 所用两个 T04 档检验真实搬运史，显式历史计数、截断和异常值、2 版冰冻星输入和新保存重读，原有任务、保留量和进行中的部分工时继续拒绝。
+
+### 2027-01-01 08:15 · M2.2c2b 显式计数
+
+Workable 在工作开始累加 numberOfUses，停止时复位剩余工时，两者分开检查。仅 Pickupable 支持保存使用次数，保留其余任务、未复位工时和保留量阻止。地表版本 3 扩展原运动标记的第二位，存在历史才追加 4 字节。空星与无使用史的散料仍写原版本。读取按版本限定可用位，拒绝零、负数及继续加一将溢出的异常历史值。正式构建零警告零错误。
+
+### 2027-01-01 08:15 · M2.2c2b Locker 待实测
+
+T02 零警告零错误、PowerShell 语法和 git diff --check 通过。两次箱体往返后单独移除真实 370 kg 散料，清空类型目录，恢复显式字段，对照原生字节、使用次数和后续操作。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:15 · M2.2c2b Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-bf37ac50-d32f-49e1-ab4c-83e56a3fbf3f/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:17 · M2.2c2b Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-bf37ac50-d32f-49e1-ab4c-83e56a3fbf3f/ PASS。T04 自动档中的 370 kg Granite#7113117，局部 (41.75,84.26)，299.99063 K，工作 1.5/1.5，完成拾取次数 3。清空类型目录后由显式字段重建，384 原生字节、编号、计数完整，注销旧热交换 1661 并登记 16778877，放出后 520 kg 与登舱正确。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:18 · M2.2c2b History 待实测
+
+T02 构建、语法和 git diff --check 通过。Retry 新副本在铜及铁矿写入测试用使用次数 7、3，验证无历史、运动和静置三态同时封存。 ./tests/EndlessGalaxy/run.ps1 -Case History -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:18 · M2.2c2b History 进行中
+
+%TEMP%/ovoni-endless-galaxy-20a06488-c700-442c-9aa7-1c08fb9c8220/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:19 · M2.2c2b History 通过
+
+%TEMP%/ovoni-endless-galaxy-20a06488-c700-442c-9aa7-1c08fb9c8220/ PASS。无效负数、溢出上限、其他动作履历、未完成拾取均拒绝，0/7/3 在版本 3 中封存，暂停 50 正步及保存成功。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:19 · M2.2c2b Unpack 待实测
+
+重读 History，带完整摘要注入旧版标记、零计数、负数及溢出，复核再冻结、恢复下落和计数。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-20a06488-c700-442c-9aa7-1c08fb9c8220/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:19 · M2.2c2b Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-730add9f-e715-46ed-9e48-7f26d5dd80c0/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:20 · M2.2c2b Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-730add9f-e715-46ed-9e48-7f26d5dd80c0/ PASS。含历史的快照重读和两次复原，9 种损坏与意外实物阻止。三堆 52.5 kg，10 正步后实测次数 0/7/3。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:20 · M2.2c2b Freight 待实测
+
+T02 编译无警告无错误、脚本语法和 git diff --check 通过。A 持有三件散料，释放后 B 在相同旧格放置两件不同物资并封存，另存。 ./tests/EndlessGalaxy/run.ps1 -Case Freight -Save "$env:TEMP/ovoni-endless-galaxy-20a06488-c700-442c-9aa7-1c08fb9c8220/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:21 · M2.2c2b Freight 进行中
+
+%TEMP%/ovoni-endless-galaxy-d25e9b78-1135-4dc9-8b76-dede8f42671a/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:22 · M2.2c2b Freight 通过
+
+%TEMP%/ovoni-endless-galaxy-d25e9b78-1135-4dc9-8b76-dede8f42671a/ PASS。冻结三件散料的 A 释放后，B 占用 9 号和原格，铜 29 kg、花岗岩 13 kg 归入另一份快照并成功保存。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:22 · M2.2c2b Relocate 待实测
+
+独立读取 Freight，测试两份快照重号拒绝、原位 B 和 A 换址，全部恢复后比对两份散料并再次冻结和保存。 ./tests/EndlessGalaxy/run.ps1 -Case Relocate -Save "$env:TEMP/ovoni-endless-galaxy-d25e9b78-1135-4dc9-8b76-dede8f42671a/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:22 · M2.2c2b Relocate 进行中
+
+%TEMP%/ovoni-endless-galaxy-28fc21a3-6b8e-4efe-a24f-ba047f140551/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:23 · M2.2c2b Relocate 通过
+
+%TEMP%/ovoni-endless-galaxy-28fc21a3-6b8e-4efe-a24f-ba047f140551/ PASS。两颗冻结星同一永久编号拒绝，A 在 10 号、B 在 9 号复原，共 94.5 kg，五个不同 ID 和热交换句柄，事件唯一，二次保存成功。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:23 · M2.2c2b Reverse 待实测
+
+从 Relocate 的新副本恢复再按 A、B 原顺序交换，验证 B 推进期间 A 计时保持。 ./tests/EndlessGalaxy/run.ps1 -Case Reverse -Save "$env:TEMP/ovoni-endless-galaxy-28fc21a3-6b8e-4efe-a24f-ba047f140551/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:23 · M2.2c2b Reverse 进行中
+
+%TEMP%/ovoni-endless-galaxy-ff31182e-ccd6-4067-86b0-34a7067c9261/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:24 · M2.2c2b Reverse 通过
+
+%TEMP%/ovoni-endless-galaxy-ff31182e-ccd6-4067-86b0-34a7067c9261/ PASS。逆序交换时 5 份物资和事件复核通过，B 独立 10 正步后保持 42 kg，A 三件物资及下落进度精确。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:24 · M2.2c2b 补测首次封存场景
+
+带历史档 319965 字节，46/63/38 字节物品。三种状态、损坏、跨址与再交换通过。玩家说明已同步，./scripts/update-steam-description.ps1 -Mod endless-galaxy 预览 2837 字节。观察到 370 kg 余料重读时为 50 字节，即原生加载初期地表实物仍有重力记录。补上真实开采返航后、存档前已静止的同一位置作为单独场景，验证首次卸载后支持状态匹配。T02、脚本语法和 git diff --check 通过。
+
+### 2027-01-01 08:24 · M2.2c2b Eligibility 待实测
+
+开采和两类搬运全部完成、返航后在本局暂停，首次重建已落地散料。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:25 · M2.2c2b Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-21cf0f21-7fea-4615-b85d-b5cfae75e662/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:26 · M2.2c2b Eligibility 待复测
+
+%TEMP%/ovoni-endless-galaxy-21cf0f21-7fea-4615-b85d-b5cfae75e662/。真实挖掘、搬运、返航后本局首次卸载 370 kg Granite#7113119，原生已落地 (643.68,84.26)，显式 38 字节。重建时仍有重力，groundOffset=0.2，ArchivedStack.RestoreMotion 抛 Changed stack support。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。按原生 Faller 的落地回调，在确有脚下支撑和原静止记录时恢复监听，复验原位置和撤除支撑后的运动。
+
+### 2027-01-01 08:29 · M2.2c2b 修复落地监听
+
+复现返航时真实 370 kg 已落地余料，按 FallerComponents 原生接触阈值检查支撑，再由原生回调摘重力和接回支撑监听。检查原生 384 字节、全图、编号和使用 3 次，再撤去支撑并推进 2 秒。 读取改用 Gravities.Has 识别待清理记录，落地物复原前检查下格同世界且实心。正式、T02 构建零警告零错误，脚本语法和 git diff --check 通过。
+
+### 2027-01-01 08:29 · M2.2c2b Eligibility 待实测
+
+复现返航时真实 370 kg 已落地余料，按 FallerComponents 原生接触阈值检查支撑，再由原生回调摘重力和接回支撑监听。检查原生 384 字节、全图、编号和使用 3 次，再撤去支撑并推进 2 秒。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:29 · M2.2c2b Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-da6d16c3-0943-4975-a3ef-06c464b0a53d/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:31 · M2.2c2b Eligibility 待复测
+
+%TEMP%/ovoni-endless-galaxy-da6d16c3-0943-4975-a3ef-06c464b0a53d/。首次修正仍在 CheckSupport 失败。Grid.PosToCell 在 y 上加 0.05，84.26−0.2−0.07+0.05 仍落到第 84 行。开采产量 920 kg 和剩余 370 kg 对应原生碰撞半径 0.25、0.2。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。补采挖掘、搬运、静止与重建后碰撞半径、位置、落地监听、尺寸动画和物质档位，按实测保存必要状态。
+
+### 2027-01-01 08:32 · M2.2c2b Eligibility 待实测
+
+T02 构建、语法、git diff --check 通过。复核实际开采、建箱、搬运、重建各时点半径、事件和动画，与 groundOffset 及 Grid.PosToCell 的 y 修正量比对。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:32 · M2.2c2b Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-3ceabfe7-56c6-439f-be7d-2e64a6f50112/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:33 · M2.2c2b Eligibility 待复测
+
+%TEMP%/ovoni-endless-galaxy-3ceabfe7-56c6-439f-be7d-2e64a6f50112/。新采样在复制人与火箭还位于 9 号星时，直接对所有 Pickupables 取 Single 失败，开采产量已为 920 kg。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。按已有 GraniteMass 的花岗岩及无仓储条件选择样本后复试。
+
+### 2027-01-01 08:34 · M2.2c2b Eligibility 待实测
+
+T02 零警告零错误及 git diff --check 通过。按物质及散料筛选重测尺寸与监听。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:34 · M2.2c2b Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-2626b6d1-fc3e-45b9-ac18-099e7ff082de/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:35 · M2.2c2b Eligibility 待复测
+
+%TEMP%/ovoni-endless-galaxy-2626b6d1-fc3e-45b9-ac18-099e7ff082de/。返航实测同一堆 920→520→370 kg 在高度 84.26 保持半径与落地偏移 0.25、idle3、监听已登记。新建 370 kg 走当前质量档位，半径和偏移降为 0.2、idle2，开始重力且无脚下监听。故第一次按质量和最终碰撞体检查无法通过。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。按实测把非默认矿堆尺寸存入版本 3，恢复原半径、动画和下落组件偏移后复原监听，复验原位置与移除支撑。
+
+### 2027-01-01 08:36 · M2.2c2b 按实测保存尺寸
+
+加入 OreSize。读取并核对 OreSizeVisualizers 的 Ores 档位、动画、碰撞半径、下落偏移。标记第 3～4 位保存不同于当前质量的原档位，恢复半径、动画和落地偏移，静止时回调接回监听，下落时校正运动外沿。复原前按目标位置和留存尺寸验支撑。正式及 T02 构建零警告零错误，脚本语法和 git diff --check 通过。
+
+### 2027-01-01 08:36 · M2.2c2b Eligibility 待实测
+
+复现返航时真实 370 kg 已落地余料，按 FallerComponents 原生接触阈值检查支撑，再由原生回调摘重力和接回支撑监听。检查原生 384 字节、全图、编号和使用 3 次，再撤去支撑并推进 2 秒。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:37 · M2.2c2b Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-2f0c1ae5-2d41-4397-86e4-10e0eff4e9aa/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:38 · M2.2c2b Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-2f0c1ae5-2d41-4397-86e4-10e0eff4e9aa/ PASS。真实返航余料 370 kg、0.25/idle3、使用次数 3，原生生成 0.2/idle2 后恢复原半径、动画和监听，静止且原生组件 384 字节相同。撤去 62467 下方支撑后重新下落，2 秒后停在 61731，y=83.26。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:40 · M2.2c2b 覆盖尺寸和贴地边界
+
+Grid.PosToCell 的纵向 0.05 偏移同样用于快照内局部格查重，读取时核验占用格、支撑材质和尺寸。保留落地尺寸，若贴地运动物在重建时静止，则按原生 FallerComponents.AddGravity 接回运动。新增 History 缩小重量保留尺寸、贴地运动、局部别名和支撑损坏。正式和 T02 构建零警告零错误，脚本语法和 git diff --check 通过。
+
+### 2027-01-01 08:40 · M2.2c2b History 待实测
+
+重跑混合三堆。铁矿从 920 改到 12.5 kg 且保留首次挖出时的偏移和半径，核对 v3 冷启前状态。 ./tests/EndlessGalaxy/run.ps1 -Case History -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:40 · M2.2c2b History 进行中
+
+%TEMP%/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:43 · M2.2c2b History 通过
+
+%TEMP%/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/ PASS。落地铁矿半径 0.25、监听、拾取次数 3。三堆 0/7/3 按版本 3 写入。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:44 · M2.2c2b Unpack 待实测
+
+读回 v3 非默认尺寸。增加原生同格别名、越过上沿、无效尺寸和支撑缺失。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:44 · M2.2c2b Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-726aed16-d660-45e0-8a8a-9a672da29d9e/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:44 · M2.2c2b Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-726aed16-d660-45e0-8a8a-9a672da29d9e/ PASS。13 处带摘要损坏和额外实物阻止，恢复后计数 0/7/3，半径与物质状态完整。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:45 · M2.2c2b Materials 待实测
+
+在清空原生映射基础上验证贴地仍运动时恢复速度和下落进度。 ./tests/EndlessGalaxy/run.ps1 -Case Materials -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:45 · M2.2c2b Materials 进行中
+
+%TEMP%/ovoni-endless-galaxy-e600a41b-a2f3-4863-a19d-d5813e75d5f3/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:46 · M2.2c2b Materials 通过
+
+%TEMP%/ovoni-endless-galaxy-e600a41b-a2f3-4863-a19d-d5813e75d5f3/ PASS。原三件显式跨址、标签和未知组件拒绝、新增贴地运动恢复通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:46 · M2.2c2b Eligibility 待实测
+
+复现返航时真实 370 kg 已落地余料，按 FallerComponents 原生接触阈值检查支撑，再由原生回调摘重力和接回支撑监听。检查原生 384 字节、全图、编号和使用 3 次，再撤去支撑并推进 2 秒。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:46 · M2.2c2b Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-cde82678-ee47-4e75-be62-002b9bd2204b/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:48 · M2.2c2b Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-cde82678-ee47-4e75-be62-002b9bd2204b/ PASS。真实返航余料 370 kg、0.25/idle3、使用次数 3，原生生成 0.2/idle2 后恢复原半径、动画和监听，静止且原生组件 384 字节相同。撤去 62467 下方支撑后重新下落，2 秒后停在 61731，y=83.26。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:48 · M2.2c2b Freight 待实测
+
+T02 编译无警告无错误、脚本语法和 git diff --check 通过。A 持有三件散料，释放后 B 在相同旧格放置两件不同物资并封存，另存。 ./tests/EndlessGalaxy/run.ps1 -Case Freight -Save "$env:TEMP/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:48 · M2.2c2b Freight 进行中
+
+%TEMP%/ovoni-endless-galaxy-2aa857ef-7941-422e-81cd-e40cd67293cf/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:49 · M2.2c2b Freight 通过
+
+%TEMP%/ovoni-endless-galaxy-2aa857ef-7941-422e-81cd-e40cd67293cf/ PASS。冻结三件散料的 A 释放后，B 占用 9 号和原格，铜 29 kg、花岗岩 13 kg 归入另一份快照并成功保存。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:49 · M2.2c2b Relocate 待实测
+
+独立读取 Freight，测试两份快照重号拒绝、原位 B 和 A 换址，全部恢复后比对两份散料并再次冻结和保存。 ./tests/EndlessGalaxy/run.ps1 -Case Relocate -Save "$env:TEMP/ovoni-endless-galaxy-2aa857ef-7941-422e-81cd-e40cd67293cf/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:49 · M2.2c2b Relocate 进行中
+
+%TEMP%/ovoni-endless-galaxy-76c8b044-6788-4813-b3f4-737a5a642b18/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:50 · M2.2c2b Relocate 通过
+
+%TEMP%/ovoni-endless-galaxy-76c8b044-6788-4813-b3f4-737a5a642b18/ PASS。两颗冻结星同一永久编号拒绝，A 在 10 号、B 在 9 号复原，共 94.5 kg，五个不同 ID 和热交换句柄，事件唯一，二次保存成功。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:50 · M2.2c2b Reverse 待实测
+
+从 Relocate 的新副本恢复再按 A、B 原顺序交换，验证 B 推进期间 A 计时保持。 ./tests/EndlessGalaxy/run.ps1 -Case Reverse -Save "$env:TEMP/ovoni-endless-galaxy-76c8b044-6788-4813-b3f4-737a5a642b18/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:50 · M2.2c2b Reverse 进行中
+
+%TEMP%/ovoni-endless-galaxy-00e8130d-24a8-436a-b112-95c72fe4fc41/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:51 · M2.2c2b Reverse 通过
+
+%TEMP%/ovoni-endless-galaxy-00e8130d-24a8-436a-b112-95c72fe4fc41/ PASS。逆序交换时 5 份物资和事件复核通过，B 独立 10 正步后保持 42 kg，A 三件物资及下落进度精确。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:51 · M2.2c2b Locker 待实测
+
+T04 手动返航档，复测另一个真实散料的三次拾取、原生字节和箱内物。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:51 · M2.2c2b Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-14814f98-7eda-4eb5-90f3-d0f00d976975/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:52 · M2.2c2b Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-14814f98-7eda-4eb5-90f3-d0f00d976975/ PASS。真实手动档里搬运后剩余 370 kg 的花岗岩以显式字段重建，384 原生字节、编号、计数相同，库存、航线和登舱正确。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:52 · M2.2c2b Quarantine 待实测
+
+v3 带历史次数实物重建后、提交前更换快照。 ./tests/EndlessGalaxy/run.ps1 -Case Quarantine -Save "$env:TEMP/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:52 · M2.2c2b Quarantine 进行中
+
+%TEMP%/ovoni-endless-galaxy-c3e70ba6-cbe1-402c-8581-bd3d4f2f1fa7/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:53 · M2.2c2b Quarantine 通过
+
+%TEMP%/ovoni-endless-galaxy-c3e70ba6-cbe1-402c-8581-bd3d4f2f1fa7/ PASS。预期的 Changed planet snapshot，隔离后保持暂停且拒绝存档。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:53 · M2.2c2b Unpack 待实测
+
+隔离后以同一完整档新副本恢复。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:53 · M2.2c2b Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-d189af24-5f4d-4119-b6e9-f350a808ff5c/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:54 · M2.2c2b Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-d189af24-5f4d-4119-b6e9-f350a808ff5c/ PASS。十三项注入拒绝、重读两次解冻、恢复计数 0/7/3 和运动均通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:54 · M2.2c2b Unpack 待实测
+
+重读旧版 2 的 Cargo，确认无历史并阻止透传新标记。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-c45ac488-bec5-4b13-810b-15f8b3f88b74/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:54 · M2.2c2b Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-6f9e5027-9042-4d01-bfef-ea87a0b2d60d/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:55 · M2.2c2b Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-6f9e5027-9042-4d01-bfef-ea87a0b2d60d/ PASS。旧散料计数 0/0/0，八种损坏与意外实物阻止，恢复后运动与总量正确。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:55 · M2.2c2b Cargo 待实测
+
+新版本在无使用记录时的版本 2 写入对照。 ./tests/EndlessGalaxy/run.ps1 -Case Cargo -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:56 · M2.2c2b Cargo 进行中
+
+%TEMP%/ovoni-endless-galaxy-e6621eb8-e5ab-4ee1-a652-f808e5345df0/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:57 · M2.2c2b Cargo 通过
+
+%TEMP%/ovoni-endless-galaxy-e6621eb8-e5ab-4ee1-a652-f808e5345df0/ PASS。新版本保留 2 版格式，0/0/0 封存及保存通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:57 · M2.2c2b Thaw 待实测
+
+从旧 Menu 读回空星冻结档，核对原地解冻、损坏、静音与物理。 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:57 · M2.2c2b Thaw 进行中
+
+%TEMP%/ovoni-endless-galaxy-f9de02de-31f6-43a2-b16a-574bb7e06675/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:58 · M2.2c2b Thaw 通过
+
+%TEMP%/ovoni-endless-galaxy-f9de02de-31f6-43a2-b16a-574bb7e06675/ PASS。1 版空星解冻与模拟回归通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:58 · M2.2c2b Tasks 待实测
+
+搬运任务和跨星移动阻塞回归。 ./tests/EndlessGalaxy/run.ps1 -Case Tasks -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:58 · M2.2c2b Tasks 进行中
+
+%TEMP%/ovoni-endless-galaxy-e83dd7f4-0c3f-4b32-bf83-bb7b7c883605/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:59 · M2.2c2b Tasks 通过
+
+%TEMP%/ovoni-endless-galaxy-e83dd7f4-0c3f-4b32-bf83-bb7b7c883605/ PASS。T06 移动、预订搬运目标、取消后的准入及保存检查。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:59 · M2.2c2b 十四批汇总
+
+正式 DLL BBB5B30A…5057B。History、Unpack、Materials、Eligibility、Freight、Relocate、Reverse、Locker、Quarantine、Unpack 两次、Cargo、Thaw、Tasks 全部通过。核验各批保存指纹、实际与预期 JSON、关键拒绝次数、Player.log 和退出，只有手动返航档原有太空零质量归一。
+
+### 2027-01-01 09:00 · M2.2c2b Materials 待实测
+
+增加非原生半径、错位下落偏移、错用其他物种尺寸三类拒绝，另查物理边界和贴地监听。 ./tests/EndlessGalaxy/run.ps1 -Case Materials -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 09:00 · M2.2c2b Materials 进行中
+
+%TEMP%/ovoni-endless-galaxy-1acb71a6-ca62-4575-abe5-e107dca07601/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 09:01 · M2.2c2b Materials 通过
+
+%TEMP%/ovoni-endless-galaxy-1acb71a6-ca62-4575-abe5-e107dca07601/ PASS。三种异常全部拒绝，复原后两轮换址和贴地运动、原生碰撞边界和监听一致。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 09:01 · M2.2c2b Locker 待实测
+
+取上轮真实自动档重读后，在原生目录清除后复核三次拾取、尺寸、此时的下落状态和箱内物。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 09:01 · M2.2c2b Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-81486d20-06f4-4c05-8ea5-bf27bebde5d4/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 09:02 · M2.2c2b Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-81486d20-06f4-4c05-8ea5-bf27bebde5d4/ PASS。原生自动存档重读后，370 kg 花岗岩的 3 次拾取和 50 字节状态通过，满箱往返、放料、登舱正确。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 09:02 · M2.2c2b Unpack 待实测
+
+独立读取本轮 Cargo 生成的二版档，解冻和复冻，再恢复物理。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-e6621eb8-e5ab-4ee1-a652-f808e5345df0/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 09:03 · M2.2c2b Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-e307f50a-00cc-40da-80d8-12fc81eb36db/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 09:04 · M2.2c2b Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-e307f50a-00cc-40da-80d8-12fc81eb36db/ PASS。新写二版档通过旧标记、摘要正确的八处损坏、外来物阻止及二次解冻，拾取次数 0/0/0，质量 52.5 kg。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 09:04 · M2.2c2b Unpack 待实测
+
+新增物理断言后复读非默认尺寸的三版档。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 09:04 · M2.2c2b Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-d3f0e72e-d9b8-4762-9d88-b2a6bae53ad8/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 09:05 · M2.2c2b Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-d3f0e72e-d9b8-4762-9d88-b2a6bae53ad8/ PASS。新三版档再次通过拒绝、复冻与恢复，铁矿保持 0.25，三堆履历和落地一致。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 09:06 · M2.2c2b 验证通过
+
+地表版本 3 用标记记录拾取次数和偏离质量档位的实际尺寸，按原生格坐标及接地阈值检查。返航 370 kg 余料原生 384 字节及下方监听通过，真实自动和手动档另验原生重读后的下落。14 批整组加 4 批补测，52+14 次散料拒绝、两版含摘要损坏 8/13 处、隔离再试、双星 94.5 kg、空星及任务回归通过。测试说明、存档设计和速查同步。./scripts/update-steam-description.ps1 -Mod endless-galaxy 本地预览 2837 字节。
+
+### 2027-01-01 09:06 · M2.2c2b 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 267、锚点 138、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
 
 ## 追加记录模板
 

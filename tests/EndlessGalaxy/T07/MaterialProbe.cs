@@ -15,12 +15,14 @@ internal sealed class MaterialProbe
     private readonly byte[] data;
     private readonly ArchivedStack saved;
 
-    internal static IEnumerator Prepare(WorldContainer world)
+    internal static IEnumerator Prepare(WorldContainer world, bool split = false)
     {
         var source = Components.Pickupables.GetWorldItems(world.id).Single(p => p.PrefabID() == SimHashes.Copper.CreateTag());
         var cell = Grid.XYToCell(world.WorldOffset.x + 11, 24);
         var position = Grid.CellToPosCBC(cell, Grid.SceneLayer.Ore);
-        var ore = ElementLoader.FindElementByHash(SimHashes.IronOre).substance.SpawnResource(position, 12.5f, 311f, byte.MaxValue, 0);
+        if (split) position.y += 0.25f;
+        var ore = ElementLoader.FindElementByHash(SimHashes.IronOre).substance.SpawnResource(position,
+            split ? 920f : 12.5f, 311f, byte.MaxValue, 0);
         source.GetComponent<PrimaryElement>().AddDisease(0, 123, "T07");
         source.GetComponent<Prioritizable>().SetMasterPriority(new PrioritySetting(PriorityScreen.PriorityClass.basic, 8));
         var handle = GameComps.Gravities.GetHandle(source.gameObject);
@@ -31,6 +33,15 @@ internal sealed class MaterialProbe
         GameComps.Gravities.SetData(handle, motion);
         var wait = ReclaimProbe.WaitForReadback();
         while (wait.MoveNext()) yield return null;
+        if (split)
+        {
+            // Reproduce the retained large collider observed after the pilot collects part of a 920 kg pile.
+            ore.GetComponent<PrimaryElement>().Mass = 12.5f;
+            wait = ReclaimProbe.WaitForReadback();
+            while (wait.MoveNext()) yield return null;
+            StackProbe.TraceOre("split", ore.GetComponent<Pickupable>());
+            Require(ore.GetComponent<KCircleCollider2D>().radius == 0.25f, "Lost retained size before archiving");
+        }
         Require(!GameComps.Gravities.Has(ore) && Grid.PosToCell(ore) == cell && source.GetComponent<PrimaryElement>().DiseaseCount == 123,
             "Expected stationary ore and contaminated copper");
         foreach (var item in Components.Pickupables.GetWorldItems(world.id))
@@ -83,7 +94,37 @@ internal sealed class MaterialProbe
         source.WorkTimeRemaining = 0.75f;
         Reject<InvalidDataException>(() => new ArchivedStack(world, source), "Stack has work progress on Pickupable");
         source.WorkTimeRemaining = initial;
+        CheckCollider(world, source);
         original.Verify();
+    }
+
+    private static void CheckCollider(WorldContainer world, Pickupable source)
+    {
+        var shape = source.GetComponent<KCircleCollider2D>();
+        float radius = shape.radius;
+        shape.radius = 0.125f;
+        Reject<InvalidDataException>(() => new ArchivedStack(world, source), "Unsupported ore collider");
+        shape.radius = radius;
+
+        var fallers = GameComps.Fallers;
+        var handle = fallers.GetHandle(source.gameObject);
+        var faller = fallers.GetData(handle);
+        var changed = faller;
+        changed.offset = 0.25f;
+        fallers.SetData(handle, changed);
+        Reject<InvalidDataException>(() => new ArchivedStack(world, source), "Unsupported ore collider");
+        fallers.SetData(handle, faller);
+
+        var visuals = GameComps.OreSizeVisualizers;
+        handle = visuals.GetHandle(source.gameObject);
+        var original = visuals.GetData(handle);
+        var other = original;
+        other.tierSetType = OreSizeVisualizerComponents.TiersSetType.PokeShells;
+        visuals.SetData(handle, other);
+        Reject<InvalidDataException>(() => new ArchivedStack(world, source), "Unsupported ore collider");
+        visuals.SetData(handle, original);
+        _ = new ArchivedStack(world, source);
+        Log("Materials collider, faller and tier changes rejected");
     }
 
     internal MaterialProbe(WorldContainer world, Pickupable item)
@@ -105,11 +146,20 @@ internal sealed class MaterialProbe
         Damage(12, BitConverter.GetBytes((int)SimHashes.Vacuum), "Invalid stack material");
         Damage(16, BitConverter.GetBytes(float.PositiveInfinity), "Invalid stack material");
         Damage(20, BitConverter.GetBytes(0f), "Invalid stack material");
-        int flag = data.Length - (GameComps.Gravities.Has(item.gameObject) ? 13 : 1);
+        int end = data.Length;
+        if (saved.HasPickupHistory)
+        {
+            end -= sizeof(int);
+            Reject<InvalidDataException>(() => Read(data, false), "Invalid stack motion");
+            Damage(end, BitConverter.GetBytes(-1), "Invalid stack history");
+            Damage(end, BitConverter.GetBytes(int.MaxValue), "Invalid stack history");
+            Damage(end, BitConverter.GetBytes(0), "Empty stack history");
+        }
+        int flag = end - (GameComps.Gravities.Has(item.gameObject) ? 13 : 1);
         Damage(flag - 8, BitConverter.GetBytes(-1), "Invalid stack disease");
         Damage(flag - 4, BitConverter.GetBytes(0), "Invalid stack identity");
-        Damage(flag, new byte[] { 2 }, "Invalid stack motion");
-        if (flag < data.Length - 1)
+        Damage(flag, new byte[] { 16 }, "Invalid stack motion");
+        if (flag < end - 1)
         {
             Damage(flag + 1, BitConverter.GetBytes(float.NaN), "Invalid stack identity");
             Damage(flag + 9, BitConverter.GetBytes(-1f), "Invalid stack identity");
@@ -117,11 +167,11 @@ internal sealed class MaterialProbe
         Log($"Materials checked id={saved.Id} bytes={data.Length}");
     }
 
-    private static ArchivedStack Read(byte[] encoded)
+    private static ArchivedStack Read(byte[] encoded, bool allowHistory = true)
     {
         using var buffer = new MemoryStream(encoded);
         using var reader = new BinaryReader(buffer);
-        var value = new ArchivedStack(reader);
+        var value = new ArchivedStack(reader, allowHistory);
         Require(buffer.Position == buffer.Length, "Incomplete stack read");
         return value;
     }

@@ -347,7 +347,7 @@ $offload = Read-Host '通过 Offload 的 manual.sav 绝对路径'
 
 [MaterialProbe](T07/MaterialProbe.cs) 在 Stacks 的两件散料之外加入静止铁矿，改铜的病菌、优先级和下落进度。用 [ArchivedStack](../../src/Mods/endless-galaxy/ArchivedStack.cs) 读写，再清空本次进程的 KSerialization.Manager 类型目录，按局部坐标独立重建。两轮都比对显式字段字节、原生组件字节、全部标签和格子。只在不写档的独立测试中清空原生目录。
 
-随通知管理启用时检查 49 次拒绝。包括未知和禁用组件、静音规则、保留量、持久和临时标签、清扫任务、部分工时，以及无效编号、坐标、元素、质量、温度、计数、优先级和运动数据。
+启用通知管理时，三件样本先检查 52 次拒绝，覆盖未知和禁用组件、静音规则、保留量、持久和临时标签、清扫任务、部分工时、碰撞半径、下落偏移、尺寸分组，以及无效编号、坐标、元素、质量、温度、计数、优先级和运动数据。另给紧贴地面的铁矿施加向上速度，重复 14 次拒绝检查。重建后核对速度、下落进度、碰撞边界和支撑监听。
 
 ### T07 散料封存与重读
 
@@ -358,12 +358,25 @@ $cargo = Read-Host '通过 Cargo 的 manual.sav 绝对路径'
 ./tests/EndlessGalaxy/run.ps1 -Case Quarantine -Save $cargo
 ~~~
 
-[CargoProbe](T07/CargoProbe.cs) 在正式封存前准备三件散料，检查保留量、未知组件和缺失保存根。封存后核对三件原生物品已注销，地表及其余对象、星图、事件和时钟完整。母星前进 50 步后保存。Unpack 重读后向快照注入五种含完整摘要的无效数据，并在冻结地表放置额外散料，逐项核对拒绝恢复和保存。移除注入后复原、再封存 50 步、再次复原，比较原编号、物质、病菌、优先级和下落状态，再运行 10 步检查运动和质量。Quarantine 在物品重建后、最终确认前临时替换快照，要求隔离、暂停和拒绝保存，Player.log 中应有 Changed planet snapshot。
+[CargoProbe](T07/CargoProbe.cs) 在正式封存前准备三件散料，检查保留量、未知组件和缺失保存根。封存后核对三件原生物品已注销，地表及其余对象、星图、事件和时钟完整。母星前进 50 步后保存。Unpack 重读后向版本 2 快照注入八处含正确摘要的无效数据，并在冻结地表放置额外散料，逐项核对拒绝恢复和保存。移除注入后复原、再封存 50 步、再次复原，比较原编号、物质、病菌、优先级和下落状态，再运行 10 步检查运动和质量。Quarantine 在物品重建后、最终确认前临时替换快照，要求隔离、暂停和拒绝保存，Player.log 中应有 Changed planet snapshot。
+
+### T07 拾取次数
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case History -Save (Read-Host '通过 Retry 的 manual.sav 绝对路径')
+$history = Read-Host '通过 History 的 manual.sav 绝对路径'
+./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save $history
+./tests/EndlessGalaxy/run.ps1 -Case Freight -Save $history
+~~~
+
+[History](T07/CargoProbe.cs) 在 Cargo 的三件样本中分别设置 0、7、3 次。铜处于下落中。铁矿从 920 kg 改为 12.5 kg，仍保留 0.25 的半径和地面监听。封存前测试负数、溢出上限、其他动作履历、工时未复位。Unpack 对版本 3 验证 13 处损坏，包含版本降级、零次标记、负值和上限、原生坐标判为同格、超出上沿、无效尺寸和失去支撑。重读、复冻与再运行后核对三件的计数和铁矿的尺寸。Freight 后可按下节继续 Relocate 和 Reverse。
+
+[Locker](#t07-满箱原生往返) 使用 T04 真实开采和多次搬运后留下的 370 kg 花岗岩。满箱往返后单独移除散料，清空 KSerialization 的类型目录，使用正式显式字段重建。原生组件字节、编号、工作次数、格子和库存均需一致。
 
 ### T07 双星散料交换
 
 ~~~powershell
-./tests/EndlessGalaxy/run.ps1 -Case Freight -Save (Read-Host '通过 Cargo 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Freight -Save (Read-Host '通过 Cargo 或 History 的 manual.sav 绝对路径')
 ./tests/EndlessGalaxy/run.ps1 -Case Relocate -Save (Read-Host '通过 Freight 的 manual.sav 绝对路径')
 ./tests/EndlessGalaxy/run.ps1 -Case Reverse -Save (Read-Host '通过 Relocate 的 manual.sav 绝对路径')
 ~~~
@@ -383,7 +396,7 @@ Reverse 从第二份输出新副本启动，依次释放 A、B，改回 A 为 9 
 
 在暂停和保存阻止期间，先保存储存箱的原生字节，再移除箱内物和建筑，等五次零步确认原编号、占用格、热交换和注册全部撤销。重建后再等五次零步，比对全部字节、储存和建筑登记、事件订阅、温度和过滤设置。每次复核全图、星图、其余对象、工时和平台。退锁后走原有改过滤、放出物品、选路和登舱。每批只读输入副本。
 
-[Eligibility](T06/ArchiveProbe.cs) 在建舱、开采、建箱、搬运、返航的同一进程内留存 DigTool 返回的对象引用，在返回后比对原格子的 DigPlacer 层。
+[Eligibility](T06/ArchiveProbe.cs) 在建舱、开采、建箱、搬运、返航的同一进程内留存 DigTool 返回的对象引用，在返回后比对原格子的 DigPlacer 层。随后暂停并在原位置重建已经落地的 370 kg 余料，核对尺寸与脚下监听。在保护期内移除正下方测试格，再运行两秒，检查落到下一格、质量完整。
 
 ## 测试写入隔离
 
