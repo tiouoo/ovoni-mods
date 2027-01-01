@@ -137,7 +137,7 @@ internal static class PipeCopyProbe
     {
         var last = saved.Last();
         var flow = Conduit.GetFlowManager(last.Type);
-        int cell = last.CheckDestination(world);
+        int cell = last.CheckVacancy(world);
         var layer = Grid.ObjectLayers[(int)Assets.GetBuildingDef(PipeSupport.TagFor(last.Type)).ReplacementLayer];
         Require(!layer.ContainsKey(cell), "Expected unoccupied replacement layer");
         try
@@ -204,7 +204,7 @@ internal static class PipeCopyProbe
         Log($"PipeCopy verified native={native.Sum(b => b.Length)} bytes={bytes.Sum(b => b.Length)} next={next}");
     }
 
-    private static void SavePhysics(WorldContainer world, string folder)
+    internal static void SavePhysics(WorldContainer world, string folder)
     {
         var pipes = PipeProbe.Inspect(world);
         var counters = Ordered(world).Select(pipe =>

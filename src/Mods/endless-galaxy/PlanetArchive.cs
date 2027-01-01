@@ -63,7 +63,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                     ValidateBindings();
                     foreach (var pair in restoring)
                     {
-                        CheckFrozenReferences(pair.Key);
+                        CheckFrozenReferences(pair.Key, pair.Value);
                         pair.Value.Verify(pair.Key, radiation);
                     }
                     foreach (var change in radiation) SimMessages.ModifyRadiationOnCell(change.cell, change.amount);
@@ -193,11 +193,12 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        private static void CheckFrozenReferences(WorldContainer world)
+        private static void CheckFrozenReferences(WorldContainer world, PlanetSnapshot snapshot)
         {
             var blockers = ArchiveEligibility.References(world);
             if (blockers.Count != 0)
                 throw new InvalidDataException($"Archived world {world.id}: {blockers[0].reason} {blockers[0].source}");
+            foreach (var pipe in snapshot.Pipes) pipe.CheckVacancy(world);
         }
 
         internal void VerifyFrozen(WorldContainer except = null)
@@ -207,10 +208,10 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (var world in frozen)
             {
                 bool inactive = IsReleased(world);
-                if (!inactive) CheckFrozenReferences(world);
                 var record = Find(world);
                 var snapshot = PlanetSnapshot.Read(record.snapshot, colony, record);
                 snapshot.CheckAbsent(reserved);
+                if (!inactive) CheckFrozenReferences(world, snapshot);
                 if (world == except) continue;
                 if (inactive) snapshot.VerifySettings(world);
                 else snapshot.Verify(world);
@@ -399,7 +400,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             data = archive ? PlanetSnapshot.Capture(world) : record.snapshot;
             var snapshot = PlanetSnapshot.Read(data, catalog.Colony, record);
             snapshot.Verify(world);
-            if (snapshot.Stacks.Length == 0 && snapshot.Lockers.Length == 0)
+            if (!snapshot.HasObjects)
             {
                 Commit();
                 return;

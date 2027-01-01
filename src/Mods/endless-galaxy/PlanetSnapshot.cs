@@ -13,6 +13,7 @@ namespace Ovoni.Mods.EndlessGalaxy
     {
         private const int StackDetailsVersion = 3;
         private const int LockerVersion = 4;
+        private const int PipeVersion = 5;
         private const int DigestSize = 32;
         private const int CellCount = LocalTerrain.Width * LocalTerrain.Height;
         private readonly byte[] settings;
@@ -22,6 +23,8 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal readonly ArchivedCell[] Cells;
         internal readonly ArchivedStack[] Stacks;
         internal readonly ArchivedLocker[] Lockers;
+        internal readonly ArchivedPipe[] Pipes;
+        internal bool HasObjects => Stacks.Length != 0 || Lockers.Length != 0 || Pipes.Length != 0;
 
         internal static byte[] Capture(WorldContainer world)
         {
@@ -34,13 +37,20 @@ namespace Ovoni.Mods.EndlessGalaxy
             var items = Components.Pickupables.GetWorldItems(world.id);
             var stacks = items.Where(item => item.storage == null).Select(item => new ArchivedStack(world, item))
                 .OrderBy(stack => stack.Id).ToArray();
-            var lockers = Components.BuildingCompletes.GetWorldItems(world.id)
-                .Select(building => new ArchivedLocker(world, building.GetComponent<StorageLocker>()))
-                .OrderBy(locker => locker.Id).ToArray();
-            if (items.Count != stacks.Length + lockers.Length) throw new InvalidDataException("Unaccounted stored item.");
+            var lockers = new List<ArchivedLocker>();
+            var pipes = new List<ArchivedPipe>();
+            foreach (var building in Components.BuildingCompletes.GetWorldItems(world.id).OrderBy(b => b.GetComponent<KPrefabID>().InstanceID))
+            {
+                var locker = building.GetComponent<StorageLocker>();
+                if (locker != null) lockers.Add(new ArchivedLocker(world, locker));
+                else if (building.GetComponent<Conduit>() is Conduit pipe) pipes.Add(new ArchivedPipe(world, pipe));
+                else throw new InvalidDataException($"Unsupported surface building {building.PrefabID()}.");
+            }
+            if (items.Count != stacks.Length + lockers.Count) throw new InvalidDataException("Unaccounted stored item.");
             int version = stacks.Length == 0 ? 1 : 2;
             if (stacks.Any(stack => stack.RequiresVersion3)) version = StackDetailsVersion;
-            if (lockers.Length > 0) version = LockerVersion;
+            if (lockers.Count > 0) version = LockerVersion;
+            if (pipes.Count > 0) version = PipeVersion;
             writer.Write(version);
             writer.Write(Identity(catalog.Colony, record));
             writer.Write(GameClock.Instance.GetTimeAsDouble());
@@ -64,8 +74,13 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
             if (version >= LockerVersion)
             {
-                writer.Write(lockers.Length);
+                writer.Write(lockers.Count);
                 foreach (var locker in lockers) locker.Write(writer);
+            }
+            if (version >= PipeVersion)
+            {
+                writer.Write(pipes.Count);
+                foreach (var pipe in pipes) pipe.Write(writer);
             }
             using var sha = SHA256.Create();
             writer.Write(sha.ComputeHash(stream.GetBuffer(), 0, (int)stream.Length));
@@ -79,7 +94,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             using var stream = new MemoryStream(data, 0, length, false);
             using var reader = new BinaryReader(stream);
             int version = reader.ReadInt32();
-            if (version < 1 || version > LockerVersion) throw new InvalidDataException($"Unsupported planet snapshot version {version}.");
+            if (version < 1 || version > PipeVersion) throw new InvalidDataException($"Unsupported planet snapshot version {version}.");
             using var sha = SHA256.Create();
             if (!sha.ComputeHash(data, 0, length).SequenceEqual(data.Skip(length)))
                 throw new InvalidDataException("Planet snapshot checksum mismatch.");
@@ -111,7 +126,9 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Cells[i].Validate(i, i / LocalTerrain.Width < zoneHeight ? ZoneType.Sandstone : ZoneType.Space);
             }
             Stacks = version == 1 ? Array.Empty<ArchivedStack>() : ReadStacks(reader, version);
-            Lockers = version < LockerVersion ? Array.Empty<ArchivedLocker>() : ReadLockers(reader);
+            var ids = new HashSet<int>(Stacks.Select(stack => stack.Id));
+            Lockers = version < LockerVersion ? Array.Empty<ArchivedLocker>() : ReadLockers(reader, version, ids);
+            Pipes = version < PipeVersion ? Array.Empty<ArchivedPipe>() : ReadPipes(reader, ids);
         }
 
         private ArchivedStack[] ReadStacks(BinaryReader reader, int version)
@@ -131,12 +148,12 @@ namespace Ovoni.Mods.EndlessGalaxy
             return stacks;
         }
 
-        private ArchivedLocker[] ReadLockers(BinaryReader reader)
+        private ArchivedLocker[] ReadLockers(BinaryReader reader, int version, HashSet<int> ids)
         {
             int count = reader.ReadInt32();
-            if (count < 1 || count > CellCount / 2) throw new InvalidDataException("Invalid planet locker count.");
+            int minimum = version >= PipeVersion ? 0 : 1;
+            if (count < minimum || count > CellCount / 2) throw new InvalidDataException("Invalid planet locker count.");
             var lockers = new ArchivedLocker[count];
-            var ids = new HashSet<int>(Stacks.Select(stack => stack.Id));
             // Building and pickupable are separate layers. Both cells of a locker must be free of other buildings.
             var occupied = new HashSet<int>();
             for (int i = 0; i < count; i++)
@@ -155,6 +172,18 @@ namespace Ovoni.Mods.EndlessGalaxy
             return lockers;
         }
 
+        private ArchivedPipe[] ReadPipes(BinaryReader reader, HashSet<int> ids)
+        {
+            if (reader.BaseStream.Length - reader.BaseStream.Position < sizeof(int))
+                throw new InvalidDataException("Missing planet pipe count.");
+            int count = reader.ReadInt32();
+            if (count < 1 || count > CellCount * 2) throw new InvalidDataException("Invalid planet pipe count.");
+            var pipes = new ArchivedPipe[count];
+            for (int i = 0; i < count; i++) pipes[i] = new ArchivedPipe(reader, (float)Time);
+            ArchivedPipe.CheckLayout(pipes, ids);
+            return pipes;
+        }
+
         internal void CheckAbsent(HashSet<int> reserved)
         {
             foreach (var stack in Stacks)
@@ -167,6 +196,11 @@ namespace Ovoni.Mods.EndlessGalaxy
                 locker.CheckAbsent();
                 if (!reserved.Add(locker.Id) || !reserved.Add(locker.Contents.Id))
                     throw new InvalidDataException($"Duplicate archived locker or contents {locker.Id}.");
+            }
+            foreach (var pipe in Pipes)
+            {
+                pipe.CheckAbsent();
+                if (!reserved.Add(pipe.Id)) throw new InvalidDataException($"Duplicate archived pipe {pipe.Id}.");
             }
         }
 

@@ -100,8 +100,9 @@ internal static class BinArchiveProbe
     {
         var buildings = Components.BuildingCompletes.GetWorldItems(world.id);
         var items = Components.Pickupables.GetWorldItems(world.id);
-        Require(buildings.Count == saved.Lockers.Length && items.Count == buildings.Count + saved.Stacks.Length &&
-            BuildingInventory.Instance.BuildingCountForWorld_BAD_PERF(StorageLockerConfig.ID, world.id) == buildings.Count &&
+        int count = saved.Lockers.Length;
+        Require(buildings.Count == count + saved.Pipes.Length && items.Count == count + saved.Stacks.Length &&
+            BuildingInventory.Instance.BuildingCountForWorld_BAD_PERF(StorageLockerConfig.ID, world.id) == count &&
             !Catalog.IsFrozen(world) && Catalog.SaveError() == null, "Unexpected active bin count");
         var blockers = ArchiveEligibility.Check(world);
         Require(blockers.Count == 0, "Active bin blocked: " + string.Join(", ", blockers));
@@ -114,7 +115,7 @@ internal static class BinArchiveProbe
         bool first = Catalog.Find(world).location == WriteProbe.Target;
         if (first) CheckBin(world, First, "勘测箱 A", 6, SimHashes.Granite, SimHashes.Granite, 150f);
         else CheckBin(world, First, "远征箱 C", 3, SimHashes.SandStone, SimHashes.IronOre, 71f);
-        if (buildings.Count == 2)
+        if (count == 2)
         {
             if (first) CheckBin(world, Second, "返航箱 B", 8, SimHashes.SandStone, SimHashes.Copper, 55f);
             else CheckBin(world, Second, "测温箱 D", 4, SimHashes.Granite, SimHashes.Granite, 39f);
@@ -125,7 +126,7 @@ internal static class BinArchiveProbe
                 loose.GetComponent<PrimaryElement>().Mass == (first ? 23f : 13f) && saved.Stacks.Single().Matches(world, loose),
                 "Changed loose material at bin base");
         }
-        Log($"Bins live world={world.id} count={buildings.Count} items={items.Count} bytes={string.Join(",", saved.Lockers.Select(l => Encode(l).Length))}");
+        Log($"Bins live world={world.id} count={count} items={items.Count} bytes={string.Join(",", saved.Lockers.Select(l => Encode(l).Length))}");
     }
 
     internal static PlanetSnapshot Frozen(WorldContainer world, int count)
@@ -261,7 +262,8 @@ internal static class BinArchiveProbe
         var cases = new (int index, int value, string reason)[]
         {
             (0, 3, "Unexpected trailing planet data"),
-            (0, 5, "Unsupported planet snapshot version"),
+            (0, 5, "Missing planet pipe count"),
+            (0, 6, "Unsupported planet snapshot version"),
             (loose - 4, -1, "Invalid planet stack count"),
             (first - 4, 0, "Invalid planet locker count"),
             (first - 4, 4097, "Invalid planet locker count"),

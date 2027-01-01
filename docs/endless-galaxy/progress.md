@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2c3b 提交前验证通过 |
-| 最近通过 | M2.2c3b 原址恢复管段，37 项拒绝，原生与重建后 25 步物理结果、原生保存字节相同，箱体回归通过。 |
-| 工作现场 | M2.2c3b 验证通过 |
+| 当前步骤 | M2.2c3c 提交前验证通过 |
+| 最近通过 | M2.2c3c 地表 5，8 段纯管和 10 段混合档原址读回，旧地表 1～4 与原生管网回归通过。 |
+| 工作现场 | M2.2c3c 验证通过 |
 | 环境与输入 | release 766861-SCRPA，水生行星包 DLC5 已安装，原专用档未启用。`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.2c3c 在 PlanetSnapshot、ObjectTransfer、ArchiveEligibility 接入基础气液管，按现有 Pipes 手动档副本实测冻结、损坏拒绝、恢复、重读和旧档回归。 |
+| 下一步 | M2.2c3d 使用 PipeReload 的混合档和既有双星换址检查，在 tests/EndlessGalaxy/T07 验证 A 释放、B 重用旧号及旧格、A 异址恢复、重读与反向交换。检查其他星活动管内数据和管龄。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
-| 已知风险 | 独立验证仅涵盖基础气液管无源汇网络。正式封存接入、跨星和跨偏移待测。自然对象、平台、非末位和容量待验。单档、单组模组，跨日编号偶发变化见 M2.2c2d4。 |
+| 已知风险 | 只验证无源汇完整基础气液管。跨址和跨星活动管网、跨周期管龄、自然对象、平台、非末位和容量待验。专用单档与单组模组，早期跨周期编号变化来源未明。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2c3b 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2c3c 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -6393,6 +6393,394 @@ PipeCopy 与 PipePhysics 同一手动档复本各 25 正步。8 段温度、病�
 ### 2027-01-01 14:44 · M2.2c3b 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 304、锚点 156、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
+
+### 2027-01-01 14:44 · M2.2c3c 开始
+
+从 8d366f2 干净工作区开始。接入 T07 封闭管道正式封存、保存和恢复。新地表格式兼容 1～4 版，核对同格不同层、与其他物品联合、跨记录编号和接入未适配端点时的准入。
+
+### 2027-01-01 14:48 · M2.2c3c 正式入口接通
+
+地表版本 5 只在有基础管道时使用。沿用旧散料与储存箱列表，允许为空，再写非空管段列表。按实物层和 TileLayer 核对对应物件，检查跨类型和跨星编号、封存后残留的管内物，移除与恢复共用原有暂停及保存保护。版本 4 改成 5 缺少管段数时显式报错。正式构建零警告零错误，diff 检查通过。
+
+### 2027-01-01 14:49 · M2.2c3c PipeLoad 待实测
+
+补中英文玩家说明。./scripts/update-steam-description.ps1 -Mod endless-galaxy 本地预览 4194 字节。探针构建无警告错误。先验证正式准入与排空工作阻止、移除后空星。 ./tests/EndlessGalaxy/run.ps1 -Case PipeLoad -Save "$env:TEMP/ovoni-endless-galaxy-25fc7004-b62b-495e-89c2-05858cd8dd04/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 14:49 · M2.2c3c PipeLoad 进行中
+
+%TEMP%/ovoni-endless-galaxy-a1780e53-e5d3-40a4-922e-65a319a9340a/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 14:51 · M2.2c3c PipeLoad 通过
+
+%TEMP%/ovoni-endless-galaxy-a1780e53-e5d3-40a4-922e-65a319a9340a/ PASS。8 段完好无端点时无阻止。首段标记排空后仅 PendingChore EmptyStorage#3443 和 UnsupportedObject LiquidConduit#7113648，取消后可封存。原生移除无排放。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 14:54 · M2.2c3c 正式验证入口
+
+新增 PipeArchive、PipeWake、PipeReload 与 PipeMixed，复用 CargoProbe 的保护窗口与故障断言、星图菜单、箱体和存读探针。编译通过、69 个用例三种大小写与默认入口、diff 检查通过。强化共格气管在正步的温度和病菌断言。
+
+### 2027-01-01 14:54 · M2.2c3c PipeArchive 待实测
+
+实际网络源汇、额外层、晚到工单阻止，封存 8 段，推进 160 步，写版 5 手动档。 ./tests/EndlessGalaxy/run.ps1 -Case PipeArchive -Save "$env:TEMP/ovoni-endless-galaxy-25fc7004-b62b-495e-89c2-05858cd8dd04/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 14:54 · M2.2c3c PipeArchive 进行中
+
+%TEMP%/ovoni-endless-galaxy-7148aa66-9fe6-409e-a473-9008d5749300/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 14:55 · M2.2c3c PipeArchive 通过
+
+%TEMP%/ovoni-endless-galaxy-7148aa66-9fe6-409e-a473-9008d5749300/ PASS。源汇、额外登记和锁定后排空拒绝，整网移除，8 段封存满 160 步后保存。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 14:55 · M2.2c3c PipeWake 待实测
+
+版 5 冻结档重读，破坏记录并重算摘要、注入目标余料，正常恢复，星图操作，再运行 25 步写活动档。 ./tests/EndlessGalaxy/run.ps1 -Case PipeWake -Save "$env:TEMP/ovoni-endless-galaxy-7148aa66-9fe6-409e-a473-9008d5749300/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 14:56 · M2.2c3c PipeWake 进行中
+
+%TEMP%/ovoni-endless-galaxy-8ca5f07f-60cd-4607-b310-256b284d6ddc/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 14:59 · M2.2c3c PipeWake 待复测
+
+%TEMP%/ovoni-endless-galaxy-8ca5f07f-60cd-4607-b310-256b284d6ddc/。首批 PipeWake 原生重读逐格校验通过，正式补辐射 0 格，探针按有正步的旧样本要求 128 格失败。独立解包上批原始快照的 8192 格辐射全零，活动档重读到封存间没有正步。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。显式断言零辐射样本和零消息，复用相同冻结档重新验证。
+
+### 2027-01-01 14:59 · M2.2c3c PipeWake 待实测
+
+版 5 冻结档重读，破坏记录并重算摘要、注入目标余料，正常恢复，星图操作，再运行 25 步写活动档。 ./tests/EndlessGalaxy/run.ps1 -Case PipeWake -Save "$env:TEMP/ovoni-endless-galaxy-7148aa66-9fe6-409e-a473-9008d5749300/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:00 · M2.2c3c PipeWake 进行中
+
+%TEMP%/ovoni-endless-galaxy-1058a28b-8b53-4e9b-a79c-8ded838196e7/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:02 · M2.2c3c PipeWake 通过
+
+%TEMP%/ovoni-endless-galaxy-1058a28b-8b53-4e9b-a79c-8ded838196e7/ PASS。纯管网损坏和晚到管内物拒绝，原址两轮恢复、星图入口、冻结和物理恢复及活动手动档均通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:02 · M2.2c3c PipeReload 待实测
+
+重读 8 段原生活动档，与满箱和地上散料共格增加 2 段，10 段混合封存 160 步，写版 5 手动档。 ./tests/EndlessGalaxy/run.ps1 -Case PipeReload -Save "$env:TEMP/ovoni-endless-galaxy-1058a28b-8b53-4e9b-a79c-8ded838196e7/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:03 · M2.2c3c PipeReload 进行中
+
+%TEMP%/ovoni-endless-galaxy-0d0fb345-0b70-413c-93d7-e71f0ea52539/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:04 · M2.2c3c PipeReload 通过
+
+%TEMP%/ovoni-endless-galaxy-0d0fb345-0b70-413c-93d7-e71f0ea52539/ PASS。原生活动管道重读通过，箱体、散料、液管与气管同格握有独立登记，混合冻结后保存。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:04 · M2.2c3c PipeMixed 待实测
+
+版 5 混合档重读，跨种类编号冲突与损坏拒绝、恢复、正步热交换和再封存。 ./tests/EndlessGalaxy/run.ps1 -Case PipeMixed -Save "$env:TEMP/ovoni-endless-galaxy-0d0fb345-0b70-413c-93d7-e71f0ea52539/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:05 · M2.2c3c PipeMixed 进行中
+
+%TEMP%/ovoni-endless-galaxy-d76625e2-d4e1-46e1-bcdf-8bef0c488baf/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:06 · M2.2c3c PipeMixed 待复测
+
+%TEMP%/ovoni-endless-galaxy-d76625e2-d4e1-46e1-bcdf-8bef0c488baf/。我将立即封存的零辐射条件同时用于混合档，PipeMixed 报 Expected zero radiation before first step。PipeReload 构建两箱已分别推进 25 步，独立取样为 8064 格零和顶部 128 格 250，读档按预期补 128 格。PipeWake 重读与原生对照的 8 项建造时刻均按冻结时间后移 41.8564453125 秒，年龄 4.798828125 秒，其余管道和病菌字段一致。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。只对 PipeWake 明确要求零辐射，PipeMixed 按已推进样本要求补 128 格，复用 PipeReload 档新副本。
+
+### 2027-01-01 15:06 · M2.2c3c PipeMixed 待实测
+
+版 5 混合档重读，跨种类编号冲突与损坏拒绝、恢复、正步热交换和再封存。 ./tests/EndlessGalaxy/run.ps1 -Case PipeMixed -Save "$env:TEMP/ovoni-endless-galaxy-0d0fb345-0b70-413c-93d7-e71f0ea52539/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:07 · M2.2c3c PipeMixed 进行中
+
+%TEMP%/ovoni-endless-galaxy-8241af10-7f6a-44b6-8f70-f2cdc27e7270/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:08 · M2.2c3c PipeMixed 待复测
+
+%TEMP%/ovoni-endless-galaxy-8241af10-7f6a-44b6-8f70-f2cdc27e7270/。混合档 128 格辐射和 23 类损坏、末段残留、10 管段及箱体恢复通过。25 正步气管 305→297.38098 K，4500→4449 菌。再次封存暂停回读全局号 7114993→7114994，首项 CrabEgg (87.50,4.01)，在母星范围，命中严格诊断。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。查原生登记时机与封存写入边界，核实母星变化并增加可复现检查，重读相同副本。
+
+### 2027-01-01 15:09 · M2.2c3c PipeMixed 待实测
+
+保留换物阶段全局编号与原世界核验，在 25 正步后另测 45 个无写入暂停帧，记录母星 CrabEgg 登记调用栈和时序。 ./tests/EndlessGalaxy/run.ps1 -Case PipeMixed -Save "$env:TEMP/ovoni-endless-galaxy-0d0fb345-0b70-413c-93d7-e71f0ea52539/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:10 · M2.2c3c PipeMixed 进行中
+
+%TEMP%/ovoni-endless-galaxy-de3e3d34-ab13-414d-a9a7-accd4e24ac00/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:11 · M2.2c3c PipeMixed 通过
+
+%TEMP%/ovoni-endless-galaxy-de3e3d34-ab13-414d-a9a7-accd4e24ac00/ PASS。组合载荷拒绝和 4 层同格恢复、温度和病菌更新、重复封存验证通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:11 · M2.2c3c 母星产卵取证通过
+
+%TEMP%/ovoni-endless-galaxy-de3e3d34-ab13-414d-a9a7-accd4e24ac00/ 第 234 帧在无封存请求、暂停且时钟 4055.294708251953 时，Game.LateUpdate → BrainScheduler.RenderEveryTick → Brain.UpdateChores → LayEggStates.LayEgg → FertilityMonitor.Instance.LayEgg → Util.KInstantiate → Register，母星 (87.50,4.01) 新增 CrabEgg#7114994。45 个独立零步后，原地 8192 格和全部载荷一致，接着再封存，严格编号与 223744 格、5139 个对象、397 个星图格核对通过。早前跨周期样本缺少对象证据，独立保留。
+
+### 2027-01-01 15:12 · M2.2c3c 准备回归
+
+移除临时登记补丁。保留混合档暂停 45 零步的对照，若计数变化，仅允许母星 (87,4) 新增单个 CrabEgg；正式转移期仍严格要求编号不变。./scripts/update-steam-description.ps1 -Mod endless-galaxy 仅本地预览，未绑定工坊。TerrainChecks 双地表各 135 种子、47 项拒绝及重试 PASS，69 个用例三种大小写及默认入口、68 条示例命令与默认 Layout 写法、git diff --check 通过。
+
+### 2027-01-01 15:12 · M2.2c3c PipeArchive 待实测
+
+实际网络源汇、额外层、晚到工单阻止，封存 8 段，推进 160 步，写版 5 手动档。 ./tests/EndlessGalaxy/run.ps1 -Case PipeArchive -Save "$env:TEMP/ovoni-endless-galaxy-25fc7004-b62b-495e-89c2-05858cd8dd04/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:13 · M2.2c3c PipeArchive 进行中
+
+%TEMP%/ovoni-endless-galaxy-7bb52ae2-5277-4793-ad48-c4f0f627add9/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:14 · M2.2c3c PipeArchive 通过
+
+%TEMP%/ovoni-endless-galaxy-7bb52ae2-5277-4793-ad48-c4f0f627add9/ PASS。源汇、额外登记和锁定后排空拒绝，整网移除，8 段封存满 160 步后保存。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:14 · M2.2c3c PipeWake 待实测
+
+版 5 冻结档重读，破坏记录并重算摘要、注入目标余料，正常恢复，星图操作，再运行 25 步写活动档。 ./tests/EndlessGalaxy/run.ps1 -Case PipeWake -Save "$env:TEMP/ovoni-endless-galaxy-7bb52ae2-5277-4793-ad48-c4f0f627add9/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:14 · M2.2c3c PipeWake 进行中
+
+%TEMP%/ovoni-endless-galaxy-aeebbcf1-6619-40aa-92b4-0ac547d25019/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:16 · M2.2c3c PipeWake 通过
+
+%TEMP%/ovoni-endless-galaxy-aeebbcf1-6619-40aa-92b4-0ac547d25019/ PASS。纯管网损坏和晚到管内物拒绝，原址两轮恢复、星图入口、冻结和物理恢复及活动手动档均通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:16 · M2.2c3c PipeReload 待实测
+
+重读 8 段原生活动档，与满箱和地上散料共格增加 2 段，10 段混合封存 160 步，写版 5 手动档。 ./tests/EndlessGalaxy/run.ps1 -Case PipeReload -Save "$env:TEMP/ovoni-endless-galaxy-aeebbcf1-6619-40aa-92b4-0ac547d25019/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:16 · M2.2c3c PipeReload 进行中
+
+%TEMP%/ovoni-endless-galaxy-ccb7250a-7d2c-4d92-96d6-358c6f0918ee/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:17 · M2.2c3c PipeReload 通过
+
+%TEMP%/ovoni-endless-galaxy-ccb7250a-7d2c-4d92-96d6-358c6f0918ee/ PASS。原生活动管道重读通过，箱体、散料、液管与气管同格握有独立登记，混合冻结后保存。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:17 · M2.2c3c PipeMixed 待实测
+
+版 5 混合档重读，跨种类编号冲突与损坏拒绝、恢复、正步热交换和再封存。 ./tests/EndlessGalaxy/run.ps1 -Case PipeMixed -Save "$env:TEMP/ovoni-endless-galaxy-ccb7250a-7d2c-4d92-96d6-358c6f0918ee/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:18 · M2.2c3c PipeMixed 进行中
+
+%TEMP%/ovoni-endless-galaxy-8728efd4-340a-454e-9b03-c942a8c56c69/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:20 · M2.2c3c PipeMixed 待复测
+
+%TEMP%/ovoni-endless-galaxy-8728efd4-340a-454e-9b03-c942a8c56c69/。重跑全链到 PipeMixed 在独立零步对照时计数 7114992→7114993，未满足上批单胞样本的全部条件，本次异常未输出归属与位置。PipeArchive、PipeWake、PipeReload 均通过。PipeWake 按时钟差 41.789794921875 秒校准后的 8 段与原生对照一致。 57 DLL，游戏退出 0，脚本失败，恢复和哈希检查通过。从原生 LayEgg 获取新增实例并核对实际母体、世界、唯一编号和登记，用当前混合档和首个产卵档交叉复测，转移窗口仍要求编号不变。
+
+### 2027-01-01 15:21 · M2.2c3c PipeMixed 待实测
+
+临时对照改为监测母星原生产卵事件，要求产卵与实际登记唯一对应，再按原断言检查转移。最近混合档复测。 ./tests/EndlessGalaxy/run.ps1 -Case PipeMixed -Save "$env:TEMP/ovoni-endless-galaxy-ccb7250a-7d2c-4d92-96d6-358c6f0918ee/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:21 · M2.2c3c PipeMixed 进行中
+
+%TEMP%/ovoni-endless-galaxy-74c66304-b557-45d9-9ca8-3ee668e79915/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:23 · M2.2c3c PipeMixed 通过
+
+%TEMP%/ovoni-endless-galaxy-74c66304-b557-45d9-9ca8-3ee668e79915/ PASS。组合载荷拒绝和 4 层同格恢复、温度和病菌更新、重复封存验证通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:23 · M2.2c3c PipeMixed 待实测
+
+临时对照改为监测母星原生产卵事件，要求产卵与实际登记唯一对应，再按原断言检查转移。首个产卵副本回归。 ./tests/EndlessGalaxy/run.ps1 -Case PipeMixed -Save "$env:TEMP/ovoni-endless-galaxy-0d0fb345-0b70-413c-93d7-e71f0ea52539/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:24 · M2.2c3c PipeMixed 进行中
+
+%TEMP%/ovoni-endless-galaxy-5766dc8a-25d8-4e1e-898f-84ca49e1f47e/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:25 · M2.2c3c PipeMixed 通过
+
+%TEMP%/ovoni-endless-galaxy-5766dc8a-25d8-4e1e-898f-84ca49e1f47e/ PASS。组合载荷拒绝和 4 层同格恢复、温度和病菌更新、重复封存验证通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:25 · M2.2c3c PipeCopy 待实测
+
+地表 5 回归。按正式层定义检查，重跑同源原址两轮和复杂管网。 ./tests/EndlessGalaxy/run.ps1 -Case PipeCopy -Save "$env:TEMP/ovoni-endless-galaxy-25fc7004-b62b-495e-89c2-05858cd8dd04/null"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:25 · M2.2c3c PipeCopy 进行中
+
+%TEMP%/ovoni-endless-galaxy-9ac926a8-c9ed-4938-bb2e-011d3017c099/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:26 · M2.2c3c PipeCopy 启动参数修正
+
+我在回归队列中遗漏部分手动档文件名，转成了 null。上条自动记录的 %TEMP%/ovoni-endless-galaxy-9ac926a8-c9ed-4938-bb2e-011d3017c099/ 只完成构建并创建空目录，Get-FileHash 失败，尚未安装、启动或写档。已核对上批清理与配置、原输入 FB5FEA24…D083，补全 manual.sav 并修正空值处理。PipeMixed 两个输入已通过，母星产卵位置随母体变化，以实际 LayEgg、母体同格和新增的唯一登记对象比对，分别为 CrabEgg#7114992 格 3014 和 #7114993 格 3028。正式转移期间全局编号未变。
+
+### 2027-01-01 15:26 · M2.2c3c PipeCopy 待实测
+
+地表 5 回归。按正式层定义检查，重跑同源原址两轮和复杂管网。 ./tests/EndlessGalaxy/run.ps1 -Case PipeCopy -Save "$env:TEMP/ovoni-endless-galaxy-25fc7004-b62b-495e-89c2-05858cd8dd04/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:27 · M2.2c3c PipeCopy 进行中
+
+%TEMP%/ovoni-endless-galaxy-9b4b8c51-7f04-402c-9fca-7b8465cf8bc3/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:28 · M2.2c3c PipeCopy 通过
+
+%TEMP%/ovoni-endless-galaxy-9b4b8c51-7f04-402c-9fca-7b8465cf8bc3/ PASS。两轮原址重建、损坏记录、现场占用和不同拓扑的直接装填重建与清理通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:28 · M2.2c3c PipePhysics 待实测
+
+地表 5 回归。同源原生管道完整保留 25 正步，实测原生状态对照。 ./tests/EndlessGalaxy/run.ps1 -Case PipePhysics -Save "$env:TEMP/ovoni-endless-galaxy-25fc7004-b62b-495e-89c2-05858cd8dd04/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:28 · M2.2c3c PipePhysics 进行中
+
+%TEMP%/ovoni-endless-galaxy-f3628ab1-6a0f-429a-a243-5dbab8bf4716/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:29 · M2.2c3c PipePhysics 通过
+
+%TEMP%/ovoni-endless-galaxy-f3628ab1-6a0f-429a-a243-5dbab8bf4716/ PASS。原生 25 步温度与病菌对照完成，另比对两批 pipe-physics.json。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:29 · M2.2c3c Pipes 待实测
+
+重跑两层折线搭建、25 步物理，确认封闭网络可正常封存。 ./tests/EndlessGalaxy/run.ps1 -Case Pipes -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:29 · M2.2c3c Pipes 进行中
+
+%TEMP%/ovoni-endless-galaxy-333d1115-1a29-4f59-a9b9-9ec9859d1277/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:30 · M2.2c3c Pipes 通过
+
+%TEMP%/ovoni-endless-galaxy-333d1115-1a29-4f59-a9b9-9ec9859d1277/ PASS。两层折线 8 个普通管段均通过准入，原生物理与保存通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:30 · M2.2c3c PipeLoad 待实测
+
+地表 5 回归。原生独立管网不经显式载荷，复核排空、移除和准入。 ./tests/EndlessGalaxy/run.ps1 -Case PipeLoad -Save "$env:TEMP/ovoni-endless-galaxy-333d1115-1a29-4f59-a9b9-9ec9859d1277/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:31 · M2.2c3c PipeLoad 进行中
+
+%TEMP%/ovoni-endless-galaxy-09f9f878-b527-44af-ad77-44cffeaf4156/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:32 · M2.2c3c PipeLoad 通过
+
+%TEMP%/ovoni-endless-galaxy-09f9f878-b527-44af-ad77-44cffeaf4156/ PASS。原生 8 段保留和移除、工单、空星再封存通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:32 · M2.2c3c Rebuild 待实测
+
+地表 5 回归。旧地表 4 箱体与散料读档，增验版本 5 缺管道计数与版本 6 超前及星图命令。 ./tests/EndlessGalaxy/run.ps1 -Case Rebuild -Save "$env:TEMP/ovoni-endless-galaxy-7c4f38c9-7c6a-44f6-bf00-636c846e3ddf/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:32 · M2.2c3c Rebuild 进行中
+
+%TEMP%/ovoni-endless-galaxy-9b685358-19b1-4243-ad6c-ccc868a08dea/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:33 · M2.2c3c Rebuild 通过
+
+%TEMP%/ovoni-endless-galaxy-9b685358-19b1-4243-ad6c-ccc868a08dea/ PASS。20 项损坏及晚到占位拒绝，星图封存、恢复、物理、放出通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:33 · M2.2c3c BinSwap 待实测
+
+地表 5 回归。回归旧版双星满箱检查点来源、读入比对和另存清单。 ./tests/EndlessGalaxy/run.ps1 -Case BinSwap -Save "$env:TEMP/ovoni-endless-galaxy-d50f1c21-8e72-456e-9397-a95ddebd1b68/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:34 · M2.2c3c BinSwap 进行中
+
+%TEMP%/ovoni-endless-galaxy-e20dbcaa-a6b5-4b5e-b121-04c4c29d9774/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:35 · M2.2c3c BinSwap 通过
+
+%TEMP%/ovoni-endless-galaxy-e20dbcaa-a6b5-4b5e-b121-04c4c29d9774/ PASS。双星满箱从 BinMove 检查点重读后反向换址和写盘通过。额外日志核验命中两条 MOTD Error。复查是同一时刻的原生公告请求超时和无法取得 JSON，单独核对两条文本及其余异常、完整性、DLC、退出和清理通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:36 · M2.2c3c BinLoad 待实测
+
+地表 5 回归。回归旧双星满箱末批只读输入。 ./tests/EndlessGalaxy/run.ps1 -Case BinLoad -Save "$env:TEMP/ovoni-endless-galaxy-e20dbcaa-a6b5-4b5e-b121-04c4c29d9774/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:36 · M2.2c3c BinLoad 进行中
+
+%TEMP%/ovoni-endless-galaxy-3bb11b11-d273-41da-a0dc-517f0d1553a2/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:37 · M2.2c3c BinLoad 通过
+
+%TEMP%/ovoni-endless-galaxy-3bb11b11-d273-41da-a0dc-517f0d1553a2/ PASS。BinSwap 活动档重读、身份、库存和封存均通过。公告超时两条已核对。有 Klei 服务 SSL 重试。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:38 · M2.2c3c Thaw 待实测
+
+地表 5 回归。从旧 Menu 读回空星冻结档，核对原地解冻、损坏、静音与物理。 ./tests/EndlessGalaxy/run.ps1 -Case Thaw -Save "$env:TEMP/ovoni-endless-galaxy-e5bb8765-0404-4d6d-8fed-33b276d78f69/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:38 · M2.2c3c Thaw 进行中
+
+%TEMP%/ovoni-endless-galaxy-3bccc55c-f4dc-4b6b-ad82-70a62565b023/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:41 · M2.2c3c Thaw 通过
+
+%TEMP%/ovoni-endless-galaxy-3bccc55c-f4dc-4b6b-ad82-70a62565b023/ PASS。1 版空星解冻与模拟回归通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:41 · M2.2c3c Unpack 待实测
+
+地表 5 回归。无历史的旧版散料读档和两轮解冻。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-c45ac488-bec5-4b13-810b-15f8b3f88b74/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:41 · M2.2c3c Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-a9bfcd3b-907d-4850-b243-4a192f2f9a44/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:42 · M2.2c3c Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-a9bfcd3b-907d-4850-b243-4a192f2f9a44/ PASS。版本 2 散料仍可读，履历 0/0/0，属性、质量与落地通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:42 · M2.2c3c Unpack 待实测
+
+地表 5 回归。拾取记录、独立三堆损坏拒绝、原始尺寸和重新落地。 ./tests/EndlessGalaxy/run.ps1 -Case Unpack -Save "$env:TEMP/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:43 · M2.2c3c Unpack 进行中
+
+%TEMP%/ovoni-endless-galaxy-cc54f5f4-acb5-4a2e-9dcc-b881377b62e9/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:44 · M2.2c3c Unpack 通过
+
+%TEMP%/ovoni-endless-galaxy-cc54f5f4-acb5-4a2e-9dcc-b881377b62e9/ PASS。三版 13 处带摘要损坏阻止，恢复计数 0/7/3 和铁矿半径 0.25。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:44 · M2.2c3c Quarantine 待实测
+
+地表 5 回归。v3 带历史次数实物重建后、提交前更换快照。 ./tests/EndlessGalaxy/run.ps1 -Case Quarantine -Save "$env:TEMP/ovoni-endless-galaxy-01370c2c-043a-4b7a-a37c-efd8274d1aad/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:44 · M2.2c3c Quarantine 进行中
+
+%TEMP%/ovoni-endless-galaxy-fcfed1d4-51da-44e5-8cbb-4df3a247fae5/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:46 · M2.2c3c Quarantine 通过
+
+%TEMP%/ovoni-endless-galaxy-fcfed1d4-51da-44e5-8cbb-4df3a247fae5/ PASS。预期的 Changed planet snapshot，隔离后保持暂停且拒绝存档。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:46 · M2.2c3c Eligibility 待实测
+
+地表 5 回归。用真实采矿、搬运、返航复核新准入边界、平台引用和 0 号保护。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:46 · M2.2c3c Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-e167ae30-df0f-4ef5-a367-6523bc8fc326/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:48 · M2.2c3c Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-e167ae30-df0f-4ef5-a367-6523bc8fc326/ PASS。11 处引用、已销毁的挖掘标志、平台、原生满箱和矿堆通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:48 · M2.2c3c Tasks 待实测
+
+地表 5 回归。移动目标、预约和取消任务阻止回归。 ./tests/EndlessGalaxy/run.ps1 -Case Tasks -Save "$env:TEMP/ovoni-endless-galaxy-ea6792ca-c170-4c84-9aba-56a34b7ec0ff/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:49 · M2.2c3c Tasks 进行中
+
+%TEMP%/ovoni-endless-galaxy-8e99a182-ac2f-4371-8147-e88332b8f1ba/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:50 · M2.2c3c Tasks 通过
+
+%TEMP%/ovoni-endless-galaxy-8e99a182-ac2f-4371-8147-e88332b8f1ba/ PASS。移动订单、搬运和取消检查通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:50 · M2.2c3c Survey 待实测
+
+地表 5 回归。空星、未登记对象、双格同物和层重插、未完成登记的散料拒绝。 ./tests/EndlessGalaxy/run.ps1 -Case Survey -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:50 · M2.2c3c Survey 进行中
+
+%TEMP%/ovoni-endless-galaxy-26ea3e57-7647-4aba-8e97-a3db1561cd72/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:51 · M2.2c3c Survey 通过
+
+%TEMP%/ovoni-endless-galaxy-26ea3e57-7647-4aba-8e97-a3db1561cd72/ PASS。两格同物只报告 81593，键重插后相同，试验移除后恢复。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:51 · M2.2c3c Layout 待实测
+
+默认只读模式回归单独探针。 ./tests/EndlessGalaxy/run.ps1 -Case Layout -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 15:52 · M2.2c3c Layout 进行中
+
+%TEMP%/ovoni-endless-galaxy-d83ead31-a48d-447e-aa25-58c30ca61531/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 15:53 · M2.2c3c Layout 通过
+
+%TEMP%/ovoni-endless-galaxy-d83ead31-a48d-447e-aa25-58c30ca61531/ PASS。T01 只读地形和世界布局通过。 56 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 15:54 · M2.2c3c 验证通过
+
+正式地表版本 5 和管段封存接入。最终复核同一正式 DLL F9CC717B…D11E 下共 19 批写入探针和 1 批 Layout，只读配置 56 DLL。纯管 320364 字节、8 段，混合 320738 字节、10 段、2 箱、3 件 228 kg。两组损坏 20 和 23 类及末段余料拒绝。活动手动档重读、星图二次封存、关闭和恢复、两份混合档原生产卵对照通过。与同源原生 25 步相比，建造时刻精确后移 41.789794921875 秒，8 段温度、质量、病菌及余数相同。37 项独立负例、两份物理对照 688E371E…18B2、复杂拓扑、排空和移除通过。旧版地表 1～4 解冻通过，版本 4 另验 20 类损坏和两次星图操作，双星满箱交换、351 kg 库存、真实采矿返航、任务和对象归属通过。三批上游与末批之间仅调整混合档取证，写入探针两版。Eligibility 端点与运输提示和旧同用例一致。Quarantine 预置快照被替换，按预期隔离。网络有 Klei 服务 SSL 重试和原生公告超时，逐批核对其他日志与输入、配置、清理和摘要指纹。TerrainChecks 每种地表 135 种子、47 项拒绝与重试通过。./scripts/update-steam-description.ps1 -Mod endless-galaxy 本地预览 4194 字节。
+
+### 2027-01-01 15:56 · M2.2c3c 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 310、锚点 159、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
 
 ## 追加记录模板
 

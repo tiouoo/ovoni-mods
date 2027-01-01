@@ -43,7 +43,7 @@ internal static class FreezeProbe
                 "Unexpected radiation coverage");
     }
 
-    internal static WorldContainer LoadFrozen(string folder, string expected = "expected.json")
+    internal static WorldContainer LoadFrozen(string folder, string expected = "expected.json", bool zeroRadiation = false)
     {
         Require(SpeedControlScreen.Instance.IsPaused && SaveLoader.GetActiveSaveFilePath() == Path.Combine(folder, "input.sav"),
             "Unexpected speed or input");
@@ -52,7 +52,13 @@ internal static class FreezeProbe
         WriteProbe.CheckMigration(folder);
         if (PlanetCatalog.Current.LoadError != null) InspectLoadFailure(world);
         string actual = DescribeFrozen(world);
-        CheckRadiation(world);
+        if (zeroRadiation)
+        {
+            // An active save was loaded and immediately frozen before any positive simulation step.
+            Require(DualProbe.Read(world).Cells.All(cell => cell.Radiation == 0f), "Expected zero radiation before first step");
+            CheckRadiation();
+        }
+        else CheckRadiation(world);
         File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
         Require(File.ReadAllText(Path.Combine(folder, expected)) == actual, "Loaded world or snapshot differs");
         return world;

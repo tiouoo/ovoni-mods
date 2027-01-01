@@ -122,14 +122,21 @@ namespace Ovoni.Mods.EndlessGalaxy
                 throw new InvalidDataException($"Occupied pipe ID {Id}.");
         }
 
-        internal int CheckDestination(WorldContainer world)
+        internal void CheckDestination(WorldContainer world)
         {
             CheckAbsent();
+            PipeSupport.Manager(Type);
+            CheckVacancy(world);
+        }
+
+        // Ordinary saves may coincide with a rebuild on another world. Check the frozen cell itself.
+        internal int CheckVacancy(WorldContainer world)
+        {
             int cell = AsteroidPlacement.GameCell(world.WorldOffset, Index);
             var def = PipeSupport.Prefab(Type, alerts).GetComponent<BuildingComplete>().Def;
             PipeSupport.CheckSite(world, cell, def, null);
             var flow = Conduit.GetFlowManager(Type);
-            var manager = PipeSupport.Manager(Type);
+            var manager = Conduit.GetNetworkManager(Type);
             if (flow.HasConduit(cell) || !flow.GetContents(cell).Equals(ConduitFlow.ConduitContents.Empty) ||
                 manager.GetConnections(cell, false) != 0 || manager.GetNetworkForCell(cell) != null || manager.GetEndpoint(cell) != null)
                 throw new InvalidDataException($"Occupied pipe network at {cell}.");

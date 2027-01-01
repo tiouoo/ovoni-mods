@@ -12,8 +12,9 @@ namespace Ovoni.Mods.EndlessGalaxy
         private readonly PlanetSnapshot snapshot;
         private readonly Pickupable[] loose;
         private readonly StorageLocker[] lockers;
+        private readonly PipeTransfer pipes;
         private readonly (Pickupable item, Tag tag, int heat)[] retiredItems;
-        private readonly (BuildingComplete building, int heat)[] retiredBuildings;
+        private readonly (BuildingComplete building, Tag tag, int heat)[] retiredBuildings;
         private readonly HashSet<SaveLoadRoot> retiredRoots;
 
         internal ObjectTransfer(WorldContainer world, bool archive, PlanetSnapshot snapshot)
@@ -21,6 +22,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             this.world = world;
             this.archive = archive;
             this.snapshot = snapshot;
+            if (snapshot.Pipes.Length != 0) pipes = new PipeTransfer(world, snapshot.Pipes, archive);
             if (archive)
             {
                 loose = LooseItems();
@@ -28,10 +30,10 @@ namespace Ovoni.Mods.EndlessGalaxy
                 CheckLive();
                 retiredItems = Components.Pickupables.GetWorldItems(world.id)
                     .Select(item => (item, item.GetComponent<KPrefabID>().PrefabTag, StackSupport.RegisteredHandle(item))).ToArray();
-                retiredBuildings = lockers.Select(box => (box.GetComponent<BuildingComplete>(),
-                    BuildingSupport.RegisteredHandle(box.gameObject))).ToArray();
+                retiredBuildings = Components.BuildingCompletes.GetWorldItems(world.id)
+                    .Select(b => (b, b.GetComponent<KPrefabID>().PrefabTag, BuildingSupport.RegisteredHandle(b.gameObject))).ToArray();
                 retiredRoots = new HashSet<SaveLoadRoot>(retiredItems.Select(entry => entry.item.GetComponent<SaveLoadRoot>()));
-                retiredRoots.UnionWith(lockers.Select(box => box.GetComponent<SaveLoadRoot>()));
+                retiredRoots.UnionWith(retiredBuildings.Select(entry => entry.building.GetComponent<SaveLoadRoot>()));
             }
             else
             {
@@ -46,12 +48,13 @@ namespace Ovoni.Mods.EndlessGalaxy
             .Where(item => item.storage == null).OrderBy(item => item.GetComponent<KPrefabID>().InstanceID).ToArray();
 
         private StorageLocker[] Lockers() => Components.BuildingCompletes.GetWorldItems(world.id)
-            .OrderBy(building => building.GetComponent<KPrefabID>().InstanceID)
-            .Select(building => building.GetComponent<StorageLocker>()).ToArray();
+            .Select(building => building.GetComponent<StorageLocker>()).Where(locker => locker != null)
+            .OrderBy(locker => locker.GetComponent<KPrefabID>().InstanceID).ToArray();
 
         private void CheckLive()
         {
             if (loose.Length != snapshot.Stacks.Length || lockers.Length != snapshot.Lockers.Length ||
+                Components.BuildingCompletes.GetWorldItems(world.id).Count != lockers.Length + snapshot.Pipes.Length ||
                 Components.Pickupables.GetWorldItems(world.id).Count != loose.Length + lockers.Length)
                 throw new InvalidDataException("Changed surface object count.");
             for (int i = 0; i < loose.Length; i++)
@@ -62,6 +65,7 @@ namespace Ovoni.Mods.EndlessGalaxy
 
         internal void Begin()
         {
+            pipes?.Begin();
             for (int i = 0; i < lockers.Length; i++)
             {
                 if (archive) snapshot.Lockers[i].Remove(world, lockers[i]);
@@ -79,6 +83,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             var blockers = ArchiveEligibility.References(world, allowObjects: !archive);
             if (blockers.Count != 0)
                 throw new InvalidDataException($"Surface changed during transfer: {blockers[0].reason} {blockers[0].source}");
+            pipes?.Verify();
             if (!archive)
             {
                 if (!loose.SequenceEqual(LooseItems()) || !lockers.SequenceEqual(Lockers()))
@@ -99,11 +104,11 @@ namespace Ovoni.Mods.EndlessGalaxy
                     (inventory != null && inventory.Any(candidate => ReferenceEquals(candidate, item))))
                     throw new InvalidDataException($"Item removal incomplete for {tag}.");
             }
-            foreach (var (building, heat) in retiredBuildings)
+            foreach (var (building, tag, heat) in retiredBuildings)
             {
-                if (building != null || BuildingSupport.HasHeat(heat) || BuildingInventory.Instance.GetBuildings(StorageLockerConfig.ID)
+                if (building != null || BuildingSupport.HasHeat(heat) || BuildingInventory.Instance.GetBuildings(tag)
                     .Any(candidate => ReferenceEquals(candidate, building)))
-                    throw new InvalidDataException("Locker removal incomplete.");
+                    throw new InvalidDataException($"Building removal incomplete for {tag}.");
             }
         }
     }

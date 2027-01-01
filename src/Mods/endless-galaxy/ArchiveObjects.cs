@@ -56,8 +56,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                     if (!objects.TryGetValue(entry.Value, out int cell) || entry.Key < cell)
                         objects[entry.Value] = entry.Key;
                     int origin = Grid.PosToCell(entry.Value);
-                    if (layer == (int)ObjectLayer.Building && buildings.Contains(entry.Value) &&
-                        (entry.Key == origin || entry.Key == Grid.CellAbove(origin))) continue;
+                    if (buildings.Contains(entry.Value) && BuildingLayer(entry.Value, entry.Key, origin, layer)) continue;
                     if (layer != (int)ObjectLayer.Pickupables || entry.Key != origin || !pickupables.Contains(entry.Value) ||
                         !registered.Contains(entry.Value)) mismatched.Add(entry.Value);
                 }
@@ -79,13 +78,19 @@ namespace Ovoni.Mods.EndlessGalaxy
             var accepted = new HashSet<GameObject>();
             if (allowObjects)
             {
-                foreach (var box in buildings)
+                foreach (var building in buildings)
                 {
-                    if (!registered.Contains(box) || mismatched.Contains(box) || pickupables.Contains(box)) continue;
-                    var contents = LockerContents(world, box);
+                    if (!registered.Contains(building) || mismatched.Contains(building) || pickupables.Contains(building)) continue;
+                    var pipe = building.GetComponent<Conduit>();
+                    if (pipe != null)
+                    {
+                        if (AcceptPipe(world, pipe)) accepted.Add(building);
+                        continue;
+                    }
+                    var contents = LockerContents(world, building);
                     if (contents == null || !pickupables.Contains(contents) || mismatched.Contains(contents) ||
                         registered.Contains(contents) || buildings.Contains(contents)) continue;
-                    accepted.Add(box);
+                    accepted.Add(building);
                     accepted.Add(contents);
                 }
             }
@@ -101,6 +106,27 @@ namespace Ovoni.Mods.EndlessGalaxy
                 var prefab = entry.Key.GetComponent<KPrefabID>();
                 string name = prefab == null ? entry.Key.name : Describe(prefab);
                 yield return (ArchiveBlock.UnsupportedObject, $"{name} cell={entry.Value}");
+            }
+        }
+
+        private static bool BuildingLayer(GameObject obj, int cell, int origin, int layer)
+        {
+            if (obj.GetComponent<Conduit>() == null)
+                return layer == (int)ObjectLayer.Building && (cell == origin || cell == Grid.CellAbove(origin));
+            var def = obj.GetComponent<BuildingComplete>().Def;
+            return def != null && cell == origin && (layer == (int)def.ObjectLayer || layer == (int)def.TileLayer);
+        }
+
+        private static bool AcceptPipe(WorldContainer world, Conduit pipe)
+        {
+            try
+            {
+                _ = new ArchivedPipe(world, pipe);
+                return true;
+            }
+            catch (InvalidDataException)
+            {
+                return false;
             }
         }
 

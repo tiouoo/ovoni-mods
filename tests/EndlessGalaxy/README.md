@@ -481,6 +481,22 @@ if ((Get-FileHash -LiteralPath "$restored/pipe-physics.json").Hash -ne (Get-File
 - [PipeCopy](T07/PipeCopyProbe.cs) 在推进前后各往返一次。暂停且持有保存阻止时，按编号排序，分别记录原生保存根和显式数据。检查排空、受损载荷、缺段、重复占位、连接错位和内容变化等拒绝原因。全部移除后在最后一段注入替换占用和流表余料，均须在首段重建前拒绝。恢复后核对两份字节、注册表、温度句柄、编号、星图和全图格值。
 - [额外连接组合](T07/PipeTopologyProbe.cs) 先移除折线，在同星按非路径顺序建管。独立气管紧贴未与之相接的四段环，另放五段十字液管。使用砂岩、二氧化碳和污染水，按各段指定质量装入带菌物质后立即验证移除和重建。核对三组网络、分配状态和完整实物。原址重建及清理均要求地表写入为零。
 
+### T07 基础管道封存与重读
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case PipeArchive -Save (Read-Host '通过 Pipes 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case PipeWake -Save (Read-Host '通过 PipeArchive 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case PipeReload -Save (Read-Host '通过 PipeWake 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case PipeMixed -Save (Read-Host '通过 PipeReload 的 manual.sav 绝对路径')
+~~~
+
+[正式管网封存](T07/PipeArchiveProbe.cs)按原生管道、纯管网冻结、活动重读和混合冻结四种输入顺序运行。前三批分别另存手动档和指纹。对每次状态转移检查地表格写入、其他世界的管段、保存锁和操作后的准入状态。
+
+- PipeArchive 依次在液管接入源、气管接入汇，要求只拒绝有端点的整组管道。另在管段增加错误层，在提交后标记排空，确认拒绝后原物和引用完整。全部清除后封存，核对 160 正步后快照和 8192 格，保存版本 5 手动档。
+- PipeWake 输入在活动档重读后立即封存，要求 8192 格辐射均为零且读档时补写零次。用[损坏探针](T07/PipeDamageProbe.cs)重算摘要并分别尝试手动、自动保存和恢复。恢复锁定后向末段位置注入管内物，检查首次写入前退出。移除冲突后恢复。再通过星图确认、重复提交和关闭地图验证一次封存和恢复，期间冻结 50 正步。恢复后推进 25 步，保存原生活动档。对同一 Pipes 输入的 PipePhysics，逐段核对 pipe-physics.json。按两次冻结时长修正建造时刻以保持管龄，比较其余全部字段和病菌累计小数。
+- PipeReload 验证活动档的管道和管内物，装上两箱矿物、一堆散料，另在第一个箱子底格叠加气管和液管。检查四层实物的独立位置和编号，封存 160 步再保存。
+- [PipeMixed](T07/PipeMixedProbe.cs) 重读 10 段混合快照，继续注入箱体、箱内物和散料的编号冲突。恢复并运行 25 正步，核验同格箱体、矿堆、温度和病菌。在再次封存前先做 45 个暂停零步的[独立对照](../../docs/endless-galaxy/runtime-reference.md#t07-基础管道封存与重读)，核对母星产卵、时钟和当前地表。再次封存期间要求全局编号、其他世界及星图完整，核对所有载荷记录。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

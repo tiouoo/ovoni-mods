@@ -208,14 +208,14 @@ internal static class PipeProbe
             Star = Identity(world.GetComponent<KPrefabID>()), People = people, Buildings = buildings, Pipes = Inspect(world) });
     }
 
-    private static void Reject(WorldContainer world, bool draining = false)
+    private static void CheckEligibility(WorldContainer world, bool draining = false)
     {
-        var blocked = ArchiveProbe.Reject(world);
-        Log("Pipes rejected " + string.Join(", ", blocked));
-        Require(blocked.Count(reason => reason.reason == ArchiveBlock.UnsupportedObject && reason.source.Contains("Conduit#")) == 8,
-            "Unrecorded pipes accepted");
-        Require(blocked.Count(reason => reason.reason == ArchiveBlock.PendingChore && reason.source.StartsWith("EmptyStorage#")) ==
-            (draining ? 1 : 0), "Incorrect plumbing job count");
+        var blocked = draining ? ArchiveProbe.Reject(world) : ArchiveEligibility.Check(world);
+        Log($"Pipes draining={draining} blockers=" + string.Join(", ", blocked));
+        if (!draining) Require(blocked.Count == 0, "Idle pipes rejected");
+        else Require(blocked.Count == 2 && blocked.Any(reason => reason.reason == ArchiveBlock.UnsupportedObject &&
+            reason.source.Contains("LiquidConduit#")) && blocked.Any(reason => reason.reason == ArchiveBlock.PendingChore &&
+            reason.source.StartsWith("EmptyStorage#")), "Missing pipe or plumbing job refusal");
     }
 
     private static IEnumerator CreatePipes(WorldContainer world, string folder)
@@ -239,7 +239,13 @@ internal static class PipeProbe
         {
             ClusterManager.Instance.RemoveSaveBlocker(guard);
         }
-        Reject(world);
+        CheckEligibility(world);
+        var save = SaveActive(world, folder);
+        while (save.MoveNext()) yield return null;
+    }
+
+    internal static IEnumerator SaveActive(WorldContainer world, string folder)
+    {
         string expected = DescribePipes(world);
         File.WriteAllText(Path.Combine(folder, "expected.json"), expected);
         TestPaths.SaveManual();
@@ -317,6 +323,20 @@ internal static class PipeProbe
         }
     }
 
+    internal static WorldContainer LoadActive(string folder, string expectedFile, out string actual)
+    {
+        string input = Path.Combine(folder, "input.sav");
+        Require(SpeedControlScreen.Instance.IsPaused && SaveLoader.GetActiveSaveFilePath() == input, "Wrong active input");
+        SaveTrial.CheckHeader(input, false);
+        WriteProbe.CheckMigration(folder);
+        var world = ClusterManager.Instance.GetWorld(9);
+        actual = DescribePipes(world);
+        File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
+        Require(File.ReadAllText(Path.Combine(folder, expectedFile)) == actual, "Changed network after load");
+        CheckEligibility(world);
+        return world;
+    }
+
     internal static IEnumerator Run(string folder, string mode)
     {
         if (mode == "Pipes")
@@ -327,26 +347,18 @@ internal static class PipeProbe
         }
         else
         {
-            string input = Path.Combine(folder, "input.sav");
-            Require(SpeedControlScreen.Instance.IsPaused && SaveLoader.GetActiveSaveFilePath() == input, "Wrong active input");
-            SaveTrial.CheckHeader(input, false);
-            WriteProbe.CheckMigration(folder);
-            var world = ClusterManager.Instance.GetWorld(9);
-            string actual = DescribePipes(world);
-            File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-            Require(File.ReadAllText(Path.Combine(folder, "expected.json")) == actual, "Changed network after load");
-            Reject(world);
+            var world = LoadActive(folder, "expected.json", out string actual);
             var pipe = Pipe(ConduitType.Liquid, Cell(world, 0));
             var work = pipe.GetComponent<EmptyConduitWorkable>();
             work.MarkForEmptying();
             Require(Traverse.Create(work).Field<Chore>("chore").Value != null, "Missing plumbing job");
-            Reject(world, draining: true);
+            CheckEligibility(world, draining: true);
             if (mode == "PipeCopy")
                 WriteProbe.Reject<InvalidDataException>(() => new ArchivedPipe(world, pipe.GetComponent<Conduit>()), "Pending pipe work");
             pipe.Trigger((int)GameHashes.Cancel);
             for (int i = 0; i < 5; i++) yield return null;
             Require(Traverse.Create(work).Field<Chore>("chore").Value == null && actual == DescribePipes(world), "Plumbing cancel changed network");
-            Reject(world);
+            CheckEligibility(world);
             if (mode == "PipeCopy" || mode == "PipePhysics")
             {
                 var copy = CheckSpills(world, PipeCopyProbe.Run(world, folder, mode == "PipeCopy"));
