@@ -48,7 +48,7 @@ internal static class LockerProbe
         return ore;
     }
 
-    private static byte[] Serialize(GameObject box)
+    internal static byte[] Serialize(GameObject box)
     {
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer);
@@ -74,7 +74,7 @@ internal static class LockerProbe
         return count;
     }
 
-    private static void CompareComponents(byte[] expected, byte[] actual)
+    internal static void CompareComponents(byte[] expected, byte[] actual)
     {
         var left = new FastReader(expected);
         var right = new FastReader(actual);
@@ -89,7 +89,7 @@ internal static class LockerProbe
             int first = 0;
             while (first < Math.Min(a, b) && expected[left.Position + first] == actual[right.Position + first]) first++;
             if (first != a || first != b)
-                Log($"Bin changed {type} {first}/{a}/{b} " +
+                Log($"Building changed {type} {first}/{a}/{b} " +
                     $"{BitConverter.ToString(expected, left.Position + first, Math.Min(24, a - first))} -> " +
                     BitConverter.ToString(actual, right.Position + first, Math.Min(24, b - first)));
             left.SkipBytes(a);
@@ -161,7 +161,7 @@ internal static class LockerProbe
     private static void CheckRemoved(WorldContainer world, int id, int contents, int heat, int storedHeat, Pickupable loose)
     {
         Require(ReferenceEquals(KPrefabIDTracker.Get().GetInstance(id), null) &&
-            ReferenceEquals(KPrefabIDTracker.Get().GetInstance(contents), null) && !Buildings.Contains(heat) && !LockerSupport.HasHeat(heat) &&
+            ReferenceEquals(KPrefabIDTracker.Get().GetInstance(contents), null) && !Buildings.Contains(heat) && !BuildingSupport.HasHeat(heat) &&
             !StackSupport.HasHeat(storedHeat), "Retained bin IDs or heat");
         Require(ReferenceEquals(Grid.Objects[Site, (int)ObjectLayer.Building], null) &&
             ReferenceEquals(Grid.Objects[Site + Grid.WidthInCells, (int)ObjectLayer.Building], null) &&

@@ -463,6 +463,24 @@ Rebuild 重读并对照世界、人员、建筑、星体和整份快照。改动
 - Pipes 解冻 A9，在同样的四格上放置基础液管和气管。核验四向流表、两层连接、建材、优先级、保存身份和结构热交换。分别装入水和氧，含空段、部分装载和带菌满段。暂停安装前后比对其他世界的管段。推进 25 正步后核对管内外温差缩小，再检查封存准入、手动保存和本批指纹。
 - PipeLoad 从上批输出重新启动。对比全部管段、时间、建筑和人员，标记首段液管排空，核对任务后取消，重新逐字节比较。持有保存阻止标记，先取出每段的全部内容再移除实物。检查格写入、结构热交换、流表、端点、回调、保存根、其他世界和空星封存。此批只读入副本。
 
+### T07 基础管道显式读写
+
+~~~powershell
+$inputPipe = Read-Host '通过 Pipes 的 manual.sav 绝对路径'
+./tests/EndlessGalaxy/run.ps1 -Case PipeCopy -Save $inputPipe
+./tests/EndlessGalaxy/run.ps1 -Case PipePhysics -Save $inputPipe
+$restored = Read-Host 'PipeCopy 的批次目录'
+$control = Read-Host 'PipePhysics 的批次目录'
+if ((Get-FileHash -LiteralPath "$restored/pipe-physics.json").Hash -ne (Get-FileHash -LiteralPath "$control/pipe-physics.json").Hash) {
+    throw 'Different pipe physics'
+}
+~~~
+
+两次输入使用同一个 Pipes 输出，各自加载全新副本。两批均取消一次排空工单，推进 25 正步，输出 8 段的管壁、内容、温度、病菌数量、分配质量和累计小数，核对两批文件完全相同。PipePhysics 保留原管，用作原生对照。两批均验证结束后空星可再次封存。
+
+- [PipeCopy](T07/PipeCopyProbe.cs) 在推进前后各往返一次。暂停且持有保存阻止时，按编号排序，分别记录原生保存根和显式数据。检查排空、受损载荷、缺段、重复占位、连接错位和内容变化等拒绝原因。全部移除后在最后一段注入替换占用和流表余料，均须在首段重建前拒绝。恢复后核对两份字节、注册表、温度句柄、编号、星图和全图格值。
+- [额外连接组合](T07/PipeTopologyProbe.cs) 先移除折线，在同星按非路径顺序建管。独立气管紧贴未与之相接的四段环，另放五段十字液管。使用砂岩、二氧化碳和污染水，按各段指定质量装入带菌物质后立即验证移除和重建。核对三组网络、分配状态和完整实物。原址重建及清理均要求地表写入为零。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。

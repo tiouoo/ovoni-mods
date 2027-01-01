@@ -24,6 +24,8 @@ internal static class PipeProbe
         (32, 109, Links.Left, 10, 1)
     };
 
+    internal static bool Handles(string mode) => mode == "Pipes" || mode == "PipeLoad" || mode == "PipeCopy" || mode == "PipePhysics";
+
     private static int watched = -1;
     private static int spills;
     private static int Cell(WorldContainer world, int i) =>
@@ -91,7 +93,7 @@ internal static class PipeProbe
     }
 
     // Network rebuilds replace flow handles across every world. Compare the actual contents and owners by cell.
-    private static string Outside(WorldContainer world)
+    internal static string Outside(WorldContainer world)
     {
         var other = new List<string>();
         foreach (var type in Types)
@@ -144,7 +146,7 @@ internal static class PipeProbe
         }
     }
 
-    private static object[] Inspect(WorldContainer world, bool initial = false)
+    internal static object[] Inspect(WorldContainer world, bool initial = false)
     {
         var result = new List<object>();
         var ids = new HashSet<int>();
@@ -173,7 +175,7 @@ internal static class PipeProbe
                     $"shell={material.ElementID}/{material.Mass:R}/{material.Temperature:R} inside={value.element}/{value.mass:R}/" +
                     $"{value.temperature:R}/{value.diseaseIdx}/{value.diseaseCount}");
                 Require(ids.Add(id.InstanceID) && KPrefabIDTracker.Get().GetInstance(id.InstanceID) == id &&
-                    handles.Add(LockerSupport.RegisteredHandle(obj)) && building.Def == Definition(type) &&
+                    handles.Add(BuildingSupport.RegisteredHandle(obj)) && building.Def == Definition(type) &&
                     material.ElementID == SimHashes.Granite && material.Mass == building.Def.Mass.Single() &&
                     priority.priority_value == i + 3, "Pipe shell or setting changed");
                 float mass = Mass(type, i);
@@ -194,7 +196,7 @@ internal static class PipeProbe
         return result.ToArray();
     }
 
-    private static string DescribePipes(WorldContainer world)
+    internal static string DescribePipes(WorldContainer world)
     {
         var manager = ClusterManager.Instance;
         var buildings = BuildingIdentities();
@@ -251,7 +253,7 @@ internal static class PipeProbe
     {
         var other = Outside(world);
         var pipes = Components.BuildingCompletes.GetWorldItems(world.id).Select(b => b.GetComponent<Conduit>()).ToArray();
-        var old = pipes.Select(pipe => (id: pipe.GetComponent<KPrefabID>().InstanceID, heat: LockerSupport.RegisteredHandle(pipe.gameObject),
+        var old = pipes.Select(pipe => (id: pipe.GetComponent<KPrefabID>().InstanceID, heat: BuildingSupport.RegisteredHandle(pipe.gameObject),
             pipe.type, pipe.Cell, callback: pipe.GetComponent<ConduitFlowKAnimVisualizer>(), op: pipe.GetComponent<Operational>())).ToArray();
         var colony = new ColonySnapshot(pipes.Select(p => p.GetComponent<SaveLoadRoot>()));
         int guard = ClusterManager.Instance.AddSaveBlocker("T07 pipe cleanup");
@@ -279,7 +281,7 @@ internal static class PipeProbe
             {
                 var manager = Conduit.GetNetworkManager(type);
                 var flow = Conduit.GetFlowManager(type);
-                Require(ReferenceEquals(KPrefabIDTracker.Get().GetInstance(id), null) && !LockerSupport.HasHeat(heat) &&
+                Require(ReferenceEquals(KPrefabIDTracker.Get().GetInstance(id), null) && !BuildingSupport.HasHeat(heat) &&
                     !callbacks.Contains(callback) && (ReferenceEquals(op, null) || LockerProbe.Subscriptions(op) == 0), "Retained pipe owner");
                 Require(!flow.HasConduit(cell) && flow.GetContents(cell).Equals(ConduitFlow.ConduitContents.Empty) &&
                     manager.GetNetworkForCell(cell) == null && manager.GetEndpoint(cell) == null &&
@@ -297,6 +299,22 @@ internal static class PipeProbe
         }
         Require(ArchiveEligibility.Check(world).Count == 0, "Pipe references after cleanup");
         Log($"Pipes removed={pipes.Length} spills={spills} other networks verified");
+    }
+
+    internal static IEnumerator CheckSpills(WorldContainer world, IEnumerator trial)
+    {
+        watched = world.id;
+        spills = 0;
+        try
+        {
+            while (trial.MoveNext()) yield return null;
+            Require(spills == 0, $"Unexpected pipe spills {spills}");
+            Log("Pipes spills=0");
+        }
+        finally
+        {
+            watched = -1;
+        }
     }
 
     internal static IEnumerator Run(string folder, string mode)
@@ -323,12 +341,26 @@ internal static class PipeProbe
             work.MarkForEmptying();
             Require(Traverse.Create(work).Field<Chore>("chore").Value != null, "Missing plumbing job");
             Reject(world, draining: true);
+            if (mode == "PipeCopy")
+                WriteProbe.Reject<InvalidDataException>(() => new ArchivedPipe(world, pipe.GetComponent<Conduit>()), "Pending pipe work");
             pipe.Trigger((int)GameHashes.Cancel);
             for (int i = 0; i < 5; i++) yield return null;
             Require(Traverse.Create(work).Field<Chore>("chore").Value == null && actual == DescribePipes(world), "Plumbing cancel changed network");
             Reject(world);
+            if (mode == "PipeCopy" || mode == "PipePhysics")
+            {
+                var copy = CheckSpills(world, PipeCopyProbe.Run(world, folder, mode == "PipeCopy"));
+                while (copy.MoveNext()) yield return null;
+            }
             var remove = Remove(world);
             while (remove.MoveNext()) yield return null;
+            if (mode == "PipeCopy")
+            {
+                var shapes = CheckSpills(world, PipeTopologyProbe.Run(world));
+                while (shapes.MoveNext()) yield return null;
+                remove = Remove(world);
+                while (remove.MoveNext()) yield return null;
+            }
             var roundTrip = FreezeProbe.Change(world, true);
             while (roundTrip.MoveNext()) yield return null;
             DualProbe.Read(world);

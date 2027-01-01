@@ -29,7 +29,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 retiredItems = Components.Pickupables.GetWorldItems(world.id)
                     .Select(item => (item, item.GetComponent<KPrefabID>().PrefabTag, StackSupport.RegisteredHandle(item))).ToArray();
                 retiredBuildings = lockers.Select(box => (box.GetComponent<BuildingComplete>(),
-                    LockerSupport.RegisteredHandle(box.gameObject))).ToArray();
+                    BuildingSupport.RegisteredHandle(box.gameObject))).ToArray();
                 retiredRoots = new HashSet<SaveLoadRoot>(retiredItems.Select(entry => entry.item.GetComponent<SaveLoadRoot>()));
                 retiredRoots.UnionWith(lockers.Select(box => box.GetComponent<SaveLoadRoot>()));
             }
@@ -101,7 +101,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
             foreach (var (building, heat) in retiredBuildings)
             {
-                if (building != null || LockerSupport.HasHeat(heat) || BuildingInventory.Instance.GetBuildings(StorageLockerConfig.ID)
+                if (building != null || BuildingSupport.HasHeat(heat) || BuildingInventory.Instance.GetBuildings(StorageLockerConfig.ID)
                     .Any(candidate => ReferenceEquals(candidate, building)))
                     throw new InvalidDataException("Locker removal incomplete.");
             }

@@ -118,13 +118,7 @@ namespace Ovoni.Mods.EndlessGalaxy
                 Index >= LocalTerrain.Width * (LocalTerrain.Height - 1))
                 throw new InvalidDataException($"Invalid locker identity or position {Id}.");
             var def = prefab.GetComponent<BuildingComplete>().Def;
-            if (def == null || def.Mass == null || def.Mass.Length != 1 || def.Mass[0] != construction.Mass ||
-                def.MaterialCategory == null || def.MaterialCategory.Length != 1 ||
-                !(construction.Temperature > 0 && construction.Temperature <= 10000) ||
-                !ElementLoader.elementTable.TryGetValue((int)construction.Element, out var material) || material == null ||
-                !material.IsSolid || material.id != construction.Element || material.disabled ||
-                material.idx >= ElementLoader.elements.Count || ElementLoader.elements[material.idx] != material ||
-                !MaterialSelector.GetValidMaterials(def.MaterialCategory[0], true).Contains(material.tag))
+            if (!BuildingSupport.ValidMaterial(def, construction))
                 throw new InvalidDataException($"Invalid locker material {Id}.");
             Contents.CheckStoredAt(Index);
             var storage = prefab.GetComponent<Storage>();
@@ -196,19 +190,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             int cell = CheckDestination(world);
             var prefab = Prefab();
             Validate(prefab, GameClock.Instance.GetTime());
-            var scene = prefab.GetComponent<BuildingComplete>().Def.SceneLayer;
-            var box = Util.KInstantiate(prefab, Grid.CellToPosCBC(cell, scene), Quaternion.identity, initialize_id: false);
-            var identity = box.GetComponent<KPrefabID>();
-            identity.InstanceID = Id;
-            KPrefabIDTracker.Get().Register(identity);
-            var element = box.GetComponent<PrimaryElement>();
-            element.SetElement(construction.Element, false);
-            element.Mass = construction.Mass;
-            element.Temperature = construction.Temperature;
-            box.SetActive(true);
-            box.GetComponent<Prioritizable>().SetMasterPriority(new PrioritySetting(PriorityScreen.PriorityClass.basic, priority));
-            box.GetComponent<BuildingComplete>().creationTime = Created;
-            box.GetComponent<Deconstructable>().constructionElements = new[] { construction.Element.CreateTag() };
+            var box = BuildingSupport.Create(prefab, cell, Id, construction, priority, Created);
             box.GetComponent<UserNameable>().savedName = name;
             var locker = box.GetComponent<StorageLocker>();
             LockerSupport.Capacity(locker) = Contents.Mass;

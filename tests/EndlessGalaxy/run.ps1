@@ -5,7 +5,7 @@ param(
         'Store','Manual','Auto','Reload','Fault','Retry','Reopen','Catalog','Eligibility','Transport','Tasks','Survey','Region',
         'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Rebind','Exchange','Reswap','Offload','Reattach','Vacate','Refill','Stacks','Materials',
         'Cargo','History','Unpack','Quarantine','Freight','Relocate','Reverse','Locker','Dig','Bins','Rebuild',
-        'BinReuse','BinMove','BinSwap','BinLoad','BinClock','BinWake','Pipes','PipeLoad')]
+        'BinReuse','BinMove','BinSwap','BinLoad','BinClock','BinWake','Pipes','PipeLoad','PipeCopy','PipePhysics')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -67,6 +67,8 @@ $checkpointSource = @{
     BinClock = 'BinMove'
     BinWake = 'BinClock'
     PipeLoad = 'Pipes'
+    PipeCopy = 'Pipes'
+    PipePhysics = 'Pipes'
 }
 $saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes'
 if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','Unpack','Quarantine','Freight','Relocate','Reverse','Rebuild' -or $frozenInput -or $retryInput -or $checkpointSource.ContainsKey($Case)) {
@@ -145,7 +147,7 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad','PipeCopy','PipePhysics' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
     if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange','Offload' -or $saveNext) {

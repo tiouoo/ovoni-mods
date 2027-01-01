@@ -124,7 +124,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
                 request == "Stacks" || request == "Materials" || request == "Cargo" || request == "History" || request == "Unpack" || request == "Quarantine" ||
                 request == "Freight" || request == "Relocate" || request == "Reverse" ||
                 request == "Bins" || request == "Rebuild" || BinExchangeProbe.Handles(request) ||
-                request == "Pipes" || request == "PipeLoad",
+                PipeProbe.Handles(request),
                 "Missing trial request");
 #endif
             for (int frame = 0; frame < 45; frame++) yield return null;
@@ -134,7 +134,7 @@ public sealed class GalaxyProbe : KMod.UserMod2
             else if (request == "Fault") FaultProbe.Run(folder);
             else if (request == "Catalog") CatalogProbe.Run(folder);
             else if (request == "Tasks") TaskProbe.Run(folder);
-            else if (request == "Pipes" || request == "PipeLoad")
+            else if (PipeProbe.Handles(request))
             {
                 var trial = PipeProbe.Run(folder, request);
                 while (trial.MoveNext()) yield return null;

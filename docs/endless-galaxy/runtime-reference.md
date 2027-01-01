@@ -459,6 +459,15 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 
 首组通过批次位于 %TEMP%/ovoni-endless-galaxy-0caa0e0c-e505-4033-94f5-0f6c5fc018f5 和 ovoni-endless-galaxy-d55c113c-8b74-416c-bf1e-495e11fdb302。25 正步过 4.9654541015625 秒，满液管 316.75372 K、19913 个病菌，满气管 286.66113 K、19771 个病菌。原生重读后 4054 座建筑、2 人、星体和管段指纹 FAC0EBEE…0B78 完全一致。移除 8 段期间目标星 ModifyCell 为 0，外部 11 段比对一致。
 
+### T07 基础管道显式读写
+
+[PipeCopy 与 PipePhysics](../../tests/EndlessGalaxy/README.md#t07-基础管道显式读写) 都从 %TEMP%/ovoni-endless-galaxy-25fc7004-b62b-495e-89c2-05858cd8dd04/manual.sav 读入。液管和气管的实物标签集都只比预制体多 HasChores，建材各 1 单位。物理层和对应的 TileLayer 指向同一实物。`UtilityConnections` 的左、右、上、下为 1、2、4、8，`ConduitFlow.FlowDirections` 对应为 2、4、8、1。只核对总掩码会漏掉方向错位。每段还需复核物理与显示连接、双向邻居、流表实际索引、无端点与无允许流向，按网络统计段数。
+
+`ConduitDiseaseManager.Data` 的温度句柄跟随本次分配，不能跨重建复用。`SetData(handle, ref contents)` 只跟进数量，在病菌种类变化时更新种类与增长规则。录入时的元素索引、质量和每步积存的小数仍在原来的 Data 上。直接装填后的分配元素和质量可以是 Vacuum/0，原生重读后则对应实际内容。增长规则由当前物质和病菌决定，`CalculateDiseaseCountDelta` 使用分配质量。先恢复实物、待流表重建后写入内容，再通过 `KCompactedVector.SetData` 还原分配信息与累计小数。其他世界的同类管段按格匹配原对象、连接和内容后，沿用新温度句柄，恢复其病菌模拟数据。
+
+- %TEMP%/ovoni-endless-galaxy-1b09abb7-d1dd-4860-83d5-8547f2df3677 和 ovoni-endless-galaxy-67ffcaf0-6530-4445-b7d0-9d8cecc02b0a。前者在推进前和推进后分别移除、原址重建，后者保留原管。25 正步后两份 pipe-physics.json 指纹均为 688E371E…18B2。水 316.518 K、19844 个病菌、余数 −0.442307，氧 289.3755 K、19544 个病菌、余数 −0.097169876。8 段原生保存根合计 24288 字节，显式记录 538 字节，分别逐字节比较。37 项负例通过。
+- 另用砂岩管直接装入二氧化碳和污染水，不经过原生重读。1 段气管紧贴 4 段气管环而互不相连，液管交叉口四向贯通。重建 3 张网络、10 段，原生 30380 字节、显式 770 字节比对一致。两种往返都核对其他世界的 11 段、异步删除、地表零排放、实物与格值。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
@@ -486,6 +495,8 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 ## Steam 启动停在清单检查
 
 T05 最后读回有两批启动超时，Steam 的 logs/console_log.txt 仅见 CheckShaderDepotManifest。Running=0，无游戏进程，Player.log 仍为上一批，应以本次目录和结果为准。确认脚本恢复、无其他游戏或更新、云同步已完成后正常重启 Steam。第一次正常登录后仍停住，再次启动带临时 -silent -tcp，登录后沿用 -applaunch 457140 成功。连接日志的 PingWebSocketCM 超时在正常批也有，尚不能确定原因。
+
+T07 的一次 Locker 回归停在同一检查 137 秒，随后 Steam 自行启动了游戏。脚本的 5 分钟超时仍在计时。若已观察到启动延迟，处理前再次检查最新 GameAction、进程、批次标记与结果文件，避免重复启动。
 
 ## Steam 提示游戏已在运行
 

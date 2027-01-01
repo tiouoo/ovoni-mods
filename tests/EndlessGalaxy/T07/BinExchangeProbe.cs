@@ -133,7 +133,7 @@ internal static class BinExchangeProbe
         var mass = items.Sum(item => item.GetComponent<PrimaryElement>().Mass);
         Require(ids.Length == 10 && ids.Select(id => id.InstanceID).Distinct().Count() == 10 &&
             ids.All(id => KPrefabIDTracker.Get().GetInstance(id.InstanceID) == id) && mass == 351f &&
-            buildings.Select(b => LockerSupport.RegisteredHandle(b.gameObject)).Distinct().Count() == 4 &&
+            buildings.Select(b => BuildingSupport.RegisteredHandle(b.gameObject)).Distinct().Count() == 4 &&
             items.Select(StackSupport.RegisteredHandle).Distinct().Count() == 6, "Duplicate inventory, ID or heat handle");
         foreach (var world in new[] { A, B })
         {

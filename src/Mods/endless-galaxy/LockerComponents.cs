@@ -10,14 +10,8 @@ namespace Ovoni.Mods.EndlessGalaxy
     {
         private static readonly Type[] Required =
         {
-            typeof(Transform), typeof(KPrefabID), typeof(KSelectable), typeof(Klei.AI.Modifiers),
-            typeof(PrimaryElement), typeof(InfraredPrimaryElement), typeof(BuildingComplete), typeof(StateMachineController),
-            typeof(Deconstructable), typeof(Reconstructable), typeof(SaveLoadRoot), typeof(OccupyArea),
-            typeof(DecorProvider), typeof(Operational), typeof(BuildingEnabledButton), typeof(Prioritizable),
-            typeof(BuildingHP), typeof(LoopingSounds), typeof(InvalidPortReporter), typeof(Storage),
-            typeof(CopyBuildingSettings), typeof(StorageLocker), typeof(UserNameable), typeof(Repairable),
-            typeof(KBatchedAnimController), typeof(KBoxCollider2D), typeof(BuildingFacade), typeof(AutoDisinfectable),
-            typeof(Disinfectable), typeof(Structure), typeof(Toggleable), typeof(TreeFilterable)
+            typeof(Operational), typeof(BuildingEnabledButton), typeof(LoopingSounds), typeof(Storage),
+            typeof(StorageLocker), typeof(UserNameable), typeof(Structure), typeof(Toggleable), typeof(TreeFilterable)
         };
 
         private const byte Alerts = 1;
@@ -28,7 +22,8 @@ namespace Ovoni.Mods.EndlessGalaxy
         // Optional components can be regenerated only in their known, unconfigured states.
         internal static byte Check(GameObject box, bool prefab)
         {
-            var missing = new HashSet<Type>(Required);
+            var missing = BuildingSupport.CommonComponents();
+            missing.UnionWith(Required);
             byte found = 0;
             foreach (var component in box.GetComponents<Component>())
             {
