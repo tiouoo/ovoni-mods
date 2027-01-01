@@ -32,7 +32,7 @@ try {
     $docs = Join-Path $testRoot 'docs'
     $null = New-Item -ItemType Directory -Path $scripts, $source, $docs
     foreach ($file in 'publish-steam', 'update-steam-description', 'steam-package', 'release-version', 'utf8', 'build', 'game-dir', 'split-manifest',
-        'publish-all', 'publish', 'changelog', 'release-cache') {
+        'publish-all', 'publish', 'changelog', 'release-cache', 'release-projects') {
         Copy-Item -LiteralPath "$root/scripts/$file.ps1" -Destination $scripts
     }
     Copy-Item "$root/src/Directory.Build.props", "$root/src/Directory.Build.targets" "$testRoot/src"
@@ -42,6 +42,9 @@ try {
     }
     Get-ChildItem "$root/src/Mods/better-wires" -File | Copy-Item -Destination $source
     Copy-Item "$root/docs/steam-suffix.md" $docs
+    Set-Content "$docs/publish-exclusions.json" '["unfinished"]'
+    $unfinished = New-Item -ItemType Directory "$testRoot/src/Mods/unfinished"
+    Set-Content "$unfinished/Unfinished.csproj" '<Project />'
     $state = "$docs/steam-hashes.json"
     Set-Content -LiteralPath $state -Value '{}'
     @'
@@ -73,6 +76,9 @@ function Submit-SteamUpdate($ItemId, $Changes, $FirstUpload, $Public) {
     $describe = "$scripts/update-steam-description.ps1"
     $options = @{ Mod = 'better-wires'; Publish = $true }
     $calls = "$testRoot/calls"
+    & $publish -Mod "$unfinished/" -Create -Publish
+    & $describe -Mod unfinished -Publish
+    if (Test-Path $calls) { throw 'Excluded project reached Steam' }
     & "$PSScriptRoot/combined.ps1" -Sandbox $testRoot
     Set-Content -LiteralPath $state -Value '{}'
     Remove-Item -LiteralPath $calls

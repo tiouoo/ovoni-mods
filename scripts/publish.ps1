@@ -166,18 +166,10 @@ try {
         Write-Warning 'This is a shallow checkout. The preview changelog only includes locally available history.'
     }
 
-    $projects = @(
-        Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'src/Mods') -Directory |
-            ForEach-Object {
-                $modProjects = @(Get-ChildItem -LiteralPath $_.FullName -Filter '*.csproj' -File)
-                if ($modProjects.Count -gt 1) {
-                    throw "Expected one project in '$($_.FullName)'."
-                }
-                $modProjects
-            }
-    )
+    $projects = @(& "$PSScriptRoot/release-projects.ps1")
     if ($projects.Count -eq 0) {
-        throw 'No mod projects were found under src/Mods.'
+        Write-Host '没有待发布的模组。'
+        return
     }
 
     # Clear files under this fixed dist directory while allowing open directory views.

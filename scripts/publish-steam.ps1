@@ -22,7 +22,6 @@ if ($DescriptionOnly -and $Create) { throw '只更新描述时不能创建条目
 if ($Public -and $Private) { throw '不能同时指定 -Public 和 -Private。' }
 if (($Public -or $Private) -and !$Create) { throw '-Public 和 -Private 只用于 -Create 首次上传。' }
 $root = (Resolve-Path "$PSScriptRoot/..").Path
-$mods = Join-Path $root 'src/Mods'
 $stateFile = Join-Path $root 'docs/steam-hashes.json'
 $previewRoot = Join-Path $root 'dist/steam'
 $version = $Batch.Version ?? (& "$PSScriptRoot/release-version.ps1" -BuildTime ([DateTimeOffset]::UtcNow))
@@ -140,17 +139,15 @@ function Invoke-SteamPublication($Project, [string]$StaticId, [string]$Title, [s
     }
 }
 
-$projects = @(Get-ChildItem -LiteralPath $mods -Directory | ForEach-Object {
-    $files = @(Get-ChildItem -LiteralPath $_.FullName -Filter '*.csproj' -File)
-    if ($files.Count -gt 1) { throw "$_ 只能有一个模组项目。" }
-    $files
-})
 if (!$All) {
     $Mod = [IO.Path]::TrimEndingDirectorySeparator($Mod)
-    $directory = if (Test-Path -LiteralPath $Mod -PathType Container) {
-        [IO.Path]::TrimEndingDirectorySeparator((Get-Item -LiteralPath $Mod).FullName)
+    if (Test-Path -LiteralPath $Mod -PathType Container) {
+        $directory = Get-Item -LiteralPath $Mod
+        if ($directory.Parent.FullName -eq (Join-Path $root 'src/Mods')) { $Mod = $directory.Name }
     }
 }
+$projects = @(& "$PSScriptRoot/release-projects.ps1" -Mod $Mod -PreviewSingle:(!$Publish))
+if (!$projects.Count) { return }
 
 $null = New-Item -ItemType Directory -Path $previewRoot -Force
 $lock = $null
@@ -177,7 +174,7 @@ try {
         }
         $staticId = $Matches[1]
         $seen[$staticId] = $true
-        if (!$All -and $project.Directory.Name -ne $Mod -and $project.Directory.FullName -ne $directory) { continue }
+        if (!$All -and $project.Directory.Name -ne $Mod) { continue }
         if ($header -cnotmatch '(?m)^title: "([^"\r\n]+)"\r?$') { throw "$project 缺少标题。" }
         # Validate the whole batch before building or submitting the first item.
         $title = $Matches[1]
