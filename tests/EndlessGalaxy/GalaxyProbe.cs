@@ -95,9 +95,9 @@ public sealed class GalaxyProbe : KMod.UserMod2
         {
 #if T02
             string request = File.ReadAllText(Path.Combine(folder, "case.txt")).Trim();
-            if (request == "Reload")
+            if (request == "Reload" || request == "Locker")
             {
-                IEnumerator reload = SaveTrial.Reload(folder);
+                IEnumerator reload = SaveTrial.Reload(folder, request);
                 while (reload.MoveNext()) yield return null;
                 yield break;
             }

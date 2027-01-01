@@ -6,13 +6,13 @@
 
 | 字段 | 最新状态 |
 | --- | --- |
-| 当前步骤 | M2.2c1d 提交前验证通过 |
-| 最近通过 | M2.2c1d 双星散料占用同局部格、跨址交换、重读再交换、恢复运动及空星和单星回归通过。 |
-| 工作现场 | M2.2c1d 验证通过 |
+| 当前步骤 | M2.2c2a 提交前验证通过 |
+| 最近通过 | M2.2c2a 真实挖掘失效引用和使用历史已定位，满箱原地原生往返 12 次，库存放出、登舱和存档回归通过。 |
+| 工作现场 | M2.2c2a 验证通过 |
 | 环境与输入 | release 766861，`%TEMP%/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav`，仅对其新副本操作。加载目录 Local/camera-zoom。 |
-| 下一步 | M2.2c2a 从 T04 已返航档及 T06 已知失效层复盘开始，盘点真实开采、储存箱、箱内物品与平台引用，在测试副本原生卸载和重建验证建筑及库存。 |
+| 下一步 | M2.2c2b 适配真实开采后多次拾取的普通散料，保留历史使用次数，兼容 1、2 版快照，实测原生字节、冷启动、跨址与损坏拒绝。 |
 | 通过条件 | [T07](verification.md#世界生命周期) 旧编号、网格复用与跨址恢复，计时、对象、网络和存读档一致。 |
-| 已知风险 | 单档、单组模组、预建平台。建筑管网、同格多件、非末项释放、玩家释放入口及容量待验。 |
+| 已知风险 | 单档、单组模组、预建平台。储存箱尚限测试同次读档原地重建。真实搬运履历、失效挖掘层、平台关联及正式建筑管网、玩家释放和容量待验。 |
 | 待处理现场 | 游戏已退出，临时 DLL 与标记已清除，配置、输入和副本哈希核验通过。 |
 
 ## 步骤状态
@@ -22,7 +22,7 @@
 | 阶段 | 步骤状态 | 验收证据 |
 | --- | --- | --- |
 | M1 单星登陆 | M1.1～M1.4 通过 | T01～T05 已通过，目录版回归已覆盖同帧、手动档、Save 故障与重试，后续全量回归 |
-| M2 封存恢复 | M2.1 通过，M2.2c1d 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
+| M2 封存恢复 | M2.1 通过，M2.2c2a 通过，M2.3 待开始 | T06 通过，T07 进行中，T08 未运行 |
 | M3 星图扩展 | M3.1～M3.3 待开始 | T09～T11 未运行 |
 | M4 星球内容 | M4.1～M4.3 待开始 | T12～T14 未运行 |
 | M5 长期运行 | M5.1～M5.3 待开始 | C01～C03、T15、P01 未运行 |
@@ -4193,6 +4193,150 @@ A 已释放、B 占旧位冻结，验证直接存档。 ./tests/EndlessGalaxy/ru
 ### 2027-01-01 07:51 · M2.2c1d 提交前验证通过
 
 git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 254、锚点 130、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
+
+### 2027-01-01 07:51 · M2.2c2a 开始
+
+起点 ea1d4d5，提交后工作区干净。M2.2c2a 从 T04 已返航档及 T06 已知失效层复盘开始，盘点真实开采、储存箱、箱内物品与平台引用，在测试副本原生卸载和重建验证建筑及库存。 新建独立 T07 探针，用 T04 的输出新副本，自动操作，禁止写档。判据为查清 62467 与已登记对象的关系，两类物件、材料、容量和过滤设置、物质总质量、原生登记、层、关联及热交换对照，其他星和格值完整。
+
+### 2027-01-01 07:54 · M2.2c2a 接口核对
+
+release 766861。挖掘格 (643,84) 即 62467，Diggable.OnSpawn 写第 7 层 DigPlacer，OnCleanUp 触发 digDestroyedLayer 但该方法没有摘掉原字典引用，需在返航时比对原标志。RocketClusterDestinationSelector.SetDestinationPad(null) 仅通知，保留原目的地缓存。Storage.Serialize 内嵌库存物，Storage.OnQueueDestroyObject 会抛出余物，先按原生 ConsumeIgnoringDisease 注销已完整捕获的库存，再移除建筑。BuildingComplete.OnCleanUp 会解绑建筑清单、温度和占用格。
+
+### 2027-01-01 07:55 · M2.2c2a 接入
+
+Locker 仅接受通过 T04 的手动或自动存档新副本，先复核输入，再原地两轮原生储存往返，对照物质、登记、热交换、格值、关联、原生字节和时钟。通过后复用 T04 过滤放出、选路和登舱。Eligibility 保留原 DigTool 标志核实 DigPlacer。构建 T02 零警告零错误，脚本语法、文本和 git diff --check 通过。
+
+### 2027-01-01 07:55 · M2.2c2a Locker 待实测
+
+T04 自动档 85F98005…1ABE1，独立暂停重读核验格 62467、余料和两轮原地储存箱迁移。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 07:56 · M2.2c2a Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-c9e2965e-7870-4c09-9189-85d08d7aa2fe/ 构建通过。首次回报晚于构建窗口，已接回原进程继续核验。
+
+### 2027-01-01 07:57 · M2.2c2a Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-c9e2965e-7870-4c09-9189-85d08d7aa2fe/ PASS。T04 自动档存储箱#7113126、箱内#7113128 同目录原生字节 3720 两轮精确复原。建筑与箱内热交换 2445/1662 → 16779661/16778878 → 33556877/33556094，223744 格、5240 个其余对象、397 星图格完整。实际放出为 520 kg，登舱与航线正常。重读后 62467 的 DigPlacer 不在，真实散料在 Pickupable 工时判据阻塞，余时 1.5。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 07:58 · M2.2c2a Locker 待实测
+
+T02 零警告零错误、脚本语法和 git diff --check 通过。增加工时和次数、热交换总数、订阅、任务和平台空参数验证。复测同一自动档。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 07:58 · M2.2c2a Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-3b8ef5b6-12cf-4a0a-8828-b23f98b45acc/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 07:59 · M2.2c2a Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-3b8ef5b6-12cf-4a0a-8828-b23f98b45acc/ PASS。返航后的满箱在两次重建后保留原生字节、编号、过滤、订阅、温度和原平台，卸载时两个热交换映射各减少一条。原生路线、重新登舱与放出 520 kg 通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 07:59 · M2.2c2a Locker 待实测
+
+使用带目录的手动返航档，复测重读后原地卸载及重新登舱。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 07:59 · M2.2c2a Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-11de4d50-1c15-4171-90f3-b9f40fe3b115/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:00 · M2.2c2a Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-11de4d50-1c15-4171-90f3-b9f40fe3b115/ PASS。返航后的满箱在两次重建后保留原生字节、编号、过滤、订阅、温度和原平台，卸载时两个热交换映射各减少一条。原生路线、重新登舱与放出 520 kg 通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:00 · M2.2c2a Eligibility 待实测
+
+完整重复挖矿、造箱、送货及返航，用 DigTool 的原引用验证 DigPlacer 失效层，记录余料的工时和使用次数，回归 11 点。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:00 · M2.2c2a Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-430111ea-2797-4b25-97d5-89c452ef723b/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:02 · M2.2c2a Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-430111ea-2797-4b25-97d5-89c452ef723b/ PASS。完整开采到返航及 11 项引用通过，层 7 键仍在、与原标志引用相同，Unity 对象已失效。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:03 · M2.2c2a 实测判据
+
+参考 Eligibility 430111ea…723b，62467 的失效引用与实际 DigTool 标志完全同一对象，层 7 键仍在，Unity 判等为空。自动档和手动档重读后均消失。三次实测余料工时 1.5/1.5、无占用、已使用 3 次，Workable.numberOfUses 是独立保存的使用履历。新增历史次数、工时复位和库存有效断言。手动档 3716 字节、自动档 3720 字节均两次重建一致，原生空平台参数后仍保留原指向。T02 构建、语法和 git diff --check 通过。
+
+### 2027-01-01 08:03 · M2.2c2a Locker 待实测
+
+回归无目录的 M1 手动档 98489167…2EF97，新增断言实际拾取履历、工时复位、无保留和库存参与保存。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-617df051-ff37-4297-92e7-9410933d8561/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:03 · M2.2c2a Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-9704ed40-6fc2-447b-9afb-ce29e31b5f74/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:05 · M2.2c2a Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-9704ed40-6fc2-447b-9afb-ce29e31b5f74/ PASS。返航后的满箱在两次重建后保留原生字节、编号、过滤、订阅、温度和原平台，卸载时两个热交换映射各减少一条。原生路线、重新登舱与放出 520 kg 通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:05 · M2.2c2a Locker 待实测
+
+T02 零警告零错误、脚本语法和 git diff --check 通过。增加工时和次数、热交换总数、订阅、任务和平台空参数验证。复测同一自动档。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:05 · M2.2c2a Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-613318ce-d73c-432b-ae1d-1278a0db0e47/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:06 · M2.2c2a Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-613318ce-d73c-432b-ae1d-1278a0db0e47/ PASS。返航后的满箱在两次重建后保留原生字节、编号、过滤、订阅、温度和原平台，卸载时两个热交换映射各减少一条。原生路线、重新登舱与放出 520 kg 通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:06 · M2.2c2a Locker 待实测
+
+使用带目录的手动返航档，复测重读后原地卸载及重新登舱。 ./tests/EndlessGalaxy/run.ps1 -Case Locker -Save "$env:TEMP/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:06 · M2.2c2a Locker 进行中
+
+%TEMP%/ovoni-endless-galaxy-fc5a3e7a-b3e3-4dc0-a1fb-2f44ccaaa3a8/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:08 · M2.2c2a Locker 通过
+
+%TEMP%/ovoni-endless-galaxy-fc5a3e7a-b3e3-4dc0-a1fb-2f44ccaaa3a8/ PASS。返航后的满箱在两次重建后保留原生字节、编号、过滤、订阅、温度和原平台，卸载时两个热交换映射各减少一条。原生路线、重新登舱与放出 520 kg 通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:08 · M2.2c2a Eligibility 待实测
+
+完整重复挖矿、造箱、送货及返航，用 DigTool 的原引用验证 DigPlacer 失效层，记录余料的工时和使用次数，回归 11 点。 ./tests/EndlessGalaxy/run.ps1 -Case Eligibility -Save "$env:TEMP/ovoni-harvest-ed96600f-0ba7-431f-9409-2a027a2c9967/input.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:08 · M2.2c2a Eligibility 进行中
+
+%TEMP%/ovoni-endless-galaxy-a0d974f6-6c56-4c6a-a8ae-c6a284f8b0f5/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:09 · M2.2c2a Eligibility 通过
+
+%TEMP%/ovoni-endless-galaxy-a0d974f6-6c56-4c6a-a8ae-c6a284f8b0f5/ PASS。完整开采到返航及 11 项引用通过，层 7 键仍在、与原标志引用相同，Unity 对象已失效。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:09 · M2.2c2a Reload 待实测
+
+从同一份 Auto 直接重读，不做储存操作，按 T04 验证。 ./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-88d06662-b23d-45fc-9f22-6e4802ca824d/auto_save/input Cycle 8.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:10 · M2.2c2a Reload 进行中
+
+%TEMP%/ovoni-endless-galaxy-789ccb54-dd1a-4e0a-8eaa-5a22e591cb8c/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:10 · M2.2c2a Reload 通过
+
+%TEMP%/ovoni-endless-galaxy-789ccb54-dd1a-4e0a-8eaa-5a22e591cb8c/ PASS。T04 直接读回自动档，满箱、放出、航线和登舱正确。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:10 · M2.2c2a Reload 待实测
+
+从 T04 的手动档新副本复核原 Reload 路径和太空零质量归一。 ./tests/EndlessGalaxy/run.ps1 -Case Reload -Save "$env:TEMP/ovoni-endless-galaxy-adb05941-af33-4dee-8dc8-28f617d5f501/manual.sav"，每批 %TEMP%/ovoni-endless-galaxy-<GUID>/。恢复见 tests/EndlessGalaxy/README.md。
+
+### 2027-01-01 08:11 · M2.2c2a Reload 进行中
+
+%TEMP%/ovoni-endless-galaxy-31bb3b8e-00cd-46a0-a21e-158cbabcec26/ 从专用副本启动。构建通过。脚本负责退出及清理，意外中断按游戏测试文档核对备份、临时文件和哈希。
+
+### 2027-01-01 08:11 · M2.2c2a Reload 通过
+
+%TEMP%/ovoni-endless-galaxy-31bb3b8e-00cd-46a0-a21e-158cbabcec26/ PASS。T04 直接读回手动档，已知太空零质量温差、放出、航线和登舱通过。 57 DLL、已知早期提示同前，游戏与脚本退出 0，配置、标记清理和输入哈希通过。
+
+### 2027-01-01 08:12 · M2.2c2a 验证通过
+
+共 10 个独立进程，6 批 Locker 读三个来源，在同次读档上下文共重建 12 次，2 批原生返航 Eligibility 与 2 批原 Reload 回归通过。三套档箱内外温度、编号、原生字节、全部格子和登记核验通过；手动档已知太空 (33,101) 零质量 CO₂ 温度归一，全部工况与旧 T04 对照一致。两批返航确认原挖掘标志及三次拾取。日志同原路径，无新增警告，均仅一份输入副本。
+
+### 2027-01-01 08:13 · M2.2c2a 提交前验证通过
+
+git diff --check、git diff --cached --check、./scripts/build.ps1 -List、./scripts/build.ps1 -Mod endless-galaxy -Detailed、dotnet build tests/EndlessGalaxy/GalaxyProbe.csproj -c Release（默认及 -p:T02=true）均通过，零警告零错误，正式包六件。链接 261、锚点 134、包内文档与清单核验通过，根 README 的无尽星海暂缺工坊 ID。
 
 ## 追加记录模板
 

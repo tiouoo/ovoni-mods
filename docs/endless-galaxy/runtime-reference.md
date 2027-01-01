@@ -261,7 +261,7 @@ Granite#7112977 和 Copper#7112978 分别在格 81592、81594，均同时存在�
 
 **对象准入**　[Survey](../../tests/EndlessGalaxy/README.md#t06-对象准入) 批 ovoni-endless-galaxy-e7e4a623-f5bb-4d5a-91e0-8e4c992553e7 计 13 个时点，Reopen 批 ovoni-endless-galaxy-e0c6b443-2335-49fe-8867-73305f6af6ce。创建散料同帧 SaveManager 仍为 5128 根，5 帧后 5130，三次均各命中两件。只挂在 Grid.ObjectLayers 的对象按记录的格号报告。FindObjectsByType 包含停用节点，按 WorldContainer.ContainsPoint 半开矩形排查未注册脚本。额外组件、子节点、状态机、缺失注册、黄警报、非空静音规则和季节各命中，移除后恢复。
 
-**综合预检**　[ArchiveEligibility.Check](../../src/Mods/endless-galaxy/ArchiveEligibility.cs) 先确认目标及目录与双向索引，按 World、Transport、Task 和 Object 四组收集阻塞。Catalog 批 ovoni-endless-galaxy-bb1b9e96-0ee1-4e0c-b404-3b1c75955844 覆盖 11 组重建前后异常、错指与缺失索引、空目标。Eligibility 批 ovoni-endless-galaxy-6c57d01d-db18-4cef-86c5-da5f9e5e0082 复用 Store 全流程。停靠和人员落地时舱 10 的双向门链接为 2142 ↔ 66138。返航后仍有平台关联、地表物体及 62467 失效的层引用。该层待 T07 查清，暂保留阻塞。
+**综合预检**　[ArchiveEligibility.Check](../../src/Mods/endless-galaxy/ArchiveEligibility.cs) 先确认目标及目录与双向索引，按 World、Transport、Task 和 Object 四组收集阻塞。Catalog 批 ovoni-endless-galaxy-bb1b9e96-0ee1-4e0c-b404-3b1c75955844 覆盖 11 组重建前后异常、错指与缺失索引、空目标。Eligibility 批 ovoni-endless-galaxy-6c57d01d-db18-4cef-86c5-da5f9e5e0082 复用 Store 全流程。停靠和人员落地时舱 10 的双向门链接为 2142 ↔ 66138。返航后仍有平台关联、地表物体及 62467 失效的层引用。已在 [T07 满箱原生往返](#t07-满箱原生往返)核到原挖掘标志。
 
 查看空星时相机、选择框等随视角进入同一矩形。当前世界已有 Current 限制，只对非当前世界附加场景补查，其他各组照常查。调整后空星视角仅 Current，Survey 批 ovoni-endless-galaxy-dd3d5e68-bb00-4b15-b443-75058bf6490a 的 13 个时点仍通过。
 
@@ -378,6 +378,15 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - A 三件 52.5 kg、快照 319957 字节。B 在旧 9 号局部 (30,110)、(32,110) 放入 Copper#7113655 29 kg、Granite#7113656 13 kg，均 305 K，快照 319906 字节。A 释放、B 冻结和 A 换址回填后的两次重读都只补 B 顶部 128 格辐射。A 从初始未推进的地表封存，需补 0 格。
 - 让 B 复用 A 的 7112977 号并重算摘要，实测 Duplicate archived stack 7112977，写入及恢复前被拒绝。还原后，在 A10、B9 和 A9、B10 各解冻一次，5 个不同永久编号和热交换句柄，共 94.5 kg。对每件物品触发 AddedFetchable、RemovedFetchable，只有所属库存记录该件，各事件只订阅一次。A 单独冻结时 B 推进 10 正步，两件均落到 y < 110，仍为 42 kg，A 铜的下落时间仍为 0.25 秒。
 - 改用 Cargo FA6EA4DC…64C0 复跑，B 新生成的两件为 7113654、7113655。各轮以本轮创建的身份为准。两种编号均在对应的两次交换中保持一致。
+
+### T07 满箱原生往返
+
+[Locker](../../tests/EndlessGalaxy/README.md#t07-满箱原生往返) 批 ovoni-endless-galaxy-3b8ef5b6-12cf-4a0a-8828-b23f98b45acc 从 T04 自动档 85F98005…1ABE1 读入，批 ovoni-endless-galaxy-11de4d50-1c15-4171-90f3-b9f40fe3b115 从手动档 C9D1B97C…9E07B 读入。建筑本体 400 kg，箱内 150 kg，地面余料 370 kg，每轮移除和重建各等五个零步。
+
+- 自动档 StorageLocker#7113126、箱内 Granite#7113128，热交换句柄 2445/1662 → 16779661/16778878 → 33556877/33556094，温度 300.1466/300.01492 K。手动档 7113127/7113129，温度 300.25504/300.00137 K。原地两次复原各自全部字节相同，3720 和 3716 字节。223744 格与 397 个星图格、其余 5240 和 5238 个保存根通过。两档改过滤后散料都是 520 kg。
+- Storage.Serialize 以内嵌 SaveLoadRoot.Save 记录物品的绝对位置。Storage.Deserialize 关闭物品的独立登记，再 Store 并恢复父子关系。Storage 的销毁队列会调用 DropAll。本次在捕获后对库存逐件 ConsumeIgnoringDisease，再 KDestroyGameObject 移除空箱，实际没有散落副本。BuildingComplete 占据 63200 和 63936 两格，注销时清理 BuildingInventory、StructureTemperatures 和两格占用。重建后 TreeFilterable 仅有一处对应的 FilteredStorage 订阅，满箱无 FetchList2。
+- 此组合的箱子包含通知管理 AlertRules、ImprovedFilteredStorage 的 ImprovedTreeFilterable 和 ImprovedTreeFilterableActivateToggleButton、NoManualDelivery.Automatable2。状态机为 StorageController、BuildingHP、Repairable。RocketClusterDestinationSelector.SetDestinationPad(null) 发出更改事件后仍有原平台、上一次目的地和 LinkedPad 阻止项。
+- [Eligibility](../../tests/EndlessGalaxy/T06/ArchiveProbe.cs) 批 ovoni-endless-galaxy-430111ea-2797-4b25-97d5-89c452ef723b。挖掘完成后 (643,84) 的第 7 层 DigPlacer 仍是 DigTool.PlaceDig 返回的对象，ReferenceEquals 为真，Unity 的相等判断视为 null。重读后该键自然消失。原地 370 kg 花岗岩和箱内物是两个独立编号。地面余料 Pickupable 工时 1.5/1.5、无占用和工人，Workable.numberOfUses 保存了 3 次实际搬运使用记录。
 
 ## T01 实测基线
 

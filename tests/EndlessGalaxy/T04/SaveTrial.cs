@@ -134,7 +134,7 @@ internal static class SaveTrial
         Log("T04 Manual verified");
     }
 
-    internal static IEnumerator Reload(string folder)
+    internal static IEnumerator Reload(string folder, string request)
     {
         SpeedControlScreen.Instance.Pause(false);
         for (int i = 0; i < 45; i++) yield return null;
@@ -153,11 +153,17 @@ internal static class SaveTrial
         var manager = ClusterManager.Instance;
         var home = manager.GetStartWorld();
         var planet = manager.GetWorld(9);
+        if (request == "Locker")
+        {
+            var test = LockerProbe.RoundTrip(planet);
+            while (test.MoveNext()) yield return null;
+            actual.Compare(SaveSnapshot.Capture());
+        }
         var trial = new RocketTrial(home, planet);
         var operations = trial.CheckReload();
         while (operations.MoveNext()) yield return null;
         WriteProbe.CheckSaving(0);
-        Log("T04 Reload verified");
+        Log(request == "Locker" ? "T07 Locker verified" : "T04 Reload verified");
     }
 
     internal static void CheckHeader(string path, bool automatic)

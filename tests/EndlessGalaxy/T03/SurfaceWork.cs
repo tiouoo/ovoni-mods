@@ -188,6 +188,7 @@ internal sealed partial class RocketTrial
             GameObject marker = DigTool.PlaceDig(cell);
             Require(marker != null, "Dig designation rejected");
             dig = marker.GetComponent<Diggable>();
+            if (ArchiveProbe.Enabled) LockerProbe.DigMarker = marker;
         }
         finally
         {

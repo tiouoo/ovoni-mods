@@ -45,6 +45,7 @@ internal static class ArchiveProbe
             Require(blockers.Count(b => b.reason == ArchiveBlock.TeleportLink) == 2, "Missing rocket door links");
         if (point == "returned")
         {
+            LockerProbe.CheckMine(world);
             var objects = blockers.Where(b => b.reason == ArchiveBlock.UnsupportedObject).ToArray();
             Require(objects.Any(b => b.source.Contains("LaunchPad#")) && objects.Any(b => b.source.Contains("StorageLocker#")),
                 "Missing surface buildings");

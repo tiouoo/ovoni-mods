@@ -372,6 +372,19 @@ $cargo = Read-Host '通过 Cargo 的 manual.sav 绝对路径'
 
 Reverse 从第二份输出新副本启动，依次释放 A、B，改回 A 为 9 号、B 为 10 号。两次交换都核对原生偏移、五件物品的独立字节、所属世界、热交换句柄、总质量、库存的订阅与收发事件。单独复冻 A，推进 B 十个正步，检查 B 下落且总量守恒，A 再解冻后保留原速度和下落进度。
 
+### T07 满箱原生往返
+
+~~~powershell
+./tests/EndlessGalaxy/run.ps1 -Case Locker -Save (Read-Host '通过 Manual 的 manual.sav 绝对路径')
+./tests/EndlessGalaxy/run.ps1 -Case Locker -Save (Read-Host '通过 Auto 的周期存档绝对路径')
+~~~
+
+[LockerProbe](T07/LockerProbe.cs) 在 [T04 重读](#t04-手动档重读)的两次快照比对之间，以同一次读档的原生组件目录重建两次地表储存箱。记录 (643,84) 的散料、拾取工时和使用次数，确认重读时挖掘标志已清理。传入空平台参数后复查火箭仍记得 9 号星的平台。
+
+在暂停和保存阻止期间，先保存储存箱的原生字节，再移除箱内物和建筑，等五次零步确认原编号、占用格、热交换和注册全部撤销。重建后再等五次零步，比对全部字节、储存和建筑登记、事件订阅、温度和过滤设置。每次复核全图、星图、其余对象、工时和平台。退锁后走原有改过滤、放出物品、选路和登舱。每批只读输入副本。
+
+[Eligibility](T06/ArchiveProbe.cs) 在建舱、开采、建箱、搬运、返航的同一进程内留存 DigTool 返回的对象引用，在返回后比对原格子的 DigPlacer 层。
+
 ## 测试写入隔离
 
 [TestPaths](TestPaths.cs) 在加载前检查摘要和周期截图均以批次目录为根，日志应有 Isolated summary and timelapse paths。即使只推进模拟也可能生成 RetiredColonies 下的周期截图。脚本核对 Player.log 的截图路径。活动存档指针限制在本批目录，测试入口拦截未安排的保存请求并判为失败。
