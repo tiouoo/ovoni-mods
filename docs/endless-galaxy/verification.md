@@ -54,4 +54,4 @@ git diff --check
 ./scripts/update-steam-description.ps1 -Mod endless-galaxy
 ```
 
-游戏内测试记录 `result.log` 末行、`Player.log` 的实际加载与异常、退出情况、输入档哈希和配置恢复结果。大规模测试按检查点分批，保持同一存档演进链。每批完成就更新[台账](progress.md)，注明可重跑的参数、断点及剩余范围。
+游戏内测试记录 `result.log` 末行、`Player.log` 的实际加载与异常、退出情况、输入档哈希和配置恢复结果。大规模测试按检查点分批，保持同一存档演进链。逐批证据保存在测试目录。[进度页](progress.md)只更新结论、当前断点和剩余范围。
