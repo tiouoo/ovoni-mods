@@ -67,6 +67,8 @@ internal static class ExchangeProbe
     {
         CheckSubscriptions(world, true);
         int id = world.id;
+        var trackers = TrackerProbe.Check(id);
+        var others = TrackerProbe.Others(id);
         int pauses = ArchiveProbe.Pauses;
         var record = Catalog.Find(world);
         var request = Catalog.StartRelease(world);
@@ -87,6 +89,7 @@ internal static class ExchangeProbe
         WriteProbe.Reject<InvalidOperationException>(request.CommitRelease, "Planet release cannot be committed");
         WriteProbe.Reject<InvalidOperationException>(() => Catalog.StartRelease(world), "Planet release unavailable");
         CheckSubscriptions(world, false);
+        TrackerProbe.CheckRemoval(trackers, others);
         OffloadProbe.RejectDamage(world, folder);
         WriteProbe.CheckSaving(0);
         Log($"Exchange released id={id} name={record.name} registered={Manager.worldCount}");
@@ -137,6 +140,7 @@ internal static class ExchangeProbe
             world.ParentWorldId == id && world.WorldOffset == new Vector2I(id == 9 ? 602 : 668, 0), "Wrong reallocation");
         WriteProbe.Reject<InvalidOperationException>(() => Catalog.StartRestore(world), "Planet release unavailable");
         CheckSubscriptions(world, true);
+        TrackerProbe.Check(id);
         before.Verify(world, true);
         DualProbe.Read(world);
         WriteProbe.CheckSaving(0);
@@ -148,19 +152,20 @@ internal static class ExchangeProbe
     {
         int id = world.id;
         int x = world.WorldOffset.x;
-        var display = ColonyDiagnosticUtility.Instance.diagnosticDisplaySettings[id];
+        var diagnostics = ColonyDiagnosticUtility.Instance;
+        var display = diagnostics.diagnosticDisplaySettings[id];
+        bool stress = diagnostics.IsCriteriaEnabled(id, "StressDiagnostic", "CheckStressed");
         var camera = new Vector3(x + (first ? 32 : 36), first ? 42 : 48);
         var material = first ? SimHashes.Granite : SimHashes.SandStone;
         var selected = Materials.GetPreviousElement(id, 0, StorageLockerConfig.ID);
-        var trackers = Traverse.Create(TrackerTool.Instance).Field<List<WorldTracker>>("worldTrackers").Value
-            .Where(t => t.WorldID == id).ToArray();
+        var trackers = TrackerProbe.Check(id);
         Log($"Exchange check {id} camera={Position(Cameras[id])} material={selected} display={display["StressDiagnostic"]} " +
-            $"hotkey={Position(Keys[first ? 0 : 2])} trackers={trackers.Length} mute={ObjectProbe.MuteLabel(world)}");
+            $"hotkey={Position(Keys[first ? 0 : 2])} trackers={trackers.Length} stress={stress} mute={ObjectProbe.MuteLabel(world)}");
+        Require(first || stress, "Second planet inherited disabled stress criterion");
         Require(Catalog.Find(world).location == (first ? WriteProbe.Target : DualProbe.Second) &&
             Position(Cameras[id]) == camera && Cameras[id].Equals(Keys[first ? 0 : 2]) &&
             Position(Keys[1]) == new Vector3(80, 137) && selected == material.CreateTag() &&
             display["StressDiagnostic"] == (first ? Display.Never : Display.Always) &&
-            trackers.Length == 890 && trackers.Distinct().Count() == trackers.Length &&
             world.worldInventory.enabled && world.worldInventory.WorldContainer == world &&
             world.worldInventory.GetAccessibleAmounts().Values.All(amount => amount == 0), "Mixed transferred settings");
         Require(Grid.Temperature[Grid.XYToCell(x + 48, 23)] == (first ? 280 : 285) &&
@@ -189,6 +194,7 @@ internal static class ExchangeProbe
         {
             a = FreezeProbe.LoadFrozen(folder);
             var original = DualProbe.Read(a);
+            ColonyDiagnosticUtility.Instance.SetCriteriaEnabled(a.id, "StressDiagnostic", "CheckStressed", false);
             var probe = new DetachProbe(a, Catalog.Find(a));
             var release = Release(a, folder, probe);
             while (release.MoveNext()) yield return null;
@@ -237,6 +243,7 @@ internal static class ExchangeProbe
             Require(actual == File.ReadAllText(Path.Combine(folder, "expected.json")), "Changed exchange save");
             CheckPlanet(a, true);
             CheckPlanet(b, false);
+            bool stress = ColonyDiagnosticUtility.Instance.IsCriteriaEnabled(a.id, "StressDiagnostic", "CheckStressed");
             var first = DualProbe.Read(a);
             var second = DualProbe.Read(b);
             double time = GameClock.Instance.GetTimeAsDouble();
@@ -250,6 +257,8 @@ internal static class ExchangeProbe
                 while (operation.MoveNext()) yield return null;
             Require(GameClock.Instance.GetTimeAsDouble() == time, "Time advanced during reverse swap");
             DualProbe.DescribePair();
+            Require(ColonyDiagnosticUtility.Instance.IsCriteriaEnabled(a.id, "StressDiagnostic", "CheckStressed") == stress,
+                "Stress criterion changed during reverse swap");
             first.Verify(a);
             second.Verify(b);
             CheckPlanet(a, true);

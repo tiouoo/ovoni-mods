@@ -340,6 +340,10 @@ release 766861，[Dual 和 Rebind](../../tests/EndlessGalaxy/README.md#t07-双�
 
 release 766861，[Exchange 和 Reswap](../../tests/EndlessGalaxy/README.md#t07-空星跨址交换)。A 释放 9 号 (602,0)，B 复用并单独模拟 50 正步。A 使用 10 号 (668,0) 恢复，旧镜头 (634,42) 变为 (700,42)，B 的 (638,48) 对应另一定位键。A 保留花岗岩、从不显示压力诊断和全部静音，B 保留砂岩、始终显示及空静音列表。每颗星的 890 个追踪器各自唯一。恢复后 A 局部可见性与 19 张 NavTable 的全部 8192 项与原位置一致。
 
+安装水生行星包后从同一旧档重读，即使本档未启用 DLC5，TrackerTool.AddNewWorldTrackers 仍枚举本机预制件、食物和元素。原环境每星 890 个追踪器，新环境每星 966 个，含 920 个互异资源标签、17 组各 2 个工作追踪器及 12 个其他追踪器。后者包含本档启用 DLC3 对应的 ElectrobankJoulesTracker。以同一进程中未迁移的 0 号母星为基准，逐项对照类型、标签和工作组。重读旧双星档换回 A9、B10，1932 个旧实例均已退出，五件物品合计 94.5 kg。见 [TrackerProbe](../../tests/EndlessGalaxy/T07/TrackerProbe.cs)。
+
+从 19885a6 起，提交释放时已独立解码地表设置。原位回滚继续核对同一诊断字典。提交后跨址则要求新建字典及各列表，所有键、值和顺序与原设置对应，且不复用另一星的列表。测试通过原生 SetCriteriaEnabled 关闭 A 的 StressDiagnostic.CheckStressed，B 保持开启。实测 17 组设置完全匹配，A 禁用 1 条压力条件，B 为 0 条。
+
 - 原生 saveManager.Load 按存档根的顺序执行 OnPrefabInit 注册。交换档 866BEA1985B70851EBAF39A1EF91EC35264EE12ADF7316F26D98EF28F6F17323 重读时容器次序为 0～8、10、9。Game.StepTheSim 按 Grid.WorldIdx 直接索引列表，SaveLoader 在 InitializeWorldGrid 之后给 SimMessages.DefineWorldOffsets 的每个矩形也只有位置和尺寸。首次重读先核对出 Worlds、Planets 各末两项逆序，其余字段一致。对于包含模组标记且编号正好组成连续排列的列表，在 InitializeWorldGrid 前恢复编号次序。%TEMP%/ovoni-endless-galaxy-6ca4e6ba-e2b4-46dc-97a4-4552a67c5079/ 复测，同档发往原生的全部 11 项偏移正确，实际与保存前数据 SHA-256 均为 37317512A6C409077EF780772132D9448731DF4A80CE7C45DCA36306463D96A7。
 - WorldInventory 的 OnPrefabInit 在 Game 上订阅 AddedFetchable、RemovedFetchable，在自身订阅 NewDay。禁用组件仍会接收这些事件。直接补丁会让本地运行环境的 direct-rail-bridges 报告 steps aside，改用组件的三个句柄逐项退订和原回调重新订阅。按 EventSystem.entryMap 的 context 分别实测 1 → 0 → 1。WorldContainer.OnCleanUp 在原生事件清理前按编号擦除材料选择，对带模组标记且编号为 −1 的根跳过这一处数组访问。
 

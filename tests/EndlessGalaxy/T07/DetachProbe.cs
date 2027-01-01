@@ -43,8 +43,7 @@ internal sealed class DetachProbe
     private IDictionary Cameras => Traverse.Create(navigation).Field("worldCameraPositions").GetValue<IDictionary>();
     private IList Selections => Traverse.Create(materials).Field("previouslySelectedElementsPerWorld").GetValue<IList>();
     private Dictionary<int, PlanetRecord> ById => Traverse.Create(catalog).Field<Dictionary<int, PlanetRecord>>("byId").Value;
-    private WorldTracker[] Trackers => Traverse.Create(TrackerTool.Instance).Field<List<WorldTracker>>("worldTrackers").Value
-        .Where(t => t.WorldID == Id).ToArray();
+    private WorldTracker[] Trackers => TrackerProbe.ForWorld(Id);
 
     private static short[] ValidCells(NavTable table) => Traverse.Create(table).Field("ValidCells").GetValue<short[]>();
 
@@ -68,7 +67,7 @@ internal sealed class DetachProbe
         display["StressDiagnostic"] = ColonyDiagnosticUtility.DisplaySetting.Never;
         mute = ObjectProbe.MuteLabel(world);
         row = WorldSelector.Instance.worldRows[Id];
-        trackers = Trackers;
+        trackers = TrackerProbe.Check(Id);
         navigation.SetWorldCameraStartPosition(Id, new Vector3(634, 42, 0));
         materials.SetSelectedElement(Id, 0, StorageLockerConfig.ID, SimHashes.Granite.CreateTag());
         camera = Cameras[Id];
@@ -159,8 +158,18 @@ internal sealed class DetachProbe
     {
         Require(world.id == 10 && world.WorldOffset == new Vector2I(668, 0) && catalog.Find(world) == record &&
             manager.WorldContainers[10] == world && world.worldInventory.enabled && world.worldInventory.WorldContainer == world &&
-            diagnostics.diagnosticCriteriaDisabled[10] == disabled && reassigned.Equals(Hotkeys[1]) &&
-            ObjectProbe.MuteLabel(world) == mute && !zones.Contains(region), "Relocated settings or world mismatch");
+            reassigned.Equals(Hotkeys[1]) && ObjectProbe.MuteLabel(world) == mute && !zones.Contains(region),
+            "Relocated settings or world mismatch");
+        // A committed release reconstructs settings from the serialized payload. A rollback keeps the original.
+        var restored = diagnostics.diagnosticCriteriaDisabled[10];
+        var other = diagnostics.diagnosticCriteriaDisabled[Id];
+        Log($"Exchange criteria={restored.Count}/{disabled.Count} same={restored == disabled} " +
+            $"stress={restored["StressDiagnostic"].Count}/{other["StressDiagnostic"].Count}");
+        Require(restored != disabled && restored != other && restored.Count == disabled.Count &&
+            disabled.All(pair => restored.TryGetValue(pair.Key, out var values) && values.SequenceEqual(pair.Value) &&
+                values != pair.Value && !other.ContainsValue(values)) &&
+            !diagnostics.IsCriteriaEnabled(10, "StressDiagnostic", "CheckStressed") &&
+            diagnostics.IsCriteriaEnabled(Id, "StressDiagnostic", "CheckStressed"), "Lost or shared relocated criteria");
         var icon = ClusterMapScreen.Instance.GetEntityVisAnim(asteroid);
         Require(icon.alertVignette.worldID == 10 && camera.GetType() == Cameras[10].GetType(), "Stale map binding");
         var current = routes.Keys.ToDictionary(table => table, ValidCells);
@@ -192,7 +201,7 @@ internal sealed class DetachProbe
             WriteProbe.Reject<InvalidDataException>(() => catalog.Find(record.location), catalog.LoadError);
         }
         else Require(catalog.Find(world) == record && catalog.Find(record.location) == world, "Lookup mismatch");
-        var current = Trackers;
+        var current = TrackerProbe.Check(Id);
         Require(current.Length == trackers.Length && !current.Intersect(trackers).Any() &&
             manager.GetWorld(Id) == world && manager.WorldContainers[Id] == world && world.ParentWorldId == Id &&
             world.worldInventory.enabled && world.worldInventory.WorldContainer == world &&
