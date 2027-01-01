@@ -40,7 +40,23 @@ internal static class ObjectProbe
         try
         {
             Check(world, "layer only", ArchiveBlock.UnsupportedObject, "InactiveChild cell=81593");
-            Require(layer[cell] == child, "Changed grid layer");
+            int above = Grid.CellAbove(cell);
+            Require(!layer.ContainsKey(above) && Grid.WorldIdx[above] == world.id, "Invalid second object cell");
+            layer.Add(above, child);
+            try
+            {
+                Check(world, "two cells", ArchiveBlock.UnsupportedObject, "InactiveChild cell=81593");
+                layer.Remove(cell);
+                layer.Remove(above);
+                layer.Add(cell, child);
+                layer.Add(above, child);
+                Check(world, "reinserted cells", ArchiveBlock.UnsupportedObject, "InactiveChild cell=81593");
+                Require(layer[cell] == child && layer[above] == child, "Changed grid layer");
+            }
+            finally
+            {
+                layer.Remove(above);
+            }
         }
         finally
         {

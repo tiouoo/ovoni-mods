@@ -390,6 +390,8 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - 此组合的箱子包含通知管理 AlertRules、ImprovedFilteredStorage 的 ImprovedTreeFilterable 和 ImprovedTreeFilterableActivateToggleButton、NoManualDelivery.Automatable2。状态机为 StorageController、BuildingHP、Repairable。RocketClusterDestinationSelector.SetDestinationPad(null) 发出更改事件后仍有原平台、上一次目的地和 LinkedPad 阻止项。
 - [Eligibility](../../tests/EndlessGalaxy/T06/ArchiveProbe.cs) 批 ovoni-endless-galaxy-430111ea-2797-4b25-97d5-89c452ef723b。挖掘完成后 (643,84) 的第 7 层 DigPlacer 仍是 DigTool.PlaceDig 返回的对象，ReferenceEquals 为真，Unity 的相等判断视为 null。重读后该键自然消失。原地 370 kg 花岗岩和箱内物是两个独立编号。地面余料 Pickupable 工时 1.5/1.5、无占用和工人，Workable.numberOfUses 保存了 3 次实际搬运使用记录。
 
+- 取储存箱的原生两格复现顺序差异，批 ovoni-endless-galaxy-f0abfe7b-bee4-44fa-9267-4ee8982228d6 三次往返时刻均为 4216.9928150177 秒，原生数据 3720 字节相同。先前报告格号取层字典最后一个命中项，同一箱在 63936 和 63200 之间交替。按登记点和占用格取最小值后，批 ovoni-endless-galaxy-d9f2c600-16c7-45b8-be7c-fd9a449b54e7 在三次往返都报告 63200。Survey 批 ovoni-endless-galaxy-c256460a-b97a-4a4c-9791-e3d6053f8aa3 用仅在层中占两格的同一对象移除重插，只报告一次 81593。
+
 ### T07 拾取次数与落地状态
 
 [Locker](../../tests/EndlessGalaxy/README.md#t07-拾取次数) 批 ovoni-endless-galaxy-bf37ac50-d32f-49e1-ab4c-83e56a3fbf3f 从原生自动存档重读后，同一堆 370 kg 花岗岩初始仍有重力，3 次拾取，原生组件 384 字节、显式字段 50 字节。清除原生读档目录后重建通过。Workable 开工时累加 numberOfUses，工人离开后可以恢复满工时而留存使用次数。仅允许 Pickupable 保留非零次数，仍检查活动工人、保留量和剩余工时。

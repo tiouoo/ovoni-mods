@@ -46,7 +46,9 @@ namespace Ovoni.Mods.EndlessGalaxy
                 if (entry.Value == null) yield return (ArchiveBlock.UnsupportedObject, $"Missing object at cell={entry.Key}");
                 else
                 {
-                    objects[entry.Value] = entry.Key;
+                    // Reinserting a multi-cell building can reverse the grid dictionary's iteration order.
+                    if (!objects.TryGetValue(entry.Value, out int cell) || entry.Key < cell)
+                        objects[entry.Value] = entry.Key;
                     if (layer != (int)ObjectLayer.Pickupables || entry.Key != Grid.PosToCell(entry.Value)) mismatched.Add(entry.Value);
                 }
             }
