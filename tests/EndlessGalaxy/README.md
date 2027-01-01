@@ -57,6 +57,7 @@ $save = Read-Host '本批输入存档的绝对路径'
 | `PipeSwap`、`PipeClock` | `PipeMove` | 反向换址或 A 冻结、B 跨日 |
 | `PipePairLoad` | `PipeSwap` | 两星活动网络重读 |
 | `PipeDay` | `PipeClock` | 跨日重读、计时损坏、管龄与病菌、再次封存 |
+| `Nature`、`NatureLoad` | 冻结档 → `Nature` | 野生米虱木与热水喷泉原生存读、准入、成长和喷发 |
 
 ## T02 原世界对照
 

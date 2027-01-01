@@ -6,7 +6,8 @@ param(
         'Freeze','Thaw','Passengers','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Rebind','Exchange','Reswap','Offload','Reattach','Vacate','Refill','Stacks','Materials',
         'Cargo','History','Unpack','Quarantine','Freight','Relocate','Reverse','Locker','Dig','Bins','Rebuild',
         'BinReuse','BinMove','BinSwap','BinLoad','BinClock','BinWake','Pipes','PipeLoad','PipeCopy','PipePhysics',
-        'PipeArchive','PipeWake','PipeReload','PipeMixed','PipeReuse','PipeMove','PipeSwap','PipePairLoad','PipeClock','PipeDay')]
+        'PipeArchive','PipeWake','PipeReload','PipeMixed','PipeReuse','PipeMove','PipeSwap','PipePairLoad','PipeClock','PipeDay',
+        'Nature','NatureLoad')]
     [string]$Case = 'Layout',
     [ValidateSet('Allocate','Bind','Cells','Objects','Save')][string]$Stage
 )
@@ -87,8 +88,9 @@ Write-Host "Test directory $run"
 $hash = (Get-FileHash -LiteralPath $Save).Hash
 Write-Host "Input SHA256 $hash"
 $retryInput = $Case -in 'Reopen','Catalog','Transport','Tasks','Passengers','Stacks','Materials','Cargo','History','Dig'
-$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Exchange','Offload','Bins','Pipes'
+$frozenInput = $Case -in 'Thaw','Access','Menu','Reclaim','Detach','Rollback','Isolate','Dual','Exchange','Offload','Bins','Pipes','Nature'
 $checkpointSource = @{
+    NatureLoad = 'Nature'
     BinReuse = 'Bins'
     BinMove = 'BinReuse'
     BinSwap = 'BinMove'
@@ -109,7 +111,7 @@ $checkpointSource = @{
     PipeClock = 'PipeMove'
     PipeDay = 'PipeClock'
 }
-$saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes','PipeArchive','PipeWake','PipeReload','PipeReuse','PipeMove','PipeSwap','PipeClock'
+$saveNext = $Case -in 'Reattach','Vacate','Cargo','History','Freight','Relocate','Bins','BinReuse','BinMove','BinSwap','BinClock','Pipes','PipeArchive','PipeWake','PipeReload','PipeReuse','PipeMove','PipeSwap','PipeClock','Nature'
 if ($Case -in 'Reload','Locker','Rebind','Reswap','Reattach','Vacate','Refill','Unpack','Quarantine','Freight','Relocate','Reverse','Rebuild' -or $frozenInput -or $retryInput -or $checkpointSource.ContainsKey($Case)) {
     $checkpoint = Get-Item -LiteralPath $Save
     $automatic = $checkpoint.Directory.Name -eq 'auto_save'
@@ -182,7 +184,7 @@ try {
     if ($t02 -and !(Select-String -LiteralPath "$run/result.log" -SimpleMatch -Pattern " $Case verified" -Quiet)) {
         throw "Missing $Case evidence."
     }
-    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad','PipeCopy','PipePhysics','PipeMixed','PipePairLoad','PipeDay' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
+    if (($Case -in 'Fault','Thaw','Access','Reclaim','Detach','Rollback','Isolate','Rebind','Reswap','Refill','Unpack','Quarantine','Reverse','Locker','Rebuild','BinLoad','BinWake','PipeLoad','PipeCopy','PipePhysics','PipeMixed','PipePairLoad','PipeDay','NatureLoad' -or ($retryInput -and $Case -notin 'Cargo','History')) -and @(Get-ChildItem -LiteralPath $run -Recurse -Filter '*.sav' -File).Count -ne 1) {
         throw "$Case session wrote a save."
     }
     if ($Case -in 'Manual','Auto','Retry','Freeze','Menu','Dual','Exchange','Offload' -or $saveNext) {
