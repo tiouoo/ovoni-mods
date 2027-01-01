@@ -4,6 +4,7 @@
 
 ## 模组列表
 
+- [<img src="src/Mods/asteroid-editor/icon.png" width="56" alt="小行星和加减按钮">](src/Mods/asteroid-editor/preview.png) 小行星编辑器（《眼冒金星》开局调整总数、增删和重复添加小行星，DLC 混搭保留原星球）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/asteroid-editor.zip)
 - [殖民地调校台](https://steamcommunity.com/sharedfiles/filedetails/?id=3860998978)（按需调节界面、倍速、建筑、电力、自动化、野生种植、复制人和打印舱等规则）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/pi-tweak.zip)
 - [电线增容](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039455)（分别设置电线、线桥和接合板的额定功率）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/better-wires.zip)
 - [相机缩放](https://steamcommunity.com/sharedfiles/filedetails/?id=3859039572)（自定义最大和最小缩放，拉到最远可看当前星球全貌）[下载](https://github.com/tiouoo/ovoni-mods/releases/download/publish/camera-zoom.zip)

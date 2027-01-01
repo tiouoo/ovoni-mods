@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     data-accent="#afa2f4" stroke="#292236" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <title>小行星编辑器</title>
+  <g transform="rotate(-9 128 128)">
+    <path fill="#58546f" d="M48 106Q26 118 30 160L34 196Q36 216 60 217H193Q218 216 220 193L224 151Q225 115 205 106Z"/>
+    <path fill="#ffca52" d="M43 106Q33 106 35 128L40 178Q42 195 62 196H196Q214 196 216 175L221 126Q222 106 205 106Z"/>
+    <path fill="#ea8046" stroke="none" d="M44 162L55 177L207 176L214 156L212 175Q210 192 196 192H61Q46 192 44 162"/>
+    <path fill="#58546f" d="M55 96L201 95Q219 97 218 111Q217 135 133 138Q35 137 35 111Q34 98 55 96Z"/>
+    <path fill="#76e1ec" d="M64 107L58 78L83 42L123 23L160 31L188 64L194 99L177 124Q119 138 77 123Z"/>
+    <path fill="#338ca5" stroke="none" d="M68 106L88 110L122 94L143 96L161 76L159 37L185 66L190 98L175 121Q128 133 79 120Z"/>
+    <path fill="#a1efbc" stroke-width="4" d="M61 79L85 43L124 25L159 33L151 54L126 57L115 73L96 70L82 91Z"/>
+    <path fill="#37b898" stroke-width="4" d="M136 127L137 110L156 89L175 92L188 78L191 99L175 122Z"/>
+    <path stroke="#fffdf0" stroke-width="7" fill="none" d="M83 60L95 47L116 39M44 121L46 140"/>
+    <path fill="#ff6562" d="M63 144Q59 142 59 152L62 174Q63 180 71 180H106Q113 180 113 172L112 155Q111 148 104 148Z"/>
+    <path stroke="#fffdf0" stroke-width="9" d="M75 163H98"/>
+    <path stroke-width="4" d="M57 206H63M78 206H85"/>
+  </g>
+  <path fill="#37b898" d="M164 127H190L193 153L221 150L230 159L232 183L202 188L205 217L176 224L165 216L162 192L136 195L126 186L123 161L155 157L152 134Z"/>
+  <path fill="#a1efbc" stroke-width="6" d="M152 130L181 126L185 155L220 151L223 178L192 183L196 211L165 216L161 187L127 191L123 161L156 157Z"/>
+  <path stroke="#fffdf0" stroke-width="6" d="M163 150L162 139L174 137M135 170L145 169"/>
+  <path fill="#ffca52" stroke-width="5" d="M202 28L207 43L222 49L208 54L203 71L197 55L183 49L196 44Z"/>
+</svg>

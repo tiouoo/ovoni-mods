@@ -1,0 +1,8 @@
+title: "Ovoni 小行星编辑器 (Asteroid Editor)"
+description: "开局调整小行星总数, 增删或重复添加小行星, DLC 混搭保留原星球 / Set the starting asteroid count, add or remove individual asteroids and duplicates, and keep original worlds when mixing DLC"
+staticID: "OvoniAsteroidEditor"
+---
+supportedContent: EXPANSION1_ID
+minimumSupportedBuild: 766861
+version: 20270101
+APIVersion: 2

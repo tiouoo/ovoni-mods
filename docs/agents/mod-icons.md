@@ -49,6 +49,7 @@
 | [方向可调自动清扫器](../../assets/directional-transfer-arm.svg) | 带转轴的黄色机械臂，左侧和下方各有一枚双向箭头 | `#91E4BE` |
 | [异空间仓库](../../assets/dimensional-vault.svg) | 橙色存储终端上方有空间涡旋，蓝色方块正在穿过入口 | `#C09AE7` |
 | [无尽星海](../../assets/endless-galaxy.svg) | 沿蓝绿色星球向外飞出的黄色轨道箭头，指向一颗新星 | `#C59BEF` |
+| [小行星编辑器](../../assets/asteroid-editor.svg) | 托着小行星的黄色控制台，带红色减号和薄荷绿加号 | `#AFA2F4` |
 | [喷泉压裂](../../assets/geyser-cracking.svg) | 裂开的岩层向上喷出蓝色水柱，底部露出黄色硫磺 | `#FF9D77` |
 | [通知管理](../../assets/notification-control.svg) | 黄铜警铃还在晃动，前方压一条珊瑚红静音斜杠 | `#F191A9` |
 | [植物自动收获](../../assets/plant-auto-harvest.svg) | 红果从枝头落向金属收集斗，右侧薄荷绿向下箭头 | `#91E4BE` |
