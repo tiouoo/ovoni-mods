@@ -23,12 +23,16 @@ namespace Ovoni.Mods.EndlessGalaxy
         {
             var shape = item.GetComponent<KCircleCollider2D>();
             byte size = Tier(item.GetComponent<KBatchedAnimController>().currentAnim);
-            var faller = GameComps.Fallers.GetData(GameComps.Fallers.GetHandle(item.gameObject));
             var visual = GameComps.OreSizeVisualizers.GetHandle(item.gameObject);
             if (!visual.IsValid() || GameComps.OreSizeVisualizers.GetData(visual).tierSetType != OreSizeVisualizerComponents.TiersSetType.Ores ||
-                shape.radius != Sizes[size - 1].radius || shape.restOffset != Vector2.zero || faller.transform != item.transform ||
-                faller.offset != shape.radius)
+                shape.radius != Sizes[size - 1].radius || shape.restOffset != Vector2.zero)
                 throw new InvalidDataException("Unsupported ore collider.");
+            if (item.storage == null)
+            {
+                var faller = GameComps.Fallers.GetData(GameComps.Fallers.GetHandle(item.gameObject));
+                if (faller.transform != item.transform || faller.offset != shape.radius)
+                    throw new InvalidDataException("Unsupported ore collider.");
+            }
             return size == Tier(OreSizeVisualizerComponents.GetAnimForMass(mass)) ? (byte)0 : size;
         }
 
@@ -45,6 +49,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             var (radius, animation) = Sizes[size - 1];
             item.GetComponent<KCircleCollider2D>().radius = radius;
             item.GetComponent<KBatchedAnimController>().Play(animation);
+            if (item.storage != null) return;
             var handle = GameComps.Fallers.GetHandle(item.gameObject);
             var faller = GameComps.Fallers.GetData(handle);
             faller.offset = radius;

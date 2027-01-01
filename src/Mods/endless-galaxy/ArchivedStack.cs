@@ -24,9 +24,12 @@ namespace Ovoni.Mods.EndlessGalaxy
         private readonly Vector2 velocity;
         private readonly float elapsed;
 
-        internal ArchivedStack(WorldContainer world, Pickupable item)
+        internal float Mass => material.Mass;
+        internal Tag ElementTag => material.Element.CreateTag();
+
+        internal ArchivedStack(WorldContainer world, Pickupable item, Storage storage = null)
         {
-            StackSupport.Check(world, item);
+            StackSupport.Check(world, item, storage);
             Id = item.GetComponent<KPrefabID>().InstanceID;
             pickupUses = StackSupport.Uses(item);
             var position = item.transform.position;
@@ -53,8 +56,8 @@ namespace Ovoni.Mods.EndlessGalaxy
                 velocity = motion.velocity;
                 elapsed = motion.elapsedTime;
             }
-            else CheckSupport(position);
-            StackSupport.CheckTags(item.GetComponent<KPrefabID>(), Validate());
+            else if (storage == null) CheckSupport(position);
+            StackSupport.CheckTags(item.GetComponent<KPrefabID>(), Validate(), storage != null);
         }
 
         internal void Write(BinaryWriter writer)
@@ -154,9 +157,22 @@ namespace Ovoni.Mods.EndlessGalaxy
             return index;
         }
 
-        internal bool Matches(WorldContainer world, Pickupable item)
+        internal bool AllowedBy(Storage storage)
         {
-            var actual = new ArchivedStack(world, item);
+            var tags = StackSupport.PrefabTags(Prefab().GetComponent<KPrefabID>());
+            return storage.storageFilters.Contains(ElementTag) || tags.Overlaps(storage.storageFilters);
+        }
+
+        internal void CheckStoredAt(int index)
+        {
+            if (falling || local.x != index % LocalTerrain.Width + 0.5f || local.y != index / LocalTerrain.Width + 0.5f)
+                throw new InvalidDataException($"Invalid stored stack position {Id}.");
+        }
+
+        internal bool Matches(WorldContainer world, Pickupable item) => Matches(new ArchivedStack(world, item));
+
+        internal bool Matches(ArchivedStack actual)
+        {
             return Id == actual.Id && pickupUses == actual.pickupUses && sizeOverride == actual.sizeOverride &&
                 local.Equals(actual.local) && material.Equals(actual.material) &&
                 disease == actual.disease && count == actual.count && priority == actual.priority &&
@@ -188,6 +204,26 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal Pickupable Create(WorldContainer world)
         {
             CheckDestination(world);
+            return Spawn(world);
+        }
+
+        // Native storage loads nested save roots before the building's OnSpawn and skips merging stacks.
+        internal void CreateStored(WorldContainer world, Storage storage)
+        {
+            CheckAbsent();
+            var item = Spawn(world);
+            item.GetComponent<KBatchedAnimController>().enabled = false;
+            item.GetComponent<SaveLoadRoot>().SetRegistered(false);
+            var result = storage.Store(item.gameObject, hide_popups: true, block_events: true,
+                do_disease_transfer: false, is_deserializing: true);
+            if (result != item.gameObject) throw new InvalidDataException($"Lost stored stack {Id}.");
+            item.OnStore(storage);
+        }
+
+        internal void RestoreStoredSize(Pickupable item) => OreSize.Restore(item, sizeOverride);
+
+        private Pickupable Spawn(WorldContainer world)
+        {
             var obj = Util.KInstantiate(Validate(), Position(world), Quaternion.identity, initialize_id: false);
             var identity = obj.GetComponent<KPrefabID>();
             identity.InstanceID = Id;

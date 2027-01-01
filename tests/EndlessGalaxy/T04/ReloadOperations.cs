@@ -7,6 +7,22 @@ using static SurfaceProbe;
 
 internal sealed partial class RocketTrial
 {
+    internal static void ReleaseGranite(WorldContainer world, Storage storage)
+    {
+        var item = storage.items.Single();
+        var identity = item.GetComponent<KPrefabID>();
+        var root = item.GetComponent<SaveLoadRoot>();
+        var filter = storage.GetComponent<TreeFilterable>();
+        filter.RemoveTagFromFilter(Granite);
+        Require(!filter.ContainsTag(Granite) && storage.items.Count == 0 && item.GetComponent<Pickupable>().storage == null &&
+            item.transform.parent == null && item.GetComponent<KSelectable>().IsSelectable &&
+            item.GetComponent<KBatchedAnimController>().enabled && item.GetMyWorld() == world &&
+            SaveLoader.Instance.saveManager.GetLists()[identity.GetSaveLoadTag()].Count(candidate => candidate == root) == 1 &&
+            KPrefabIDTracker.Get().GetInstance(identity.InstanceID) == identity && Math.Abs(GraniteMass(world) - 520f) < 0.01f,
+            "Released granite is missing or not selectable");
+        Log($"Locker released id={identity.InstanceID} selectable=True total={GraniteMass(world)}kg");
+    }
+
     internal IEnumerator CheckReload()
     {
         departure = Components.LaunchPads.GetWorldItems(home.id).Single();
@@ -34,7 +50,7 @@ internal sealed partial class RocketTrial
         var box = Grid.Objects[boxCell, (int)ObjectLayer.Building];
         var storage = box.GetComponent<Storage>();
         var filter = box.GetComponent<TreeFilterable>();
-        filter.RemoveTagFromFilter(Granite);
+        ReleaseGranite(asteroid, storage);
         var wait = Advance(3);
         while (wait.MoveNext()) yield return null;
         Log($"Reload unpacked {GraniteMass(asteroid)}kg stored={storage.MassStored()}kg");

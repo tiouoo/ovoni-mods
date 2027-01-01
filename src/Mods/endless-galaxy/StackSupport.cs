@@ -6,14 +6,16 @@ using UnityEngine;
 
 namespace Ovoni.Mods.EndlessGalaxy
 {
-    // Only loose element chunks with the known pickup and movement behaviour can be rebuilt from values.
+    // Element chunks may be loose or embedded in an explicitly supported storage.
     internal static class StackSupport
     {
         // Inactive prefabs have no initialized public Tags view.
-        private static readonly AccessTools.FieldRef<KPrefabID, HashSet<Tag>> PrefabTags =
+        internal static readonly AccessTools.FieldRef<KPrefabID, HashSet<Tag>> PrefabTags =
             AccessTools.FieldRefAccess<KPrefabID, HashSet<Tag>>("tags");
-        private static readonly AccessTools.FieldRef<KPrefabID, HashSet<Tag>> SavedTags =
+        internal static readonly AccessTools.FieldRef<KPrefabID, HashSet<Tag>> SavedTags =
             AccessTools.FieldRefAccess<KPrefabID, HashSet<Tag>>("serializedTags");
+        private static readonly AccessTools.FieldRef<KSelectable, bool> Selectable =
+            AccessTools.FieldRefAccess<KSelectable, bool>("selectable");
         private static readonly AccessTools.FieldRef<Clearable, bool> Marked =
             AccessTools.FieldRefAccess<Clearable, bool>("isMarkedForClear");
         private static readonly AccessTools.FieldRef<Movable, Ref<Storage>> Destination =
@@ -48,7 +50,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             typeof(ElementChunk), typeof(KCircleCollider2D)
         };
 
-        internal static void CheckComponents(GameObject obj)
+        internal static void CheckComponents(GameObject obj, bool stored = false)
         {
             var required = new HashSet<Type>(ComponentsRequired);
             bool foundRules = false;
@@ -56,7 +58,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 if (component == null || component.gameObject != obj)
                     throw new InvalidDataException("Missing or nested stack component.");
-                if (component is KMonoBehaviour behaviour && !behaviour.enabled)
+                if (component is KMonoBehaviour behaviour && !behaviour.enabled && !(stored && component is KSelectable))
                     throw new InvalidDataException($"Disabled stack component {component.GetType().FullName}.");
                 if (required.Remove(component.GetType())) continue;
                 if (foundRules || !ArchiveEligibility.SupportedAlertRules(component, requireEmpty: true))
@@ -66,32 +68,43 @@ namespace Ovoni.Mods.EndlessGalaxy
             if (required.Count != 0) throw new InvalidDataException("Missing stack component.");
         }
 
-        internal static void CheckTags(KPrefabID identity, GameObject prefab)
+        internal static void CheckTags(KPrefabID identity, GameObject prefab, bool stored)
         {
             var tags = new HashSet<Tag>(PrefabTags(prefab.GetComponent<KPrefabID>())) { GameTags.Pickupable, GameTags.HasChores };
+            if (stored) tags.Add(GameTags.Stored);
             if (!tags.SetEquals(identity.Tags)) throw new InvalidDataException("Changed stack tags.");
         }
 
-        internal static void Check(WorldContainer world, Pickupable item)
+        internal static void Check(WorldContainer world, Pickupable item, Storage storage)
         {
-            if (item == null || !item.isSpawned || !item.isActiveAndEnabled || item.transform.parent != null ||
+            if (item == null || !item.isSpawned || !item.isActiveAndEnabled || item.transform.parent != storage?.transform ||
                 item.GetMyWorldId() != world.id || !world.ContainsPoint(item.transform.position))
                 throw new InvalidDataException("Unregistered stack.");
-            CheckComponents(item.gameObject);
+            CheckComponents(item.gameObject, storage != null);
             var identity = item.GetComponent<KPrefabID>();
             var material = item.GetComponent<PrimaryElement>();
             if (identity.pendingDestruction || identity.conflicted || identity.GetSaveLoadTag() != identity.PrefabTag ||
                 identity.PrefabTag != material.ElementID.CreateTag() || KPrefabIDTracker.Get().GetInstance(identity.InstanceID) != identity ||
                 SavedTags(identity).Count != 0 || material.KeepZeroMassObject || material.MassPerUnit != 1f)
                 throw new InvalidDataException("Unsupported stack identity or element.");
-            if (item.storage != null || item.ReservedAmount != 0f || item.IsEntombed || !item.handleFallerComponents ||
-                !item.deleteOffGrid || !GameComps.Fallers.Has(item.gameObject) || item.objectLayerListItem == null)
+            if (!ReferenceEquals(item.storage, storage) || item.ReservedAmount != 0f || item.IsEntombed ||
+                !item.handleFallerComponents || !item.deleteOffGrid)
                 throw new InvalidDataException("Stored, reserved or unsettled stack.");
             RegisteredHandle(item);
             int cell = Grid.PosToCell(item);
-            if (Grid.WorldIdx[cell] != world.id || Grid.Solid[cell] || Grid.Objects[cell, (int)ObjectLayer.Pickupables] != item.gameObject ||
-                item.objectLayerListItem.pickupable != item || item.objectLayerListItem.nextItem != null ||
-                item.objectLayerListItem.previousItem != null)
+            if (Grid.WorldIdx[cell] != world.id || Grid.Solid[cell]) throw new InvalidDataException("Invalid stack cell.");
+            if (storage != null)
+            {
+                var selectable = item.GetComponent<KSelectable>();
+                if (Selectable(selectable) || selectable.IsSelected || Grid.PosToCell(storage) != cell ||
+                    item.cachedCell != cell || item.objectLayerListItem != null ||
+                    GameComps.Fallers.Has(item.gameObject) || GameComps.Gravities.Has(item.gameObject) ||
+                    item.GetComponent<KBatchedAnimController>().enabled || !storage.items.Contains(item.gameObject))
+                    throw new InvalidDataException("Invalid stored stack.");
+            }
+            else if (!GameComps.Fallers.Has(item.gameObject) || item.objectLayerListItem == null ||
+                Grid.Objects[cell, (int)ObjectLayer.Pickupables] != item.gameObject || item.objectLayerListItem.pickupable != item ||
+                item.objectLayerListItem.nextItem != null || item.objectLayerListItem.previousItem != null)
                 throw new InvalidDataException("Invalid or shared stack cell.");
             var movable = item.GetComponent<Movable>();
             if (Marked(item.GetComponent<Clearable>()) || movable.IsMarkedForMove || Destination(movable) != null ||

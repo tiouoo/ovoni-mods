@@ -411,6 +411,18 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - [Dig](../../tests/EndlessGalaxy/README.md#t07-挖掘标记) 批 ovoni-endless-galaxy-e249f534-2c70-4cde-8922-33b95ddc8b19 在五次暂停回读时撤销仍未完成。CancellableDig 收到 GameHashes.Cancel 后，先等 0.1 秒再播放 ScaleDown，播放完才 DeleteObject。批 ovoni-endless-galaxy-d29e0943-3a67-4edd-b3e7-45ffd61acecc 在 17541 拦截 Dig#3442 和 DigPlacer#7113309，动画期间仍阻止。销毁后任务 isComplete=False、isNull=True。母星 6628 同样取消后保留原键。重复放入的失效引用、真正的 null、其他层和同格替换均拒绝。复核 223744 格、5130 个对象和 397 星图格后，B 复用 9 号，A 以 10 号、(668,0) 恢复两件散料。
 - 真实开采批 ovoni-endless-galaxy-3db958ac-19a0-4d93-af03-d3fff4e1887d 的 (643,84) 挖掘完成后确认标志已销毁且原键消失。返航后仍有平台、储存箱、箱内物和火箭关联。
 
+### T07 满箱显式读写
+
+- 批 ovoni-endless-galaxy-b2d80292-09a3-4122-871c-c3e8c7b0d4db 对本档原生组件逐项盘点。储存箱 3720 字节，StateMachineController 2255，Storage 450，内含花岗岩 384。完整状态为 StorageController 的 root.on、BuildingHP 的 root.healthy.perfect 和 Repairable 的 root.repaired。Operational.IsActive 为假。Storage 工时 1.5 秒、使用 1 次，Repairable 保持正无穷。过滤仅收花岗岩，容量 150 kg。箱体还带一个由 FilteredStorage.meter 创建的显示节点，含 Transform、KPrefabID、KBatchedAnimController、KBatchedAnimTracker。
+- 批 ovoni-endless-galaxy-cd8660f6-e199-4b60-b589-9e19c2383974 发现 Operational.OnPrefabInit 直接向 GameClock 订阅 NewDay，销毁五个零步后，三轮被移除箱体均仍有一处订阅。检查 EventSystem.entryMap 对应项的 handler.Target，按托管引用判定。用 GameClock.Instance.Unsubscribe_obsolete 传原实例 OnNewDay 后，旧实例回调清零。原生 Operational.OnSerializing 写入已用时间并重置起点。捕获时在副本补计空闲间隔，保留既有活动和空闲累计、最近至多五个周期的使用率。重建时按当前时刻减箱龄还原 creationTime，并重设两个运行起点。
+- 批 ovoni-endless-galaxy-273b993e-913a-48c6-8d59-66b4f0db873d 在第三轮清空原生读档目录后用 [ArchivedLocker](../../src/Mods/endless-galaxy/ArchivedLocker.cs) 从 123 字节还原两件物品和关系。箱子以建材标签和 400 kg 单位初始化，物品在箱内的局部格中心。原编号激活后关闭物品动画、撤独立登记，按 Storage.Store 的 is_deserializing 路径放回并调用 Pickupable.OnStore。物品保留热交换和世界拾取物列表登记，移除掉落组件、重力和独立物品层节点。用五个零步复核，全部原生字节、温度和时钟相同。
+
+- 本局建成后交货与直接读档存在差异。批 ovoni-endless-galaxy-1a3f0219-58c8-4550-8efb-37d8b9f654af 在原生交货后首次捕获报 Disabled stack component KSelectable。Storage.MakeItemInvisible 在交货时关闭动画与选择组件，读档时跳过初始化，Storage.Deserialize 单独关闭动画。两者的 Pickupable.OnStore 都撤销可选标记，放出时 MakeWorldActive 恢复。自 ovoni-endless-galaxy-81dd56a4-2ac0-43c4-957a-7c86122c2bdf 起，在内嵌物之后另记一字节标明选择组件是否关闭，0 和 1 分别对应重读和实际交货。本批 3716 字节还原自 120 字节，退订及重新登记后各有 0 和 1 个新周期回调。
+- 自动档批 ovoni-endless-galaxy-ec59f0d4-08f4-4ec9-a983-7e8293fa7f9a 的 124 字节比手动档多一条周期使用率。原生 3720 字节，热交换句柄 2445/1662 经三轮变为 50334093/50333310。共 39 项拒绝，其中包含独立登记内嵌物、预约、三个模组的自定义状态、已改名的旧记录和未知可见性字节。按原生过滤入口放出后仍为 Granite#7113128，恢复动画、选择、独立登记，合计 520 kg。
+- 现场造箱批 ovoni-endless-galaxy-2e9ba3dc-70eb-4f1c-892b-ef573b104072 的 7113131 和 7113133 在 4091.152618408203 秒保留 300.03473/300.00394 K。热交换原句柄 2445/33554432 释放后改为 16779661/50331648，选择组件隐藏。恢复物理两秒后，移除过滤条件立即放出 7113133，可选、动画和保存根复位，合计 520 kg。
+- 原生 MeterController.Initialize 直接复制显示节点，KPrefabID.InstanceID 默认为 0，未登记。KPrefabID.OnCleanUp 仍按编号调用 KPrefabIDTracker.Unregister。批 ovoni-endless-galaxy-b3331ed6-e906-4044-984c-b06cce2a3c96 第一轮移除后，事先登记的 0 号对照消失。正式移除前核对 FilteredStorage.meter、显示控制器、父子关系、标签和编号，仅将未注册的该显示节点置为 InvalidInstanceID，跳过误注销。自动档复测 ovoni-endless-galaxy-44425cd0-f03c-49fa-b343-9e7084d4756c，三轮每次都保持原 0 号登记，旧实例时钟回调均为 0，重建后为 1，放出同一件 7113128。
+- 同一构建 T07 Locker。自动档 40 项拒绝，包括修改容量条编号。手动档 ovoni-endless-galaxy-c494376e-2d5d-42a8-ad01-b63c55f5aabb 与 M1 旧手动档 ovoni-endless-galaxy-b4a6c406-27e9-4242-a97b-fb85878faabf 各 39 项，均无周期历史，跨 11 个世界分别核验 4139、4153 建筑。重建后箱内物编号分别为 7113129、7113132，显式记录 120 字节，原生 3716 字节。本局交货 ovoni-endless-galaxy-1a4704a2-7614-4e4a-8f4f-2faf1b3f9665 重建后 7113128 和 7113130 保留 299.98917 和 299.9969 K，放出后可选。四批共 10 次移除均保持 0 号对照对象。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。
