@@ -282,7 +282,7 @@ namespace Ovoni.Mods.EndlessGalaxy
         private PlanetCatalog catalog;
         private PlanetRecord record;
         private float deadline;
-        private StackTransfer objects;
+        private ObjectTransfer objects;
         private byte[] data;
         private int ready;
         internal bool ChangingObjects => IsPending && objects != null;
@@ -355,7 +355,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             {
                 if (ChangingObjects)
                 {
-                    if (Time.realtimeSinceStartup >= deadline) throw new TimeoutException("Stack transfer timed out.");
+                    if (Time.realtimeSinceStartup >= deadline) throw new TimeoutException("Object transfer timed out.");
                     if (!catalog.HasExclusiveLock || catalog.PausedFrames < ready) return;
                     if (catalog.Find(world) != record) throw new InvalidDataException("Planet binding changed.");
                     objects.Verify();
@@ -399,12 +399,12 @@ namespace Ovoni.Mods.EndlessGalaxy
             data = archive ? PlanetSnapshot.Capture(world) : record.snapshot;
             var snapshot = PlanetSnapshot.Read(data, catalog.Colony, record);
             snapshot.Verify(world);
-            if (snapshot.Stacks.Length == 0)
+            if (snapshot.Stacks.Length == 0 && snapshot.Lockers.Length == 0)
             {
                 Commit();
                 return;
             }
-            objects = new StackTransfer(world, archive, snapshot.Stacks);
+            objects = new ObjectTransfer(world, archive, snapshot);
             ready = catalog.PausedFrames + 5;
             objects.Begin();
         }

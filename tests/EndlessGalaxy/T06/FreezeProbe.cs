@@ -43,7 +43,7 @@ internal static class FreezeProbe
                 "Unexpected radiation coverage");
     }
 
-    internal static WorldContainer LoadFrozen(string folder)
+    internal static WorldContainer LoadFrozen(string folder, string expected = "expected.json")
     {
         Require(SpeedControlScreen.Instance.IsPaused && SaveLoader.GetActiveSaveFilePath() == Path.Combine(folder, "input.sav"),
             "Unexpected speed or input");
@@ -54,7 +54,7 @@ internal static class FreezeProbe
         string actual = DescribeFrozen(world);
         CheckRadiation(world);
         File.WriteAllText(Path.Combine(folder, "actual.json"), actual);
-        Require(File.ReadAllText(Path.Combine(folder, "expected.json")) == actual, "Loaded world or snapshot differs");
+        Require(File.ReadAllText(Path.Combine(folder, expected)) == actual, "Loaded world or snapshot differs");
         return world;
     }
 

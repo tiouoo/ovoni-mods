@@ -120,7 +120,7 @@ namespace Ovoni.Mods.EndlessGalaxy
             foreach (var machine in box.GetComponent<StateMachineController>())
             {
                 if (machine == null || !machine.IsRunning() || !states.TryGetValue(machine.GetType(), out string state) ||
-                    machine.GetCurrentState().name != state)
+                    machine.GetCurrentState()?.name != state)
                     throw new InvalidDataException("Unsupported locker state machine.");
                 states.Remove(machine.GetType());
             }

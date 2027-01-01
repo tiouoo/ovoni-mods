@@ -284,6 +284,8 @@ internal static class LockerProbe
         var location = pad.GetMyWorldLocation();
         var blockers = ArchiveProbe.Reject(world);
         Log("Locker loaded blockers=" + string.Join(", ", blockers.Select(b => $"{b.reason} {b.source}")));
+        Require(blockers.Single(b => b.reason == ArchiveBlock.UnsupportedObject).source.Contains("LaunchPad#"),
+            "Locker or stored granite still blocked");
         Require(!Grid.ObjectLayers[(int)ObjectLayer.DigPlacer].ContainsKey(Mine) &&
             blockers.Any(b => b.reason == ArchiveBlock.LinkedPad) && selector.GetDestinationPad(location) == pad,
             "Reloaded marker or linked platform mismatch");

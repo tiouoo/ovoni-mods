@@ -202,7 +202,7 @@ internal static class MenuProbe
         }
     }
 
-    private static IEnumerator Change(WorldContainer world, bool archive, string folder = null, bool closeMap = false)
+    internal static IEnumerator Change(WorldContainer world, bool archive, string folder = null, bool closeMap = false)
     {
         int pauses = Pauses;
         var prompt = Open(archive);

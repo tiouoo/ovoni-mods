@@ -48,8 +48,7 @@ internal static class ArchiveProbe
             LockerProbe.CheckMine(world);
             var objects = blockers.Where(b => b.reason == ArchiveBlock.UnsupportedObject).ToArray();
             Require(!objects.Any(b => b.source.Contains("Missing object")), "Destroyed dig still prevents archiving");
-            Require(objects.Any(b => b.source.Contains("LaunchPad#")) && objects.Any(b => b.source.Contains("StorageLocker#")),
-                "Missing surface buildings");
+            Require(objects.Length == 1 && objects[0].source.Contains("LaunchPad#"), "Expected the linked platform only");
         }
         before.Verify();
         WriteProbe.CheckSaving(1);

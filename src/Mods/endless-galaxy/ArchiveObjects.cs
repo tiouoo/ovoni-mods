@@ -8,13 +8,14 @@ namespace Ovoni.Mods.EndlessGalaxy
 {
     internal static partial class ArchiveEligibility
     {
-        private static IEnumerable<(ArchiveBlock, string)> ObjectReferences(WorldContainer world, List<Pickupable> accepted)
+        private static IEnumerable<(ArchiveBlock, string)> ObjectReferences(WorldContainer world, bool allowObjects)
         {
             foreach (var blocker in RootComponents(world)) yield return blocker;
 
             var objects = new Dictionary<GameObject, int>();
             var registered = new HashSet<GameObject>();
             var pickupables = new HashSet<GameObject>();
+            var buildings = new HashSet<GameObject>();
             var mismatched = new HashSet<GameObject>();
             int registrations = 0;
             foreach (var group in SaveLoader.Instance.saveManager.GetLists())
@@ -38,6 +39,11 @@ namespace Ovoni.Mods.EndlessGalaxy
                 objects[item.gameObject] = Grid.PosToCell(item);
                 if (!pickupables.Add(item.gameObject)) mismatched.Add(item.gameObject);
             }
+            foreach (var building in Components.BuildingCompletes.GetWorldItems(world.id))
+            {
+                objects[building.gameObject] = Grid.PosToCell(building);
+                if (!buildings.Add(building.gameObject)) mismatched.Add(building.gameObject);
+            }
 
             for (int layer = 0; layer < Grid.ObjectLayers.Length; layer++)
             foreach (var entry in Grid.ObjectLayers[layer])
@@ -49,7 +55,11 @@ namespace Ovoni.Mods.EndlessGalaxy
                     // Reinserting a multi-cell building can reverse the grid dictionary's iteration order.
                     if (!objects.TryGetValue(entry.Value, out int cell) || entry.Key < cell)
                         objects[entry.Value] = entry.Key;
-                    if (layer != (int)ObjectLayer.Pickupables || entry.Key != Grid.PosToCell(entry.Value)) mismatched.Add(entry.Value);
+                    int origin = Grid.PosToCell(entry.Value);
+                    if (layer == (int)ObjectLayer.Building && buildings.Contains(entry.Value) &&
+                        (entry.Key == origin || entry.Key == Grid.CellAbove(origin))) continue;
+                    if (layer != (int)ObjectLayer.Pickupables || entry.Key != origin || !pickupables.Contains(entry.Value) ||
+                        !registered.Contains(entry.Value)) mismatched.Add(entry.Value);
                 }
             }
             // Camera and selection nodes follow the active world, which is already blocked.
@@ -65,10 +75,25 @@ namespace Ovoni.Mods.EndlessGalaxy
                     objects.Add(node.gameObject, Grid.PosToCell(node.gameObject));
                 }
             }
+            // Match a stored item through its building even if the pickupable list was visited first.
+            var accepted = new HashSet<GameObject>();
+            if (allowObjects)
+            {
+                foreach (var box in buildings)
+                {
+                    if (!registered.Contains(box) || mismatched.Contains(box) || pickupables.Contains(box)) continue;
+                    var contents = LockerContents(world, box);
+                    if (contents == null || !pickupables.Contains(contents) || mismatched.Contains(contents) ||
+                        registered.Contains(contents) || buildings.Contains(contents)) continue;
+                    accepted.Add(box);
+                    accepted.Add(contents);
+                }
+            }
             foreach (var entry in objects)
             {
-                if (accepted != null && registered.Contains(entry.Key) && pickupables.Contains(entry.Key) &&
-                    !mismatched.Contains(entry.Key) && AcceptStack(world, entry.Key.GetComponent<Pickupable>(), accepted)) continue;
+                if (accepted.Contains(entry.Key)) continue;
+                if (allowObjects && registered.Contains(entry.Key) && pickupables.Contains(entry.Key) &&
+                    !mismatched.Contains(entry.Key) && AcceptStack(world, entry.Key.GetComponent<Pickupable>())) continue;
                 // An unopened ancient tank only creates its duplicant when opened.
                 var tank = entry.Key.GetComponent<CryoTank>();
                 if (tank != null && tank.smi != null && tank.HasDefrostedFriend())
@@ -79,13 +104,27 @@ namespace Ovoni.Mods.EndlessGalaxy
             }
         }
 
-        private static bool AcceptStack(WorldContainer world, Pickupable item, List<Pickupable> accepted)
+        private static GameObject LockerContents(WorldContainer world, GameObject box)
+        {
+            var locker = box.GetComponent<StorageLocker>();
+            if (locker == null) return null;
+            try
+            {
+                _ = new ArchivedLocker(world, locker);
+                return box.GetComponent<Storage>().items[0];
+            }
+            catch (InvalidDataException)
+            {
+                return null;
+            }
+        }
+
+        private static bool AcceptStack(WorldContainer world, Pickupable item)
         {
             try
             {
                 // Refuse the specific object before taking the archive lock if any state is unsupported.
                 _ = new ArchivedStack(world, item);
-                accepted.Add(item);
                 return true;
             }
             catch (InvalidDataException)

@@ -19,6 +19,8 @@ namespace Ovoni.Mods.EndlessGalaxy
         internal readonly byte Insulation;
         internal readonly ZoneType Zone;
 
+        internal bool IsSolid => ElementLoader.elementTable[(int)Material.Element].IsSolid;
+
         internal ArchivedCell(int cell, float? radiation = null)
         {
             var element = Grid.Element[cell];

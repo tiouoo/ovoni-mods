@@ -111,13 +111,17 @@ internal static class CargoProbe
         Log("Cargo late reservation, missing root and unknown component rejected");
     }
 
+    private static SaveLoadRoot[] Roots(WorldContainer world) => Ordered(world).Where(item => item.storage == null)
+        .Select(item => item.GetComponent<SaveLoadRoot>()).Concat(Components.BuildingCompletes.GetWorldItems(world.id)
+            .Select(building => building.GetComponent<SaveLoadRoot>())).ToArray();
+
     internal static IEnumerator Change(WorldContainer world, bool archive, string folder, bool fault = false)
     {
         int pauses = ArchiveProbe.Pauses;
         var record = Catalog.Find(world);
         var snapshot = record.snapshot;
-        var existing = Ordered(world);
-        var colony = new ColonySnapshot(existing.Select(item => item.GetComponent<SaveLoadRoot>()));
+        var existing = Roots(world);
+        var colony = new ColonySnapshot(existing);
         int nextId = KPrefabID.NextUniqueID;
         var request = new ArchiveRequest(world, archive);
         request.Start();
@@ -132,7 +136,7 @@ internal static class CargoProbe
         if (fault) record.snapshot = new byte[1];
         wait = RollbackProbe.Wait(() => !request.IsPending, "object completion");
         while (wait.MoveNext()) yield return null;
-        Require(KPrefabID.NextUniqueID == nextId, "Stack transfer used new IDs");
+        Require(KPrefabID.NextUniqueID == nextId, "Object transfer used new IDs");
         CheckSaving(0);
         Log($"Cargo change={archive} ok={request.Succeeded} interrupted={fault} blockers={string.Join(", ", request.Blockers)}");
         if (fault)
@@ -151,7 +155,7 @@ internal static class CargoProbe
         Require(request.Succeeded && record.archived == archive && Catalog.IsFrozen(world) == archive &&
             ArchiveProbe.Pauses == pauses && Catalog.SaveError() == null, "Stack transition failed");
         if (archive) Require(existing.All(item => item == null), "Old item still present");
-        colony.Verify(inspected: Ordered(world).Select(item => item.GetComponent<SaveLoadRoot>()));
+        colony.Verify(inspected: Roots(world));
         ExchangeProbe.CheckSubscriptions(world, true);
     }
 
@@ -216,6 +220,32 @@ internal static class CargoProbe
         Require(BitConverter.ToInt32(Catalog.Find(world).snapshot, 0) == (history ? 3 : 2), "Wrong stack version");
     }
 
+    internal static IEnumerator RejectDamage(WorldContainer world, string folder, byte[] damaged, string reason, string subject)
+    {
+        var record = Catalog.Find(world);
+        var valid = record.snapshot;
+        int end = damaged.Length - 32;
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            sha.ComputeHash(damaged, 0, end).CopyTo(damaged, end);
+        try
+        {
+            record.snapshot = damaged;
+            FaultProbe.CheckSaveGuard(folder, reason);
+            var request = new ArchiveRequest(world, false);
+            request.Start();
+            while (request.IsPending) yield return null;
+            var blocker = request.Blockers.Single();
+            Require(!request.Succeeded && !request.ChangingObjects && blocker.reason == ArchiveBlock.InvalidSnapshot &&
+                blocker.source.StartsWith(reason, StringComparison.Ordinal) && record.archived && record.snapshot == damaged &&
+                !Catalog.RecoveryRequired, $"Accepted or changed damaged {subject}: {reason}");
+            Log($"{subject} rejected {blocker.source}");
+        }
+        finally
+        {
+            record.snapshot = valid;
+        }
+    }
+
     private static IEnumerator CheckDamaged(WorldContainer world, string folder, byte[][] materials)
     {
         var before = new ColonySnapshot();
@@ -249,27 +279,10 @@ internal static class CargoProbe
         else cases.Add((end - 1, new byte[] { 2 }, "Invalid stack motion"));
         foreach (var (index, replacement, reason) in cases)
         {
-            try
-            {
-                var damaged = (byte[])valid.Clone();
-                replacement.CopyTo(damaged, index);
-                using (var sha = System.Security.Cryptography.SHA256.Create())
-                    sha.ComputeHash(damaged, 0, end).CopyTo(damaged, end);
-                record.snapshot = damaged;
-                FaultProbe.CheckSaveGuard(folder, reason);
-                var request = new ArchiveRequest(world, false);
-                request.Start();
-                while (request.IsPending) yield return null;
-                var blocker = request.Blockers.Single();
-                Require(!request.Succeeded && !request.ChangingObjects && blocker.reason == ArchiveBlock.InvalidSnapshot &&
-                    blocker.source.StartsWith(reason, StringComparison.Ordinal) && record.archived && record.snapshot == damaged &&
-                    !Catalog.RecoveryRequired, $"Accepted or changed damaged stack: {reason}");
-                Log($"Cargo rejected {blocker.source}");
-            }
-            finally
-            {
-                record.snapshot = valid;
-            }
+            var damaged = (byte[])valid.Clone();
+            replacement.CopyTo(damaged, index);
+            var reject = RejectDamage(world, folder, damaged, reason, "Cargo");
+            while (reject.MoveNext()) yield return null;
         }
         int cell = Grid.XYToCell(world.WorldOffset.x + 30, 110);
         var extra = ElementLoader.FindElementByHash(SimHashes.Granite).substance.SpawnResource(

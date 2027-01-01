@@ -423,6 +423,13 @@ release 766861，[Offload、Reattach、Vacate 和 Refill](../../tests/EndlessGal
 - 原生 MeterController.Initialize 直接复制显示节点，KPrefabID.InstanceID 默认为 0，未登记。KPrefabID.OnCleanUp 仍按编号调用 KPrefabIDTracker.Unregister。批 ovoni-endless-galaxy-b3331ed6-e906-4044-984c-b06cce2a3c96 第一轮移除后，事先登记的 0 号对照消失。正式移除前核对 FilteredStorage.meter、显示控制器、父子关系、标签和编号，仅将未注册的该显示节点置为 InvalidInstanceID，跳过误注销。自动档复测 ovoni-endless-galaxy-44425cd0-f03c-49fa-b343-9e7084d4756c，三轮每次都保持原 0 号登记，旧实例时钟回调均为 0，重建后为 1，放出同一件 7113128。
 - 同一构建 T07 Locker。自动档 40 项拒绝，包括修改容量条编号。手动档 ovoni-endless-galaxy-c494376e-2d5d-42a8-ad01-b63c55f5aabb 与 M1 旧手动档 ovoni-endless-galaxy-b4a6c406-27e9-4242-a97b-fb85878faabf 各 39 项，均无周期历史，跨 11 个世界分别核验 4139、4153 建筑。重建后箱内物编号分别为 7113129、7113132，显式记录 120 字节，原生 3716 字节。本局交货 ovoni-endless-galaxy-1a4704a2-7614-4e4a-8f4f-2faf1b3f9665 重建后 7113128 和 7113130 保留 299.98917 和 299.9969 K，放出后可选。四批共 10 次移除均保持 0 号对照对象。
 
+### T07 满箱封存与重读
+
+- [Bins 与 Rebuild](../../tests/EndlessGalaxy/README.md#t07-满箱封存与重读) 使用无平台的 Menu 存档副本。Constructable 在完工时向 BuildingDef.Build 传 GameClock.Instance.GetTime()。省略时 timeBuilt 取 −1，BuildingComplete.SetCreationTime 原样接收，此类无创建时间的储存箱会拒绝封存。
+- Storage.Store 直接填入物品后，StorageController 进入 root.working，手动生成的 FetchChore.StatesInstance 仍在等待。零步时 IsRunning 为假，GetCurrentState 为空。FilteredStorage.OnStorageChanged 只在没有 fetchList 时刷新筛选。修改 StorageLocker.UserMaxCapacity 进入 FilterChanged，会取消旧的 FetchList2，按余量再分配。调整到实际存量后等 25 正步，储存状态变为 root.on，配送和临时状态机消失。
+- 批 ovoni-endless-galaxy-7adf92bc-b72d-4876-9404-868a67f6d29d，版本 1 的旧快照读回后解冻。在局部 (47,22) 建花岗岩箱，(50,22) 建砂岩箱，优先级 6 和 8，各一堆 150 kg 花岗岩、55 kg 铜。初始箱温 296 K，内物各从 308、312 K 经 25 正步至 307.92883、311.41403 K。单箱封存无散料，319915 字节。两箱各 93 字节，在首箱底格另有 23 kg 铁矿，地表共 320042 字节。首箱 7113648/7113649、次箱 7113651/7113652。两个规模都拒绝内物独立登记、第三格重复占用、锁定后改容量。
+- 批 ovoni-endless-galaxy-62299b1a-8858-445d-9eda-1c660c7db372 读回四版输入 DB2C1D18…8E34。重算摘要的 19 项损坏均在改动对象前拒绝，手动及自动保存受阻。恢复锁定后在第二箱上格注入占用，原物和快照均保留。冻结 160 正步 31.925537109375 秒后两箱的有效年龄分别 9.897705、5.0322266 秒。用星图再封存、恢复，各点两次确认回调并关图，暂停数 1→1。中间冻结 50 正步后仍保持全部数据。放出 7113652 后运行 20 正步，铜落地，三堆合计 228 kg。
+
 ## T01 实测基线
 
 测试提交 `2f87748`，输入为 ForestStartCluster，第 6 周期、2 名复制人。种子、布局、地形和噪声种子均为 703825761。存档启用 EXPANSION1_ID、DLC2_ID、DLC3_ID、DLC4_ID。输入 SHA-256 为 `0AA1FF30E9F82B82CB03F933E84EDA5548CAE30C4634033F2288D0BE6C3C86D0`。

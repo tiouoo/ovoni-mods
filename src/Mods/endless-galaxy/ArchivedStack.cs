@@ -149,10 +149,9 @@ namespace Ovoni.Mods.EndlessGalaxy
             // Grid applies its own vertical offset, including to items just below a cell edge.
             var xy = Grid.PosToXY(local);
             int index = xy.y * LocalTerrain.Width + xy.x;
-            if (index >= cells.Length || ElementLoader.elementTable[(int)cells[index].Material.Element].IsSolid)
+            if (index >= cells.Length || cells[index].IsSolid)
                 throw new InvalidDataException($"Invalid stack cell {Id}.");
-            if (!falling && (xy.y == 0 || !TouchesFloor(local) ||
-                !ElementLoader.elementTable[(int)cells[index - LocalTerrain.Width].Material.Element].IsSolid))
+            if (!falling && (xy.y == 0 || !TouchesFloor(local) || !cells[index - LocalTerrain.Width].IsSolid))
                 throw new InvalidDataException($"Missing stack floor {Id}.");
             return index;
         }
