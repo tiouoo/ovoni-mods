@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.21.19.3
+
+基准提交 [636ce22](https://github.com/tiouoo/ovoni-mods/commit/636ce225f2d522c1411b56748f7ec42523f5b6a9)
+
+- feat(pi-tweak): 建造菜单支持 3 至 12 列，逐行向上展开并仅在超高时滚动 ([636ce22](https://github.com/tiouoo/ovoni-mods/commit/636ce225f2d522c1411b56748f7ec42523f5b6a9))
+- chore(steam): 更新异空间仓库版本和内容哈希 ([0dceddc](https://github.com/tiouoo/ovoni-mods/commit/0dceddcb493321b690c7bee8d39ecdee34cd7d8c))
+
 ### v0.21.18.41
 
 基准提交 [fd20dfb](https://github.com/tiouoo/ovoni-mods/commit/fd20dfb413bac043d6c60b7b886a132872b946ae)
