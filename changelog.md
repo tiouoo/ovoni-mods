@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.21.16.40
+
+基准提交 [9f96e55](https://github.com/tiouoo/ovoni-mods/commit/9f96e55a9d75b4c731e0119c890acf077002f3d8)
+
+- feat(pi-tweak): 支持单独暂停喷发、隔热和导热大管及工业革命自动生产 ([9f96e55](https://github.com/tiouoo/ovoni-mods/commit/9f96e55a9d75b4c731e0119c890acf077002f3d8))
+- chore(steam): 更新异空间仓库和殖民地调校台 v0.21.13.27 发布哈希 ([dc9dc66](https://github.com/tiouoo/ovoni-mods/commit/dc9dc66ed29d3a4e6535dc11a3c84b5223a93fd2))
+
 ### v0.21.13.27
 
 基准提交 [ba000bf](https://github.com/tiouoo/ovoni-mods/commit/ba000bf9ba46faf4417a561722b5e720a8457bd6)
