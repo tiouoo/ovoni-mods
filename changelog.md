@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.21.20.39
+
+基准提交 [86b4d5f](https://github.com/tiouoo/ovoni-mods/commit/86b4d5fc5ce6aeeb6bc489088cc26b829b9f18e3)
+
+- fix(pi-tweak): 摇篮曲期间孵化器停止耗电和产热，电力视图显示实时功率 ([86b4d5f](https://github.com/tiouoo/ovoni-mods/commit/86b4d5fc5ce6aeeb6bc489088cc26b829b9f18e3))
+- chore(steam): 更新殖民地调校台 v0.21.20.15 发布记录 ([8acaa2a](https://github.com/tiouoo/ovoni-mods/commit/8acaa2ac14bfcdbf89a532bfaf19fefb63440f01))
+
 ### v0.21.20.15
 
 基准提交 [e74864c](https://github.com/tiouoo/ovoni-mods/commit/e74864cb8a71057918821c55b808c40142a9bf6a)
