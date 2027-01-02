@@ -1,6 +1,6 @@
 ﻿#requires -Version 7.0
 param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload, [switch]$InspectInlets, [switch]$InspectRepairs, [switch]$Profile,
-    [ValidateRange(1,128)][int]$ArmLimit, [switch]$RocketDocks, [switch]$SolidSupply, [switch]$Transfers, [switch]$NativeSave)
+    [ValidateRange(1,128)][int]$ArmLimit, [switch]$RocketDocks, [switch]$SolidSupply, [switch]$Transfers, [switch]$Insulation, [switch]$NativeSave)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -43,6 +43,7 @@ try {
     }
     if ($Profile) { New-Item -ItemType File "$run/profile" | Out-Null }
     if ($Transfers) { New-Item -ItemType File "$run/transfers" | Out-Null }
+    if ($Insulation) { New-Item -ItemType File "$run/insulation" | Out-Null }
     if ($SolidSupply) { New-Item -ItemType File "$run/solid-supply" | Out-Null }
     if ($Profile -and $RocketDocks) { New-Item -ItemType File "$run/rocket-docks" | Out-Null }
     if ($Profile -and $ArmLimit) { Set-Content "$run/arm-limit" $ArmLimit }

@@ -57,6 +57,46 @@ namespace Ovoni.Mods.DimensionalVault
         }
     }
 
+    // Storage applies modifiers both to new arrivals and to every item on load.
+    // Insulate disables the component but leaves a live sim handle. Updating the
+    // mass or temperature of a merged stack would give that handle heat capacity again.
+    [HarmonyPatch(typeof(Storage), "ApplyStoredItemModifiers")]
+    internal static class VaultInsulation
+    {
+        private const int RegistrationPending = -2;
+        private static readonly Action<SimTemperatureTransfer> Unregister =
+            AccessTools.MethodDelegate<Action<SimTemperatureTransfer>>(
+                AccessTools.Method(typeof(SimTemperatureTransfer), "SimUnregister"));
+
+        private static void Postfix(Storage __instance, GameObject go, bool is_stored)
+        {
+            if (__instance is not VaultStorage || go == null ||
+                !go.TryGetComponent<SimTemperatureTransfer>(out var transfer)) return;
+
+            // A transfer between stores can release and re-store the item before
+            // the sim answers. Let the pending registration finish exactly once.
+            if (transfer.SimHandle == RegistrationPending)
+            {
+                transfer.onSimRegistered -= OnRegistered;
+                if (is_stored) transfer.onSimRegistered += OnRegistered;
+            }
+            else if (is_stored && Sim.IsValidHandle(transfer.SimHandle))
+                Unregister(transfer);
+        }
+
+        private static void OnRegistered(SimTemperatureTransfer transfer)
+        {
+            transfer.onSimRegistered -= OnRegistered;
+            if (transfer.enabled) return;
+
+            // The sim can already differ by up to 0.1 K before its callback.
+            // Keep the stored temperature, including any merge while waiting.
+            float stored = transfer.pe.InternalTemperature;
+            Unregister(transfer);
+            transfer.pe.InternalTemperature = stored;
+        }
+    }
+
     [HarmonyPatch(typeof(Pickupable), nameof(Pickupable.TryAbsorb))]
     internal static class SeparateVaultStacks
     {

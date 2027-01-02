@@ -2131,6 +2131,68 @@ public sealed class VaultProbe : KMod.UserMod2
         SelectTool.Instance.Select(null);
     }
 
+    // Run on a copy of an existing colony. Keep the test stack in a separate
+    // network so native merges cannot change the player's original ice stacks.
+    private static IEnumerator CheckInsulation(VaultInventory root)
+    {
+        var reserve = root.GetComponent<VaultStorage>();
+        var ice = SimHashes.Ice.CreateTag();
+        var original = reserve.items.Where(go => go != null && go.PrefabID() == ice)
+            .Select(go => go.GetComponent<PrimaryElement>())
+            .Select(pe => (Item: pe, pe.Mass, pe.Temperature)).ToList();
+        Log($"Loaded {reserve.Count} stored items, {original.Count} ice stacks, {original.Sum(s => (double)s.Mass):F3} kg");
+        var network = Traverse.Create(AccessTools.Method(typeof(VaultInventory), "SaveName")
+            .Invoke(root, new object[] { null, "Insulation probe" }));
+        var stack = Spawn(ice.Name, 300, 140);
+        var heat = stack.GetComponent<SimTemperatureTransfer>();
+        var pe = stack.GetComponent<PrimaryElement>();
+        ResumeSimulation();
+        float deadline = Time.realtimeSinceStartup + 10;
+        while (!Sim.IsValidHandle(heat.SimHandle) && Time.realtimeSinceStartup < deadline) yield return null;
+        SpeedControlScreen.Instance.Pause(false);
+        Require(Sim.IsValidHandle(heat.SimHandle), "Loose ice exchanges heat before deposit");
+        Require(reserve.items.Where(go => go != null).All(go =>
+            !go.TryGetComponent<SimTemperatureTransfer>(out var transfer) ||
+            (!transfer.enabled && transfer.SimHandle == -1)), "Loaded stock is insulated");
+
+        var incoming = Spawn(ice.Name, 100, 220);
+        yield return null;
+        float expected = (3 * pe.Temperature + incoming.GetComponent<PrimaryElement>().Temperature) / 4;
+        network.Method("Mark", stack).GetValue();
+        network.Method("Mark", incoming).GetValue();
+        reserve.Store(stack, true, do_disease_transfer: false);
+        Require(reserve.Store(incoming, true, do_disease_transfer: false) == stack && pe.Mass == 400 &&
+            Mathf.Approximately(pe.Temperature, expected) && !heat.enabled && !Sim.IsValidHandle(heat.SimHandle),
+            "Merging preserves heat without reactivating heat exchange");
+        var part = stack.GetComponent<Pickupable>().Take(50);
+        Require(pe.Mass == 350 && !Sim.IsValidHandle(heat.SimHandle), "Splitting keeps the remainder insulated");
+        network.Method("Mark", part.gameObject).GetValue();
+        Require(reserve.Store(part.gameObject, true, do_disease_transfer: false) == stack && pe.Mass == 400,
+            "Split portion merges back into the original stack");
+        reserve.Drop(stack);
+        Require(heat.enabled && heat.SimHandle == -2, "Withdrawal starts asynchronous registration");
+        reserve.Store(stack, true, do_disease_transfer: false);
+        float stored = pe.Temperature;
+        float start = GameClock.Instance.GetTime();
+        ResumeSimulation();
+        deadline = Time.realtimeSinceStartup + 30;
+        while (GameClock.Instance.GetTime() < start + 10 && Time.realtimeSinceStartup < deadline) yield return null;
+        SpeedControlScreen.Instance.Pause(false);
+        Require(GameClock.Instance.GetTime() >= start + 10 && !heat.enabled && heat.SimHandle == -1 &&
+            pe.Mass == 400 && pe.Temperature == stored && Mathf.Approximately(stored, expected),
+            "Immediate return stays insulated after pending registration and simulation");
+        Require(original.All(s => s.Item != null && s.Item.Mass == s.Mass && s.Item.Temperature == s.Temperature),
+            "Original ice stacks retain their saved mass and temperature");
+        reserve.Drop(stack);
+        reserve.Store(stack, true, do_disease_transfer: false);
+        reserve.Drop(stack);
+        ResumeSimulation();
+        deadline = Time.realtimeSinceStartup + 10;
+        while (!Sim.IsValidHandle(heat.SimHandle) && Time.realtimeSinceStartup < deadline) yield return null;
+        SpeedControlScreen.Instance.Pause(false);
+        Require(heat.enabled && Sim.IsValidHandle(heat.SimHandle), "Withdrawal before registration resumes heat exchange");
+    }
+
     private static IEnumerator CheckMapAndLayout()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -2145,6 +2207,12 @@ public sealed class VaultProbe : KMod.UserMod2
                 notice.Deactivate();
         }
         var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
+        if (File.Exists(Path.Combine(folder, "insulation")))
+        {
+            var insulation = CheckInsulation(inventoryRoot);
+            while (insulation.MoveNext()) yield return insulation.Current;
+            yield break;
+        }
         if (File.Exists(Path.Combine(folder, "transfers")))
         {
             var transferChecks = CheckTransfers(inventoryRoot);
