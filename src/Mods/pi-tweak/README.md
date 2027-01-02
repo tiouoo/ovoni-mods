@@ -25,7 +25,7 @@
 
 在「液管与气管」分别开启, 保存并重启. 与对应原版建筑一同解锁. 关闭只隐藏建造入口
 
-- **大容量管道** 水管和通风菜单新增液管 (11-10000 kg/格) 和气管 (2-10000 kg/格), 均默认 10000. 旧开关不再增容原版管道, 超量存货可继续流出. 泵速不变
+- **大容量管道** 水管和通风菜单新增液管 (11-10000 kg/格)、气管 (2-10000), 默认 10000. 兼容 Ronivan 高压管. 普通管按原容量接收, 旧档余量可排空. 泵速不变
 - **火箭端口燃料装载器** 需「眼冒金星!」. 在「水管」选取, 紧邻火箭平台接电、接液管. 按设定量补给小型石油引擎的内置油箱, 标准石油引擎需大型液缸燃料舱. 燃料不符时留在管内
 - **液管与气管** 可分别禁用管内相变, 保存即生效. 仍换热, 出管按全局规则. 免损只保耐久
 - **运输** 管线、电线和导线可跨 2 或 3 格. 轨道免温度损伤, 每包可达 10 吨
@@ -67,7 +67,7 @@
 
 Enable in Liquid and gas pipes and restart. Vanilla research. Disable to hide buttons
 
-- **High-capacity pipes** Plumbing (11-10000 kg/cell) and Ventilation (2-10000), default 10000. Standard pipes drain excess at normal limits. Pump rates unchanged
+- **High-capacity pipes** Plumbing (11-10000 kg/cell), Ventilation (2-10000), default 10000. Supports Ronivan HPA. Normal pipes drain excess. Same pump rates
 - **Fuel Rocket Port Loader** Spaced Out! Plumbing. Connect platform, power and fuel. Fills Small Petroleum Engines to target. Regular ones need a Large Liquid Fuel Tank. Rejects other liquids
 - **Pipes** Stop phase changes by type. Heat still transfers. Damage protection only preserves HP
 - **Transport** Pipe and wire bridges span 2-3 cells. Rail heat protection and 10 t packets

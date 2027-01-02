@@ -24,6 +24,9 @@ namespace Ovoni.Common
             if (enabled.Any(m => m.staticID == "OvoniBetterWires"))
                 Log.Info("Better Wires detected. PiTweak owns wire settings");
             PiOptions.Detect(enabled);
+            var ronivan = enabled.FirstOrDefault(m => m.staticID == "RonivansLegacy_ChemicalProcessing");
+            if (ronivan?.loaded_mod_data?.dlls != null)
+                RonivanPipes.Install(harmony, ronivan.loaded_mod_data.dlls);
             Pod.External = enabled.Any(m => m.staticID == "laz_yh.SelectLastCarePackage" || m.label.id == "3280056840");
             Pod.ExternalRefresh = enabled.Any(m => m.label.id == "1724518038" || m.label.id == "2317581286" ||
                 m.label.id == "2856555858");

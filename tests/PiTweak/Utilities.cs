@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -44,13 +46,91 @@ public sealed partial class PiProbe
             "Overfilled legacy gas pipe drains and returns to 1 kg");
     }
 
+    private static GameObject Place(string id, int cell)
+    {
+        var def = Assets.GetBuildingDef(id);
+        return def.Build(cell, Orientation.Neutral, null, def.DefaultElements(), 295f, false);
+    }
+
+    private static IEnumerator CheckPressure()
+    {
+        const string root = "RonivansLegacy_ChemicalProcessing.";
+        var handler = AccessTools.TypeByName(root + "Content.ModDb.HPA.HighPressureConduitEventHandler");
+        Require(!Traverse.Create(handler).Field("_skipPressureDamage").GetValue<bool>() &&
+            Harmony.GetPatchInfo(AccessTools.Method(typeof(ConduitFlow), "UpdateConduit")).Transpilers.Any(p =>
+                p.PatchMethod.DeclaringType.Assembly == handler.Assembly), "HPA pressure damage enabled");
+
+        var dock = Build(SuitLockerConfig.ID);
+        int end = dock.GetComponent<Building>().GetUtilityInputCell();
+        int start = end - 2;
+        var air = Place("OvoniDimensionalVaultGasOut", start);
+        var water = Place("OvoniDimensionalVaultLiquidOut", start);
+        Place("OvoniDimensionalVaultLiquidIn", end);
+        var health = new List<BuildingHP> { dock.GetComponent<BuildingHP>() };
+        void Connect(string id, int cell, UtilityConnections connections)
+        {
+            var pipe = Place(id, cell);
+            pipe.GetComponent<KAnimGraphTileVisualizer>().UpdateConnections(connections);
+            health.Add(pipe.GetComponent<BuildingHP>());
+        }
+        foreach (var (large, normal) in new[] { (LargeGas, GasConduitConfig.ID), (LargeLiquid, LiquidConduitConfig.ID) })
+        {
+            Connect(large, start, UtilityConnections.Right);
+            Connect(large, start + 1, UtilityConnections.Left | UtilityConnections.Right);
+            Connect(normal, end, UtilityConnections.Left);
+        }
+        var speed = SpeedControlScreen.Instance;
+        speed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1.5f);
+        speed.Pause(false);
+        var consumer = dock.GetComponent<ConduitConsumer>();
+        foreach (var flag in consumer.operational.Flags.Keys.ToArray()) consumer.operational.SetFlag(flag, true);
+        Require(consumer.operational.IsOperational, "Dock ready to take oxygen");
+        var gas = Game.Instance.gasConduitFlow;
+        var liquid = Game.Instance.liquidConduitFlow;
+        var registration = AccessTools.TypeByName(root + "Content.Scripts.HighPressureConduitRegistration");
+        float Limit(ConduitType type, int cell) => Traverse.Create(registration)
+            .Method("GetMaxConduitCapacityAt", cell, type, false).GetValue<float>();
+        Require(Limit(ConduitType.Gas, start + 1) == 50 && Limit(ConduitType.Liquid, start + 1) == 100 &&
+            Limit(ConduitType.Gas, end) == 1 && Limit(ConduitType.Liquid, end) == 10, "HPA sees large and standard limits");
+
+        var inventory = Traverse.Create(air.GetComponent("VaultPort")).Property("Inventory");
+        Traverse Stock(SimHashes element) => Traverse.Create(inventory.Method("GetStock", element).GetValue());
+        double WaterStock() => Stock(SimHashes.Water).Property("Mass").GetValue<double>();
+        double initialWater = WaterStock();
+        void Supply(GameObject outlet, SimHashes element, float mass, ConduitFlow flow)
+        {
+            var batch = Stock(element).Method("GetBatch", "").GetValue();
+            Traverse.Create(batch).Method("Deposit", mass, 295f, 0).GetValue();
+            var filter = outlet.GetComponent<Filterable>();
+            filter.SelectedTag = element.CreateTag();
+            flow.Sim200ms(1f);
+            filter.SelectedTag = GameTags.Void;
+            Require(flow.GetContents(start).mass == mass, $"Vault supplied {mass} kg of {element}");
+            flow.Sim200ms(1f);
+            Require(flow.GetContents(start + 1).mass == mass, $"Full {element} packet between large pipes");
+            flow.Sim200ms(1f);
+        }
+        Supply(air, SimHashes.Oxygen, 50, gas);
+        Supply(water, SimHashes.Water, 100, liquid);
+        Require(gas.GetContents(start + 1).mass == 49 && liquid.GetContents(start + 1).mass == 90,
+            "Standard receivers leave 49 kg oxygen and 90 kg water upstream");
+        for (int i = 0; i < 49; i++)
+        {
+            gas.Sim200ms(1f);
+            liquid.Sim200ms(1f);
+        }
+        // HPA dispatches queued damage on the next game tick.
+        speed.Unpause(false);
+        yield return new WaitForSecondsRealtime(1.2f);
+        speed.Pause(false);
+        Require(consumer.stored_mass == 50, $"Dock received {consumer.stored_mass} kg oxygen");
+        Require(WaterStock() == initialWater + 100, "Vault recovered all 100 kg of water");
+        Require(health.All(hp => hp.HitPoints == hp.MaxHitPoints), "Dock and six pipe segments retained full HP");
+    }
+
     private static IEnumerator CheckUtilities()
     {
-        GameObject Place(string id, int cell)
-        {
-            var def = Assets.GetBuildingDef(id);
-            return def.Build(cell, Orientation.Neutral, null, def.DefaultElements(), 295f, false);
-        }
         var liquid = Game.Instance.liquidConduitFlow;
         var gas = Game.Instance.gasConduitFlow;
         int reserve = Grid.PosToCell(Build(LargeLiquid));

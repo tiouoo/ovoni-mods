@@ -109,10 +109,11 @@ public sealed partial class PiProbe : KMod.UserMod2
     private static bool Standalone => File.Exists(Path.Combine(folder, "standalone"));
     private static bool Coexist => File.Exists(Path.Combine(folder, "coexist"));
     private static bool Paintings => File.Exists(Path.Combine(folder, "paintings"));
+    private static bool Pressure => File.Exists(Path.Combine(folder, "pressure"));
 
     private static IEnumerator Edit(MainMenu main)
     {
-        if (Paintings) yield break;
+        if (Paintings || Pressure) yield break;
         Traverse.Create(main).Method("Mods").GetValue();
         yield return null;
         var menu = Object.FindFirstObjectByType<ModsScreen>();
@@ -324,7 +325,7 @@ public sealed partial class PiProbe : KMod.UserMod2
     {
         SpeedControlScreen.Instance.Pause(false);
         yield return new WaitForSecondsRealtime(3f);
-        var checks = Check();
+        var checks = Pressure ? CheckPressure() : Check();
         while (true)
         {
             try
@@ -950,11 +951,6 @@ public sealed partial class PiProbe : KMod.UserMod2
         yield return new WaitForSecondsRealtime(0.4f);
         Require(Components.PlantableSeeds.Items.Any(p => Grid.PosToCell(p) == empty && p.PrefabID() == mealwood),
             "Seed refunded on invalid terrain");
-        GameObject Place(string id, int cell)
-        {
-            var def = Assets.GetBuildingDef(id);
-            return def.Build(cell, Orientation.Neutral, null, def.DefaultElements(), 295f, false);
-        }
         int rail = loader.GetComponent<Building>().GetUtilityOutputCell();
         Place(SolidConduitConfig.ID, rail);
         var bridge = Build("OvoniFrameLiquid3", drainer.GetComponent<Building>().GetUtilityOutputCell()).GetComponent<Building>();

@@ -70,12 +70,54 @@ namespace Ovoni.Mods.PiTweak
             }
         }
 
-        internal static float Limit(float standard, ConduitFlow flow, int cell)
+        internal static bool IsLarge(ConduitType type, int cell) => type switch
         {
-            if (flow.conduitType == ConduitType.Liquid)
-                return LiquidCells.Contains(cell) ? Active.LiquidPacket : standard;
-            return GasCells.Contains(cell) ? Active.GasPacket : standard;
+            ConduitType.Gas => GasCells.Contains(cell),
+            ConduitType.Liquid => LiquidCells.Contains(cell),
+            _ => false
+        };
+
+        internal static float Limit(float standard, ConduitFlow flow, int cell) =>
+            LimitAt(standard, flow.conduitType, cell);
+
+        internal static float LimitAt(float standard, ConduitType type, int cell)
+        {
+            if (!IsLarge(type, cell)) return standard;
+            return type == ConduitType.Gas ? Active.GasPacket : Active.LiquidPacket;
         }
+    }
+
+    internal static class RonivanPipes
+    {
+        internal static void Install(Harmony harmony, IEnumerable<Assembly> assemblies)
+        {
+            const string root = "RonivansLegacy_ChemicalProcessing.";
+            foreach (var assembly in assemblies)
+            {
+                var registration = assembly.GetType(root + "Content.Scripts.HighPressureConduitRegistration");
+                var lookup = registration?.GetMethod("GetMaxConduitCapacityAt",
+                    new[] { typeof(int), typeof(ConduitType), typeof(bool) });
+                if (lookup == null || !lookup.IsStatic || lookup.ReturnType != typeof(float)) continue;
+                harmony.Patch(lookup, postfix: new HarmonyMethod(typeof(RonivanPipes), nameof(ReceiverLimit)));
+
+                var flow = assembly.GetType(root + "Patches.HPA.ConduitFlow_Patches");
+                var damage = flow?.GetMethod("DoOverpressureDamageAtCell", BindingFlags.Static | BindingFlags.NonPublic,
+                    null, new[] { typeof(ConduitFlow), typeof(ConduitFlow.GridNode), typeof(int) }, null);
+                if (damage?.ReturnType == typeof(void))
+                    harmony.Patch(damage, prefix: new HarmonyMethod(typeof(RonivanPipes), nameof(CheckPressure)));
+                return;
+            }
+        }
+
+        private static void ReceiverLimit(int cell, ConduitType type, bool isBridge, ref float __result)
+        {
+            if (!isBridge) __result = PipeCells.LimitAt(__result, type, cell);
+        }
+
+        // HPA checks the whole upstream packet after UpdateConduit has already metered the
+        // transfer. A large pipe keeps the excess upstream, even at a standard pipe boundary.
+        private static bool CheckPressure(ConduitFlow conduitFlow, ConduitFlow.GridNode sender) =>
+            !PipeCells.IsLarge(conduitFlow.conduitType, conduitFlow.soaInfo.GetCell(sender.conduitIdx));
     }
 
     [HarmonyPatch]
