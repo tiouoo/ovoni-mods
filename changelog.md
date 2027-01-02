@@ -6,8 +6,6 @@
 
 基准提交 [ba000bf](https://github.com/tiouoo/ovoni-mods/commit/ba000bf9ba46faf4417a561722b5e720a8457bd6)
 
-本次构建包含尚未提交的本地改动。
-
 - feat(dimensional-vault): 支持跨网络全选和定量转移，修复气液出库温差及同线供电
 
   液体和气体按需领取，读档回收闲置容器，终端分列可用和待领库存。复制设置沿用原始额度。电力输入口平分实收电量，输出口按实际供电共享线路额度。 ([ba000bf](https://github.com/tiouoo/ovoni-mods/commit/ba000bf9ba46faf4417a561722b5e720a8457bd6))
