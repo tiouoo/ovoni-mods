@@ -122,6 +122,9 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.SortTrim), "Draw inside corners below floor trim", "内角装饰显示在顶部装饰下方");
 
             builder.Section(L("Construction menu", "建造菜单"));
+            Add(nameof(PiOptions.AlignBuildCategories), "Keep build category buttons aligned", "保持建造分类按钮对齐",
+                L("Stops buttons from bouncing when buildings become available. Keeps sounds and research badges",
+                    "有新建筑可建造时, 分类按钮保持原位, 保留提示音和研究标记"));
             Add(nameof(PiOptions.TallMenu), "Show more building rows", "增加建造菜单行数");
             Add(nameof(PiOptions.BuildRows), "Maximum rows", "建造菜单最大行数",
                 L("Limited by screen height. Subcategory mode uses twice as many rows", "受屏幕高度限制, 子分类布局的行数为此值的两倍"),

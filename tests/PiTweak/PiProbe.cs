@@ -280,6 +280,13 @@ public sealed partial class PiProbe : KMod.UserMod2
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "pipes.png"));
         yield return new WaitForSecondsRealtime(0.3f);
         Fold("LiquidPipe");
+        Require(Section("AlignBuildCategories") == Section("TallMenu"), "Alignment in construction menu");
+        if (Enabled)
+        {
+            Fold("TallMenu");
+            Toggle("AlignBuildCategories");
+            Fold("TallMenu");
+        }
         List().verticalNormalizedPosition = 1f;
         Fold("SolarSafe");
         foreach (var pair in new[] { ("SolarSafe", KeyCode.F11), ("SolarHeat", KeyCode.F10), ("SolarClear", KeyCode.F9) })
@@ -519,6 +526,38 @@ public sealed partial class PiProbe : KMod.UserMod2
         Require(rendered > 0, $"Checked batch depths for {rendered} wall cells");
     }
 
+    private static IEnumerator CheckCategoryAlignment(System.Action<bool> setAlignment)
+    {
+        var buttons = Traverse.Create(PlanScreen.Instance).Field("toggleBouncers")
+            .GetValue<Dictionary<KToggle, Bouncer>>().Values.Where(b => b.isActiveAndEnabled).ToArray();
+        bool Aligned() => buttons.All(b => Mathf.Abs(b.transform.position.y - buttons[0].transform.position.y) < 0.01f);
+        Require(buttons.Length > 1, "Visible build categories");
+        if (Enabled)
+        {
+            Require(buttons.All(b => b.bounceTarget == Vector3.zero) && Aligned(), "Categories aligned on load");
+            yield break;
+        }
+        var targets = buttons.Select(b => b.bounceTarget).ToArray();
+        Require(targets.All(t => t.y != 0), "Build categories bounce by default");
+        // Simulate an animation restoring the position captured before the first grid layout.
+        buttons[0].rectTransform().anchoredPosition += Vector2.up * 12;
+        buttons[0].Bounce();
+        setAlignment(true);
+        yield return null;
+        Require(Aligned() && buttons.All(b => b.bounceTarget == Vector3.zero), "Grid realigns raised buttons on save");
+        buttons[1].Bounce();
+        for (float end = Time.unscaledTime + 1f; Time.unscaledTime < end;)
+        {
+            yield return null;
+            if (!Aligned()) throw new InvalidOperationException("Build category moved during bounce");
+        }
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "categories.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        setAlignment(false);
+        Require(buttons.Select(b => b.bounceTarget).SequenceEqual(targets),
+            "Disabling alignment restores each original bounce target");
+    }
+
     private static IEnumerator Check()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -615,6 +654,14 @@ public sealed partial class PiProbe : KMod.UserMod2
             screenSpeed.ultraSpeed == 7 && screenSpeed.IsPaused, "Live vignette and speed");
         Require((bool)save.Invoke(null, new[] { savedOptions }) && Vignette.Instance.defaultColor == tint &&
             screenSpeed.ultraSpeed == previousSpeed, "Restored vignette and speed");
+        Require(Value(Active(), "AlignBuildCategories") == Enabled, "Initial build category setting");
+        var alignment = CheckCategoryAlignment(enabled =>
+        {
+            var copy = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);
+            options.GetProperty("AlignBuildCategories").SetValue(copy, enabled);
+            Require((bool)save.Invoke(null, new[] { copy }), "Save category alignment " + enabled);
+        });
+        while (alignment.MoveNext()) yield return alignment.Current;
         var pad = Components.Telepads.Items.FirstOrDefault();
         Log("Telepad " + (pad != null) + ", live Duplicants " + Components.LiveMinionIdentities.Items.Count);
         if (File.Exists(Path.Combine(folder, "reload")))

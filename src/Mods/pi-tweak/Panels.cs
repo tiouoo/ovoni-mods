@@ -11,6 +11,28 @@ namespace Ovoni.Mods.PiTweak
     [HarmonyPatch]
     internal static class Panels
     {
+        private static readonly ConditionalWeakTable<PlanScreen, Dictionary<Bouncer, Vector3>> CategoryTargets = new();
+
+        [HarmonyPostfix, HarmonyPatch(typeof(PlanScreen), "InitializeToggles")]
+        private static void Categories(PlanScreen __instance, Dictionary<KToggle, Bouncer> ___toggleBouncers)
+        {
+            var targets = CategoryTargets.GetOrCreateValue(__instance);
+            targets.Clear();
+            foreach (var bouncer in ___toggleBouncers.Values)
+                if (bouncer != null) targets[bouncer] = bouncer.bounceTarget;
+            if (Active.AlignBuildCategories) RefreshCategories(__instance);
+        }
+
+        internal static void RefreshCategories(PlanScreen screen)
+        {
+            if (screen == null || !CategoryTargets.TryGetValue(screen, out var targets)) return;
+            // Bouncer otherwise restores the world position captured before the grid finished layout.
+            foreach (var pair in targets)
+                if (pair.Key != null) pair.Key.bounceTarget = Active.AlignBuildCategories ? Vector3.zero : pair.Value;
+            if (Active.AlignBuildCategories)
+                LayoutRebuilder.MarkLayoutForRebuild((RectTransform)screen.transform);
+        }
+
         // Retain the game's resolution cap. Only change the regular and subcategory row limits.
         [HarmonyTranspiler, HarmonyPatch(typeof(PlanScreen), nameof(PlanScreen.ConfigurePanelSize))]
         private static IEnumerable<CodeInstruction> Rows(IEnumerable<CodeInstruction> instructions)

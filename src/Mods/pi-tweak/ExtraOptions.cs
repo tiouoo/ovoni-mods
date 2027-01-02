@@ -60,6 +60,7 @@ namespace Ovoni.Mods.PiTweak
         public bool NoOuter { get; set; }
         public bool SortTrim { get; set; }
 
+        public bool AlignBuildCategories { get; set; }
         public bool TallMenu { get; set; }
         public bool SplitPanel { get; set; }
         public bool TallVitals { get; set; }
@@ -139,7 +140,8 @@ namespace Ovoni.Mods.PiTweak
             nameof(AutoGene), nameof(AutoWarp), nameof(MiniPod), nameof(LargeDrainer), nameof(SandboxToggle), nameof(CleanSave),
             nameof(WideSensors), nameof(LongTimers), nameof(MoreCritters), nameof(LoaderGate), nameof(LoaderFlush),
             nameof(DigWalls), nameof(DigNeutronium), nameof(DigFallen),
-            nameof(TallMenu), nameof(SplitPanel), nameof(TallVitals), nameof(TallFood), nameof(TallSchedule), nameof(TallJobs), nameof(BuildRows), nameof(TableHeight),
+            nameof(AlignBuildCategories), nameof(TallMenu), nameof(BuildRows), nameof(SplitPanel),
+            nameof(TallVitals), nameof(TallFood), nameof(TallSchedule), nameof(TallJobs), nameof(TableHeight),
             nameof(TubeTurns), nameof(Hardness), nameof(DoubleMass),
             nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(NoEclipse), nameof(FixedSun), nameof(Sun)
         };
@@ -155,6 +157,8 @@ namespace Ovoni.Mods.PiTweak
                 property.SetValue(Active, property.GetValue(this));
             }
             if (Game.Instance == null) return;
+            if (AlignBuildCategories != previous.AlignBuildCategories)
+                Panels.RefreshCategories(PlanScreen.Instance);
             if (DigNeutronium != previous.DigNeutronium && !Managed(nameof(DigNeutronium)))
                 Excavation.RefreshNeutronium();
             RefreshFacilities(previous);

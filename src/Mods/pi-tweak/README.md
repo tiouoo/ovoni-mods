@@ -1,13 +1,13 @@
 ﻿# 殖民地调校台
 
-**40 组 138 项设置**, 默认关闭. 主菜单或暂停菜单的 "Ovoni 选项" 对所有存档生效. **星号项需重启**, 部分功能需 DLC
+**40 组 139 项**, 默认关闭. 主菜单或暂停菜单的 "Ovoni 选项" 对所有存档生效. **星号项需重启**, 部分需 DLC
 
 **快捷键** 默认空. 绑定单键, Esc 清空. 切换自动保存, 输入、弹窗、按住 Ctrl/Shift/Alt 或禁用时无效. 显示最近 3 条提示 5 秒
 
 ## 界面与操作
 
 - **速度与视野** 三档各设 1-30 倍. 隐藏暗角, 保留警报颜色
-- **面板** 建造菜单 4-20 行, 长详情分两栏. 生命体征、消耗品、日程和优先级各占屏高 40%-95%
+- **建造菜单** 对齐分类按钮并停止弹跳, 保存即生效. 可设 4-20 行, 长详情分两栏. 生命体征、消耗品、日程和优先级各占屏高 40%-95%
 - **层级** 隐藏地砖中段、内外角装饰或下移内角. 干板和变温板遮挡管线与轨道, 保留画作
 - **沙盒** 允许关闭沙盒, 存档时可清除沙盒和调试标记, 含自动存档
 
@@ -47,13 +47,13 @@
 
 # Customize Your Colony
 
-**138 settings, 40 groups**, off by default. Ovoni Options applies to all saves. **Restart for starred items**. Some need DLC
+**139 settings, 40 groups**, off by default. Ovoni Options covers all saves. **Restart for starred items**. Some need DLC
 
-**Hotkeys** Save a single key. Esc clears. Disabled in dialogs, while typing or holding Ctrl/Shift/Alt. Toggles auto-save. Last 3 notices last 5 s
+**Hotkeys** Single key, Esc clears. Inactive in dialogs, while typing or holding Ctrl/Shift/Alt. Toggles auto-save. Last 3 notices show for 5 s
 
 ## Interface and building
 
-- **View** Three speeds (1-30x), no vignette, 4-20 build rows, two-column details. Vitals, Consumables, Schedule and Priorities at 40%-95% height
+- **View** 3 speeds (1-30x), no vignette, no build button bounce, 4-20 rows, two-column details. Vitals, Consumables, Schedule and Priorities at 40%-95% height
 - **Layers** Hide tile trim or lower corners. Cover utilities with Drywall or Tempshift Plates. Paintings stay visible
 - **Sandbox** Disable or clear sandbox and debug flags on save
 - **Dig** Reach back walls through tiles. Auto-dig fallen sand and snow. Enable and tick Neutronium (no drops). Untick for new orders or disable to cancel all
