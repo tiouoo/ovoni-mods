@@ -2,6 +2,14 @@
 
 ## 发布记录
 
+### v0.21.23.40
+
+基准提交 [66db185](https://github.com/tiouoo/ovoni-mods/commit/66db185f87332fb6a4b7868c23ca2decf9fd2a93)
+
+- feat(insulation): 添加绝缘功能以保持物品温度 ([66db185](https://github.com/tiouoo/ovoni-mods/commit/66db185f87332fb6a4b7868c23ca2decf9fd2a93))
+- feat(cracking-options): 增加产量上限至 10000% ([c6b2ed1](https://github.com/tiouoo/ovoni-mods/commit/c6b2ed17af7ed24f52d61f413b09c191a3c347d9))
+- chore(steam): 更新殖民地调校台 v0.21.20.39 发布记录 ([e4ad3b7](https://github.com/tiouoo/ovoni-mods/commit/e4ad3b7314d95fa7c9fec8256f50ad3b046fe89f))
+
 ### v0.21.20.39
 
 基准提交 [86b4d5f](https://github.com/tiouoo/ovoni-mods/commit/86b4d5fc5ce6aeeb6bc489088cc26b829b9f18e3)
