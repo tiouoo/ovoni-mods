@@ -26,4 +26,5 @@
 - [Clean Floors](https://steamcommunity.com/sharedfiles/filedetails/?id=1937854017)
 - [Bigger Bottle Emptier Conduit Liquid](https://steamcommunity.com/sharedfiles/filedetails/?id=3491359580)
 - [Deconstructable Mini-Pod](https://steamcommunity.com/sharedfiles/filedetails/?id=2603191165)
+- 罪的 [工业革命机器自动工作补丁](https://steamcommunity.com/sharedfiles/filedetails/?id=3582320363)，对应 [Ronivan's Legacy](https://steamcommunity.com/sharedfiles/filedetails/?id=3557584850) 的六种设备。
 - [Drywall Hides Pipes](https://steamcommunity.com/sharedfiles/filedetails/?id=1872105871)

@@ -25,6 +25,7 @@ namespace Ovoni.Common
                 Log.Info("Better Wires detected. PiTweak owns wire settings");
             PiOptions.Detect(enabled);
             var ronivan = enabled.FirstOrDefault(m => m.staticID == "RonivansLegacy_ChemicalProcessing");
+            IndustrialAutomation.Available = ronivan?.loaded_mod_data != null;
             if (ronivan?.loaded_mod_data?.dlls != null)
                 RonivanPipes.Install(harmony, ronivan.loaded_mod_data.dlls);
             Pod.External = enabled.Any(m => m.staticID == "laz_yh.SelectLastCarePackage" || m.label.id == "3280056840");

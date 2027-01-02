@@ -85,6 +85,12 @@ namespace Ovoni.Mods.PiTweak
         [HarmonyPostfix, HarmonyPatch(typeof(Geyser), "OnSpawn")]
         private static void Refresh(Geyser __instance)
         {
+            var control = __instance.GetComponent<EruptionControl>();
+            if (control != null && control.Paused)
+            {
+                control.StopEruption();
+                return;
+            }
             var rules = Rules(__instance.configuration);
             if (rules.Awake || rules.Flow) __instance.AlterTime(__instance.timeShift);
         }

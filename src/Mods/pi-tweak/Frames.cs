@@ -62,10 +62,7 @@ namespace Ovoni.Mods.PiTweak
         private static void Postfix(Database.Techs __instance)
         {
             if (Active.BigPipes)
-            {
-                __instance.TryGetTechForTechItem(LiquidConduitConfig.ID)?.AddUnlockedItemIDs(LargePipe.Liquid);
-                __instance.TryGetTechForTechItem(GasConduitConfig.ID)?.AddUnlockedItemIDs(LargePipe.Gas);
-            }
+                LargePipe.RegisterResearch(__instance);
             if (Active.RocketFuelPort && DlcManager.IsExpansion1Active())
                 __instance.TryGetTechForTechItem(ModularLaunchpadPortLiquidConfig.ID)?.AddUnlockedItemIDs(FuelPortConfig.PortId);
         }
@@ -82,7 +79,7 @@ namespace Ovoni.Mods.PiTweak
 
         private static void Postfix(BuildingDef def, UnityEngine.UI.Image ___buildingIcon, UnityEngine.UI.Image ___buildingIcon_listView)
         {
-            if (def.PrefabID is LargePipe.Liquid or LargePipe.Gas or FuelPortConfig.PortId or BackgroundLadderConfig.LadderId)
+            if (def.PrefabID is FuelPortConfig.PortId or BackgroundLadderConfig.LadderId || LargePipe.TypeOf(def.PrefabID) != ConduitType.None)
                 ___buildingIcon.color = ___buildingIcon_listView.color = def.PrefabID == FuelPortConfig.PortId ? Fuel : Pipe;
         }
     }

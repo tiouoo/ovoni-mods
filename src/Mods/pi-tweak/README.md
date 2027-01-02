@@ -1,8 +1,8 @@
 ﻿# 殖民地调校台
 
-**40 组 139 项**, 默认关闭. 主菜单或暂停菜单的 "Ovoni 选项" 对所有存档生效. **星号项需重启**, 部分需 DLC
+**41 组 145 项**, 默认关闭. 主菜单或暂停菜单的 Ovoni 选项对所有存档生效. **星号项需重启**, 部分需 DLC
 
-**快捷键** 默认空. 绑定单键, Esc 清空. 切换自动保存, 输入、弹窗、按住 Ctrl/Shift/Alt 或禁用时无效. 显示最近 3 条提示 5 秒
+**快捷键** 默认空, 单键绑定, Esc 清空. 切换自动保存. 输入、弹窗、按住 Ctrl/Shift/Alt 或禁用时无效. 提示保留 5 秒
 
 ## 界面与操作
 
@@ -14,19 +14,19 @@
 ## 地形与建造
 
 - **挖掘** 隔砖挖自然背景墙, 自动标记挖掘已探索区新落下的沙和雪
-- **中子质** 允许挖掘后勾选「中子质」(默认未选), 可与「格子」同选. 无掉落. 取消勾选仅影响新指令, 关闭总开关也取消已有任务
+- **中子质** 开启后勾选「中子质」, 可与「格子」同选. 无掉落. 取消勾选只影响新指令, 关闭总开关取消已有任务
 - **野生种植** 农业菜单建自然砖和背景墙 (1-2,000 kg/格, 可翻倍). 自选播种点和变异, 硬度上限 0-255, 建造和播种各 1-60 秒
 - **布局** 免费秒建、秒拆, 榨汁机 3x3. 运输管穿砖、急弯、紧邻桥接. 运载管道入口和饰件可与背景板重叠, 饰件计入房间装饰
-- **背景梯子** 在「建筑占地与放置」开启并重启. 从「基地」选取, 可与舱内设备等建筑重叠
+- **背景梯子** 在「建筑占地与放置」开启并重启. 从「基地」选取, 可与设备重叠
 - **防护** 建筑防过热、低温、腐蚀、陨石、淹没等. 太阳能板可免损或单防过热、陨石, 底座可透光
 - **设施** 神经振荡后自动放人, 传送器就绪后自动传送. 迷你打印舱可拆, 液桶抽出器扩至 1,600 kg, 痛苦的壁虎仍长鳞片
 
 ## 物流与电力
 
-在「液管与气管」分别开启, 保存并重启. 与对应原版建筑一同解锁. 关闭只隐藏建造入口
+在「液管与气管」开启并重启. 随对应原版建筑解锁, 关闭只隐藏入口
 
-- **大容量管道** 水管和通风菜单新增液管 (11-10000 kg/格)、气管 (2-10000), 默认 10000. 兼容 Ronivan 高压管. 普通管按原容量接收, 旧档余量可排空. 泵速不变
-- **火箭端口燃料装载器** 需「眼冒金星!」. 在「水管」选取, 紧邻火箭平台接电、接液管. 按设定量补给小型石油引擎的内置油箱, 标准石油引擎需大型液缸燃料舱. 燃料不符时留在管内
+- **大容量管道** 普通、隔热、导热三款. 液管 11-10000、气管 2-10000 kg/格, 默认 10000. 兼容 Ronivan 高压管. 原版管限流, 旧档余量可排空. 泵速不变
+- **火箭端口燃料装载器** 需「眼冒金星!」. 水管菜单选取, 紧邻平台接电和液管. 定量补给小型石油引擎, 标准引擎需大型液缸燃料舱. 错误燃料留管内
 - **液管与气管** 可分别禁用管内相变, 保存即生效. 仍换热, 出管按全局规则. 免损只保耐久
 - **运输** 管线、电线和导线可跨 2 或 3 格. 轨道免温度损伤, 每包可达 10 吨
 - **储存** 食物保鲜, 储物箱、储液库和储气库可扩至 1,000 吨. 装载器红信号可停收或继续出货
@@ -35,7 +35,8 @@
 
 ## 环境与生产
 
-- **喷发** 蒸汽间歇泉、液体喷泉、其他气泉和火山可分别取消休眠或持续喷发, 仍受超压限制
+- **喷发** 选中泉、喷孔或火山可暂停和恢复喷发, 进度随存档保存. 还可分类取消休眠或持续喷发, 仍受超压限制
+- **工业革命自动工作** 需 Ronivan's Legacy. 按机型开启并重启, 供料后按订单生产
 - **环境** 分别禁止冻结、挥发、沸腾、凝华和液化. 防陨石破坏地形, 关闭流星雨, 忽略脚本日食, 固定日光为当地正午的 0%-500%
 - **复制人** 免饥饿、耗氧、仿生耗电、睡眠和压力积累. 防感染、窒息、烫伤、冻伤等
 - **能力与配方** 技能点不限. 可训练属性、效率、移速和产量各提升 0%-1,000%. 保留首批原料, 免燃料, 工时缩短 0%-99% 或瞬间完成
@@ -47,9 +48,9 @@
 
 # Customize Your Colony
 
-**139 settings, 40 groups**, off by default. Ovoni Options covers all saves. **Restart for starred items**. Some need DLC
+**145 settings, 41 groups**, off by default. **Restart for stars**. Some need DLC
 
-**Hotkeys** Single key, Esc clears. Inactive in dialogs, while typing or holding Ctrl/Shift/Alt. Toggles auto-save. Last 3 notices show for 5 s
+**Hotkeys** Single key, Esc clears. Inactive in dialogs, when typing or holding Ctrl/Shift/Alt. Toggles auto-save
 
 ## Interface and building
 
@@ -58,17 +59,17 @@
 - **Sandbox** Disable or clear sandbox and debug flags on save
 - **Dig** Reach back walls through tiles. Auto-dig fallen sand and snow. Enable and tick Neutronium (no drops). Untick for new orders or disable to cancel all
 - **Farm** Natural tiles and walls (1-2,000 kg, optional doubling). Wild planting sites, mutations, hardness 0-255, build and plant times 1-60 s
-- **Build** Free instant construction and removal, 3x3 Juicer. Tubes through tiles, tight bends, adjacent bridges. Tube access and mouldings overlap panels. Mouldings count as decor
+- **Build** Free instant builds, 3x3 Juicer. Tubes through tiles, tight bends, adjacent bridges. Tube access and mouldings overlap panels
 - **Background Ladder** Enable in Building placement, restart, then build behind equipment via Base
 - **Protection** Heat, cold, corrosion, meteors, floods. Separate solar panel protection and transparent floors
 - **Facilities** Auto-release after vacillation, auto-teleport, removable Mini-Pods, 1,600 kg Bottle Drainers. Miserable Dreckos grow scales
 
 ## Logistics and power
 
-Enable in Liquid and gas pipes and restart. Vanilla research. Disable to hide buttons
+Enable in Liquid and gas pipes, restart. Vanilla research
 
-- **High-capacity pipes** Plumbing (11-10000 kg/cell), Ventilation (2-10000), default 10000. Supports Ronivan HPA. Normal pipes drain excess. Same pump rates
-- **Fuel Rocket Port Loader** Spaced Out! Plumbing. Connect platform, power and fuel. Fills Small Petroleum Engines to target. Regular ones need a Large Liquid Fuel Tank. Rejects other liquids
+- **High-capacity pipes** Standard, insulated, radiant. Liquid 11-10000, gas 2-10000 kg/cell, default 10000. Ronivan HPA compatible. Same pump rates
+- **Fuel Rocket Port Loader** Spaced Out! Plumbing. Connect platform, power and fuel. Fills small engines to target. Regular engines need a Large Liquid Fuel Tank
 - **Pipes** Stop phase changes by type. Heat still transfers. Damage protection only preserves HP
 - **Transport** Pipe and wire bridges span 2-3 cells. Rail heat protection and 10 t packets
 - **Storage** No spoilage, 1,000 t bins and reservoirs. Separate loader input and output rules on red
@@ -77,7 +78,8 @@ Enable in Liquid and gas pipes and restart. Vanilla research. Disable to hide bu
 
 ## Environment and production
 
-- **Eruptions** Skip dormancy or idle time by type. Pressure limits apply
+- **Eruptions** Pause or resume each geyser. Skip dormancy or idle time by type. Pressure limits apply
+- **Ronivan's Legacy** Automate six machine types individually. Queue recipes and supply inputs
 - **Environment** Block phase changes, meteor damage, showers or scripted eclipses. Fix light at 0%-500% of noon
 - **Duplicants** Skip food, oxygen, bionic drain, sleep and stress. Prevent illness and injuries
 - **Work** Unlimited skill points. Stats, speed and yield +0%-1,000%. Reuse ingredients, skip fuel, cut time by 0%-99% or finish instantly

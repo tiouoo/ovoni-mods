@@ -672,6 +672,7 @@ public sealed partial class PiProbe : KMod.UserMod2
             Require(history != null && Traverse.Create(history).Field("id").GetValue<string>() == "Algae",
                 "Package history restored from save");
             Require(Immigration.Instance.RandomCarePackage().id == "Algae", "Restored package offered");
+            CheckEruption(true);
             CheckSavedPipes();
             yield break;
         }
@@ -714,6 +715,7 @@ public sealed partial class PiProbe : KMod.UserMod2
         CheckUtilityPlans();
         if (!Enabled)
         {
+            CheckEruption(false);
             Require(!Value(Active(), "PreventLiquidPipePhaseChange") && !Value(Active(), "PreventGasPipePhaseChange"),
                 "Both pipe phase settings default off");
             var phases = CheckPipePhases((liquid, gas, damage) =>
@@ -928,10 +930,10 @@ public sealed partial class PiProbe : KMod.UserMod2
         Require(filter != null && filter.gameObject.activeInHierarchy && materials.CurrentSelectedElement == mealwood,
             "Seed variety selection");
         filter.GetComponent<Button>().onClick.Invoke();
+        // Place the order with the current selection before the menu can refresh.
+        var site = wild.Instantiate(position, Orientation.Neutral, new[] { mealwood });
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "plant.png"));
         yield return new WaitForSecondsRealtime(0.3f);
-        var site = wild.Instantiate(position, Orientation.Neutral, new[] { mealwood });
-        yield return null;
         var order = site.GetComponent<Constructable>();
         var orderFilter = Traverse.Create(site.GetComponent("SeedOrder")).Field("requested").GetValue<string>();
         Log($"Requested {orderFilter} expected {seed.GetComponent<MutantPlant>().SubSpeciesID}");

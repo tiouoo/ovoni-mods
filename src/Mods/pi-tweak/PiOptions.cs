@@ -125,6 +125,12 @@ namespace Ovoni.Mods.PiTweak
         public bool Skills { get; set; }
         public bool Materials { get; set; }
         public bool Fuel { get; set; }
+        public bool AutoAdvancedRefinery { get; set; }
+        public bool AutoArcFurnace { get; set; }
+        public bool AutoPlasmaFurnace { get; set; }
+        public bool AutoMixingUnit { get; set; }
+        public bool AutoAdvancedKiln { get; set; }
+        public bool AutoCementMixer { get; set; }
         private int shorter;
         [Option(0, MaxCut)]
         public int Shorter

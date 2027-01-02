@@ -37,13 +37,26 @@ namespace Ovoni.Mods.PiTweak
                 public static LocString RESTART = L(" (restart required)", " (重启后生效)");
                 public static LocString SAVE_FAILED = L("Could not save {0}", "无法保存 {0}");
                 public static LocString BONUS = L("PiTweak bonus", "殖民地调校台加成");
+                public static LocString PAUSE_ERUPTION = L("Pause Eruptions", "暂停喷发");
+                public static LocString RESUME_ERUPTION = L("Resume Eruptions", "恢复喷发");
+                public static LocString PAUSE_TIP = L("Stop this geyser and pause its cycle", "立即停止此处喷发, 暂停计时");
+                public static LocString RESUME_TIP = L("Continue from the paused point in the cycle", "从暂停时的喷发或休眠进度继续");
             }
         }
 
         private static string L(string en, string zh) => Current.Text(en, ("zh", zh));
 
-        internal static string LargeLiquid => L("High-Capacity Liquid Pipe", "大容量液管");
-        internal static string LargeGas => L("High-Capacity Gas Pipe", "大容量气管");
+        internal static string LargePipeName(string original) => original switch
+        {
+            LiquidConduitConfig.ID => L("High-Capacity Liquid Pipe", "大容量液管"),
+            InsulatedLiquidConduitConfig.ID => L("High-Capacity Insulated Liquid Pipe", "大容量隔热液管"),
+            LiquidConduitRadiantConfig.ID => L("High-Capacity Radiant Liquid Pipe", "大容量导热液管"),
+            GasConduitConfig.ID => L("High-Capacity Gas Pipe", "大容量气管"),
+            InsulatedGasConduitConfig.ID => L("High-Capacity Insulated Gas Pipe", "大容量隔热气管"),
+            GasConduitRadiantConfig.ID => L("High-Capacity Radiant Gas Pipe", "大容量导热气管"),
+            _ => throw new ArgumentOutOfRangeException(nameof(original))
+        };
+
         internal static string LargePipeTip(int kg) => string.Format(
             L("Carries up to {0} kg per cell. Standard pipes keep their own limits",
                 "每格最多输送 {0} kg, 混接时普通管段仍按原容量输送"), kg);
@@ -119,10 +132,10 @@ namespace Ovoni.Mods.PiTweak
             Add(nameof(PiOptions.PreventLiquidPipePhaseChange), "Prevent phase changes in liquid pipes", "液管内液体不相变", pipePhase);
             Add(nameof(PiOptions.PreventGasPipePhaseChange), "Prevent phase changes in gas pipes", "气管内气体不相变", pipePhase);
             Add(nameof(PiOptions.BigPipes), "Build high-capacity pipes", "可建造大容量液管和气管",
-                L("Adds separate pipes in Plumbing and Ventilation. Turning this off only hides their build buttons",
-                    "在「水管」和「通风」中新增管道, 原版管道容量不变. 关闭只隐藏建造入口"));
-            string packetTip = L("Applies to new and existing high-capacity pipes after restarting. Pumps keep their flow rates",
-                "重启后对新建和已建的大容量管道生效, 不改变泵的流量");
+                L("Adds standard, insulated and radiant high-capacity pipes in Plumbing and Ventilation. Turning this off only hides their build buttons",
+                    "在「水管」和「通风」中新增普通、隔热和导热三种大容量管道. 关闭只隐藏建造入口"));
+            string packetTip = L("Applies to all three high-capacity variants, including existing pipes, after restarting. Pumps keep their flow rates",
+                "重启后对新建和已建的三种大容量管道生效, 不改变泵的流量");
             Add(nameof(PiOptions.LiquidPacket), "High-capacity liquid pipe (kg/cell)", "大容量液管 (kg/格)",
                 packetTip, o => o.BigPipes);
             Add(nameof(PiOptions.GasPacket), "High-capacity gas pipe (kg/cell)", "大容量气管 (kg/格)",
@@ -224,6 +237,20 @@ namespace Ovoni.Mods.PiTweak
                 L("Supply the first batch. Items returned by the recipe are not duplicated", "首批原料仍需送达, 不复制需返还的物品"));
             Add(nameof(PiOptions.Fuel), "Fuel-free fabrication", "配方生产免燃料",
                 L("Gas range and recipe coal, lumber, natural gas or petroleum", "适用于燃气灶和配方中的煤炭、木材、天然气及石油"));
+
+            builder.Section(L("Industrial Revolution automation", "工业革命自动工作"));
+            void Machine(string name, string en, string zh) => Add(name, en, zh,
+                IndustrialAutomation.Available
+                    ? L("Runs queued recipes without an operator. Requires normal supplies and operating conditions",
+                        "按配方队列自动工作, 无需复制人操作. 仍需备料并满足设备运行条件")
+                    : L("Requires Ronivan's Legacy - Industrial Revolution", "需启用 Ronivan's Legacy 工业革命"),
+                _ => IndustrialAutomation.Available);
+            Machine(nameof(PiOptions.AutoAdvancedRefinery), "Advanced Metal Refinery", "先进金属精炼器");
+            Machine(nameof(PiOptions.AutoArcFurnace), "Selective Arc Furnace", "选择性电弧炉");
+            Machine(nameof(PiOptions.AutoPlasmaFurnace), "Plasma Furnace", "等离子熔炉");
+            Machine(nameof(PiOptions.AutoMixingUnit), "Chemical Mixing Unit", "化学混合装置");
+            Machine(nameof(PiOptions.AutoAdvancedKiln), "Advanced Kiln", "先进窑炉");
+            Machine(nameof(PiOptions.AutoCementMixer), "Cement Mixer", "水泥搅拌机");
 
             builder.Section(L("Production speed and yield", "生产速度与产量"));
             Add(nameof(PiOptions.Shorter), "Production time cut (%)", "生产时间缩短 (%)",

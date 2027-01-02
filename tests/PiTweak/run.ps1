@@ -65,7 +65,11 @@ function Set-PiProbeOptions {
     $settings = @{}
     if ($Pressure) {
         New-Item "$run/pressure" -ItemType File | Out-Null
-        $settings = @{ BigPipes = $true; GasPacket = 50; LiquidPacket = 100 }
+        $settings = @{
+            BigPipes = $true; GasPacket = 50; LiquidPacket = 100
+            AutoAdvancedRefinery = $true; AutoArcFurnace = $true; AutoPlasmaFurnace = $true
+            AutoMixingUnit = $true; AutoAdvancedKiln = $true; AutoCementMixer = $true
+        }
     }
     elseif (!$Defaults) {
         foreach ($match in (Select-String -Path "$PSScriptRoot/../../src/Mods/pi-tweak/PiOptions.cs" -Pattern 'public bool (\w+) ')) {
