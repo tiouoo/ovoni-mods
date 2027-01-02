@@ -2,6 +2,18 @@
 
 ## 发布记录
 
+### v0.21.13.27
+
+基准提交 [ba000bf](https://github.com/tiouoo/ovoni-mods/commit/ba000bf9ba46faf4417a561722b5e720a8457bd6)
+
+本次构建包含尚未提交的本地改动。
+
+- feat(dimensional-vault): 支持跨网络全选和定量转移，修复气液出库温差及同线供电
+
+  液体和气体按需领取，读档回收闲置容器，终端分列可用和待领库存。复制设置沿用原始额度。电力输入口平分实收电量，输出口按实际供电共享线路额度。 ([ba000bf](https://github.com/tiouoo/ovoni-mods/commit/ba000bf9ba46faf4417a561722b5e720a8457bd6))
+- fix(pi-tweak): 修复大容量气液管与 Ronivan 高压管联用时的误伤 ([2ad21a9](https://github.com/tiouoo/ovoni-mods/commit/2ad21a932b70f113ddcf451b6db5feaffbda9163))
+- fix(pi-tweak): 更新殖民地调校台的版本和描述哈希 ([2cdb1d1](https://github.com/tiouoo/ovoni-mods/commit/2cdb1d10fe59614d043a5cd2150cff804247fb48))
+
 ### v0.21.9.58
 
 基准提交 [f39f65f](https://github.com/tiouoo/ovoni-mods/commit/f39f65f4a97c0eb9c6e0744c3a00025d8660d428)
