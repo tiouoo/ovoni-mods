@@ -79,8 +79,11 @@ namespace Ovoni.Mods.DimensionalVault
 
         private readonly InletGroup gasInputs = new InletGroup();
         private readonly InletGroup liquidInputs = new InletGroup();
+        private readonly OutletGroup gasOutputs = new();
+        private readonly OutletGroup liquidOutputs = new();
 
         internal InletGroup Inputs(ConduitType type) => type == ConduitType.Gas ? gasInputs : liquidInputs;
+        internal OutletGroup Outputs(ConduitType type) => type == ConduitType.Gas ? gasOutputs : liquidOutputs;
 
         internal FluidStock GetStock(SimHashes element)
         {
@@ -101,12 +104,6 @@ namespace Ovoni.Mods.DimensionalVault
         [Serialize] private List<FluidBatch> batches = new List<FluidBatch>();
         internal IReadOnlyList<FluidBatch> Batches => batches;
         private int nextBatch;
-        internal readonly OutletGroup Outlets;
-
-        public FluidStock()
-        {
-            Outlets = new OutletGroup(this);
-        }
 
         internal double Mass
         {

@@ -12,7 +12,9 @@ namespace Ovoni.Mods.DimensionalVault
         private static void Postfix(FetchChore chore, Pickupable pickup, ref bool __result)
         {
             if (!__result) return;
-            if (ReferenceEquals(chore.forbiddenTags, VaultStorage.Excluded) && chore.destination is VaultStorage store)
+            if (pickup.storage is VaultStorage && pickup.KPrefabID.HasTag(GameTags.Assigned))
+                __result = false;
+            else if (ReferenceEquals(chore.forbiddenTags, VaultStorage.Excluded) && chore.destination is VaultStorage store)
                 __result = store.GetComponent<VaultSolidPort>().MatchesOrder(chore, pickup);
             else if (pickup.storage is VaultStorage source && source.allowItemRemoval &&
                 chore.destination.ShouldOnlyTransferFromLowerPriority &&

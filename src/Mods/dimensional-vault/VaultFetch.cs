@@ -123,6 +123,19 @@ namespace Ovoni.Mods.DimensionalVault
                 b.Port.Store.masterPriority.CompareTo(a.Port.Store.masterPriority));
         }
 
+        private VaultSolidPort FindUnitPort(Pickupable item, out int cost)
+        {
+            var key = VaultGerms.Key(item);
+            foreach (var entry in reachable)
+                if (entry.Port.Network.Owns(item.gameObject) && entry.Port.Room(key) >= 1)
+                {
+                    cost = entry.Cost;
+                    return entry.Port;
+                }
+            cost = int.MaxValue;
+            return null;
+        }
+
         internal bool FindStock(ref Context context, int initialCost, bool found)
         {
             var chore = (FetchChore)context.chore;

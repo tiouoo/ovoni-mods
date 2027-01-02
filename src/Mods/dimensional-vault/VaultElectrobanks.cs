@@ -43,19 +43,6 @@ namespace Ovoni.Mods.DimensionalVault
                 !GameTags.BionicIncompatibleBatteries.Contains(item.PrefabID()) &&
                 item.TryGetComponent<Electrobank>(out var bank) && bank.Charge > 0);
 
-        private VaultSolidPort BionicPort(Pickupable item, out int cost)
-        {
-            var key = VaultGerms.Key(item);
-            foreach (var entry in reachable)
-                if (entry.Port.Network.Owns(item.gameObject) && entry.Port.Room(key) >= 1)
-                {
-                    cost = entry.Cost;
-                    return entry.Port;
-                }
-            cost = int.MaxValue;
-            return null;
-        }
-
         internal Pickupable FindBionicItem(ChoreConsumerState state, Tag category, HashSet<Tag> excluded, Tag[] required,
             ref int cost, Pickupable best)
         {
@@ -69,7 +56,7 @@ namespace Ovoni.Mods.DimensionalVault
                     if (!CanUse(item, category, excluded, required)) continue;
                     FindPorts(state);
                     if (reachable.Count == 0 || reachable[0].Cost >= cost) return best;
-                    if (BionicPort(item, out int distance) == null || distance >= cost) continue;
+                    if (FindUnitPort(item, out int distance) == null || distance >= cost) continue;
                     best = item;
                     cost = distance;
                 }
@@ -95,7 +82,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (!CanUse(item, category, sensor.GetForbbidenTags(), null)) return false;
             BeginSearch();
             FindPorts(state);
-            var port = BionicPort(item, out _);
+            var port = FindUnitPort(item, out _);
             if (port == null) return false;
             var portion = port.Stage(item, 1);
             if (portion == null) return false;

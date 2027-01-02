@@ -17,12 +17,12 @@ namespace Ovoni.Mods.DimensionalVault
                 if (!selected || !rails.IsConduitEmpty(Cell))
                     return;
                 Pickupable item = null;
-                for (int i = 0; i < StrainCount && item == null; i++)
+                for (int i = 0; i < OutputCount && item == null; i++)
                 {
-                    string strain = NextStrain();
-                    item = Inventory.Reserve.FindAvailable(Selected, strain, Inventory);
-                    if (item == null && Inventory.ReclaimStock(Kind, Selected, strain))
-                        item = Inventory.Reserve.FindAvailable(Selected, strain, Inventory);
+                    var (material, strain) = NextOutput();
+                    item = Inventory.Reserve.FindAvailable(material, strain, Inventory);
+                    if (item == null && Inventory.ReclaimStock(Kind, material, strain))
+                        item = Inventory.Reserve.FindAvailable(material, strain, Inventory);
                 }
                 if (item == null)
                     return;

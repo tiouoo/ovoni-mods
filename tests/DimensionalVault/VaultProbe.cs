@@ -166,8 +166,10 @@ public sealed class VaultProbe : KMod.UserMod2
             bool power = reservePower || id == PowerInConfig.ID || id == PowerOutConfig.ID;
             if (minRange > 0 && Grid.GetCellRange(origin, cell) < minRange) continue;
             if (reachableBy != null && !reachableBy.CanReach(cell)) continue;
+            // Planter boxes can be built underwater, but Mealwood drowns after delivery.
             if (id == PlanterBoxConfig.ID && (!MinionGroupProber.Get().IsReachable(cell) ||
-                Grid.Solid[Grid.CellAbove(Grid.CellAbove(cell))])) continue;
+                !Grid.Element[cell].IsGas || !Grid.Element[Grid.CellAbove(cell)].IsGas ||
+                !Grid.Element[Grid.CellAbove(Grid.CellAbove(cell))].IsGas)) continue;
             if (def.BuildingComplete.GetComponent<VaultSolidPort>() != null &&
                 !MinionGroupProber.Get().IsReachable(cell)) continue;
             if (Math.Abs(cell - avoidCell) <= 1 ||
@@ -655,10 +657,10 @@ public sealed class VaultProbe : KMod.UserMod2
         string previous = port.Field("Disease").GetValue<string>();
         var filter = liquid.GetComponent<Filterable>();
         Tag oldTag = filter.SelectedTag;
-        Require(port.Property("StrainCount").GetValue<int>() == 2, "Network switch keeps both selected strains");
+        Require(port.Property("OutputCount").GetValue<int>() == 3, "Network switch keeps all selected materials and strains");
         port.Field("Disease").SetValue("");
         filter.SelectedTag = SimHashes.Water.CreateTag();
-        Require(port.Property("StrainCount").GetValue<int>() == 1, "Native filter change clears extra strains");
+        Require(port.Property("OutputCount").GetValue<int>() == 1, "Native filter change clears extra selections");
         var pipes = Conduit.GetFlowManager(ConduitType.Liquid);
         int cell = Grid.PosToCell(liquid);
         // The shared test wire has no driver. Creating the temperature sensors
@@ -669,7 +671,7 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(port.Property("Ready").GetValue<bool>() && pipes.HasConduit(cell),
             "Network test has a green signal and liquid pipe");
         pipes.RemoveElement(cell, float.MaxValue);
-        var dispense = Traverse.Create(water.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
+        var dispense = Dispense(liquid);
         dispense.GetValue();
         dispense.GetValue();
         var packet = pipes.RemoveElement(cell, float.MaxValue);
@@ -721,6 +723,7 @@ public sealed class VaultProbe : KMod.UserMod2
         port.Field("Disease").SetValue(previous);
         filter.SelectedTag = oldTag;
         port.Method("ToggleOutput", oldTag, "").GetValue();
+        port.Method("ToggleOutput", SimHashes.SaltWater.CreateTag(), "").GetValue();
         Link(liquid).Method("Connect", original).GetValue();
         SelectTool.Instance.Select(null);
         Link(railIn).Method("Connect", isolated).GetValue();
@@ -759,13 +762,16 @@ public sealed class VaultProbe : KMod.UserMod2
         gasOut.GetComponent<Filterable>().SelectedTag = SimHashes.Hydrogen.CreateTag();
         var air = Conduit.GetFlowManager(ConduitType.Gas);
         air.RemoveElement(Grid.PosToCell(gasOut), float.MaxValue);
-        Traverse.Create(gasStock.Field("Outlets").GetValue()).Method("Dispense", 0.2f).GetValue();
+        Dispense(gasOut).GetValue();
         Require(air.RemoveElement(Grid.PosToCell(gasOut), float.MaxValue).temperature == 325 &&
             hydrogen.Field("Temperature").GetValue<double>() == 325 && temp.GetValue<double>() == 300,
             "Gas withdrawal leaves the remaining gas and water unchanged");
         Require(!Traverse.Create(root).Method("Remove", isolated).GetValue<bool>(), "Cannot remove active network");
         Log("Network checks complete");
     }
+
+    private static Traverse Dispense(GameObject outlet) =>
+        Traverse.Create(Traverse.Create(outlet.GetComponent<VaultPort>()).Field("outlets").GetValue()).Method("Dispense", 0.2f);
 
     private static void CheckPipeCapacity(VaultInventory inventory, GameObject outlet, ConduitType type, SimHashes id)
     {
@@ -774,11 +780,11 @@ public sealed class VaultProbe : KMod.UserMod2
         var capacity = Traverse.Create(flow).Field("MaxMass");
         float normal = capacity.GetValue<float>();
         var stock = Traverse.Create(DefaultNetwork(inventory).Method("GetStock", id).GetValue());
-        var dispense = Traverse.Create(stock.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
         var filter = outlet.GetComponent<Filterable>();
         var previous = filter.SelectedTag;
         flow.RemoveElement(cell, float.MaxValue);
         filter.SelectedTag = id.CreateTag();
+        var dispense = Dispense(outlet);
         try
         {
             // Change capacity after binding the outlet to catch cached vanilla packet sizes.
@@ -838,16 +844,20 @@ public sealed class VaultProbe : KMod.UserMod2
         Press(Terminal(), "View/Grid/Item" + index);
         Press(Terminal(), "Close");
         var infected = Spawn(tag.Name, 5, 299);
+        var other = Spawn(SimHashes.Lead.CreateTag().Name, 7, 317);
         yield return null;
         infected.GetComponent<PrimaryElement>().AddDisease(0, 50, "VaultProbe");
         reserve.Store(infected, true);
+        reserve.Store(other, true);
         output.Method("ToggleOutput", tag, Db.Get().Diseases.FoodGerms.Id).GetValue();
-        foreach (float mass in new[] { 20f, 5f, 20f, 3f })
+        output.Method("ToggleOutput", other.PrefabID(), "").GetValue();
+        foreach (float mass in new[] { 20f, 5f, 7f, 20f, 3f })
         {
             output.Method("UpdateRail", 1f).GetValue();
             output.Method("UpdateRail", 1f).GetValue();
             var packet = rails.RemovePickupable(target);
-            Require(packet != null && packet.PrefabID() == tag && packet.PrimaryElement.Mass == mass &&
+            Require(packet != null && (mass == 7 ? packet.gameObject == other : packet.PrefabID() == tag) &&
+                packet.PrimaryElement.Mass == mass &&
                 packet.PrimaryElement.DiseaseCount == (mass == 5 ? 50 : 0),
                 $"Rail sends {mass} kg and waits on blockage");
             Util.KDestroyGameObject(packet.gameObject);
@@ -927,7 +937,7 @@ public sealed class VaultProbe : KMod.UserMod2
         Traverse.Create(Game.Instance.logicCircuitManager.GetNetworkForCell(cell)).Field("outputValue").SetValue(1);
         var flow = Conduit.GetFlowManager(ConduitType.Liquid);
         flow.RemoveElement(cell, float.MaxValue);
-        var dispense = Traverse.Create(stock.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
+        liquid.GetComponent<Filterable>().SelectedTag = GameTags.Void;
         Deposit(Db.Get().Diseases.SlimeGerms.Id, 25, 1);
         void Pick(string item)
         {
@@ -939,6 +949,7 @@ public sealed class VaultProbe : KMod.UserMod2
         string slime = key + "/" + Db.Get().Diseases.SlimeGerms.Id;
         Pick(slime);
         yield return null;
+        var dispense = Dispense(liquid);
         dispense.GetValue();
         var packet = flow.RemoveElement(cell, float.MaxValue);
         Require(packet.mass == 10 && packet.diseaseIdx == 1 && packet.diseaseCount == 1, "Low concentration packet retains its one germ");
@@ -972,17 +983,30 @@ public sealed class VaultProbe : KMod.UserMod2
             "Removing last variant stops output");
         Pick(key + "/" + food);
         Pick(key);
+        var salt = SimHashes.SaltWater.CreateTag();
+        Pick("Liquid/" + salt.Name);
+        foreach (var expected in new[] { id, id, SimHashes.SaltWater })
+        {
+            dispense.GetValue();
+            packet = flow.RemoveElement(cell, float.MaxValue);
+            Require(packet.element == expected && packet.mass == 10, "Mixed liquid rotation " + expected);
+            var source = Traverse.Create(DefaultNetwork(inventory).Method("GetStock", expected).GetValue());
+            Traverse.Create(source.Method("GetBatch", packet.diseaseCount == 0 ? "" : food).GetValue())
+                .Method("Deposit", packet.mass, packet.temperature, packet.diseaseCount).GetValue();
+        }
         Press(Terminal(), "Close");
         yield return null;
         var copy = Build(LiquidOutConfig.ID, avoidCell: cell);
         yield return null;
         copy.Trigger((int)GameHashes.CopySettings, liquid);
         var copied = Traverse.Create(copy.GetComponent<VaultPort>());
-        Require(copied.Method("IsSelected", tag, food).GetValue<bool>() && copied.Method("IsSelected", tag, "").GetValue<bool>(),
-            "Copy both outlet filters");
+        Require(copied.Method("IsSelected", tag, food).GetValue<bool>() && copied.Method("IsSelected", tag, "").GetValue<bool>() &&
+            copied.Method("IsSelected", salt, "").GetValue<bool>(), "Copy mixed outlet filters");
+        copied.Method("ToggleOutput", tag, food).GetValue();
         copied.Method("ToggleOutput", tag, "").GetValue();
-        Require(Traverse.Create(liquid.GetComponent<VaultPort>()).Property("StrainCount").GetValue<int>() == 2,
-            "Editing copy keeps original filters");
+        Require(copied.Property("Selected").GetValue<Tag>() == salt &&
+            Traverse.Create(liquid.GetComponent<VaultPort>()).Property("OutputCount").GetValue<int>() == 3,
+            "Removing the first material promotes the next and preserves the original");
         Util.KDestroyGameObject(copy);
         yield return null;
         var air = Conduit.GetFlowManager(ConduitType.Gas);
@@ -1002,10 +1026,11 @@ public sealed class VaultProbe : KMod.UserMod2
         Open(gasOut);
         Pick("Gas/Oxygen");
         Pick("Gas/Oxygen/" + food);
+        Pick("Gas/Hydrogen");
         Press(Terminal(), "Close");
         yield return null;
         var oxygen = Traverse.Create(DefaultNetwork(inventory).Method("GetStock", SimHashes.Oxygen).GetValue());
-        var vent = Traverse.Create(oxygen.Field("Outlets").GetValue()).Method("Dispense", 0.2f);
+        var vent = Dispense(gasOut);
         int gasCell = Grid.PosToCell(gasOut);
         air.RemoveElement(gasCell, float.MaxValue);
         foreach (int germs in new[] { 0, 42 })
@@ -1017,6 +1042,10 @@ public sealed class VaultProbe : KMod.UserMod2
             Traverse.Create(oxygen.Method("GetBatch", germs == 0 ? "" : food).GetValue())
                 .Method("Deposit", packet.mass, packet.temperature, germs).GetValue();
         }
+
+        vent.GetValue();
+        packet = air.RemoveElement(gasCell, float.MaxValue);
+        Require(packet.element == SimHashes.Hydrogen && packet.mass == 1, "Gas rotates to a different material");
 
         var reserve = inventory.GetComponent<VaultStorage>();
         var metal = SimHashes.Gold.CreateTag();
@@ -1537,11 +1566,11 @@ public sealed class VaultProbe : KMod.UserMod2
         var reserve = root.GetComponent<VaultStorage>();
         Require(reserve.Count == 0 && !Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == SolidOutConfig.ID),
             "Fresh colony with no existing solid supply");
-        var inlet = Build(SolidInConfig.ID).GetComponent<VaultSolidPort>();
+        var plot = Build(PlanterBoxConfig.ID).GetComponent<PlantablePlot>();
         var first = Build(SolidOutConfig.ID, minRange: 6).GetComponent<VaultSolidPort>();
         var second = Build(SolidOutConfig.ID, avoidCell: Grid.PosToCell(first)).GetComponent<VaultSolidPort>();
+        var inlet = Build(SolidInConfig.ID).GetComponent<VaultSolidPort>();
         var locker = Build(StorageLockerConfig.ID).GetComponent<Storage>();
-        var plot = Build(PlanterBoxConfig.ID).GetComponent<PlantablePlot>();
         var worker = Components.LiveMinionIdentities.Items.First();
         var bionic = new MinionStartingStats(BionicMinionConfig.MODEL, false).Deliver(worker.transform.position);
         yield return null;
@@ -1550,6 +1579,8 @@ public sealed class VaultProbe : KMod.UserMod2
         yield return new WaitForSecondsRealtime(3);
         SpeedControlScreen.Instance.Pause(false);
         var world = first.GetMyWorld().worldInventory;
+        var equipmentChecks = CheckEquipment(root, first, worker);
+        while (equipmentChecks.MoveNext()) yield return equipmentChecks.Current;
         Tag metal = SimHashes.Tungsten.CreateTag();
         var ore = Spawn(metal.Name, 10, 293).GetComponent<Pickupable>();
         var loose = Spawn(metal.Name, 1, 293).GetComponent<Pickupable>();
@@ -1722,7 +1753,11 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(oil.CurrentOilMass > 1 && reserve.GetUnitsAvailable(TallowLubricationStickConfig.ID) == 0,
             "Bionic duplicant used tallow gear balm");
 
-        var drone = Util.KInstantiate(Assets.GetPrefab(FetchDroneConfig.ID), far.transform.position);
+        // The farther outlet for a duplicant can be submerged and inaccessible to Flydos.
+        var droneOutlet = Grid.Element[Grid.PosToCell(far)].IsGas ? far : near;
+        var otherOutlet = droneOutlet == far ? near : far;
+        otherOutlet.GetComponent<Automatable>().SetAutomationOnly(true);
+        var drone = Util.KInstantiate(Assets.GetPrefab(FetchDroneConfig.ID), droneOutlet.transform.position);
         drone.SetActive(true);
         var droneBank = Spawn(DisposableElectrobankConfig.ID_METAL_ORE, 1, 293);
         yield return null;
@@ -1745,19 +1780,19 @@ public sealed class VaultProbe : KMod.UserMod2
         var consumer = drone.GetComponent<ChoreConsumer>();
         var driver = drone.GetComponent<ChoreDriver>();
         driver.StopChore();
-        Require(consumer.GetNavigationCost(far.GetComponent<Storage>(), out _) && navigator.GetNavigationCost(locker) >= 0,
+        Require(consumer.GetNavigationCost(droneOutlet.GetComponent<Storage>(), out _) && navigator.GetNavigationCost(locker) >= 0,
             "Flydo can reach the outlet and storage bin");
         GlobalChoreProvider.Instance.UpdateFetches(navigator);
         Game.Instance.fetchManager.UpdatePickups(navigator, consumer.consumerState.worker);
         Chore.Precondition.Context job = default;
-        var manual = far.GetComponent<Automatable>();
+        var manual = droneOutlet.GetComponent<Automatable>();
         manual.SetAutomationOnly(true);
         Require(!consumer.FindNextChore(ref job) || job.data is not Pickupable blocked || blocked.PrefabID() != metal,
             "Flydo skips automation-only stock");
         manual.SetAutomationOnly(false);
         job = default;
         Require(consumer.FindNextChore(ref job) && job.data is Pickupable pickup &&
-            pickup.storage == far.GetComponent<Storage>() && pickup.PrefabID() == metal,
+            pickup.storage == droneOutlet.GetComponent<Storage>() && pickup.PrefabID() == metal,
             "Flydo selects the permitted outlet");
         driver.SetChore(job);
         ResumeSimulation();
@@ -1765,6 +1800,62 @@ public sealed class VaultProbe : KMod.UserMod2
             yield return new WaitForSecondsRealtime(0.25f);
         SpeedControlScreen.Instance.Pause(false);
         Require(delivered && locker.GetUnitsAvailable(metal) == 1, "Flydo delivered vault stock");
+    }
+
+    private static IEnumerator CheckEquipment(VaultInventory root, VaultSolidPort outlet, MinionIdentity worker)
+    {
+        var reserve = root.GetComponent<VaultStorage>();
+        var manual = outlet.GetComponent<Automatable>();
+        var equipment = worker.GetEquipment();
+        SelectTool.Instance.Select(worker.GetComponent<KSelectable>());
+        yield return new WaitForSecondsRealtime(0.3f);
+        var ownables = DetailsScreen.Instance.GetComponentInChildren<OwnablesSidescreen>(true);
+        foreach (string id in new[] { CustomClothingConfig.ID, AtmoSuitConfig.ID })
+        {
+            var gear = Spawn(id, 1, 293).GetComponent<Equippable>();
+            yield return null;
+            reserve.Store(gear.gameObject, true);
+            var slot = equipment.GetSlot(gear.slot);
+            Traverse.Create(ownables).Method("ActivateSecondSidescreen", slot).GetValue();
+            yield return null;
+            var list = UnityEngine.Object.FindFirstObjectByType<OwnablesSecondSideScreen>();
+            var rows = Traverse.Create(list).Field("itemRows").GetValue<List<OwnablesSecondSideScreenRow>>();
+            OwnablesSecondSideScreenRow Row() => rows.SingleOrDefault(row => row.item == gear);
+            Require(Row() == null, "Filtered equipment hidden " + id);
+            Traverse.Create(outlet).Method("SetFilter", new Tag[] { id }, true).GetValue();
+            manual.SetAutomationOnly(true);
+            list.RefreshItemListOptions();
+            Require(Row() == null, "Automation-only equipment hidden " + id);
+            manual.SetAutomationOnly(false);
+            list.RefreshItemListOptions();
+            Require(Row() != null && reserve.items.Contains(gear.gameObject), "Listed without staging " + id);
+            void Click() => Traverse.Create(Row()).Method("OnMultitoggleClicked").GetValue();
+            manual.SetAutomationOnly(true);
+            Click();
+            Require(Row() == null && !gear.IsAssigned() && reserve.items.Contains(gear.gameObject),
+                "Recheck permissions on a stale equipment row " + id);
+            manual.SetAutomationOnly(false);
+            list.RefreshItemListOptions();
+            Click();
+            root.Sim1000ms(1);
+            Require(slot.assignable == gear && outlet.GetComponent<Storage>().items.Contains(gear.gameObject),
+                "Assignment holds the selected equipment at the outlet " + id);
+            Click();
+            root.Sim1000ms(1);
+            Require(!gear.IsAssigned() && reserve.items.Contains(gear.gameObject), "Cancelled equipment returned " + id);
+            list.RefreshItemListOptions();
+            Click();
+            DetailsScreen.Instance.ClearSecondarySideScreen();
+            ResumeSimulation();
+            for (int i = 0; i < 100 && !gear.isEquipped; i++)
+                yield return new WaitForSecondsRealtime(0.25f);
+            SpeedControlScreen.Instance.Pause(false);
+            Require(gear.isEquipped && slot.assignable == gear && gear.GetComponent<Pickupable>().storage == null,
+                "Duplicant collected and equipped " + id);
+            gear.Unassign();
+            Util.KDestroyGameObject(gear.gameObject);
+        }
+        SelectTool.Instance.Select(null);
     }
 
     private static IEnumerator CheckMapAndLayout()
@@ -1825,7 +1916,7 @@ public sealed class VaultProbe : KMod.UserMod2
                 var gasFlow = Conduit.GetFlowManager(ConduitType.Gas);
                 int outletCell = Grid.PosToCell(device);
                 gasFlow.RemoveElement(outletCell, float.MaxValue);
-                Traverse.Create(savedGas.Field("Outlets").GetValue()).Method("Dispense", 0.2f).GetValue();
+                Dispense(device.gameObject).GetValue();
                 var output = gasFlow.RemoveElement(outletCell, float.MaxValue);
                 Require(output.mass > 0 && output.temperature == (float)native &&
                     savedBatch.Field("Temperature").GetValue<double>() == native &&
@@ -1878,12 +1969,14 @@ public sealed class VaultProbe : KMod.UserMod2
                     .ToDictionary(e => e.Field("Disease").GetValue<string>(), e => e.Property("Quantity").GetValue<double>());
                 Require(restoredStock[""] == 365 && restoredStock[food] == 14, "Separate liquid balances persisted");
                 bool multi = File.Exists(Path.Combine(folder, "multiselect"));
+                bool mixed = File.Exists(Path.Combine(folder, "mixed"));
                 var savedPipe = Traverse.Create(Components.BuildingCompletes.Items.Single(b =>
                     b.Def.PrefabID == LiquidOutConfig.ID && b.GetComponent<Filterable>().SelectedTag == polluted)
                     .GetComponent<VaultPort>());
                 Require(savedPipe.Field("Disease").GetValue<string>() == food &&
                     savedPipe.Method("IsSelected", polluted, "").GetValue<bool>() == multi &&
-                    savedPipe.Property("StrainCount").GetValue<int>() == (multi ? 2 : 1),
+                    savedPipe.Method("IsSelected", SimHashes.SaltWater.CreateTag(), "").GetValue<bool>() == mixed &&
+                    savedPipe.Property("OutputCount").GetValue<int>() == (mixed ? 3 : multi ? 2 : 1),
                     multi ? "Both pipe strains persisted" : "Old save keeps its single strain");
                 Require(Components.BuildingCompletes.Items.Any(b => b.Def.PrefabID == LiquidDepositConfig.ID &&
                     Traverse.Create(b.GetComponent<VaultSolidPort>()).Method("Allows", (Tag)(polluted.Name + "|" + food)).GetValue<bool>() &&
@@ -2562,8 +2655,7 @@ public sealed class VaultProbe : KMod.UserMod2
         air.AddElement(signalCell, SimHashes.Oxygen, 1, 295, byte.MaxValue, 0);
         Traverse.Create(network).Field("outputValue").SetValue(0);
         Traverse.Create(gasPort).Method("Receive").GetValue();
-        var outlets = Traverse.Create(Traverse.Create(stock).Field("Outlets").GetValue());
-        var dispense = outlets.Method("Dispense", 0.2f);
+        var dispense = Dispense(liquid);
         dispense.GetValue();
         Require(air.GetContents(signalCell).mass == 1 && water.GetContents(signalCell).mass == 0, "Red stops both pipes");
         Traverse.Create(network).Field("outputValue").SetValue(1);

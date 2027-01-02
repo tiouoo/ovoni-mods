@@ -102,8 +102,8 @@ namespace Ovoni.Mods.DimensionalVault
                 Tag selected = pipe.Selected;
                 if (!selected.IsValid || selected == GameTags.Void)
                     summary.text = pipe.Output ? Text.VAULT_IDLE : Text.VAULT_ALL;
-                else if (pipe.StrainCount > 1)
-                    summary.text = selected.ProperNameStripLink() + " (" + pipe.StrainCount + ")";
+                else if (pipe.OutputCount > 1)
+                    summary.text = Text.CONFIGURED + "  " + pipe.OutputCount;
                 else summary.text = VaultGerms.Name(selected, pipe.Disease);
             }
             else if (solid != null)

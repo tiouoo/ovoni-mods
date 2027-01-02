@@ -268,9 +268,9 @@ namespace Ovoni.Mods.DimensionalVault
                 AddDiscovered();
             if (pipe != null && !pipe.Output && pipe.IncomingVariant() is Tag incoming)
                 AddVariant(incoming, pipe.Kind);
-            if (pipe != null && pipe.Output && pipe.Selected.IsValid && pipe.Selected != GameTags.Void)
-                for (int i = 0; i < pipe.StrainCount; i++)
-                    AddVariant(VaultGerms.Key(pipe.Selected, pipe.StrainAt(i)), pipe.Kind);
+            if (pipe != null && pipe.Output)
+                for (int i = 0; i < pipe.OutputCount; i++)
+                    AddVariant(pipe.OutputAt(i), pipe.Kind);
             if (solid != null)
                 foreach (var key in solid.ConfiguredKeys)
                     AddVariant(key, solid.Kind);

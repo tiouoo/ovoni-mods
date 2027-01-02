@@ -22,7 +22,8 @@ namespace Ovoni.Mods.DimensionalVault
                 if (item == null || item.PrefabID() != tag || (network != null && !network.Owns(item)))
                     continue;
                 var pickup = item.GetComponent<Pickupable>();
-                if (pickup != null && pickup.ReservedAmount <= 0 && VaultGerms.Matches(filter, VaultGerms.Of(pickup.PrimaryElement)))
+                if (pickup != null && pickup.ReservedAmount <= 0 && !pickup.HasTag(GameTags.Assigned) &&
+                    VaultGerms.Matches(filter, VaultGerms.Of(pickup.PrimaryElement)))
                     return pickup;
             }
             return null;
@@ -480,7 +481,11 @@ namespace Ovoni.Mods.DimensionalVault
                 if (item == null || (only.IsValid && only != item.PrefabID()))
                     continue;
                 var pickup = item.GetComponent<Pickupable>();
-                if ((!force && pickup.ReservedAmount > 0) || !VaultGerms.Matches(filter, VaultGerms.Of(pickup.PrimaryElement)))
+                // EquipChore reserves the assigned item only once the duplicant starts moving.
+                if (!force && (pickup.ReservedAmount > 0 ||
+                    (pickup.HasTag(GameTags.Assigned) && !VaultGroupedPickup.AutomationOnly(pickup))))
+                    continue;
+                if (!VaultGerms.Matches(filter, VaultGerms.Of(pickup.PrimaryElement)))
                     continue;
                 var rule = Rule(VaultGerms.Key(pickup));
                 if (!FilterMode && rule != null)
@@ -493,6 +498,8 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (Kind == VaultKind.Solid)
             {
+                if (item.HasTag(GameTags.Assigned) && item.TryGetComponent<Equippable>(out var gear))
+                    gear.Unassign();
                 item.GetComponent<KPrefabID>().RemoveTag(VaultStorage.Offered);
                 inventory.TransferFrom(Store, item);
             }

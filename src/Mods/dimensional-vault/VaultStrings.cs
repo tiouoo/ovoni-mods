@@ -122,8 +122,8 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString VAULT_FIT = Current.Text("Fit rows to the available screen space", ("zh", "根据屏幕剩余空间自动调整行数"));
 
             public static LocString VAULT_EMPTY = Current.Text("No matching items", ("zh", "暂无匹配项"));
-            public static LocString OUTPUT_VARIANTS = Current.Text("Click to toggle strains of one material. Choosing another material replaces the selection",
-                ("zh", "点击勾选或取消同一物资的不同菌种, 选择其他物资会替换当前选择"));
+            public static LocString OUTPUT_VARIANTS = Current.Text("Click to toggle materials and germ variants. Selected items take turns, skipping empty stock",
+                ("zh", "点击勾选或取消多种物资和菌种, 按选择顺序轮流输出, 缺货跳过"));
             public static LocString VAULT_CLEAR = Current.Text("Stop Output", ("zh", "停止输出"));
             public static LocString VAULT_IDLE = Current.Text("None selected", ("zh", "未选择"));
             public static LocString VAULT_WAIT = Current.Text("Empty, waiting for more", ("zh", "库存已空, 等待补充"));
