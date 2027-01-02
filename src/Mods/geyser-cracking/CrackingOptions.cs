@@ -7,7 +7,7 @@ namespace Ovoni.Mods.GeyserCracking
 {
     public sealed class CrackingOptions : OvoniOptions<CrackingOptions>
     {
-        private const int PercentRangeMin = 100, PercentRangeMax = 1000;
+        private const int PercentRangeMin = 100, PercentRangeMax = 10000;
         private const int BoostRangeMin = 0, BoostRangeMax = 100;
         private const int SulfurRangeMin = 1, SulfurRangeMax = 10000;
 
