@@ -79,6 +79,7 @@ namespace Ovoni.Mods.PiTweak
         public bool BigBattery { get; set; }
         public bool NoLeak { get; set; }
         public bool FreePower { get; set; }
+        public bool LullabyPowerSaving { get; set; }
         public bool FreeGenerator { get; set; }
 
         public bool SteamAwake { get; set; }

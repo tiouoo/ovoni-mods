@@ -183,6 +183,9 @@ namespace Ovoni.Mods.PiTweak
             builder.Section(L("Power generation and consumption", "发电与用电"));
             Add(nameof(PiOptions.FreePower), "Zero building power draw", "用电建筑耗电为零",
                 L("Still requires a powered circuit", "仍需连接可供电的线路"));
+            Add(nameof(PiOptions.LullabyPowerSaving), "Zero incubator power draw while lullabied", "摇篮曲生效时孵化器零耗电",
+                L("While the egg is lullabied, its incubator draws 0 W. Normal power draw resumes as soon as the effect ends, even while waiting for a rancher",
+                    "蛋有摇篮曲效果时, 所在孵化器耗电为 0 W. 效果消失即恢复正常耗电, 无需等待复制人到场"));
             Add(nameof(PiOptions.FreeGenerator), "Fuel-free generators", "发电机免燃料与原料",
                 L("Standard fuel generators only. Steam and sunlight are still required", "适用于常规燃料发电机, 不替代蒸汽、阳光等条件"));
 

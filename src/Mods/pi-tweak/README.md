@@ -1,6 +1,6 @@
 ﻿# 殖民地调校台
 
-**41 组 146 项**, 默认关闭. 主菜单或暂停菜单的 Ovoni 选项对所有存档生效. **星号项需重启**, 部分需 DLC
+**41 组 147 项**, 默认关闭. Ovoni 选项对所有存档生效. **星号项需重启**, 部分需 DLC
 
 **快捷键** 默认空, 单键绑定, Esc 清空. 切换自动保存. 输入、弹窗、按住 Ctrl/Shift/Alt 或禁用时无效. 提示保留 5 秒
 
@@ -31,7 +31,7 @@
 - **运输** 管线、电线和导线可跨 2 或 3 格. 轨道免温度损伤, 每包可达 10 吨
 - **储存** 食物保鲜, 储物箱、储液库和储气库可扩至 1,000 吨. 装载器红信号可停收或继续出货
 - **自动化** 非温度传感器、小动物和鱼类放置上限 999,999, 计时最长 100 周期
-- **电力** 线路不限功率或按线、线桥和接合板类型设定 500-1,000,000 W. 电池可扩至 100 MJ、免损耗. 建筑零耗电, 常规发电机免燃料和原料
+- **电力** 线、桥、接合板不限功率或设 500-1,000,000 W. 电池 100 MJ、免损耗. 全局零耗电或孵化器摇篮曲期间零耗电. 常规发电机免燃料和原料
 
 ## 环境与生产
 
@@ -48,7 +48,7 @@
 
 # Customize Your Colony
 
-**146 settings, 41 groups**, off by default. **Restart for stars**. Some need DLC
+**147 settings, 41 groups**, off by default. **Restart for stars**. Some need DLC
 
 **Hotkeys** Single key, Esc clears. Inactive in dialogs, when typing or holding Ctrl/Shift/Alt. Toggles auto-save
 
@@ -74,7 +74,7 @@ Enable in Liquid and gas pipes, restart. Vanilla research
 - **Transport** Pipe and wire bridges span 2-3 cells. Rail heat protection and 10 t packets
 - **Storage** No spoilage, 1,000 t bins and reservoirs. Separate loader input and output rules on red
 - **Automation** Non-temperature sensors and critter limits to 999,999. Timers to 100 cycles
-- **Power** Unlimited or 500-1,000,000 W per wire, bridge or plate. 100 MJ batteries, no runoff, free power and fuel
+- **Power** Unlimited or 500-1,000,000 W per wire/bridge/plate. 100 MJ, no runoff. Free fuel. Zero draw globally or during lullabies
 
 ## Environment and production
 
