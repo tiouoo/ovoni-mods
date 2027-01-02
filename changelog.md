@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.21.9.17
+
+基准提交 [883dbef](https://github.com/tiouoo/ovoni-mods/commit/883dbefc77876bf677861d8e40e407ec355f2950)
+
+- refactor(vault): 重构设备管理和输出逻辑，优化库存处理 ([883dbef](https://github.com/tiouoo/ovoni-mods/commit/883dbefc77876bf677861d8e40e407ec355f2950))
+- docs(asteroid-editor): 按首次发布记录补齐工坊链接 ([c610ecb](https://github.com/tiouoo/ovoni-mods/commit/c610ecbec89266265b2ae55c68ec2b7be956146f))
+
 ### v0.20.23.59
 
 基准提交 [2e5b5f9](https://github.com/tiouoo/ovoni-mods/commit/2e5b5f968f35cabe02f5b08cf1b461050b7fe134)
