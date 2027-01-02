@@ -2,6 +2,13 @@
 
 ## 发布记录
 
+### v0.21.9.58
+
+基准提交 [f39f65f](https://github.com/tiouoo/ovoni-mods/commit/f39f65f4a97c0eb9c6e0744c3a00025d8660d428)
+
+- feat(pi-tweak): 添加对齐建造分类按钮的选项及相关功能 ([f39f65f](https://github.com/tiouoo/ovoni-mods/commit/f39f65f4a97c0eb9c6e0744c3a00025d8660d428))
+- fix(dimensional-vault): 更新异空间仓库的内容和版本信息 ([f8c1a96](https://github.com/tiouoo/ovoni-mods/commit/f8c1a963ba993f5944efbfdb2a0636b70031b329))
+
 ### v0.21.9.17
 
 基准提交 [883dbef](https://github.com/tiouoo/ovoni-mods/commit/883dbefc77876bf677861d8e40e407ec355f2950)
