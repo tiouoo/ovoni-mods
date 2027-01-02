@@ -2,6 +2,12 @@
 
 ## 发布记录
 
+### v0.21.18.41
+
+基准提交 [fd20dfb](https://github.com/tiouoo/ovoni-mods/commit/fd20dfb413bac043d6c60b7b886a132872b946ae)
+
+- feat(dimensional-vault): 更新殖民地调校台版本，增加液体库存管理功能 ([fd20dfb](https://github.com/tiouoo/ovoni-mods/commit/fd20dfb413bac043d6c60b7b886a132872b946ae))
+
 ### v0.21.16.40
 
 基准提交 [9f96e55](https://github.com/tiouoo/ovoni-mods/commit/9f96e55a9d75b4c731e0119c890acf077002f3d8)
