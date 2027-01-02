@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using HarmonyLib;
+using KMod;
 using Ovoni.Mods.DimensionalVault;
 
 namespace Ovoni.Common
@@ -10,6 +12,14 @@ namespace Ovoni.Common
         private static Type LocalizationType => typeof(VaultStrings.BUILDINGS);
 
         partial void Configure() => VaultOptions.Menu.Register(this, categoryTabs: true);
+
+        public override void OnAllModsLoaded(Harmony harmony, IReadOnlyList<Mod> mods)
+        {
+            foreach (var other in mods)
+                if (other.staticID == "Joello.BuildLiquid" && other.IsEnabledForActiveDlc() &&
+                    other.loaded_mod_data?.dlls != null)
+                    VaultBuildLiquid.Install(harmony, other.loaded_mod_data.dlls);
+        }
     }
 }
 

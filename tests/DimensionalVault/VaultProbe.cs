@@ -299,6 +299,35 @@ public sealed class VaultProbe : KMod.UserMod2
         finally { chore.Cancel("Vault probe"); }
     }
 
+    private static void CheckFluidSupply(VaultSolidPort withdraw, Tag tag)
+    {
+        var world = withdraw.GetMyWorld();
+        var inventory = world.worldInventory;
+        var stock = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("BuildLiquid.FreshStock"))
+            .FirstOrDefault(type => type != null);
+        var total = stock == null ? null : AccessTools.Method(stock, "Total");
+        var available = stock == null ? null : AccessTools.Method(stock, "Available");
+        float Local() => (float)total.Invoke(null, new object[] { inventory, tag });
+        float Related() => (float)available.Invoke(null, new object[] { world, tag });
+
+        float before = inventory.GetTotalAmount(tag, false);
+        float local = stock == null ? 0 : Local();
+        float related = stock == null ? 0 : Related();
+        Traverse.Create(withdraw).Method("SetFilter", new Tag[] { tag }, true).GetValue();
+        Require(Mathf.Approximately(inventory.GetTotalAmount(tag, false), before + 12),
+            "Resource screen counts unbottled supply " + tag);
+        if (stock == null) return;
+        Require(Mathf.Approximately(Local(), local + 12) && Mathf.Approximately(Related(), related + 12),
+            "Build Liquid & Gas sees shared supply once " + tag);
+        MaterialNeeds.UpdateNeed(tag, 4, world.id);
+        try
+        {
+            Require(Mathf.Approximately(Related(), related + 8) && Mathf.Approximately(Local(), local + 12),
+                "Build Liquid & Gas deducts reserved material only from availability " + tag);
+        }
+        finally { MaterialNeeds.UpdateNeed(tag, -4, world.id); }
+    }
+
     private static void CheckBottles(VaultInventory inventory, VaultSolidPort deposit, VaultSolidPort withdraw, SimHashes id)
     {
         var tag = id.CreateTag();
@@ -339,7 +368,7 @@ public sealed class VaultProbe : KMod.UserMod2
             merged.Field("Germs").GetValue<long>() == 120, "Reclaim legacy stock at weighted temperature " + id);
         var fetch = Traverse.Create(deposit).Field("filterFetch").GetValue<FetchList2>();
         Require(fetch.FetchOrders.Single().ForbiddenTags.Length > 0, "Exclude vault offers " + id);
-        Traverse.Create(withdraw).Method("SetFilter", new Tag[] { tag }, true).GetValue();
+        CheckFluidSupply(withdraw, tag);
         inventory.Sim1000ms(1);
         Require(output.Count == 0 && Mass() == start + 12 && Shared(withdraw, tag) == 12,
             "Idle stations expose stock without preallocating " + id);

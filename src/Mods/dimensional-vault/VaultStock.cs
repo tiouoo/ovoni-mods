@@ -9,6 +9,10 @@ namespace Ovoni.Mods.DimensionalVault
     {
         // SaveGame owns the real items. Index references only, never copies or serialized balances.
         internal static VaultInventory Live { get; private set; }
+        // Inventory queries also run on workers. Only the thread that spawned the
+        // save may inspect live stations, regardless of which thread initialized Game.
+        private static System.Threading.Thread inventoryThread;
+        internal static VaultInventory ForAmounts => System.Threading.Thread.CurrentThread == inventoryThread ? Live : null;
         internal VaultStorage Stock { get; private set; }
         private readonly Dictionary<Tag, List<GameObject>> byId = new();
         private readonly Dictionary<Tag, List<Tag>> categories = new();
@@ -19,6 +23,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             base.OnSpawn();
             Live = this;
+            inventoryThread = System.Threading.Thread.CurrentThread;
             Stock = GetComponent<VaultStorage>();
             // The reserve has no building priority. Compare the actual outlet in Locate.
             Stock.ignoreSourcePriority = true;
@@ -39,7 +44,11 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (Stock != null) Stock.OnStorageChange -= StockChanged;
             if (Game.Instance != null) Game.Instance.OnSpawnComplete -= RecoverLegacyStock;
-            if (Live == this) Live = null;
+            if (Live == this)
+            {
+                Live = null;
+                inventoryThread = null;
+            }
             base.OnCleanUp();
         }
 

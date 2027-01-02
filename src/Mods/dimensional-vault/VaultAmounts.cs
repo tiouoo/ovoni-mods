@@ -53,6 +53,15 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal float SharedAmount(WorldContainer world, Tag id, bool related)
         {
+            // The resource screen requests the category independently of its element rows.
+            if ((id == GameTags.Liquid || id == GameTags.Breathable || id == GameTags.Unbreathable) &&
+                DiscoveredResources.Instance != null &&
+                DiscoveredResources.Instance.TryGetDiscoveredResourcesFromTag(id, out var fluids))
+            {
+                float total = 0;
+                foreach (var tag in fluids) total += FluidAmount(world, tag, related);
+                return total;
+            }
             if (!amounts.TryGetValue(id, out var entry))
             {
                 // A planter's pending delivery status also queries the subspecies tag directly.
@@ -149,8 +158,9 @@ namespace Ovoni.Mods.DimensionalVault
     {
         private static void Postfix(WorldInventory __instance, Tag tag, ref float __result)
         {
-            if (!Game.IsOnMainThread() || VaultRelatedAmount.Counting || VaultInventory.Live == null) return;
-            __result += VaultInventory.Live.SharedAmount(__instance.WorldContainer, tag, false);
+            var inventory = VaultInventory.ForAmounts;
+            if (VaultRelatedAmount.Counting || inventory == null) return;
+            __result += inventory.SharedAmount(__instance.WorldContainer, tag, false);
         }
     }
 
@@ -161,8 +171,9 @@ namespace Ovoni.Mods.DimensionalVault
             ref float __result)
         {
             // With no exclusions the game already calls GetAmount.
-            if (forbiddenTags == null || !Game.IsOnMainThread() || VaultInventory.Live == null) return;
-            __result += VaultInventory.Live.FluidAmount(__instance.WorldContainer, tag, includeRelatedWorlds, forbiddenTags);
+            var inventory = VaultInventory.ForAmounts;
+            if (forbiddenTags == null || inventory == null) return;
+            __result += inventory.FluidAmount(__instance.WorldContainer, tag, includeRelatedWorlds, forbiddenTags);
         }
     }
 
@@ -180,9 +191,10 @@ namespace Ovoni.Mods.DimensionalVault
 
         private static void Postfix(WorldInventory worldInventory, Tag element, ref float __result)
         {
-            if (!Game.IsOnMainThread() || VaultInventory.Live == null) return;
+            var inventory = VaultInventory.ForAmounts;
+            if (inventory == null) return;
             var origin = worldInventory.WorldContainer;
-            float extra = VaultInventory.Live.SharedAmount(origin, element, true);
+            float extra = inventory.SharedAmount(origin, element, true);
             if (extra <= 0) return;
             foreach (var world in ClusterManager.Instance.WorldContainers)
                 if (world.ParentWorldId == origin.ParentWorldId && world.materialNeeds.TryGetValue(element, out float need))
