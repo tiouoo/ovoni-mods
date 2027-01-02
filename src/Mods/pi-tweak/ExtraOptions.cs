@@ -67,7 +67,8 @@ namespace Ovoni.Mods.PiTweak
         public bool TallFood { get; set; }
         public bool TallSchedule { get; set; }
         public bool TallJobs { get; set; }
-        private int buildRows = 8, tableHeight = 85;
+        private int buildColumns = 3, buildRows = 8, tableHeight = 85;
+        [Option(3, 12)] public int BuildColumns { get => buildColumns; set => buildColumns = Clamp(value, 3, 12); }
         [Option(4, 20)] public int BuildRows { get => buildRows; set => buildRows = Clamp(value, 4, 20); }
         [Option(40, 95)] public int TableHeight { get => tableHeight; set => tableHeight = Clamp(value, 40, 95); }
 
@@ -140,7 +141,7 @@ namespace Ovoni.Mods.PiTweak
             nameof(AutoGene), nameof(AutoWarp), nameof(MiniPod), nameof(LargeDrainer), nameof(SandboxToggle), nameof(CleanSave),
             nameof(WideSensors), nameof(LongTimers), nameof(MoreCritters), nameof(LoaderGate), nameof(LoaderFlush),
             nameof(DigWalls), nameof(DigNeutronium), nameof(DigFallen),
-            nameof(AlignBuildCategories), nameof(TallMenu), nameof(BuildRows), nameof(SplitPanel),
+            nameof(AlignBuildCategories), nameof(BuildColumns), nameof(TallMenu), nameof(BuildRows), nameof(SplitPanel),
             nameof(TallVitals), nameof(TallFood), nameof(TallSchedule), nameof(TallJobs), nameof(TableHeight),
             nameof(TubeTurns), nameof(Hardness), nameof(DoubleMass),
             nameof(Shorter), nameof(Instant), nameof(ResearchNow), nameof(NoEclipse), nameof(FixedSun), nameof(Sun)
@@ -159,6 +160,8 @@ namespace Ovoni.Mods.PiTweak
             if (Game.Instance == null) return;
             if (AlignBuildCategories != previous.AlignBuildCategories)
                 Panels.RefreshCategories(PlanScreen.Instance);
+            if (BuildColumns != previous.BuildColumns || TallMenu != previous.TallMenu || BuildRows != previous.BuildRows)
+                PlanScreen.Instance?.ConfigurePanelSize();
             if (DigNeutronium != previous.DigNeutronium && !Managed(nameof(DigNeutronium)))
                 Excavation.RefreshNeutronium();
             RefreshFacilities(previous);

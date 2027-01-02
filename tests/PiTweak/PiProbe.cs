@@ -281,13 +281,17 @@ public sealed partial class PiProbe : KMod.UserMod2
         ScreenCapture.CaptureScreenshot(Path.Combine(folder, "pipes.png"));
         yield return new WaitForSecondsRealtime(0.3f);
         Fold("LiquidPipe");
-        Require(Section("AlignBuildCategories") == Section("TallMenu"), "Alignment in construction menu");
+        Require(Section("AlignBuildCategories") == Section("TallMenu") && Section("BuildColumns") == Section("TallMenu"),
+            "Alignment and columns in construction menu");
+        Fold("TallMenu");
+        var columns = Row("BuildColumns").Find("Value").GetComponent<TMP_InputField>();
+        Require(columns.text == "3" && columns.IsInteractable(), "Three columns by default, independent of row limit");
         if (Enabled)
         {
-            Fold("TallMenu");
+            columns.text = "6";
             Toggle("AlignBuildCategories");
-            Fold("TallMenu");
         }
+        Fold("TallMenu");
         List().verticalNormalizedPosition = 1f;
         Fold("SolarSafe");
         foreach (var pair in new[] { ("SolarSafe", KeyCode.F11), ("SolarHeat", KeyCode.F10), ("SolarClear", KeyCode.F9) })
@@ -304,6 +308,8 @@ public sealed partial class PiProbe : KMod.UserMod2
         yield return null;
         Require(Key("SolarSafe") == "F11" && Key("SolarHeat") == "F10" && Key("SolarClear") == "F9",
             "Bindings survive reopening");
+        Require(Row("BuildColumns").Find("Value").GetComponent<TMP_InputField>().text == (Enabled ? "6" : "3"),
+            "Column setting survives reopening");
         Click("Reset");
         Require(switches.All(p => Key(p.Name) == ""), "Defaults clear all bindings");
         Click("Cancel");
@@ -559,6 +565,74 @@ public sealed partial class PiProbe : KMod.UserMod2
             "Disabling alignment restores each original bounce target");
     }
 
+    private static IEnumerator CheckBuildingGrid(System.Action<int, int> resize)
+    {
+        var plan = PlanScreen.Instance;
+        var fields = Traverse.Create(plan);
+        bool list = fields.Field("useSubCategoryLayout").GetValue<bool>();
+        bool sandbox = Game.Instance.SandboxModeActive;
+        Game.Instance.SandboxModeActive = true;
+        if (list) fields.Method("OnClickGridView").GetValue();
+        plan.OpenCategoryByName("Base");
+        yield return new WaitForSecondsRealtime(0.5f);
+        var grid = fields.Field("subCategoryGridCache").GetValue<Dictionary<string, GridLayoutGroup>>()["default"];
+        var root = plan.buildingGroupsRoot;
+        var scroll = plan.BuildingGroupContentsRect.GetComponent<ScrollRect>();
+        var bar = scroll.verticalScrollbar.gameObject;
+        var panel = (RectTransform)plan.ProductInfoScreen.transform;
+        var buttons = grid.transform.Cast<RectTransform>().Where(t => t.gameObject.activeSelf).ToArray();
+        Log($"Base: {buttons.Length} items, {grid.constraintCount} columns, panel size {root.sizeDelta}");
+        var ladder = Assets.GetBuildingDef(LadderConfig.ID);
+        plan.OnSelectBuilding(plan.activeCategoryBuildingToggles[ladder].gameObject, ladder);
+        yield return new WaitForSecondsRealtime(0.4f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "columns.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        float wide = root.sizeDelta.x, shortHeight = root.sizeDelta.y;
+        Require(grid.constraintCount == 6 && buttons.Length > 6 && buttons[0].position.y == buttons[5].position.y &&
+            buttons[6].position.y < buttons[0].position.y && !bar.activeSelf && panel.anchoredPosition.x > wide,
+            "Six buttons per row, details to the right, no unnecessary scrollbar");
+        resize(3, 4);
+        yield return new WaitForSecondsRealtime(0.3f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "overflow.png"));
+        yield return new WaitForSecondsRealtime(0.2f);
+        Require(grid.constraintCount == 3 && root.sizeDelta.x < wide && bar.activeSelf && buttons.Length > 12,
+            "Narrow grid scrolls after four rows");
+        // Check the exact overflow boundary before the category refresh restores its buttons.
+        float capped = root.sizeDelta.y;
+        foreach (int count in new[] { 6, 12, 13, buttons.Length })
+        {
+            for (int i = 6; i < buttons.Length; i++) buttons[i].gameObject.SetActive(i < count);
+            plan.ConfigurePanelSize();
+            Canvas.ForceUpdateCanvases();
+            Traverse.Create(scroll).Method("LateUpdate").GetValue();
+            Require(bar.activeSelf == (count > 12) && (count == 6 ? root.sizeDelta.y < capped : root.sizeDelta.y == capped),
+                $"Three columns: {count} items, height {root.sizeDelta.y}, scrollbar {bar.activeSelf}");
+        }
+        scroll.verticalNormalizedPosition = 0;
+        yield return null;
+        Require(scroll.content.anchoredPosition.y > 0f, "Overflow is scrollable");
+        resize(6, 8);
+        yield return new WaitForSecondsRealtime(0.3f);
+        Require(root.sizeDelta.x == wide && root.sizeDelta.y == shortHeight && !bar.activeSelf &&
+            Mathf.Abs(scroll.content.anchoredPosition.y) < 1, "Widening restores compact grid and scroll origin");
+        BuildingGroupScreen.Instance.inputField.text = "OvoniNoBuildingMatches";
+        plan.RefreshSearch();
+        yield return new WaitForSecondsRealtime(0.4f);
+        Require(root.sizeDelta.y < shortHeight && !bar.activeSelf && grid.constraintCount == 6,
+            "Empty search collapses the grid");
+        BuildingGroupScreen.Instance.ClearSearch();
+        plan.RefreshSearch();
+        yield return new WaitForSecondsRealtime(0.4f);
+        Require(root.sizeDelta.y == shortHeight && root.sizeDelta.x == wide, "Clear search restores the category");
+        fields.Method("OnClickListView").GetValue();
+        yield return null;
+        Require(grid.constraintCount == 1 && root.sizeDelta.x < wide, "List layout stays single-column");
+        if (!list) fields.Method("OnClickGridView").GetValue();
+        plan.CloseCategoryPanel(false);
+        Game.Instance.SandboxModeActive = sandbox;
+        yield return new WaitForSecondsRealtime(0.3f);
+    }
+
     private static IEnumerator Check()
     {
         foreach (var notice in UnityEngine.Object.FindObjectsByType<ConfirmDialogScreen>(FindObjectsSortMode.None))
@@ -735,6 +809,14 @@ public sealed partial class PiProbe : KMod.UserMod2
                 "Additional buildings hidden by default");
             yield break;
         }
+        var gridTest = CheckBuildingGrid((columns, rows) =>
+        {
+            var copy = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);
+            options.GetProperty("BuildColumns").SetValue(copy, columns);
+            options.GetProperty("BuildRows").SetValue(copy, rows);
+            Require((bool)save.Invoke(null, new[] { copy }), $"Save grid {columns} x {rows}");
+        });
+        while (gridTest.MoveNext()) yield return gridTest.Current;
         var digging = CheckDigging(enabled =>
         {
             var copy = AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(savedOptions, null);

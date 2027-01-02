@@ -48,6 +48,45 @@ namespace Ovoni.Mods.PiTweak
         private static int Count(int normal) => Active.TallMenu
             ? (normal == 12 ? 2 : 1) * Active.BuildRows : normal;
 
+        // RefreshScale resets both the grid and the adjacent material panel, including
+        // after a category, search, view mode or UI scale change. Use its fresh sizes.
+        [HarmonyPostfix, HarmonyPatch(typeof(PlanScreen), "RefreshScale")]
+        private static void BuildingGrid(PlanScreen __instance, bool ___useSubCategoryLayout,
+            Dictionary<string, GridLayoutGroup> ___subCategoryGridCache, float ___buildGrid_bg_borderHeight)
+        {
+            if (___useSubCategoryLayout || !___subCategoryGridCache.TryGetValue(PlanScreen.DEFAULT_SUBCATEGORY_KEY, out var grid) ||
+                grid == null) return;
+
+            var root = __instance.buildingGroupsRoot;
+            var details = __instance.ProductInfoScreen;
+            var panel = (RectTransform)details.transform;
+            float scale = Mathf.Max(0.01f, root.GetComponentInParent<Canvas>().rootCanvas.scaleFactor);
+            float step = grid.cellSize.x + grid.spacing.x;
+            float freeWidth = Screen.width / scale - panel.anchoredPosition.x - details.BGPanel.rect.width - 16f;
+            int extra = Mathf.Clamp(Mathf.FloorToInt(freeWidth / step), 0, Mathf.Max(0, Active.BuildColumns - grid.constraintCount));
+            grid.constraintCount += extra;
+            var offset = Vector2.right * (extra * step);
+            panel.anchoredPosition += offset;
+            root.sizeDelta += offset;
+
+            if (Managed(nameof(PiOptions.TallMenu))) return;
+            int visible = 0;
+            for (int i = 0; i < grid.transform.childCount; i++)
+                if (grid.transform.GetChild(i).gameObject.activeSelf) visible++;
+
+            int rows = (visible + grid.constraintCount - 1) / grid.constraintCount;
+            float rowHeight = grid.cellSize.y + grid.spacing.y;
+            // Keep the game's three-row screen margin in scaled canvas units.
+            int fit = Mathf.Max(1, Mathf.FloorToInt(Screen.height / scale / rowHeight) - 3);
+            int limit = Mathf.Min(Count(6), fit);
+            const float searchHeight = 36f;
+            float header = ___buildGrid_bg_borderHeight + searchHeight;
+            root.sizeDelta = new Vector2(root.sizeDelta.x, header + Mathf.Clamp(rows, 1, limit) * rowHeight);
+            var scroll = __instance.BuildingGroupContentsRect.GetComponent<ScrollRect>();
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            if (rows <= limit) scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, 0);
+        }
+
         private static float Available(RectTransform rect)
         {
             var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;

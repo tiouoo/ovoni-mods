@@ -1,13 +1,13 @@
 ﻿# 殖民地调校台
 
-**41 组 145 项**, 默认关闭. 主菜单或暂停菜单的 Ovoni 选项对所有存档生效. **星号项需重启**, 部分需 DLC
+**41 组 146 项**, 默认关闭. 主菜单或暂停菜单的 Ovoni 选项对所有存档生效. **星号项需重启**, 部分需 DLC
 
 **快捷键** 默认空, 单键绑定, Esc 清空. 切换自动保存. 输入、弹窗、按住 Ctrl/Shift/Alt 或禁用时无效. 提示保留 5 秒
 
 ## 界面与操作
 
 - **速度与视野** 三档各设 1-30 倍. 隐藏暗角, 保留警报颜色
-- **建造菜单** 对齐分类按钮并停止弹跳, 保存即生效. 可设 4-20 行, 长详情分两栏. 生命体征、消耗品、日程和优先级各占屏高 40%-95%
+- **建造菜单** 网格 3-12 列 (默认 3), 先排满再向上扩展, 超高才滚动. 可设 4-20 行, 保存即生效. 分类对齐防弹跳, 长详情分两栏. 管理面板占屏高 40%-95%
 - **层级** 隐藏地砖中段、内外角装饰或下移内角. 干板和变温板遮挡管线与轨道, 保留画作
 - **沙盒** 允许关闭沙盒, 存档时可清除沙盒和调试标记, 含自动存档
 
@@ -48,13 +48,13 @@
 
 # Customize Your Colony
 
-**145 settings, 41 groups**, off by default. **Restart for stars**. Some need DLC
+**146 settings, 41 groups**, off by default. **Restart for stars**. Some need DLC
 
 **Hotkeys** Single key, Esc clears. Inactive in dialogs, when typing or holding Ctrl/Shift/Alt. Toggles auto-save
 
 ## Interface and building
 
-- **View** 3 speeds (1-30x), no vignette, no build button bounce, 4-20 rows, two-column details. Vitals, Consumables, Schedule and Priorities at 40%-95% height
+- **View** 3 speeds (1-30x), no vignette or button bounce. Grid grows upward, then scrolls. 3-12 columns (default 3), 4-20 rows, split details. Tables at 40%-95% height
 - **Layers** Hide tile trim or lower corners. Cover utilities with Drywall or Tempshift Plates. Paintings stay visible
 - **Sandbox** Disable or clear sandbox and debug flags on save
 - **Dig** Reach back walls through tiles. Auto-dig fallen sand and snow. Enable and tick Neutronium (no drops). Untick for new orders or disable to cancel all
