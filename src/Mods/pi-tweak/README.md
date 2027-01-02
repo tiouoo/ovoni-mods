@@ -31,7 +31,7 @@
 - **运输** 管线、电线和导线可跨 2 或 3 格. 轨道免温度损伤, 每包可达 10 吨
 - **储存** 食物保鲜, 储物箱、储液库和储气库可扩至 1,000 吨. 装载器红信号可停收或继续出货
 - **自动化** 非温度传感器、小动物和鱼类放置上限 999,999, 计时最长 100 周期
-- **电力** 线、桥、接合板不限功率或设 500-1,000,000 W. 电池 100 MJ、免损耗. 全局零耗电或孵化器摇篮曲期间零耗电. 常规发电机免燃料和原料
+- **电力** 线、桥、接合板不限功率或设 500-1,000,000 W. 电池 100 MJ、免损耗. 全局零耗电, 孵化器摇篮曲期间零耗电零产热. 常规发电机免燃料和原料
 
 ## 环境与生产
 
@@ -74,7 +74,7 @@ Enable in Liquid and gas pipes, restart. Vanilla research
 - **Transport** Pipe and wire bridges span 2-3 cells. Rail heat protection and 10 t packets
 - **Storage** No spoilage, 1,000 t bins and reservoirs. Separate loader input and output rules on red
 - **Automation** Non-temperature sensors and critter limits to 999,999. Timers to 100 cycles
-- **Power** Unlimited or 500-1,000,000 W per wire/bridge/plate. 100 MJ, no runoff. Free fuel. Zero draw globally or during lullabies
+- **Power** Unlimited or 500-1,000,000 W per wire/bridge/plate. 100 MJ, no runoff. Free fuel and power. Lullabied incubators use 0 W and emit no heat
 
 ## Environment and production
 

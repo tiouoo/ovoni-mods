@@ -66,15 +66,9 @@ namespace Ovoni.Mods.PiTweak
         }
 
         [HarmonyPostfix, HarmonyPatch(typeof(EnergyConsumer), nameof(EnergyConsumer.WattsUsed), MethodType.Getter)]
-        private static void Draw(Building ___building, ref float __result)
+        private static void Draw(ref float __result)
         {
             if (Active.FreePower) __result = 0;
-            if (__result <= 0f || !Active.LullabyPowerSaving || ___building?.Def?.PrefabID != EggIncubatorConfig.ID) return;
-
-            // Use the same egg state as the singing chore, including after loading or swapping eggs.
-            var egg = ___building.GetComponent<EggIncubator>()?.Occupant;
-            if (egg != null && egg.GetSMI<IncubationMonitor.Instance>()?.HasSongBuff() == true)
-                __result = 0f;
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(EnergyGenerator), "OnSpawn")]

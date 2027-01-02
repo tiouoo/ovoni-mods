@@ -12,6 +12,9 @@ namespace Ovoni.Mods.PiTweak
 
         private void RefreshFacilities(PiOptions previous)
         {
+            if (LullabyPowerSaving != previous.LullabyPowerSaving)
+                foreach (var incubator in UnityEngine.Object.FindObjectsByType<IncubatorStandby>(UnityEngine.FindObjectsSortMode.None))
+                    incubator.Refresh();
             if (LoaderGate != previous.LoaderGate && !Managed(nameof(LoaderGate)))
                 foreach (var loader in UnityEngine.Object.FindObjectsByType<SolidConduitInbox>(UnityEngine.FindObjectsSortMode.None))
                     Automation.Refresh(loader);
