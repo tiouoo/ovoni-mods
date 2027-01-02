@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 using KSerialization;
 
 namespace Ovoni.Mods.DimensionalVault
@@ -119,22 +120,34 @@ namespace Ovoni.Mods.DimensionalVault
         internal FluidBatch GetBatch(string disease)
         {
             foreach (FluidBatch batch in batches)
-            {
-                if (batch.Disease != disease)
-                    continue;
-                // The final germ may have left on a partial packet, including in old saves.
-                // Keep the strain slot for pins and reuse it without infecting the remainder.
-                if (disease.Length > 0 && batch.Mass > 0 && batch.Germs == 0)
-                {
-                    GetBatch("").AddMass(batch.Mass, batch.Temperature);
-                    batch.Mass = 0;
-                }
-                return batch;
-            }
+                if (batch.Disease == disease) return batch;
 
             FluidBatch added = new FluidBatch { Disease = disease };
             batches.Add(added);
             return added;
+        }
+
+        // Once the last germ leaves, both the terminal and the next outlet must see
+        // one clean temperature. Keep the empty strain slot for existing pins.
+        internal void MergeCleanRemainder(FluidBatch batch)
+        {
+            if (batch.Germs != 0 || batch.Mass <= 0 || string.IsNullOrEmpty(batch.Disease)) return;
+            GetBatch("").AddMass(batch.Mass, batch.Temperature);
+            batch.Mass = 0;
+        }
+
+        [OnDeserialized]
+        internal void RestoreBatches()
+        {
+            // Merging may append the first clean batch.
+            for (int i = batches.Count - 1; i >= 0; i--) MergeCleanRemainder(batches[i]);
+        }
+
+        internal void Withdraw(FluidBatch batch, float mass, int germs)
+        {
+            batch.Mass -= mass;
+            batch.Germs -= germs;
+            if (germs > 0) MergeCleanRemainder(batch);
         }
 
         internal FluidBatch NextBatch(string filter, out byte diseaseIndex)
@@ -145,13 +158,7 @@ namespace Ovoni.Mods.DimensionalVault
                 FluidBatch batch = batches[nextBatch++];
                 if (batch.Mass <= 0 || !VaultGerms.Matches(filter, batch.Strain))
                     continue;
-                if (batch.Germs == 0)
-                {
-                    diseaseIndex = byte.MaxValue;
-                    return batch;
-                }
-                diseaseIndex = Db.Get().Diseases.GetIndex(new HashedString(batch.Disease));
-                if (diseaseIndex != byte.MaxValue)
+                if (batch.TryDisease(out diseaseIndex))
                     return batch;
             }
             diseaseIndex = byte.MaxValue;
@@ -168,6 +175,12 @@ namespace Ovoni.Mods.DimensionalVault
         [Serialize] internal long Germs;
 
         internal string Strain => Germs > 0 ? Disease : "";
+
+        internal bool TryDisease(out byte index)
+        {
+            index = Germs == 0 ? byte.MaxValue : Db.Get().Diseases.GetIndex(new HashedString(Disease));
+            return Germs == 0 || index != byte.MaxValue;
+        }
 
         internal void Deposit(float mass, float temperature, int germs)
         {
@@ -203,12 +216,6 @@ namespace Ovoni.Mods.DimensionalVault
             // A small split of contaminated stock must carry at least one of its germs.
             return Germs <= 0 ? 0 : (int)Math.Min(MaxPacketGerms,
                 Math.Max(1, Math.Round(Germs * Math.Min(1, mass / Mass))));
-        }
-
-        internal void Withdraw(float accepted, int packetGerms)
-        {
-            Mass -= accepted;
-            Germs -= packetGerms;
         }
     }
 }

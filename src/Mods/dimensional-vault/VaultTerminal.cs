@@ -122,7 +122,9 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             }
 
-            search = ui.Search(panel, Text.SEARCH, searchLeft, FieldTop, width - searchLeft - 376);
+            int actions = Overview && !Transferring ? 40 : 0;
+            int right = Transferring ? 214 : 376 + actions;
+            search = ui.Search(panel, Text.SEARCH, searchLeft, FieldTop, width - searchLeft - right);
             search.onValueChanged.AddListener(value =>
             {
                 query = value.Trim().ToLowerInvariant().Replace(" ", "").Replace("ü", "v");
@@ -134,6 +136,7 @@ namespace Ovoni.Mods.DimensionalVault
                 Refresh();
             });
 
+            if (actions > 0) BuildTransferButton(width - 126);
             var filters = Overview && VaultInventory.RadiationEnabled ?
                 new[] { Text.VAULT_ALL, Text.POWER, Text.SOLID, Text.VAULT_LIQUID, Text.VAULT_GAS,
                     Text.PARTICLES, Text.PINNED, Text.AVAILABLE } :
@@ -141,10 +144,17 @@ namespace Ovoni.Mods.DimensionalVault
                 Text.VAULT_GAS, Text.PINNED, Text.AVAILABLE } :
                 sensor != null ? new[] { Text.VAULT_ALL, Text.SOLID, Text.VAULT_LIQUID, Text.VAULT_GAS, Text.AVAILABLE } :
                 new[] { Text.VAULT_ALL, Text.CONFIGURED, Text.AVAILABLE };
-            count = ui.Label(panel, "", width - Margin - 82, TabTop, 82, TabHeight);
+            if (Transferring)
+            {
+                Array.Resize(ref filters, filters.Length - 1);
+                filters[filters.Length - 1] = Text.CONFIGURED;
+            }
+            int rowOffset = Transferring ? 42 : 0;
+            var tabPanel = Transferring ? Box(panel, "Categories", 0, rowOffset, width, ListTop) : panel;
+            count = ui.Label(tabPanel, "", width - Margin - 82, TabTop, 82, TabHeight);
             count.color = Muted;
             count.alignment = TextAlignmentOptions.MidlineRight;
-            tabs = ui.Tabs(panel, Array.ConvertAll(filters, item => item.ToString()),
+            tabs = ui.Tabs(tabPanel, Array.ConvertAll(filters, item => item.ToString()),
                 width - Margin - (Overview ? 100 : sensor != null ? 480 : 350), index =>
                 {
                     category = index;
@@ -162,7 +172,8 @@ namespace Ovoni.Mods.DimensionalVault
                     Deactivate();
                 });
 
-            int viewHeight = height - ListTop - 12 - (solid != null || sensor != null ? 82 : 0);
+            int listTop = ListTop + rowOffset;
+            int viewHeight = height - listTop - 12 - (solid != null || sensor != null || Transferring ? 82 : 0);
             int viewWidth = width - 2 * Margin;
             columns = (viewWidth - 6 + options.Gap) / (options.TileWidth + options.Gap);
             cellWidth = (viewWidth - 6 + options.Gap) / columns;
@@ -170,7 +181,7 @@ namespace Ovoni.Mods.DimensionalVault
             cellHeight = options.IconSize + options.AmountSize + 11 + options.Gap +
                 nameHeight + (HasStats && options.ShowTemp ? 17 : 0) +
                 (HasStats && options.ShowGerms ? 17 : 0);
-            var view = Box(panel, "View", Margin, ListTop, viewWidth, viewHeight);
+            var view = Box(panel, "View", Margin, listTop, viewWidth, viewHeight);
             Paint(view, Color.clear);
             view.gameObject.AddComponent<RectMask2D>();
             grid = Box(view, "Grid", 0, 0, viewWidth, 0);
@@ -185,8 +196,9 @@ namespace Ovoni.Mods.DimensionalVault
                 BuildEditor();
             if (sensor != null)
                 BuildSensorEditor();
-            BuildSortMenu(width - 204);
-            BuildNetworks(width - 366);
+            BuildSortMenu(width - 204 - actions);
+            if (Transferring) BuildTransferEditor(width, height);
+            else BuildNetworks(width - 366 - actions);
 
             if (solid != null && solid.Output)
                 solid.Account();
@@ -357,8 +369,8 @@ namespace Ovoni.Mods.DimensionalVault
                 Deactivate();
                 return;
             }
-            if (panel != null)
-                Fit(panel);
+            if (panel == null || !panel.gameObject.activeSelf) return;
+            Fit(panel);
             if (TemperatureEditor && Time.unscaledTime >= nextRefresh)
             {
                 nextRefresh = Time.unscaledTime + 0.4f;
@@ -386,7 +398,8 @@ namespace Ovoni.Mods.DimensionalVault
             }
         }
 
-        private bool IsMarked(VaultEntry entry) => Overview ? pinned.Contains(entry.Key) :
+        private bool IsMarked(VaultEntry entry) => Transferring ? transfer.ContainsKey(entry) :
+            Overview ? pinned.Contains(entry.Key) :
             sensor != null ? entry.Tag == sensorItem && entry.Kind == sensorKind && VaultGerms.Matches(sensorDisease, entry.Disease) :
             pipe != null ? pipe.IsSelected(entry.Tag, entry.Disease) : solid.Allows(entry.Variant);
 
@@ -396,8 +409,10 @@ namespace Ovoni.Mods.DimensionalVault
                 return false;
             if (category == 0)
                 return true;
+            if (Transferring)
+                return category == tabs.Count - 1 ? IsMarked(entry) : (int)entry.Kind == category - 1;
             if (category == tabs.Count - 1)
-                return entry.Quantity > 0;
+                return entry.Available > 0;
             if (sensor != null)
                 return (int)entry.Kind == category;
             if (category == tabs.Count - 2)
@@ -412,7 +427,7 @@ namespace Ovoni.Mods.DimensionalVault
             sortLabel.text = sort == VaultSort.Name ? Text.SORT_NAME : sort == VaultSort.Type ? Text.SORT_TYPE : Text.SORT_QTY;
             for (int i = 0; i < sortMenu.childCount; i++)
                 sortMenu.GetChild(i).GetComponent<Image>().color = i == (int)sort ? Selected : Inactive;
-            if (Overview)
+            if (Overview && !Transferring)
             {
                 vault.Sort = sort;
                 vault.Descending = descending;
@@ -423,21 +438,25 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void RefreshList(bool reset)
         {
-            if (Overview)
+            if (Overview && !Transferring)
             {
                 pinned.Clear();
                 pinned.UnionWith(vault.Pins);
             }
             visible.Clear();
+            int total = 0;
             foreach (var entry in entries)
-                if (Include(entry))
-                    visible.Add(entry);
+            {
+                if (Transferring && entry.Available <= 0 && !IsMarked(entry)) continue;
+                total++;
+                if (Include(entry)) visible.Add(entry);
+            }
             visible.Sort((a, b) =>
             {
                 int group = Overview ? pinned.Contains(b.Key).CompareTo(pinned.Contains(a.Key)) : 0;
                 return group != 0 ? group : VaultEntry.Compare(a, b, sort, descending);
             });
-            count.text = visible.Count + " / " + entries.Count;
+            count.text = visible.Count + " / " + total;
             empty.gameObject.SetActive(visible.Count == 0);
             int lines = (visible.Count + columns - 1) / columns;
             grid.sizeDelta = new Vector2(grid.sizeDelta.x, Mathf.Max(0, lines * cellHeight - options.Gap));
@@ -457,6 +476,7 @@ namespace Ovoni.Mods.DimensionalVault
             }
             for (int i = visible.Count; i < tiles.Count; i++)
                 tiles[i].Root.gameObject.SetActive(false);
+            if (Transferring) UpdateTransfer();
             if (sensor != null)
                 UpdateSensorEditor();
             if (solid != null && chosen != null && !invalidAmount)
@@ -465,6 +485,11 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void Pick(VaultEntry entry)
         {
+            if (Transferring)
+            {
+                PickTransfer(entry);
+                return;
+            }
             if (pipe != null)
             {
                 if (pipe.Output)
@@ -629,6 +654,7 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 string text = screen.HasStats ? current.Tooltip() :
                     current.Name + "\n" + string.Format(Text.LOCAL, current.DetailedAmount(current.Quantity));
+                if (screen.Transferring) return text;
                 if (screen.Overview)
                     return text + "\n" + (screen.IsMarked(current) ? Text.IS_PINNED : Text.NOT_PINNED);
                 if (screen.pipe != null && screen.pipe.Output)
@@ -656,7 +682,7 @@ namespace Ovoni.Mods.DimensionalVault
                     if (name != null)
                         name.text = entry.CardName;
                 }
-                value.text = entry.Amount;
+                value.text = screen.Transferring ? screen.TransferAmount(entry) : entry.Amount;
                 value.color = entry.Quantity > 0 ? Gold : Muted;
                 if (temperature != null)
                     temperature.text = entry.Stats;

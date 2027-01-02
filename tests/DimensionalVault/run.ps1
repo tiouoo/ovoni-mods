@@ -1,6 +1,6 @@
 ﻿#requires -Version 7.0
 param([Parameter(Mandatory)][string]$Save, [switch]$FavoriteResources, [switch]$Reload, [switch]$InspectInlets, [switch]$InspectRepairs, [switch]$Profile,
-    [ValidateRange(1,128)][int]$ArmLimit, [switch]$RocketDocks, [switch]$SolidSupply)
+    [ValidateRange(1,128)][int]$ArmLimit, [switch]$RocketDocks, [switch]$SolidSupply, [switch]$Transfers, [switch]$NativeSave)
 
 $ErrorActionPreference = 'Stop'
 function Test-GameRunning {
@@ -31,9 +31,18 @@ try {
     if ($favorite) {
         $dlc = ($state.mods | Where-Object staticID -eq 'OvoniDimensionalVault').enabledForDlc
         $favorite.enabledForDlc = @($dlc | Where-Object { $FavoriteResources })
+    }
+    if ($NativeSave) {
+        # Exercise vanilla serialization even when a replacement save writer is installed.
+        foreach ($writer in $state.mods | Where-Object staticID -eq 'BetterSave') {
+            $writer.enabledForDlc = @()
+        }
+    }
+    if ($favorite -or $NativeSave) {
         $state | ConvertTo-Json -Depth 30 | Set-Content "$root/mods/mods.json" -Encoding utf8NoBOM
     }
     if ($Profile) { New-Item -ItemType File "$run/profile" | Out-Null }
+    if ($Transfers) { New-Item -ItemType File "$run/transfers" | Out-Null }
     if ($SolidSupply) { New-Item -ItemType File "$run/solid-supply" | Out-Null }
     if ($Profile -and $RocketDocks) { New-Item -ItemType File "$run/rocket-docks" | Out-Null }
     if ($Profile -and $ArmLimit) { Set-Content "$run/arm-limit" $ArmLimit }

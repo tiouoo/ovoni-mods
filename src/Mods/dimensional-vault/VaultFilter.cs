@@ -114,7 +114,7 @@ namespace Ovoni.Mods.DimensionalVault
             Reset();
             FilterMode = filtered;
             ApplyFetchMode();
-            RequestDistribution();
+            InvalidateSupply();
         }
 
         internal void ToggleSweep()
@@ -192,7 +192,7 @@ namespace Ovoni.Mods.DimensionalVault
                     if (item != null && !Allows(VaultGerms.Key(item.GetComponent<Pickupable>())))
                         ReturnItem(item);
                 }
-                RequestDistribution();
+                InvalidateSupply();
             }
             else
                 StopFilter();

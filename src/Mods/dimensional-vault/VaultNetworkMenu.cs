@@ -15,15 +15,23 @@ namespace Ovoni.Mods.DimensionalVault
 
         private void BuildNetworks(int x)
         {
-            networkField = ui.Button(panel, "Network", null, x, FieldTop, 152, FieldHeight, ToggleNetworks);
-            var face = networkField.GetComponent<Image>();
+            networkField = NetworkButton("Network", x, FieldTop, 152, ToggleNetworks, out networkLabel);
+            networkLabel.text = vault.Title;
+            networkField.gameObject.AddComponent<ToolTip>().toolTip = Text.NETWORK;
+        }
+
+        private RectTransform NetworkButton(string name, int x, int y, int width, UnityEngine.Events.UnityAction click,
+            out TextMeshProUGUI label)
+        {
+            var field = ui.Button(panel, name, null, x, y, width, FieldHeight, click);
+            var face = field.GetComponent<Image>();
             face.color = InputColor;
             Round(face, 6);
-            networkLabel = ui.Label(networkField, vault.Title, 10, 0, 118, FieldHeight, 15, true);
-            networkField.gameObject.AddComponent<ToolTip>().toolTip = Text.NETWORK;
-            var arrow = Paint(Box(networkField, "Arrow", 127, 6, 18, 18), Muted);
+            label = ui.Label(field, "", 10, 0, width - 34, FieldHeight, 15, true);
+            var arrow = Paint(Box(field, "Arrow", width - 25, 6, 18, 18), Muted);
             arrow.sprite = Assets.GetSprite("dash_arrow_down");
             arrow.raycastTarget = false;
+            return field;
         }
 
         private void CloseNetworks()
@@ -39,8 +47,10 @@ namespace Ovoni.Mods.DimensionalVault
         private void Flyout(int height)
         {
             CloseNetworks();
-            int x = (int)networkField.anchoredPosition.x - 116;
-            networkMenu = Box(panel, "Networks", x, FieldTop + FieldHeight + 4, 268, height);
+            int x = (int)networkField.anchoredPosition.x;
+            if (!Transferring) x -= 116;
+            int y = (int)-networkField.anchoredPosition.y + FieldHeight + 4;
+            networkMenu = Box(panel, "Networks", x, y, 268, height);
             Round(Paint(networkMenu, Menu), 8);
         }
 
@@ -54,22 +64,29 @@ namespace Ovoni.Mods.DimensionalVault
             if (sortMenu != null)
                 sortMenu.gameObject.SetActive(false);
             var choices = new List<VaultNetwork>(Root.Networks);
+            var current = vault;
+            if (Transferring && networkField == targetField)
+            {
+                current = destination;
+                choices.Remove(vault);
+            }
             int rows = Mathf.Min(7, choices.Count);
             int height = rows * 36;
-            Flyout(height + 58);
+            Flyout(height + (Transferring ? 16 : 58));
             var view = Box(networkMenu, "View", 8, 8, 252, height);
             Paint(view, Color.clear);
             view.gameObject.AddComponent<RectMask2D>();
             var list = Box(view, "List", 0, 0, 252, choices.Count * 36);
             VaultScrollRect.Attach(view, list);
-            list.anchoredPosition = Vector2.up * Mathf.Clamp(choices.IndexOf(vault) - rows + 1, 0, choices.Count - rows) * 36;
+            list.anchoredPosition = Vector2.up * Mathf.Clamp(choices.IndexOf(current) - rows + 1, 0, choices.Count - rows) * 36;
             for (int i = 0; i < choices.Count; i++)
             {
                 var choice = choices[i];
                 var row = ui.Button(list, "Network" + choice.Id, choice.Title, 0, i * 36, 252, 32,
                     () => SwitchNetwork(choice));
-                row.GetComponent<Image>().color = choice == vault ? Selected : Inactive;
+                row.GetComponent<Image>().color = choice == current ? Selected : Inactive;
             }
+            if (Transferring) return;
             int y = height + 14;
             ui.Button(networkMenu, "Add", "+", 8, y, 36, 34, () => EditNetwork(true), true)
                 .gameObject.AddComponent<ToolTip>().toolTip = Text.ADD_NETWORK;
@@ -123,6 +140,11 @@ namespace Ovoni.Mods.DimensionalVault
         private void SwitchNetwork(VaultNetwork next)
         {
             CloseNetworks();
+            if (Transferring)
+            {
+                SelectTransferNetwork(next);
+                return;
+            }
             if (link == null)
                 Root.Select(next);
             else

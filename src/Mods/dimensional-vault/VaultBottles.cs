@@ -21,111 +21,89 @@ namespace Ovoni.Mods.DimensionalVault
             return true;
         }
 
-        internal void OfferFluid(Element element, FluidBatch batch, float share)
+        internal Pickupable StageFluid(FetchChore chore, Element element, FluidBatch batch, float carry)
         {
-            string strain = batch.Strain;
-            byte disease = strain.Length == 0 ? byte.MaxValue : Db.Get().Diseases.GetIndex(new HashedString(strain));
-            if (strain.Length != 0 && disease == byte.MaxValue)
-                return;
-            // Storage.AddLiquid/AddGasChunk always top up the first matching element,
-            // even when that bottle is clean or carries another strain.
-            PrimaryElement current = null;
-            foreach (var item in Store.items)
-            {
-                if (item == null || item.PrefabID() != element.tag)
-                    continue;
-                var candidate = item.GetComponent<PrimaryElement>();
-                if (VaultGerms.Of(candidate) == strain)
-                {
-                    current = candidate;
-                    break;
-                }
-            }
+            Tag key = VaultGerms.Key(element.tag, batch.Strain);
+            float amount = Math.Min(chore.originalAmount, Math.Max(1f, carry));
+            float mass = Math.Min(batch.FlowMass(), Math.Min(Room(key), amount));
+            if (mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT || !batch.TryDisease(out byte disease))
+                return null;
 
-            // Cap a single pickup stack, not the order. Refill it as duplicants take supplies.
-            float present = current == null ? 0 : current.Mass;
-            float mass = Math.Min(batch.FlowMass(), Math.Min(share, 20000f - present));
-            if (mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
-                return;
-            // Only debit an increment representable by the existing float stack.
-            float total = present + mass;
-            if ((double)total - present > mass)
-                total = (float)(total * (1.0 - 1.0 / 16777216));
-            float added = total - present;
-            if (added <= 0 || added > mass)
-                return;
-            int germs = batch.PacketGerms(added);
+            // One native container per winning job. Never top up another carrier's reservation.
+            int germs = batch.PacketGerms(mass);
             float temperature = (float)batch.Temperature;
-            if (current == null || current.DiseaseCount > int.MaxValue - germs)
+            var position = transform.GetPosition();
+            var chunk = Kind == VaultKind.Liquid
+                ? LiquidSourceManager.Instance.CreateChunk(element.id, mass, temperature, disease, germs, position)
+                : GasSourceManager.Instance.CreateChunk(element.id, mass, temperature, disease, germs, position);
+            if (chunk == null) return null;
+            var item = chunk.GetComponent<Pickupable>();
+            item.KPrefabID.AddTag(VaultStorage.Offered);
+            Store.Store(chunk.gameObject, hide_popups: true, do_disease_transfer: false);
+            if (!FetchManager.IsFetchablePickup(item, chore, chore.destination))
             {
-                var position = transform.GetPosition();
-                var chunk = Kind == VaultKind.Liquid
-                    ? LiquidSourceManager.Instance.CreateChunk(element.id, added, temperature, disease, germs, position)
-                    : GasSourceManager.Instance.CreateChunk(element.id, added, temperature, disease, germs, position);
-                if (chunk == null)
-                    return;
-                Store.Store(chunk.gameObject, hide_popups: true, do_disease_transfer: false);
-                chunk.GetComponent<KPrefabID>().AddTag(VaultStorage.Offered);
+                Store.ConsumeIgnoringDisease(chunk.gameObject);
+                return null;
             }
-            else
-            {
-                float final = current.Temperature == temperature ? temperature :
-                    GameUtil.GetFinalTemperature(current.Temperature, present, temperature, added);
-                current.SetMassTemperature(total, final);
-                current.AddDisease(disease, germs, nameof(VaultSolidPort));
-                Store.Trigger((int)GameHashes.OnStorageChange, current.gameObject);
-                Store.OnStorageChange?.Invoke(current.gameObject);
-            }
-            batch.Withdraw(added, germs);
-            RecordOffer(VaultGerms.Key(element.tag, strain), added);
+            inventory.GetStock(element.id).Withdraw(batch, mass, germs);
+            RecordOffer(key, mass);
+            return item;
         }
     }
 
-    internal sealed partial class VaultNetwork
+    // Losing jobs must never create bottles or debit stock.
+    internal sealed class FluidRequest
     {
-        internal bool RedistributeFluids;
+        private readonly VaultSolidPort port;
+        private readonly Element element;
+        private readonly FluidBatch batch;
 
-        private void DistributeFluids()
+        internal FluidRequest(VaultSolidPort port, Element element, FluidBatch batch)
         {
-            bool active = false;
-            foreach (var port in Ports)
-            {
-                if (!port.Output || port.Kind == VaultKind.Solid)
-                    continue;
-                if (RedistributeFluids)
-                    port.ReturnItems(!port.Ready);
-                else
-                    port.Account();
-                active |= port.Ready;
-            }
-            RedistributeFluids = false;
-            if (!active)
-                return;
+            this.port = port;
+            this.element = element;
+            this.batch = batch;
+        }
 
-            foreach (var pair in stocks)
+        internal Pickupable Dispatch(FetchChore chore, ChoreConsumerState state)
+        {
+            float carry = Db.Get().Attributes.CarryAmount.Lookup(state.consumer).GetTotalValue();
+            return port.StageFluid(chore, element, batch, carry);
+        }
+    }
+
+    public sealed partial class VaultInventory
+    {
+        private bool FindFluid(Element element, FetchChore chore, ChoreConsumerState state,
+            ref object best, ref int bestCost)
+        {
+            if (chore.originalAmount < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT) return false;
+            var prefab = Assets.TryGetPrefab(element.tag);
+            if (prefab == null || !prefab.TryGetComponent<KPrefabID>(out var id) ||
+                (chore.criteria == FetchChore.MatchCriteria.MatchTags && !id.HasTag(chore.tagsFirst)) ||
+                (chore.requiredTag.IsValid && !id.HasTag(chore.requiredTag)) || id.HasAnyTags(chore.forbiddenTags) ||
+                !prefab.TryGetComponent<Pickupable>(out var pickup) || !pickup.isChoreAllowedToPickup(chore.choreType))
+                return false;
+
+            FindPorts(state);
+            var kind = element.IsLiquid ? VaultKind.Liquid : VaultKind.Gas;
+            foreach (var (port, distance) in reachable)
             {
-                var stock = pair.Value;
-                if (stock.Mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
-                    continue;
-                var element = ElementLoader.FindElementByHash((SimHashes)pair.Key);
-                if (element == null || element.disabled)
-                    continue;
+                if (distance >= bestCost) break;
+                if (port.Kind != kind || port.Store == chore.destination ||
+                    (chore.destination.storageNetworkID != -1 && chore.destination.storageNetworkID == port.Store.storageNetworkID) ||
+                    !port.Network.stocks.TryGetValue((int)element.id, out var stock)) continue;
                 foreach (var batch in stock.Batches)
                 {
-                    if (batch.Mass < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
+                    if (batch.FlowMass() < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT || !batch.TryDisease(out _) ||
+                        port.Room(VaultGerms.Key(element.tag, batch.Strain)) < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT)
                         continue;
-                    Tag key = VaultGerms.Key(element.tag, batch.Strain);
-                    FindOutputs(key, element.IsGas ? VaultKind.Gas : VaultKind.Liquid, 0);
-                    int remaining = candidates.Count;
-                    foreach (var (port, _) in candidates)
-                    {
-                        if (batch.Mass <= 0 || VaultGerms.Key(element.tag, batch.Strain) != key)
-                            break;
-                        float share = Math.Max(PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT, (float)(batch.Mass / remaining--));
-                        port.OfferFluid(element, batch, Math.Min(port.Room(key), share));
-                    }
+                    best = new FluidRequest(port, element, batch);
+                    bestCost = distance;
+                    return bestCost == reachable[0].Cost;
                 }
             }
+            return false;
         }
     }
 }

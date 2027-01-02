@@ -362,7 +362,7 @@ namespace Ovoni.Mods.DimensionalVault
                         packet.diseaseCount = germs;
                         flow.SetContents(port.Cell, packet);
                     }
-                    batch.Withdraw(accepted, germs);
+                    port.Inventory.GetStock(element).Withdraw(batch, accepted, germs);
                     // Empty ticks must not consume a turn when supplies arrive intermittently.
                     if (firstPacket)
                     {

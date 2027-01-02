@@ -75,6 +75,14 @@ public sealed class VaultProbe : KMod.UserMod2
         Log(step);
     }
 
+    // A transient empty Steam subscription list during an automated launch can
+    // otherwise remove installed assets between DLL loading and map spawn.
+    [HarmonyPatch(typeof(KMod.Manager), nameof(KMod.Manager.Unsubscribe))]
+    private static class KeepTestInstallation
+    {
+        private static bool Prefix() => false;
+    }
+
     [HarmonyPatch(typeof(MainMenu), "OnSpawn")]
     private static class Menu
     {
@@ -268,6 +276,29 @@ public sealed class VaultProbe : KMod.UserMod2
         }
     }
 
+    private static Pickupable RequestContainer(VaultInventory inventory, VaultSolidPort source,
+        VaultSolidPort target, Tag tag, float amount)
+    {
+        var output = source.GetComponent<Storage>();
+        var dupe = Components.LiveMinionIdentities.Items.Select(m => m.GetComponent<ChoreConsumer>())
+            .First(c => c.GetNavigationCost(output, out _));
+        var chore = new FetchChore(Db.Get().ChoreTypes.FetchCritical, target.GetComponent<Storage>(), amount,
+            new HashSet<Tag> { tag }, FetchChore.MatchCriteria.MatchID, Tag.Invalid);
+        try
+        {
+            Traverse.Create(inventory).Method("BeginSearch").GetValue();
+            var args = new object[] { new Chore.Precondition.Context(chore, dupe.consumerState, false), 0, false };
+            int before = output.Count;
+            bool found = (bool)AccessTools.Method(typeof(VaultInventory), "FindStock").Invoke(inventory, args);
+            Require(found && output.Count == before, "Search leaves shared inventory in place " + tag);
+            var request = ((Chore.Precondition.Context)args[0]).data;
+            var item = Traverse.Create(request).Method("Dispatch", chore, dupe.consumerState).GetValue<Pickupable>();
+            Require(item != null && item.storage == output && output.Count == before + 1, "Dispatch one container " + tag);
+            return item;
+        }
+        finally { chore.Cancel("Vault probe"); }
+    }
+
     private static void CheckBottles(VaultInventory inventory, VaultSolidPort deposit, VaultSolidPort withdraw, SimHashes id)
     {
         var tag = id.CreateTag();
@@ -292,35 +323,64 @@ public sealed class VaultProbe : KMod.UserMod2
             Require(deposit.GetComponent<Automatable>() == null && withdraw.GetComponent<Automatable>() == null,
                 "Gas stations have no manual supply toggle");
         Traverse.Create(deposit).Method("SetFilter", new Tag[] { tag }, true).GetValue();
-        if (liquid)
-            input.AddLiquid(id, 12, 300, 0, 120, false, false);
-        else
-            input.AddGasChunk(id, 12, 300, 0, 120, false, false);
+        // An old save has a cold container on the station and a hotter incoming batch.
+        void Add(Storage store, float temperature)
+        {
+            if (liquid) store.AddLiquid(id, 6, temperature, 0, 60, false, false);
+            else store.AddGasChunk(id, 6, temperature, 0, 60, false, false);
+        }
+        Add(input, 310);
         deposit.Sim1000ms(1);
-        Require(input.Count == 0 && Mass() == start + 12, "Deposit into shared stock " + id);
+        Require(input.Count == 0 && Mass() == start + 6, "Deposit into shared stock " + id);
+        Add(output, 290);
+        Traverse.Create(inventory).Method("RecoverLegacyStock").GetValue();
+        var merged = Traverse.Create(stock.Method("GetBatch", Db.Get().Diseases.FoodGerms.Id).GetValue());
+        Require(output.Count == 0 && Mass() == start + 12 && merged.Field("Temperature").GetValue<double>() == 300 &&
+            merged.Field("Germs").GetValue<long>() == 120, "Reclaim legacy stock at weighted temperature " + id);
         var fetch = Traverse.Create(deposit).Field("filterFetch").GetValue<FetchList2>();
         Require(fetch.FetchOrders.Single().ForbiddenTags.Length > 0, "Exclude vault offers " + id);
         Traverse.Create(withdraw).Method("SetFilter", new Tag[] { tag }, true).GetValue();
         inventory.Sim1000ms(1);
-        var offered = output.FindPrimaryElement(id);
-        Require(offered != null && offered.Mass == 12 && offered.Temperature == 300 && offered.DiseaseCount == 120 &&
-            Mass() == start, "Filter offers native containers with temperature and germs " + id);
+        Require(output.Count == 0 && Mass() == start + 12 && Shared(withdraw, tag) == 12,
+            "Idle stations expose stock without preallocating " + id);
+        var world = withdraw.GetMyWorld().worldInventory;
+        Require(world.GetAmountWithoutTag(tag, false, new[] { GameTags.Garbage }) >= 12 &&
+            world.GetAmountWithoutTag(tag, false, new[] { tag }) == 0,
+            "Fabricator supply respects forbidden tags " + id);
+        var pickup = RequestContainer(inventory, withdraw, deposit, tag, 3);
+        var offered = pickup.PrimaryElement;
+        Require(offered.Mass == 3 && offered.Temperature == 300 && offered.DiseaseCount == 30 &&
+            Mass() == start + 9, "Only requested mass leaves the batch with temperature and germs " + id);
         if (liquid)
         {
             CheckManualSupply(deposit, fetch.FetchOrders.Single().Chores.First());
             CheckManualSupply(withdraw, stock: offered.GetComponent<Pickupable>());
         }
+        offered.Temperature = 330;
         var entries = DefaultNetwork(inventory).Method("GetEntries", true).GetValue<IEnumerable>();
         var entry = entries.Cast<object>().Single(e => Traverse.Create(e).Field("Tag").GetValue<Tag>() == tag);
+        Require(Traverse.Create(entry).Property("Available").GetValue<double>() == 9 &&
+            Traverse.Create(entry).Property("Pending").GetValue<double>() == 3 &&
+            Traverse.Create(entry).Property("Stats").GetValue<string>() == GameUtil.GetFormattedTemperature(300f),
+            "Terminal temperature excludes hotter pending stock " + id);
+        offered.Temperature = 300;
         Require(Traverse.Create(entry).Property("Quantity").GetValue<double>() == start + 12 &&
             Traverse.Create(entry).Field("Kind").GetValue().ToString() == (liquid ? "Liquid" : "Gas"),
             "Count staged stock once under the correct type " + id);
+        int ticket = pickup.Reserve("Vault probe", Components.LiveMinionIdentities.Items.First().GetComponent<KPrefabID>().InstanceID, 3);
+        var second = RequestContainer(inventory, withdraw, deposit, tag, 2);
+        Require(second != pickup && offered.Mass == 3 && Mass() == start + 7, "Concurrent pickups stay separate " + id);
+        inventory.Sim1000ms(1);
+        Require(output.Count == 1 && pickup.storage == output && Mass() == start + 9, "Keep only reserved pickup " + id);
+        pickup.Unreserve("Vault probe", ticket);
+        inventory.Sim1000ms(1);
+        Require(output.Count == 0 && Mass() == start + 12, "Cancellation returns unclaimed containers " + id);
         Traverse.Create(withdraw).Method("SetFilter", new Tag[] { tag }, false).GetValue();
-        Require(output.Count == 0 && Mass() == start + 12, "Filter reclaims containers " + id);
         Traverse.Create(withdraw).Method("SetMode", false).GetValue();
         Configure(withdraw, tag, 6);
         inventory.Sim1000ms(1);
-        var portion = output.FindPrimaryElement(id).GetComponent<Pickupable>().TakeUnit(2);
+        Require(output.Count == 0 && Shared(withdraw, tag) == 6, "Exact quota without staging " + id);
+        var portion = RequestContainer(inventory, withdraw, deposit, tag, 9).TakeUnit(2);
         input.Store(portion.gameObject, true, do_disease_transfer: false);
         deposit.Sim1000ms(1);
         withdraw.Sim1000ms(1);
@@ -331,7 +391,8 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(output.Count == 0 && Mass() == start + 12, "Red returns uncollected containers " + id);
         op.SetFlag(LogicOperationalController.LogicOperationalFlag, true);
         inventory.Sim1000ms(1);
-        Require(output.GetMassAvailable(id) == 4 && Mass() == start + 8, "Green restores remaining quota " + id);
+        Require(output.Count == 0 && Shared(withdraw, tag) == 4 && Mass() == start + 12,
+            "Green restores remaining quota without preallocating " + id);
     }
 
     private sealed class LoadDevice : IEnergyConsumer
@@ -430,6 +491,20 @@ public sealed class VaultProbe : KMod.UserMod2
         float available = Mathf.Min(safe, 750 + 1000000);
         Require(Math.Abs(before - energy.GetValue<double>() - available * 0.2) < 0.05,
             $"Two outlets share {safe} W up to their combined limit of 1000750 W");
+        var vault = SaveGame.Instance.GetComponent<VaultInventory>();
+        var empty = AccessTools.Method(typeof(VaultInventory), "SaveName").Invoke(vault, new object[] { null, "Backup" });
+        var backup = Traverse.Create(empty).Field("Joules");
+        var link = Traverse.Create(powerOut.GetComponent<VaultLink>());
+        link.Method("Connect", empty).GetValue();
+        // Saturate even PiTweak's unlimited wire for this test of an empty first port.
+        Traverse.Create(generator).Field("Limit").SetValue((int)safe);
+        load.WattsUsed = Math.Min(safe, 1000000);
+        energy.SetValue(before);
+        circuits.Sim200msLast(0.2f);
+        Require(load.IsPowered && Math.Abs(before - energy.GetValue<double>() - load.WattsUsed * 0.2) < 0.05,
+            "Empty first network releases the entire wire rating to the second outlet");
+        link.Method("Connect", DefaultNetwork(vault).GetValue()).GetValue();
+        Traverse.Create(generator).Field("Limit").SetValue(750);
         energy.SetValue(initial - 200);
         second.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
         powerOut.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
@@ -448,6 +523,20 @@ public sealed class VaultProbe : KMod.UserMod2
         Log($"Battery {battery.JoulesAvailable} joules {energy.GetValue<double>()} charger {charger.WattsUsed}");
         Require(Math.Abs(initial - energy.GetValue<double>() - 120) < 0.01 && battery.JoulesAvailable == 0,
             "Partial charge from battery");
+        var extra = Build(PowerInConfig.ID).GetComponent<VaultCharger>();
+        extra.gameObject.GetComponent<KPrefabID>().Spawn();
+        extra.Spawn();
+        circuits.Disconnect(extra, true);
+        Traverse.Create(extra).Field("<PowerCell>k__BackingField").SetValue(charger.PowerCell);
+        Traverse.Create(extra.GetComponent<VaultLink>()).Method("Connect", empty).GetValue();
+        circuits.Connect(extra);
+        circuits.Sim200msFirst(0.2f);
+        before = energy.GetValue<double>();
+        battery.AddEnergy(80);
+        circuits.Sim200msLast(0.2f);
+        Require(extra.WattsUsed == charger.WattsUsed && extra.WattsUsed > 0 && backup.GetValue<double>() == 40 &&
+            energy.GetValue<double>() == before + 40, "Two networks evenly share an 80 J battery delivery");
+        extra.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
         powerIn.GetComponent<Operational>().SetFlag(LogicOperationalController.LogicOperationalFlag, false);
         battery.AddEnergy(80);
         circuits.Sim200msLast(0.2f);
@@ -926,6 +1015,10 @@ public sealed class VaultProbe : KMod.UserMod2
         Configure(withdraw, tag.Name + "|", 3);
         Configure(withdraw, variant, 4);
         inventory.Sim1000ms(1);
+        Require(Shared(withdraw, tag) == 7 && withdraw.GetComponent<Storage>().Count == 0,
+            "Both strain quotas are visible without staging");
+        RequestContainer(inventory, withdraw, deposit, tag, 10);
+        RequestContainer(inventory, withdraw, deposit, tag, 10);
         var bottles = withdraw.GetComponent<Storage>().items.Where(o => o.PrefabID() == tag)
             .Select(o => o.GetComponent<PrimaryElement>()).ToList();
         Require(bottles.Count == 2 && bottles.Single(e => e.Mass == 3).DiseaseCount == 0 &&
@@ -953,6 +1046,8 @@ public sealed class VaultProbe : KMod.UserMod2
         dispense.GetValue();
         var packet = flow.RemoveElement(cell, float.MaxValue);
         Require(packet.mass == 10 && packet.diseaseIdx == 1 && packet.diseaseCount == 1, "Low concentration packet retains its one germ");
+        Require(Traverse.Create(stock.Method("GetBatch", "").GetValue()).Field("Mass").GetValue<double>() == 365,
+            "Last germ leaving immediately mixes the 15 kg remainder with 350 kg clean stock");
         dispense.GetValue();
         Require(flow.GetContents(cell).mass == 0, "No fallback to other strains or clean stock");
         Deposit(Db.Get().Diseases.SlimeGerms.Id, 2, 10);
@@ -1104,6 +1199,155 @@ public sealed class VaultProbe : KMod.UserMod2
         Require(Traverse.Create(status).Field("recipeRequiredResourceBalances")
             .GetValue<Dictionary<ComplexRecipe, Dictionary<Tag, float>>>()[recipe][tag] >= 0,
             "The vanilla repair recipe sees a local worn suit");
+    }
+
+    // Use a legacy save with two prefilled liquid stations and a live infected-water pipe.
+    private static IEnumerator CheckTransfers(VaultInventory root)
+    {
+        var original = DefaultNetwork(root);
+        string food = Db.Get().Diseases.FoodGerms.Id;
+        Traverse Batch(Traverse network, SimHashes id, string strain) => Traverse.Create(Traverse.Create(
+            network.Method("GetStock", id).GetValue()).Method("GetBatch", strain).GetValue());
+        var water = Batch(original, SimHashes.Water, food);
+        double mass = water.Field("Mass").GetValue<double>();
+        long germs = water.Field("Germs").GetValue<long>();
+        double temperature = water.Field("Temperature").GetValue<double>();
+        Log($"Restored food poisoning water {mass:R} kg, {temperature - 273.15:F4} C, {germs} germs");
+        var outlets = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == LiquidWithdrawConfig.ID).ToList();
+        Require(outlets.Count >= 2 && outlets.All(p => p.GetComponent<Storage>().Count == 0) && mass > 10,
+            "Restored idle water bottles to shared stock");
+        var flow = Conduit.GetFlowManager(ConduitType.Liquid);
+        // Let the game connect the existing output fittings, then freeze the live batch.
+        ResumeSimulation();
+        yield return new WaitForSecondsRealtime(0.8f);
+        SpeedControlScreen.Instance.Pause(false);
+        mass = water.Field("Mass").GetValue<double>();
+        temperature = water.Field("Temperature").GetValue<double>();
+        Log($"Before hot input: {mass:R} kg at {temperature - 273.15:F4} C");
+        var pipes = Components.BuildingCompletes.Items.Where(b => b.Def.PrefabID == LiquidOutConfig.ID &&
+            b.GetComponent<Filterable>().SelectedTag == SimHashes.Water.CreateTag() &&
+            Traverse.Create(b.GetComponent<VaultPort>()).Field("Disease").GetValue<string>() == food).ToList();
+        foreach (var outlet in pipes)
+            Log($"Water outlet {Grid.PosToCell(outlet)}, pipe={flow.HasConduit(Grid.PosToCell(outlet))}, ready={Traverse.Create(outlet.GetComponent<VaultPort>()).Property("Ready").GetValue<bool>()}");
+        var pipe = pipes.FirstOrDefault(b => flow.HasConduit(Grid.PosToCell(b)) &&
+            Traverse.Create(b.GetComponent<VaultPort>()).Property("Ready").GetValue<bool>()) ??
+            pipes.First(b => flow.HasConduit(Grid.PosToCell(b)));
+        int cell = Grid.PosToCell(pipe);
+        var wire = Game.Instance.logicCircuitManager.GetNetworkForCell(cell);
+        if (wire != null) Traverse.Create(wire).Field("outputValue").SetValue(1);
+        var operational = pipe.GetComponent<Operational>();
+        Log("Outlet flags " + string.Join(", ", operational.Flags.Select(p => p.Key.Name + "=" + p.Value)));
+        operational.SetFlag(LogicOperationalController.LogicOperationalFlag, true);
+        Require(Traverse.Create(pipe.GetComponent<VaultPort>()).Property("Ready").GetValue<bool>(), "Water outlet enabled");
+        water.Method("Deposit", 10f, 317.85f, 387).GetValue();
+        flow.RemoveElement(cell, float.MaxValue);
+        Dispense(pipe.gameObject).GetValue();
+        var packet = flow.GetContents(cell);
+        Log($"Pipe {cell}: {packet.mass} kg, {packet.temperature - 273.15:F4} C, {packet.diseaseCount} germs");
+        Require(packet.mass > 0 && packet.diseaseCount > 0 &&
+            Math.Abs(packet.temperature - (temperature * mass + 3178.5) / (mass + 10)) < 0.0001,
+            "Hot input mixes with recovered water before the next real pipe packet");
+
+        Traverse Create(string name) => Traverse.Create(AccessTools.Method(typeof(VaultInventory), "SaveName")
+            .Invoke(root, new object[] { null, name }));
+        var source = Create("Transfer source");
+        var target = Create("Transfer target");
+        string Id(Traverse net) => "Network" + net.Field("Id").GetValue<int>();
+        source.Field("Joules").SetValue(700d);
+        source.Field("Radbolts").SetValue(0.625d);
+        var liquid = Batch(source, SimHashes.Water, food);
+        liquid.Method("Deposit", 20f, 300f, 200).GetValue();
+        var mixed = Batch(target, SimHashes.Water, food);
+        mixed.Method("Deposit", 5f, 310f, 50).GetValue();
+        Batch(source, SimHashes.Oxygen, "").Method("Deposit", 4f, 293f, 0).GetValue();
+        var metal = Spawn(SimHashes.Gold.CreateTag().Name, 30, 299);
+        yield return null;
+        source.Method("Mark", metal).GetValue();
+        root.GetComponent<VaultStorage>().Store(metal, true);
+        Traverse.Create(root).Method("Select", source.GetValue()).GetValue();
+        Open(null);
+        yield return null;
+        Transform Window() => GameScreenManager.Instance.ssOverlayCanvas.transform.Find("DimensionalVaultTransfer/Window");
+        void StartTransfer()
+        {
+            Press(Terminal(), "Transfer");
+            Press(Window(), "Target");
+            Require(Window().Find("Networks/View/List/" + Id(source)) == null, "Target list excludes source");
+            Press(Window(), "Networks/View/List/" + Id(target));
+        }
+        foreach (var close in new[] { "Close", "Editor/Cancel" })
+        {
+            StartTransfer();
+            Press(Window(), "SelectAll");
+            Press(Window(), close);
+            yield return null;
+            Require(Terminal().gameObject.activeInHierarchy && source.Field("Joules").GetValue<double>() == 700 &&
+                liquid.Field("Mass").GetValue<double>() == 20, "Cancel leaves balances intact: " + close);
+        }
+        StartTransfer();
+        var window = Window();
+        var query = window.Find("Search").GetComponent<TMP_InputField>();
+        Press(window, "Source");
+        Press(window, "Networks/View/List/" + Id(target));
+        Require(Traverse.Create(window.parent.GetComponent<VaultTerminal>()).Field("vault").GetValue() == target.GetValue() &&
+            Traverse.Create(window.parent.GetComponent<VaultTerminal>()).Field("destination").GetValue() == source.GetValue(),
+            "Source and destination stay distinct on reversal");
+        Press(window, "Source");
+        Press(window, "Networks/View/List/" + Id(source));
+        Press(window, "Categories/Tab3");
+        Press(window, "SelectAll");
+        Require(Traverse.Create(window.parent.GetComponent<VaultTerminal>()).Field("transfer").GetValue<IDictionary>().Count == 1,
+            "Select results chooses only the filtered liquid");
+        Press(window, "Clear");
+        Press(window, "Categories/Tab0");
+        var amount = window.Find("Editor/Amount").GetComponent<TMP_InputField>();
+        var confirm = window.Find("Editor/Confirm").GetComponent<Button>();
+        query.text = "Water";
+        Press(window, "View/Grid/Item0");
+        amount.text = "50";
+        Require(!confirm.interactable, "Reject overdraft");
+        amount.text = "5";
+        liquid.Field("Mass").SetValue(4d);
+        Press(window, "Editor/Confirm");
+        Require(mixed.Field("Mass").GetValue<double>() == 5 && !confirm.interactable, "Confirm rechecks live balances");
+        liquid.Field("Mass").SetValue(20d);
+        Traverse.Create(window.parent.GetComponent<VaultTerminal>()).Method("ReadInventory").GetValue();
+        query.text = "Gold";
+        Press(window, "View/Grid/Item0");
+        amount.text = "7";
+        query.text = "";
+        Require(confirm.interactable, "Two filtered amounts ready");
+        yield return new WaitForSecondsRealtime(0.3f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(folder, "transfer.png"));
+        yield return new WaitForSecondsRealtime(0.3f);
+        Press(window, "Editor/Confirm");
+        yield return null;
+        Require(mixed.Field("Mass").GetValue<double>() == 10 && mixed.Field("Temperature").GetValue<double>() == 305 &&
+            mixed.Field("Germs").GetValue<long>() == 100 && liquid.Field("Mass").GetValue<double>() == 15 &&
+            metal.GetComponent<PrimaryElement>().Mass == 23, "Precise solid split and liquid heat and germ conservation");
+        StartTransfer();
+        Press(Window(), "SelectAll");
+        Press(Window(), "Editor/Confirm");
+        yield return null;
+        Require(source.Property("Empty").GetValue<bool>() && target.Field("Radbolts").GetValue<double>() == 0.625 &&
+            target.Field("Joules").GetValue<double>() == 700 && target.Method("Owns", metal).GetValue<bool>() &&
+            Batch(target, SimHashes.Oxygen, "").Field("Mass").GetValue<double>() == 4,
+            "Select all transfers every available balance including fractional Radbolts");
+        Require(Traverse.Create(root).Property("Current").GetValue() == source.GetValue(), "Transfer keeps the source network");
+        Press(Terminal(), "Network");
+        Press(Terminal(), "Networks/Remove");
+        Press(Terminal(), "Networks/Apply");
+        Require(Traverse.Create(root).Property("Current").GetValue() == original.GetValue(), "Manual deletion succeeds after transfer");
+        Press(Terminal(), "Close");
+        var first = outlets[0].GetComponent<VaultSolidPort>();
+        var second = outlets[1].GetComponent<VaultSolidPort>();
+        Traverse.Create(first).Method("SetMode", false).GetValue();
+        var tag = SimHashes.Ethanol.CreateTag();
+        Configure(first, tag, 1000);
+        Rule(first, tag).Field("Left").SetValue(100f);
+        second.Trigger((int)GameHashes.CopySettings, first.gameObject);
+        Require(Rule(second, tag).Field("Left").GetValue<float>() == 1000 && Rule(first, tag).Field("Left").GetValue<float>() == 100,
+            "Copy the original quota, preserving the source remaining amount");
     }
 
     private static IEnumerator InspectInlets(VaultInventory inventory)
@@ -1434,8 +1678,8 @@ public sealed class VaultProbe : KMod.UserMod2
         harmony.Patch(reserve, prefix: new HarmonyMethod(typeof(VaultProbe), nameof(BeforeFilter)) { priority = Priority.First });
         harmony.Patch(reserve, prefix: new HarmonyMethod(typeof(VaultProbe), nameof(AfterFilter)) { priority = Priority.Last });
         foreach (var name in new[] {
-            "VaultNetwork.DistributeSolids", "VaultNetwork.DistributeFluids", "VaultNetwork.SupplyRepairs",
-            "VaultInventory.FindStock", "VaultInventory.Dispatch", "VaultNetwork.ReturnIdleSolids",
+            "VaultInventory.FindFluid", "VaultSolidPort.StageFluid", "VaultNetwork.SupplyRepairs",
+            "VaultInventory.FindStock", "VaultInventory.Dispatch", "VaultNetwork.ReturnIdleItems",
             "VaultInventory.FindMeal", "VaultInventory.ServeMeal", "VaultInventory.SharedAmount",
             "VaultNetwork.ReclaimStock", "VaultNetwork.RefreshSensors", "VaultNetwork.GetEntries",
             "VaultPort.UpdateRail", "OutletGroup.Dispense", "InletGroup.Receive", "VaultSolidPort.Sim1000ms",
@@ -1872,6 +2116,12 @@ public sealed class VaultProbe : KMod.UserMod2
                 notice.Deactivate();
         }
         var inventoryRoot = SaveGame.Instance.GetComponent<VaultInventory>();
+        if (File.Exists(Path.Combine(folder, "transfers")))
+        {
+            var transferChecks = CheckTransfers(inventoryRoot);
+            while (transferChecks.MoveNext()) yield return transferChecks.Current;
+            yield break;
+        }
         if (File.Exists(Path.Combine(folder, "solid-supply")))
         {
             var supply = CheckSolidSupply(inventoryRoot);
@@ -2015,8 +2265,10 @@ public sealed class VaultProbe : KMod.UserMod2
                 var station = Components.BuildingCompletes.Items.First(b => b.Def.PrefabID == item.Item1)
                     .GetComponent<VaultSolidPort>();
                 Require(Rule(station, item.Item2.CreateTag()).Field("Left").GetValue<float>() == 4 &&
-                    station.GetComponent<VaultStorage>().GetMassAvailable(item.Item2) == 4,
-                    "Staged container and remaining quota persisted " + item.Item2);
+                    station.GetComponent<VaultStorage>().Count == 0 && Shared(station, item.Item2.CreateTag()) == 4 &&
+                    Traverse.Create(DefaultNetwork(inventoryRoot).Method("GetStock", item.Item2).GetValue())
+                        .Property("Mass").GetValue<double>() == 12,
+                    "Restored shared mass and remaining quota without idle containers " + item.Item2);
             }
             foreach (string category in Sim.IsRadiationEnabled() ? new[] { "Base", "Automation", "Conveyance", "HEP" } :
                 new[] { "Base", "Automation", "Conveyance" })
@@ -2822,7 +3074,8 @@ public sealed class VaultProbe : KMod.UserMod2
                 yield return new WaitForSecondsRealtime(0.25f);
             SpeedControlScreen.Instance.Pause(false);
             Require(!Rule(target, tag).Field("Enabled").GetValue<bool>() &&
-                source.GetComponent<Storage>().GetMassAvailable(id) == 4, "Duplicant deposits a loose container " + id);
+                source.GetComponent<Storage>().Count == 0 && Shared(source, tag) == 4,
+                "Duplicant deposits a loose container without triggering withdrawal " + id);
             // A separate consumer chore has no vault exclusion, unlike the station's own orders.
             var consumer = new FetchList2(target.GetComponent<Storage>(), Db.Get().ChoreTypes.FetchCritical);
             consumer.Add(tag, null, 2);

@@ -57,7 +57,8 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 // A planter's pending delivery status also queries the subspecies tag directly.
                 if (Stacks(id).Count == 0)
-                    return seedTypes.TryGetValue(id, out var seed) ? SeedAmount(world, seed, id, related) : 0;
+                    return seedTypes.TryGetValue(id, out var seed) ? SeedAmount(world, seed, id, related) :
+                        FluidAmount(world, id, related);
                 amounts.Add(id, entry = new Supply());
             }
             if (entry.Dirty) CountStacks(id, entry);
@@ -67,6 +68,33 @@ namespace Ovoni.Mods.DimensionalVault
                 entry.Revision = portRevision;
             }
             return VisibleAmount(world, id, related, entry);
+        }
+
+        // Pipes change the batches between searches, so only cache solid quantities.
+        internal float FluidAmount(WorldContainer world, Tag id, bool related, Tag[] forbidden = null)
+        {
+            var element = ElementLoader.GetElement(id);
+            if (element == null || element.disabled || (!element.IsLiquid && !element.IsGas)) return 0;
+            if (forbidden != null)
+            {
+                var prefab = Assets.TryGetPrefab(id);
+                if (prefab == null || System.Array.IndexOf(forbidden, VaultStorage.Offered) >= 0 ||
+                    prefab.GetComponent<KPrefabID>().HasAnyTags(forbidden)) return 0;
+            }
+            var kind = element.IsLiquid ? VaultKind.Liquid : VaultKind.Gas;
+            int scope = related ? world.ParentWorldId : world.id;
+            float total = 0;
+            countedQuotas.Clear();
+            foreach (var network in Networks)
+            {
+                if (!network.stocks.TryGetValue((int)element.id, out var stock)) continue;
+                foreach (var batch in stock.Batches)
+                {
+                    if (batch.FlowMass() < PICKUPABLETUNING.MINIMUM_PICKABLE_AMOUNT || !batch.TryDisease(out _)) continue;
+                    total += VisibleUnits(network, VaultGerms.Key(id, batch.Strain), id, (float)batch.Mass, scope, related, kind);
+                }
+            }
+            return total;
         }
 
         internal float SeedAmount(WorldContainer world, Tag id, Tag subspecies, bool related)
@@ -90,12 +118,13 @@ namespace Ovoni.Mods.DimensionalVault
         }
 
         // Count each finite port quota once across all stacks and germ variants of this prefab.
-        private float VisibleUnits(VaultNetwork network, Tag key, Tag id, float amount, int scope, bool related)
+        private float VisibleUnits(VaultNetwork network, Tag key, Tag id, float amount, int scope, bool related,
+            VaultKind kind = VaultKind.Solid)
         {
             float limit = 0;
             foreach (var port in network.Ports)
             {
-                if (!port.Output || port.Kind != VaultKind.Solid || !port.Ready ||
+                if (!port.Output || port.Kind != kind || !port.Ready ||
                     (related ? port.GetMyParentWorldId() : port.GetMyWorldId()) != scope) continue;
                 if (port.Store.automatable != null && port.Store.automatable.GetAutomationOnly() &&
                     !Assets.IsTagSolidTransferArmConveyable(id)) continue;
@@ -122,6 +151,18 @@ namespace Ovoni.Mods.DimensionalVault
         {
             if (!Game.IsOnMainThread() || VaultRelatedAmount.Counting || VaultInventory.Live == null) return;
             __result += VaultInventory.Live.SharedAmount(__instance.WorldContainer, tag, false);
+        }
+    }
+
+    [HarmonyPatch(typeof(WorldInventory), nameof(WorldInventory.GetAmountWithoutTag))]
+    internal static class VaultFilteredFluidAmount
+    {
+        private static void Postfix(WorldInventory __instance, Tag tag, bool includeRelatedWorlds, Tag[] forbiddenTags,
+            ref float __result)
+        {
+            // With no exclusions the game already calls GetAmount.
+            if (forbiddenTags == null || !Game.IsOnMainThread() || VaultInventory.Live == null) return;
+            __result += VaultInventory.Live.FluidAmount(__instance.WorldContainer, tag, includeRelatedWorlds, forbiddenTags);
         }
     }
 

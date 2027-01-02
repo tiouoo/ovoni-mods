@@ -67,7 +67,7 @@ namespace Ovoni.Mods.DimensionalVault
             Mathf.Min(Limit, Game.Instance.circuitManager.GetMaxSafeWattageForCircuit(CircuitID));
         internal bool Ready => operational.IsOperational;
         public override float JoulesAvailable => inventory == null || !Ready ? 0 :
-            (float)Math.Min(Offer, link.Network.Joules);
+            (float)Math.Min(VaultPower.Available(CircuitID, Offer), link.Network.Joules);
         public override bool IsEmpty => JoulesAvailable <= 0;
         public override bool IsProducingPower() => Delivered > 0;
 
@@ -101,6 +101,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             float used = Mathf.Clamp(joules, 0, JoulesAvailable);
             Offer -= used;
+            VaultPower.Draw(CircuitID, used);
             link.Network.Joules = Math.Max(0, link.Network.Joules - used);
             Delivered += used;
         }
@@ -137,27 +138,57 @@ namespace Ovoni.Mods.DimensionalVault
         internal const float Step = 0.2f;
         private static readonly Dictionary<ushort, float> budgets = new Dictionary<ushort, float>();
 
-        private static void Prefix(CircuitManager __instance, float dt, float ___elapsedTime)
+        private static readonly Dictionary<ushort, (int Count, float Watts, double Received)> inputs = new();
+
+        internal static float Available(ushort id, float offer) =>
+            budgets.TryGetValue(id, out float budget) ? Mathf.Min(offer, budget) : 0;
+
+        internal static void Draw(ushort id, float joules)
         {
+            if (joules > 0) budgets[id] = Mathf.Max(0, budgets[id] - joules);
+        }
+
+        internal static void Charge(VaultCharger charger, float joules)
+        {
+            ushort id = Game.Instance.circuitManager.GetCircuitID(charger);
+            if (!inputs.TryGetValue(id, out var group)) return;
+            group.Received += joules;
+            inputs[id] = group;
+        }
+
+        private static void Prefix(CircuitManager __instance, float dt, float ___elapsedTime, out VaultInventory __state)
+        {
+            __state = null;
             if (___elapsedTime + dt < Step || SaveGame.Instance == null)
                 return;
-            var vault = SaveGame.Instance.GetComponent<VaultInventory>();
+            var vault = __state = SaveGame.Instance.GetComponent<VaultInventory>();
             if (vault == null)
                 return;
             budgets.Clear();
+            inputs.Clear();
             foreach (var charger in vault.Chargers)
+            {
                 charger.WattsUsed = 0;
+                ushort id = __instance.GetCircuitID(charger);
+                if (id == CircuitManager.INVALID_ID || !charger.Operational.IsOperational) continue;
+                inputs.TryGetValue(id, out var group);
+                group.Count++;
+                inputs[id] = group;
+            }
             foreach (var charger in vault.Chargers)
             {
                 ushort id = __instance.GetCircuitID(charger);
-                if (id == CircuitManager.INVALID_ID || !charger.Operational.IsOperational || budgets.ContainsKey(id))
-                    continue;
-                float watts = Rating(__instance, id);
-                foreach (var load in __instance.GetConsumersOnCircuit(id))
-                    watts -= load.WattsUsed;
-                charger.WattsUsed = Mathf.Max(0, watts);
-                // No loopback from an outlet to a charger on the same circuit.
-                budgets[id] = 0;
+                if (!charger.Operational.IsOperational || !inputs.TryGetValue(id, out var group)) continue;
+                if (!budgets.ContainsKey(id))
+                {
+                    float watts = Rating(__instance, id);
+                    foreach (var load in __instance.GetConsumersOnCircuit(id)) watts -= load.WattsUsed;
+                    group.Watts = Mathf.Max(0, watts) / group.Count;
+                    inputs[id] = group;
+                    // No loopback from an outlet to a charger on the same circuit.
+                    budgets[id] = 0;
+                }
+                charger.WattsUsed = group.Watts;
             }
             foreach (var source in vault.Generators)
             {
@@ -171,12 +202,20 @@ namespace Ovoni.Mods.DimensionalVault
                     foreach (var gen in __instance.GetGeneratorsOnCircuit(id))
                         if (!(gen is VaultGenerator))
                             budget -= gen.JoulesAvailable;
-                    budget = Mathf.Max(0, budget);
+                    budgets[id] = budget = Mathf.Max(0, budget);
                 }
-                // Offer a ceiling. Only the game's actual withdrawals debit the shared balance.
+                // The circuit shares one live ceiling. An empty network cannot reserve it.
                 source.Offer = Mathf.Min(budget, source.Limit * Step);
-                budgets[id] = budget - source.Offer;
             }
+        }
+
+        // Native consumers are served sequentially. Split even a partial delivery fairly.
+        private static void Postfix(CircuitManager __instance, VaultInventory __state)
+        {
+            if (__state == null) return;
+            foreach (var charger in __state.Chargers)
+                if (charger.WattsUsed > 0 && inputs.TryGetValue(__instance.GetCircuitID(charger), out var group))
+                    charger.Link.Network.Joules += group.Received / group.Count;
         }
 
         private static float Rating(CircuitManager manager, ushort id)
@@ -200,7 +239,7 @@ namespace Ovoni.Mods.DimensionalVault
         private static void Postfix(IEnergyConsumer c, float __state, float __result)
         {
             if (c is VaultCharger port && __state > __result)
-                port.Link.Network.Joules += __state - __result;
+                VaultPower.Charge(port, __state - __result);
         }
     }
 }

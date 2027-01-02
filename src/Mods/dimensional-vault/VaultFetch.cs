@@ -34,6 +34,8 @@ namespace Ovoni.Mods.DimensionalVault
         private static bool DroneCanComplete(ref Context context, object data)
         {
             var state = context.consumerState;
+            if (context.data is FluidRequest)
+                return !state.worker.IsFetchDrone() || (VaultFetch.Active == state.consumer && (GameObject)data != state.gameObject);
             if (context.data is not Pickupable item || item.storage is not VaultStorage ||
                 VaultInventory.Live == null || item.storage != VaultInventory.Live.Stock || !state.worker.IsFetchDrone())
                 return FetchChore.CanFetchDroneComplete.fn(ref context, data);
@@ -80,12 +82,16 @@ namespace Ovoni.Mods.DimensionalVault
                 if (!__result) out_context = default;
                 return;
             }
-            if (out_context.chore is not FetchChore chore || out_context.data is not Pickupable item ||
-                item.storage != inventory.Stock) return;
+            if (out_context.chore is not FetchChore chore) return;
 
             // Only the winning job may split/move an item. Replace the context before
             // FetchAreaChore builds its pickup list and reserves this exact object.
-            var pickup = inventory.Dispatch(chore, item, out_context.consumerState);
+            Pickupable pickup;
+            if (out_context.data is FluidRequest fluid)
+                pickup = fluid.Dispatch(chore, out_context.consumerState);
+            else if (out_context.data is Pickupable item && item.storage == inventory.Stock)
+                pickup = inventory.Dispatch(chore, item, out_context.consumerState);
+            else return;
             if (pickup == null)
             {
                 __result = false;
@@ -113,7 +119,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (!state.hasSolidTransferArm && (state.navigator == null || state.worker == null)) return;
             foreach (var port in AllStations)
             {
-                if (!port.Output || port.Kind != VaultKind.Solid || !port.Ready ||
+                if (!port.Output || !port.Ready ||
                     (!state.hasSolidTransferArm && port.Store.automatable != null && port.Store.automatable.GetAutomationOnly()))
                     continue;
                 if (state.consumer.GetNavigationCost(port.Store, out int cost))
@@ -141,7 +147,7 @@ namespace Ovoni.Mods.DimensionalVault
             var chore = (FetchChore)context.chore;
             if (chore.destination == null || chore.requiredTag == GameTags.Garbage) return false;
             int bestCost = found ? context.cost - initialCost : int.MaxValue;
-            Pickupable best = null;
+            object best = null;
             if (chore.criteria == FetchChore.MatchCriteria.MatchID)
             {
                 foreach (var id in chore.tags)
@@ -159,11 +165,17 @@ namespace Ovoni.Mods.DimensionalVault
         }
 
         // Stop only when no other material or network can offer a shorter path.
-        private bool FindStack(Tag id, FetchChore chore, ChoreConsumerState state, ref Pickupable best, ref int bestCost)
+        private bool FindStack(Tag id, FetchChore chore, ChoreConsumerState state, ref object best, ref int bestCost)
         {
             var group = Stacks(id);
-            if (group.Count == 0 || (state.hasSolidTransferArm &&
-                !Assets.IsTagSolidTransferArmConveyable(id))) return false;
+            if (group.Count == 0)
+            {
+                var element = ElementLoader.GetElement(id);
+                return element != null && !element.disabled && (element.IsLiquid || element.IsGas) &&
+                    (!state.hasSolidTransferArm || Assets.IsTagSolidTransferArmConveyable(id)) &&
+                    FindFluid(element, chore, state, ref best, ref bestCost);
+            }
+            if (state.hasSolidTransferArm && !Assets.IsTagSolidTransferArmConveyable(id)) return false;
             FindPorts(state);
             if (reachable.Count == 0 || reachable[0].Cost >= bestCost) return true;
             foreach (var go in group)

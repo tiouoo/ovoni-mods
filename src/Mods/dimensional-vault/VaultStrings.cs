@@ -15,6 +15,21 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString NETWORK_IN_USE = Current.Text("Empty stock and disconnect devices first", ("zh", "请先清空库存并移走所有接口"));
             public static LocString NETWORK_NAME = Current.Text("Unique name (1–24 characters)", ("zh", "输入不重复的名称 (1–24 字)"));
             public static LocString CANCEL_NETWORK = Current.Text("Cancel", ("zh", "取消"));
+            public static LocString TRANSFER = Current.Text("Transfer", ("zh", "转移物资"));
+            public static LocString FROM_NETWORK = Current.Text("From", ("zh", "转移源"));
+            public static LocString TO_NETWORK = Current.Text("To", ("zh", "转移目标"));
+            public static LocString CHOOSE_NETWORK = Current.Text("Select network", ("zh", "选择网络"));
+            public static LocString SECOND_NETWORK = Current.Text("Create another network in the terminal first", ("zh", "请先在终端新建另一个网络"));
+            public static LocString CONFIRM_TRANSFER = Current.Text("Confirm transfer", ("zh", "确定转移"));
+            public static LocString SELECT_ALL = Current.Text("Select all", ("zh", "全选"));
+            public static LocString SELECT_RESULTS = Current.Text("Select results", ("zh", "全选筛选结果"));
+            public static LocString CLEAR_SELECTION = Current.Text("Clear selection", ("zh", "清空选择"));
+            public static LocString TRANSFER_HINT = Current.Text("Select items, then enter amounts or leave blank for all", ("zh", "点选物品，数量留空转移全部可用量"));
+            public static LocString TRANSFER_AVAILABLE = Current.Text("Available  {0}", ("zh", "可用  {0}"));
+            public static LocString TRANSFER_COUNT = Current.Text("{0} selected", ("zh", "已选 {0} 项"));
+            public static LocString TRANSFER_INVALID = Current.Text("Check amount or stock for {0}", ("zh", "请检查 {0} 的数量和可用库存"));
+            public static LocString TRANSFER_FAILED = Current.Text("Check the selected amounts and stack sizes.", ("zh", "无法按此数量转移，请检查物品和数量"));
+            public static LocString STOCK_SPLIT = Current.Text("Available  {0}\nAwaiting pickup  {1}", ("zh", "可用  {0}\n待领取  {1}"));
             public static LocString BUFFER_TEMP = Current.Text("Network average {0} °C", ("zh", "网络均温 {0} °C"));
             public static LocString VAULT_TITLE = Current.Text("Dimensional Vault", ("zh", "异空间库存"));
             public static LocString VAULT_ALL = Current.Text("All", ("zh", "全部"));
@@ -127,7 +142,7 @@ namespace Ovoni.Mods.DimensionalVault
             public static LocString VAULT_CLEAR = Current.Text("Stop Output", ("zh", "停止输出"));
             public static LocString VAULT_IDLE = Current.Text("None selected", ("zh", "未选择"));
             public static LocString VAULT_WAIT = Current.Text("Empty, waiting for more", ("zh", "库存已空, 等待补充"));
-            public static LocString VAULT_DETAILS = Current.Text("{0}\nStored: {1}\nAverage temperature: {2}\nTotal germs: {3:N0}", ("zh", "{0}\n库存  {1}\n平均温度  {2}\n病菌总数  {3:N0}"));
+            public static LocString VAULT_DETAILS = Current.Text("{0}\nStored: {1}\nAvailable stock temperature: {2}\nTotal germs: {3:N0}", ("zh", "{0}\n库存  {1}\n可用库存温度  {2}\n病菌总数  {3:N0}"));
 
             public static class PREFABS
             {
@@ -183,7 +198,7 @@ namespace Ovoni.Mods.DimensionalVault
                 {
                     public static LocString NAME = Current.Text("Liquid Withdrawal Station", ("zh", "液体取出台"));
                     public static LocString DESC = Shared;
-                    public static LocString EFFECT = Current.Text("Offer selected bottled liquids. Auto-Sweepers can only handle some liquids, such as molten niobium", ("zh", "供取用选定的瓶装液体. 机械臂仅能搬运部分液体, 如熔融铌"));
+                    public static LocString EFFECT = Current.Text("Bottle selected liquids on demand. Auto-Sweepers can only handle some liquids, such as molten niobium", ("zh", "按需装瓶取出选定的液体. 机械臂仅能搬运部分液体, 如熔融铌"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTGASDEPOSIT
@@ -197,7 +212,7 @@ namespace Ovoni.Mods.DimensionalVault
                 {
                     public static LocString NAME = Current.Text("Gas Withdrawal Station", ("zh", "气体取出台"));
                     public static LocString DESC = Shared;
-                    public static LocString EFFECT = Current.Text("Make selected gas canisters available for pickup", ("zh", "供复制人取用选定的罐装气体"));
+                    public static LocString EFFECT = Current.Text("Fill canisters with selected gases on demand", ("zh", "按需装罐取出选定的气体"));
                 }
 
                 public static class OVONIDIMENSIONALVAULTRADBOLTCOLLECTOR

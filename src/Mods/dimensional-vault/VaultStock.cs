@@ -32,7 +32,7 @@ namespace Ovoni.Mods.DimensionalVault
         {
             // Old saves can have thousands of staged objects. Fold them back into the
             // shared store during loading instead of doing it on the first simulation tick.
-            foreach (var network in Networks) network.ReturnIdleSolids();
+            foreach (var network in Networks) network.ReturnIdleItems();
         }
 
         protected override void OnCleanUp()

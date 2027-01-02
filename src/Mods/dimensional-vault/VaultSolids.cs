@@ -165,7 +165,7 @@ namespace Ovoni.Mods.DimensionalVault
                     go.GetComponent<KPrefabID>().AddTag(VaultStorage.Offered);
             Subscribe((int)GameHashes.OperationalChanged, OnSignal);
             Subscribe((int)GameHashes.CopySettings, Copy);
-            RequestDistribution();
+            InvalidateSupply();
         }
 
         private void Copy(object data)
@@ -175,7 +175,7 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             Reset();
             rules.Clear();
-            RequestDistribution();
+            InvalidateSupply();
             FilterMode = other.FilterMode;
             FilterAll = other.FilterAll;
             SweepOnly = other.SweepOnly;
@@ -186,7 +186,7 @@ namespace Ovoni.Mods.DimensionalVault
             {
                 var r = pair.Value;
                 rules[pair.Key] = new SolidRule { Enabled = r.Enabled, Repeat = r.Repeat, Batch = r.Batch,
-                    Left = Output ? r.Left : r.Batch };
+                    Left = r.Batch };
             }
         }
 
@@ -202,17 +202,14 @@ namespace Ovoni.Mods.DimensionalVault
                     Store.DropAll();
             }
             inventory.Ports.Remove(this);
-            RequestDistribution();
             inventory = network;
             inventory.Ports.Add(this);
-            RequestDistribution();
+            InvalidateSupply();
         }
 
-        private void RequestDistribution()
+        private void InvalidateSupply()
         {
             if (Output && Kind == VaultKind.Solid) VaultInventory.Live?.InvalidateAmounts();
-            if (Kind != VaultKind.Solid)
-                inventory.RedistributeFluids = true;
         }
 
         private void OnSignal(object data)
@@ -221,7 +218,7 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             if (!Ready)
                 Reset();
-            RequestDistribution();
+            InvalidateSupply();
         }
 
         private void Reset()
@@ -239,7 +236,7 @@ namespace Ovoni.Mods.DimensionalVault
                 return;
             Reset();
             inventory.Ports.Remove(this);
-            RequestDistribution();
+            InvalidateSupply();
             inventory = null;
         }
 
@@ -306,7 +303,7 @@ namespace Ovoni.Mods.DimensionalVault
             Rule(key)?.Cancel();
             rules[key] = new SolidRule { Enabled = enabled, Left = amount, Batch = amount, Repeat = repeat };
             if (Output)
-                RequestDistribution();
+                InvalidateSupply();
         }
 
         internal void SelectAll(bool enabled)
@@ -316,7 +313,7 @@ namespace Ovoni.Mods.DimensionalVault
                 r.Enabled = enabled;
             if (!enabled)
                 ReturnItems(true);
-            RequestDistribution();
+            InvalidateSupply();
         }
 
         private bool CanCollect(Pickupable item)
@@ -549,26 +546,6 @@ namespace Ovoni.Mods.DimensionalVault
     {
         internal readonly List<VaultSolidPort> Ports = new List<VaultSolidPort>();
         internal VaultStorage Reserve => SaveGame.Instance.GetComponent<VaultStorage>();
-        private readonly List<(VaultSolidPort Port, float Room)> candidates = new();
-
-        // Snapshot each quota once for sorting. Room also checks the prefab, filter
-        // and automation, so avoid running it inside every sort comparison.
-        private void FindOutputs(Tag key, VaultKind kind, int first)
-        {
-            candidates.Clear();
-            for (int n = 0; n < Ports.Count; n++)
-            {
-                var port = Ports[(first + n) % Ports.Count];
-                if (port.Kind != kind)
-                    continue;
-                float room = port.Room(key);
-                if (room > 0)
-                    candidates.Add((port, room));
-            }
-            // Fill small quotas first so they cannot strand the remainder of a stack.
-            if (candidates.Count > 1)
-                candidates.Sort((a, b) => a.Room.CompareTo(b.Room));
-        }
 
         // Split only the outgoing portion. The remainder keeps its network ownership.
         internal Pickupable PrepareSolid(Pickupable item, float mass)
@@ -597,17 +574,15 @@ namespace Ovoni.Mods.DimensionalVault
 
         public void Sim1000ms(float dt)
         {
-            DistributeFluids();
-            ReturnIdleSolids();
+            ReturnIdleItems();
         }
 
-        internal void ReturnIdleSolids()
+        internal void ReturnIdleItems()
         {
             foreach (var port in Ports)
             {
-                if (!port.Output || port.Kind != VaultKind.Solid)
-                    continue;
-                port.CheckScope();
+                if (!port.Output) continue;
+                if (port.Kind == VaultKind.Solid) port.CheckScope();
                 if (port.Store.Count == 0) continue;
                 // Also recover legacy preallocated stacks and cancelled pickups. Active
                 // reservations remain in place until the game releases them.

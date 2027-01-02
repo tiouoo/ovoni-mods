@@ -33,7 +33,7 @@ namespace Ovoni.Mods.DimensionalVault
             if (entries.Count == 0)
             {
                 entries.Add(power);
-                if (VaultInventory.RadiationEnabled)
+                if (VaultInventory.RadiationEnabled || Radbolts > 0)
                 {
                     particles = new VaultEntry(RadboltCollectorConfig.ID, VaultKind.Radbolts);
                     entries.Add(particles);
@@ -119,8 +119,13 @@ namespace Ovoni.Mods.DimensionalVault
                     continue;
                 var element = item.GetComponent<PrimaryElement>();
                 var entry = Entry(item.PrefabID(), kind, VaultGerms.Of(element));
-                entry.Add(kind == VaultKind.Solid ? element.Units : element.Mass,
-                    element.Mass, element.Temperature, element.DiseaseCount);
+                double units = kind == VaultKind.Solid ? element.Units : element.Mass;
+                if (store != Reserve || !CanTransfer(item.GetComponent<Pickupable>()))
+                {
+                    entry.AddPending(units, element.DiseaseCount);
+                    continue;
+                }
+                entry.Add(units, element.Mass, element.Temperature, element.DiseaseCount);
                 var food = item.GetSMI<Rottable.Instance>();
                 if (food != null)
                     entry.Freshness(food.RotConstitutionPercentage);
@@ -156,14 +161,16 @@ namespace Ovoni.Mods.DimensionalVault
         internal readonly string Key, Name, CardName, Disease;
         internal readonly Tag Variant;
         private readonly string search, category;
-        internal double Quantity { get; private set; }
+        internal double Available { get; private set; }
+        internal double Pending { get; private set; }
+        internal double Quantity => Available + Pending;
         internal string Amount { get; private set; }
         internal string Stats { get; private set; }
         private double mass, weighted;
         private float best, worst = 1;
         private bool food;
         private long germs;
-        internal string GermCount => mass > 0 ? string.Format(Text.GERMS, germs) : "";
+        internal string GermCount => Kind is not (VaultKind.Energy or VaultKind.Radbolts) && Quantity > 0 ? string.Format(Text.GERMS, germs) : "";
         private string tooltip;
         internal bool Countable => Kind == VaultKind.Solid && Assets.IsTagCountable(Tag);
 
@@ -249,7 +256,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal void Reset()
         {
-            Quantity = mass = weighted = 0;
+            Available = Pending = mass = weighted = 0;
             best = 0;
             worst = 1;
             food = false;
@@ -257,9 +264,15 @@ namespace Ovoni.Mods.DimensionalVault
             tooltip = null;
         }
 
+        internal void AddPending(double units, long count)
+        {
+            Pending += units;
+            germs += count;
+        }
+
         internal void Add(double amount, double weight, double temperature, long count)
         {
-            Quantity += amount;
+            Available += amount;
             mass += weight;
             weighted += weight * temperature;
             germs += count;
@@ -274,7 +287,7 @@ namespace Ovoni.Mods.DimensionalVault
 
         internal void UpdateBalance(double value)
         {
-            Quantity = value;
+            Available = value;
             Amount = Kind == VaultKind.Radbolts ? VaultInventory.FormatRadbolts(value) :
                 GameUtil.GetFormattedJoules((float)value);
             Stats = string.Empty;
@@ -305,9 +318,11 @@ namespace Ovoni.Mods.DimensionalVault
                 return tooltip;
             if (Kind is VaultKind.Energy or VaultKind.Radbolts)
                 return tooltip = Name + "  " + DetailedAmount(Quantity);
-            if (mass <= 0)
+            if (Quantity <= 0)
                 return tooltip = Name + "\n" + Text.VAULT_WAIT;
             var text = new StringBuilder(string.Format(Text.VAULT_DETAILS, Name, DetailedAmount(Quantity), Stats, germs));
+            if (Pending > 0)
+                text.Append("\n").AppendFormat(Text.STOCK_SPLIT, DetailedAmount(Available), DetailedAmount(Pending));
             if (food)
                 text.Append("\n").AppendFormat(Text.FRESH, worst, best);
             return tooltip = text.ToString();
